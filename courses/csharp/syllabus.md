@@ -171,7 +171,7 @@
 📚 აუხსნის, რატომ ინახება პაროლის hash და არა პაროლი
 📚 აჩვენებს მენიუს როლის მიხედვით
 🛠 Shop | `User` (Name, Email, PasswordHash, `Role`) · `Role` — `Admin` / `Customer` · `PasswordHasher` (PBKDF2)
-🛠 `AuthService` — `Register`, `Login` · Admin-ის და Customer-ის მენიუ · პირველი Admin — seed
+🛠 `AuthService` — `Register`, `Login`, `Logout` · `Session.CurrentUser` (static) · Admin-ის და Customer-ის მენიუ · `Order` — შესული მომხმარებლის `Id` · პირველი Admin — seed
 
 ### 19. დელეგატები და lambda
 
