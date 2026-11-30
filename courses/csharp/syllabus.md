@@ -150,8 +150,9 @@
 📚 აუხსნის, რა პრობლემას აგვარებს generic
 📚 დაწერს generic კლასს და მეთოდს
 📚 შეზღუდავს ტიპს `where`-ით
-🛠 Shop | `abstract class Entity` (`Guid Id`) — `Product`, `Order`, `User` მისგან მემკვიდრეობენ
-🛠 `ProductList` → `OrderList` → ერთი `MyList<T> where T : Entity` (`Add`, `GetById`, `Count`, ზრდადი შიდა მასივი)
+🛠 Shop | `abstract class Entity` (`Guid Id`) — `Product` და `Order` მისგან მემკვიდრეობენ (`User` — 18-ზე, შექმნისთანავე)
+🛠 `ProductList` → `OrderList` / `ObjectList`-ის პრობლემა → ერთი `MyList<T> where T : Entity` (`Add`, `Get`, `GetById`, `Count`, ზრდადი შიდა მასივი)
+🛠 generic მეთოდი `ConsoleHelper.Pick<T>` · `Database.Products` / `Orders` → `MyList<T>`
 
 ### 17. კოლექციები
 
