@@ -121,15 +121,15 @@
 
 ### 14. static, enum, Guid, DateTime — Shop იწყება
 
-**პრობლემა:** ზოგი რამ ობიექტს კი არა, მთელ მაღაზიას ეკუთვნის (დღგ); ტექსტური სტატუსები (`"pending"`) შეცდომებს იწვევს; id-ს ხელით ვერ ვითვლით; შეკვეთას თარიღი სჭირდება. **თემები:** `static` ველი, მეთოდი და კლასი; `enum` და `switch` enum-ზე; `Guid` როგორც id; `DateTime` და `TimeSpan` — ახლა, შედარება, სხვაობა, ფორმატი. **Shop:** პროექტის დაწყება — ჯერ მოდელების დაგეგმვა (რა კლასები, რა კავშირები, ვის რა ეკუთვნის), მერე საქაღალდეები (`Models`, `Enums`, `Services`, `Data`, `Exceptions`) და კოდი. ლექტორთან ერთად სტუდენტიც იწყებს თავის საფინალო პროექტს. **საშინაო:** [HW-14](materials/project.html#hw-14) — იგივე შენს პროექტში.
+**პრობლემა:** ზოგი რამ ობიექტს კი არა, მთელ მაღაზიას ეკუთვნის (დღგ); ტექსტური სტატუსები (`"pending"`) შეცდომებს იწვევს; id-ს ხელით ვერ ვითვლით; შეკვეთას თარიღი სჭირდება. **თემები:** `static` ველი, მეთოდი და კლასი; `enum` და `switch` enum-ზე; `Guid` როგორც id; `DateTime` და `TimeSpan` — ახლა, შედარება, სხვაობა, ფორმატი. **Shop:** პროექტის დაწყება — ჯერ მოდელების დაგეგმვა (რა კლასები, რა კავშირები, ვის რა ეკუთვნის), მერე საქაღალდეები (`Models`, `Enums`, `Services`, `Data`; `Exceptions` 15-ზე, პირველ exception-თან ერთად) და კოდი. `Program.cs` Main-ის გარეშე (top-level statements). ლექტორთან ერთად სტუდენტიც იწყებს თავის საფინალო პროექტს. **საშინაო:** [HW-14](materials/project.html#hw-14) — იგივე შენს პროექტში.
 
 📚 გამოიყენებს `static`-ს და `enum`-ს
 📚 მიანიჭებს ობიექტს `Guid` id-ს
 📚 იმუშავებს თარიღთან: შექმნის, შეადარებს, დათვლის სხვაობას
 📚 დააგეგმავს მოდელებს კოდის დაწერამდე და დაალაგებს პროექტს საქაღალდეებად
-🛠 Shop | მოდელების სქემა: `Product`, `Order` → `OrderItem`, `User` (`Order.UserId`) — მყიდველი ცალკე კლასი არ არის, ის `User`-ია როლით · საქაღალდეები `Models` / `Enums` / `Services` / `Data` / `Exceptions`
+🛠 Shop | მოდელების სქემა: `Product`, `Order` → `OrderItem`, `User` (`Order.UserId`) — მყიდველი ცალკე კლასი არ არის, ის `User`-ია როლით; კოდში დღეს `Product` და `Order`, `OrderItem` 17-ზე, `User` 18-ზე · საქაღალდეები `Models` / `Enums` / `Services` / `Data`
 🛠 `Product` (`Guid Id`), `Category` (enum), `OrderStatus` (enum)
-🛠 `ShopSettings.TaxRate` (static) · `Order.CreatedAt` (`DateTime`)
+🛠 `ShopSettings.TaxRate`, `WithTax()`, `OpenedAt` (static) · `Data/Database` (static, `Product[]`) · `Product.AddedAt` / `IsNew()`, `Order.CreatedAt` (`DateTime`, `TimeSpan`)
 🛠 მენიუ: პროდუქტების ნახვა და დამატება
 
 ### 15. Exceptions და null
