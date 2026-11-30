@@ -156,12 +156,12 @@
 
 ### 17. კოლექციები
 
-**პრობლემა:** ის, რაც წინა ლექციაზე დავწერეთ, .NET-ს უკვე აქვს — და უკეთესიც. **თემები:** `List<T>`, `Dictionary<TKey,TValue>`, `HashSet<T>` (მოკლედ); `Queue<T>` / `Stack<T>` — მხოლოდ ნახსენები; როდის რომელი; non-generic კოლექციები მხოლოდ ისტორიულად. ყველა სია ერთ ადგილას — კლასი `Database`. **საშინაო:** [HW-17](materials/project.html#hw-17) — იგივე შენს პროექტში.
+**პრობლემა:** ის, რაც წინა ლექციაზე დავწერეთ, .NET-ს უკვე აქვს — და უკეთესიც. **თემები:** `List<T>`, `Dictionary<TKey,TValue>`, `HashSet<T>` (მოკლედ); `Queue<T>` / `Stack<T>` — მხოლოდ ნახსენები; როდის რომელი; non-generic კოლექციები მხოლოდ ისტორიულად. ყველა სია ერთ ადგილას — კლასი `Database`. კალათა `Dictionary`-ზე და შეკვეთის გაფორმება. **საშინაო:** [HW-17](materials/project.html#hw-17) — იგივე შენს პროექტში.
 
 📚 შეარჩევს სწორ კოლექციას ამოცანისთვის
 📚 გამოიყენებს `Dictionary`-ს სწრაფი ძებნისთვის
-🛠 Shop | `MyList<T>` → `List<T>` · `Data/Database` — `Products`, `Orders`, `Users` სიები ერთ კლასში
-🛠 `Dictionary<Guid, Product>` სწრაფი ძებნისთვის · `Cart` — `List<CartItem>`
+🛠 Shop | `MyList<T>` → `List<T>` · `Data/Database` — `Products`, `Orders` (`Users` — 18-ზე) · `FindProduct`
+🛠 კალათა — `CartService`: `Dictionary<Guid, int>` (პროდუქტის id → რაოდენობა) · `OrderItem`, `Order.Items` (`List<OrderItem>`), `Total()` · გაფორმება: ჯერ შემოწმება, მერე ცვლილება · `HashSet<Category>`
 
 ### 18. ავტორიზაცია და როლები
 
