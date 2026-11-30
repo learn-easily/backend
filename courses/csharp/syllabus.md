@@ -179,7 +179,7 @@
 
 📚 შეინახავს მეთოდს ცვლადში და გადასცემს სხვა მეთოდს
 📚 დაწერს lambda-ს და გამოიყენებს `Func` / `Action` / `Predicate`-ს
-🛠 Shop | `List<Product> Filter(Func<Product, bool> rule)` · ფასდაკლების წესები `Func<decimal, decimal>`-ით
+🛠 Shop | `List<Product> Filter(Func<Product, bool> rule)` — ფილტრები lambda-თი · ფასდაკლების აქცია `ShopSettings.Discount` (`Func<decimal, decimal>`), ადმინი ცვლის · `FindAll` + `ForEach` — „მარაგი იწურება“
 
 ### 20. LINQ I
 
@@ -187,7 +187,7 @@
 
 📚 ჩაანაცვლებს ციკლებს LINQ-ით
 📚 გაფილტრავს, დაალაგებს და დაითვლის მონაცემს
-🛠 Shop | ფილტრი კატეგორიით და ფასით · დალაგება · იაფი / ძვირი · მარაგის ჯამი
+🛠 Shop | `Filter` → `Where`, ძებნა → `FirstOrDefault`, `Order.Total` → `Sum` · დალაგებული კატალოგი (`OrderBy` / `ThenBy`) · ადმინის სტატისტიკა: რაოდენობა, მარაგის ღირებულება, საშუალო, იაფი / ძვირი, `Any` / `All` / `Select`
 
 ### 21. LINQ II, record და Extension Methods
 
@@ -197,7 +197,7 @@
 📚 გაიგებს deferred execution-ს
 📚 გამოიყენებს `record`-ს ანგარიშის შედეგისთვის
 📚 დაწერს საკუთარ extension method-ს
-🛠 Shop | `record CategoryRevenue(Category Category, decimal Total)` · შემოსავალი კატეგორიით · შეკვეთების გვერდებად ჩვენება
+🛠 Shop | `record CategoryRevenue(Category Category, decimal Total)` · შემოსავალი კატეგორიით (`SelectMany` → `Join` → `GroupBy`) · შეკვეთების გვერდებად ჩვენება · `Distinct` HashSet-ის ნაცვლად
 🛠 `products.InStock()`, `price.ToGel()` — extension-ები
 
 ### 22. LINQ III — პრაქტიკა: Shop-ის ანგარიშები

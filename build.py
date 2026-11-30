@@ -5,7 +5,7 @@
 # courses/<კურსი>/course.json — {"title", "order"}: ერთი კურსი = ერთი ჩანართი მთავარ გვერდზე (C#, EF Core, ASP.NET, SQL, DevOps)
 # ლექციის საქაღალდე courses/<კურსი>/<NN-slug>/:
 #   deck.html       სლაიდები. ყოველ სლაიდში შეიძლება <aside class="study">…markdown…</aside> — სტუდენტის ახსნა
-#   lecture.json    {"title", "why", "outcomes": [...], "review": [{"q", "a"}, ...], "starts_series": true?
+#   lecture.json    {"title", "why", "outcomes": [...], "review": [{"q", "a"}, ...], "starts_series": true?, "outside_series": true?
 #   classwork.md    კლასში დავალება            homework.md    საშინაო (+ "## ამოხსნა" — ჩანს მხოლოდ შემდეგ ლექციაზე)
 #   materials/      ფაილები ჩამოსატვირთად
 # courses/<კურსი>/syllabus.md — კურსის სილაბუსი → /<კურსი>/syllabus.html (მთავარ გვერდზე „📄 სილაბუსი“)
@@ -608,8 +608,12 @@ def write_syllabus(cdir, course):
         return False
     out.parent.mkdir(parents=True, exist_ok=True)
     # სილაბუსის ლექცია ↔ დეკი: საქაღალდის ნომრით, ან lecture.json-ის "syllabus" ველით (თუ დეკი სხვა ნომერზეა)
-    built = {json.loads((d / 'lecture.json').read_text()).get('syllabus', int(d.name.split('-', 1)[0])): d.name
-             for d in cdir.iterdir() if (d / 'deck.html').exists() and d.name[:2].isdigit()}
+    built = {}
+    for d in sorted(cdir.iterdir()):
+        if (d / 'deck.html').exists() and d.name[:2].isdigit():
+            m = json.loads((d / 'lecture.json').read_text())
+            if not m.get('outside_series'):
+                built[m.get('syllabus', int(d.name.split('-', 1)[0]))] = d.name
     # "📚 …" = რას ისწავლის სტუდენტი, "🛠 [პროექტი |] …" = რას ვწერთ პროექტში (ერთი ხაზი = ერთი პუნქტი) → ლექციის ⓘ drawer (გვერდზე არ ჩანს)
     briefs, cur, lines = {}, None, []
     for line in src.read_text().splitlines():
@@ -687,11 +691,14 @@ def main(filters):
             meta = json.loads((ldir / 'lecture.json').read_text())
             if meta.get('starts_series'):   # e.g. a guest lecture for another group: no review of the previous lecture
                 prev = None
+            outside = meta.get('outside_series')   # a standalone deck (e.g. an older version kept for a running group): not part of the review chain
             rel = f'{cdir.name}/{ldir.name}'
             if not filters or any(f in rel for f in filters):
-                info, errs = build_lecture(course, cdir, ldir, meta, prev)
+                info, errs = build_lecture(course, cdir, ldir, meta, None if outside else prev)
                 problems += errs
                 if info: lectures.append(info)
+            if outside:
+                continue
             prev = {'meta': meta, 'num': int(ldir.name.split('-', 1)[0]), 'homework': md_doc(ldir / 'homework.md'),
                     'href': f'../{ldir.name}/'}
         catalog.append({'slug': cdir.name, 'title': course['title'], 'order': course.get('order', 99), 'lectures': lectures,
