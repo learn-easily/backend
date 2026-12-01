@@ -1,0 +1,389 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     EF Core · ლექცია 07 — Change Tracking და ტრანზაქციები: ნახევრად წაშლილი → მდგომარეობები → SaveChanges = ტრანზაქცია → ExecuteUpdate/Delete → ცხადი ტრანზაქცია → tracker-ის მახე
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">EF Core · ლექცია 07</div>
+    <h1 class="in" style="--d:.15s">Change Tracking —<br><span class="grad">და ტრანზაქციები</span></h1>
+    <p class="lead in mt" style="--d:.35s">როგორ ხედავს EF ცვლილებას, როგორ შევცვალოთ ათასი სტრიქონი ერთი ბრძანებით — და ან ყველაფერი, ან არაფერი 🔄</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">👁</div><div class="l">Tracker</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">⚡</div><div class="l">ExecuteUpdate</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">🔒</div><div class="l">Transaction</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · Change Tracking">
+  <div class="kicker c-red">💥 პრობლემა · ნახევრად შესრულებული</div>
+  <h2>დავალებები გადავიდა — <span class="c-red">მომხმარებელი კი დარჩა</span></h2>
+  <div class="grid2" style="gap:22px;align-items:start;margin-top:14px">
+    <div class="col" style="gap:12px">
+      <div class="card accent step" style="--a:var(--mvc);padding:12px 16px"><h3 style="font-size:19px">1️⃣ UPDATE ✅</h3><p class="small">ნინოს 40 დავალება → გიორგის</p></div>
+      <div class="card accent step" style="--a:var(--red);padding:12px 16px"><h3 style="font-size:19px">2️⃣ DELETE ❌</h3><p class="small">ადმინს ვერ წაშლი / ქსელი / exception</p></div>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="problem step" style="display:block;font-size:17px">ნინო ადგილზეა — <b>დავალებების გარეშე</b>. ბაზა „ნახევრად“ შეიცვალა</div>
+      <div class="callout step" style="--a:var(--net);font-size:17px">SQL 07: <code class="i">BEGIN … COMMIT</code> — ან ყველა, ან არცერთი (ACID)</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">+ „ყველა შესრულებული → არქივი“: 1000 ობიექტის ჩატვირთვა <b>ერთი</b> სვეტისთვის?</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: ნახევრად შესრულებული
+
+მომხმარებელი მიდის: მისი დავალებები სხვას უნდა გადაეცეს და თვითონ წაიშალოს. ორი ბრძანებაა:
+
+1. `UPDATE` — ნინოს 40 დავალება → გიორგის ✅
+2. `DELETE` — ნინოს წაშლა ❌ (ადმინია, ქსელი გაწყდა, exception)
+
+შედეგი: ნინო ადგილზეა, დავალებები კი სხვასთანაა — ბაზა „ნახევრად“ შეიცვალა. SQL 07-ზე ამას `BEGIN … COMMIT` აგვარებდა (Atomicity).
+
+მეორე პრობლემა: „ყველა შესრულებული → არქივში“. 02-ის ნიმუშით 1000 ობიექტი უნდა ჩავტვირთოთ, თითოს `IsArchived = true` დავუწეროთ და 1000 `UPDATE` გავაგზავნოთ — ერთი სვეტისთვის.
+
+დღეს: როგორ ხედავს EF ცვლილებას, როდის არის ტრანზაქცია თავისით, როდის — არა, და როგორ შევცვალოთ ბევრი სტრიქონი ერთი ბრძანებით.
+  </aside>
+</section>
+<section class="slide" data-section="1 · Change Tracking">
+  <div class="kicker c-mvc">⌨️ ერთად · entity-ის მდგომარეობები</div>
+  <h2>EF <span class="grad">თვალს ადევნებს</span></h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:16px;align-items:start;margin-top:4px">
+    <code-block id="st" lang="csharp" cls="xs" title="Demo/ChangeTrackerDemo.cs">
+TodoItem item = new TodoItem { UserId = userId, Title = "დემო", CreatedAt = DateTime.UtcNow };
+Console.WriteLine(db.Entry(item).State);      // Detached
+
+db.TodoItems.Add(item);
+Console.WriteLine(db.Entry(item).State);      // Added
+
+await db.SaveChangesAsync();
+Console.WriteLine(db.Entry(item).State);      // Unchanged
+
+item.Title = "დემო (შეცვლილი)";
+Console.WriteLine(db.Entry(item).State);      // Modified
+Console.WriteLine(db.ChangeTracker.DebugView.LongView);
+
+db.TodoItems.Remove(item);
+Console.WriteLine(db.Entry(item).State);      // Deleted
+
+await db.SaveChangesAsync();
+Console.WriteLine(db.Entry(item).State);      // Detached
+    </code-block>
+    <div class="col" style="gap:10px">
+      <table class="data step" style="font-size:14px">
+        <tr><th>მდგომარეობა</th><th>SaveChanges</th></tr>
+        <tr><td class="mono">Detached</td><td>არ იცნობს</td></tr>
+        <tr><td class="mono">Added</td><td class="new">INSERT</td></tr>
+        <tr><td class="mono">Unchanged</td><td>—</td></tr>
+        <tr><td class="mono">Modified</td><td class="new">UPDATE (მხოლოდ შეცვლილი)</td></tr>
+        <tr><td class="mono">Deleted</td><td class="new">DELETE</td></tr>
+      </table>
+      <i class="codestep" data-for="st" data-lines="12"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:14px"><b>DebugView</b>: Title: 'დემო (შეცვლილი)' Modified Originally 'დემო'</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ entity-ის მდგომარეობები
+
+```csharp Demo/ChangeTrackerDemo.cs
+TodoItem item = new TodoItem { UserId = userId, Title = "დემო", CreatedAt = DateTime.UtcNow };
+Console.WriteLine(db.Entry(item).State);      // Detached
+
+db.TodoItems.Add(item);
+Console.WriteLine(db.Entry(item).State);      // Added
+
+await db.SaveChangesAsync();
+Console.WriteLine(db.Entry(item).State);      // Unchanged
+
+item.Title = "დემო (შეცვლილი)";
+Console.WriteLine(db.Entry(item).State);      // Modified
+Console.WriteLine(db.ChangeTracker.DebugView.LongView);
+
+db.TodoItems.Remove(item);
+Console.WriteLine(db.Entry(item).State);      // Deleted
+
+await db.SaveChangesAsync();
+Console.WriteLine(db.Entry(item).State);      // Detached
+```
+
+| მდგომარეობა | რას ნიშნავს | SaveChanges |
+|---|---|---|
+| `Detached` | DataContext მას არ იცნობს | — |
+| `Added` | ახალია, ჩასაწერია | `INSERT` |
+| `Unchanged` | ჩატვირთულია, არ შეცვლილა | — |
+| `Modified` | შეიცვალა | `UPDATE` — მხოლოდ შეცვლილ სვეტებზე |
+| `Deleted` | წასაშლელია | `DELETE` |
+
+- **როგორ იგებს EF ცვლილებას:** ჩატვირთვისას ყოველი ობიექტის **ასლს** (snapshot) ინახავს; `SaveChanges`-ისას (და `Entry(...)`-ზე) ადარებს — `DetectChanges`. ამიტომ 02-ზე `Update()` არ გვჭირდებოდა.
+- `ChangeTracker.DebugView.LongView` — ყველა ობიექტი, მისი მდგომარეობა და რა შეიცვალა (`Title: 'დემო (შეცვლილი)' Modified Originally 'დემო'`).
+- `SaveChanges`-ის შემდეგ Added / Modified → Unchanged, Deleted → Detached.
+  </aside>
+</section>
+<section class="slide" data-section="1 · Change Tracking">
+  <div class="kicker">💡 ახსნა · SaveChanges = ტრანზაქცია</div>
+  <h2>ერთი SaveChanges — <span class="grad">უკვე ტრანზაქციაა</span></h2>
+  <div class="grid2" style="gap:20px;align-items:start;margin-top:12px">
+    <div class="term in"><div class="bar"><i></i><i></i><i></i><span>LogTo · ორი Add + ერთი Remove → SaveChangesAsync</span></div><div class="body" style="font-size:14px">Executed DbCommand …<br><span class="cy">INSERT INTO "TodoItems" …;<br>INSERT INTO "TodoItems" …;<br>DELETE FROM "TodoItems" WHERE "Id" = @p…;</span><br><span class="g">— ერთ ტრანზაქციაში, ერთი batch-ით</span></div></div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:16px">ყველა ცვლილება ერთად: ერთი ჩავარდა (CHECK, FK, unique) → <b>არცერთი</b> არ ინახება</div>
+      <div class="callout step" style="--a:var(--asp);font-size:16px">ამიტომ ნორმალურ კოდში ტრანზაქციას <b>არ</b> ვწერთ — SaveChanges აკეთებს</div>
+      <div class="problem step" style="display:block;font-size:16px">ცხადი ტრანზაქცია — როცა <b>ერთზე მეტი</b> ბრძანებაა: ორი SaveChanges, ან ExecuteUpdate + SaveChanges</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 SaveChanges = ტრანზაქცია
+
+ორი `Add`, ერთი `Remove`, მერე ერთი `SaveChangesAsync` → ლოგში სამი ბრძანება ერთად (batch), **ერთ ტრანზაქციაში**. თუ ერთ-ერთი ჩავარდა (CHECK, FK, unique), PostgreSQL ტრანზაქციას აუქმებს — არცერთი ცვლილება არ ინახება.
+
+ამიტომ ჩვეულებრივ კოდში ტრანზაქციას ხელით **არ** ვწერთ: ყველა ცვლილება ჯერ tracker-შია, ბოლოს ერთი `SaveChanges` — და ის ატომურია.
+
+ცხადი ტრანზაქცია საჭიროა მაშინ, როცა ბაზაში **ერთზე მეტი** ბრძანება მიდის ცალ-ცალკე:
+
+- ორი `SaveChanges` (მაგ. პირველის შედეგი მეორეს სჭირდება);
+- `ExecuteUpdateAsync` / `ExecuteDeleteAsync` + `SaveChanges` — `Execute…` tracker-ს გვერდს უვლის და მაშინვე ბაზაში მიდის;
+- `SqlQuery` / `ExecuteSql` + სხვა ცვლილებები.
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · ExecuteUpdate">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ExecuteUpdate</div>
+  <h2>ათასი სტრიქონი — <span class="grad">ერთი UPDATE</span></h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:16px;align-items:start;margin-top:6px">
+    <code-block id="eu" lang="csharp" cls="sm" title="Services/TodoService.cs">
+// TodoItem: public bool IsArchived { get; set; }   → Add-Migration AddIsArchived
+
+public async Task<int> ArchiveDoneAsync(Guid userId)
+{
+    return await _db.TodoItems
+        .Where(t => t.UserId == userId && t.Status == TodoStatus.Done && !t.IsArchived)
+        .ExecuteUpdateAsync(s => s.SetProperty(t => t.IsArchived, true));
+}
+    </code-block>
+    <div class="col" style="gap:11px">
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>LogTo</span></div><div class="body" style="font-size:13px"><span class="cy">UPDATE "TodoItems" AS t<br>SET "IsArchived" = TRUE<br>WHERE t."UserId" = @userId AND t."Status" = 'Done' AND NOT (t."IsArchived")</span></div></div>
+      <i class="codestep" data-for="eu" data-lines="7"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:14px"><b>SetProperty</b>(სვეტი, მნიშვნელობა) — რამდენიც გინდა, ჯაჭვით</div>
+      <div class="callout step" style="--a:var(--asp);font-size:14px">ჩატვირთვა არა, tracker არა, SaveChanges არა — <b>მაშინვე</b> ბაზაში. აბრუნებს რაოდენობას</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:14px">მისი წყვილი — <b>ExecuteDeleteAsync</b> (02-ის „გასუფთავება“)</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ExecuteUpdate: ათასი სტრიქონი — ერთი UPDATE
+
+```csharp Services/TodoService.cs
+// TodoItem: public bool IsArchived { get; set; }   → Add-Migration AddIsArchived
+
+public async Task<int> ArchiveDoneAsync(Guid userId)
+{
+    return await _db.TodoItems
+        .Where(t => t.UserId == userId && t.Status == TodoStatus.Done && !t.IsArchived)
+        .ExecuteUpdateAsync(s => s.SetProperty(t => t.IsArchived, true));
+}
+```
+
+```text ლოგი
+UPDATE "TodoItems" AS t
+SET "IsArchived" = TRUE
+WHERE t."UserId" = @userId AND t."Status" = 'Done' AND NOT (t."IsArchived")
+```
+
+- `ExecuteUpdateAsync` — `Where`-ით შერჩეულ ყველა სტრიქონზე ერთი `UPDATE`. ობიექტები არ იტვირთება, tracker-ს არ ეხება, `SaveChanges` არ სჭირდება — მაშინვე ბაზაში მიდის და შეცვლილი სტრიქონების რაოდენობას აბრუნებს.
+- `SetProperty(t => t.IsArchived, true)` — რამდენიმე სვეტი ჯაჭვით: `.SetProperty(…).SetProperty(…)`; მნიშვნელობა სხვა სვეტიდანაც: `SetProperty(t => t.Title, t => t.Title + " ✓")`.
+- წყვილი — `ExecuteDeleteAsync` (02-ის საკლასო).
+- **როდის:** ბევრ სტრიქონზე ერთი მარტივი წესი. **როდის არა:** როცა ობიექტის ლოგიკა / ვალიდაცია გჭირდება ან თითოს სხვადასხვა მნიშვნელობა — მაშინ ჩატვირთვა + `SaveChanges`.
+- სიებში არქივი აღარ ჩანს: `Where(t => … && !t.IsArchived)` (LMS / 07).
+  </aside>
+</section>
+<section class="slide" data-section="2 · ExecuteUpdate">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ცხადი ტრანზაქცია</div>
+  <h2>გადაცემა + წაშლა — <span class="grad">ან ორივე, ან არცერთი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:14px;align-items:start;margin-top:2px">
+    <code-block id="tx" lang="csharp" cls="xs" title="Services/UserService.cs">
+public async Task<int> DeleteWithTransferAsync(Guid userId, Guid toUserId)
+{
+    if (userId == DataContext.AdminId) throw new InvalidOperationException("ადმინს ვერ წაშლი");
+    if (userId == toUserId) throw new InvalidOperationException("საკუთარ თავს ვერ გადასცემ");
+
+    await using IDbContextTransaction transaction = await _db.Database.BeginTransactionAsync();
+
+    int moved = await _db.TodoItems
+        .Where(t => t.UserId == userId)
+        .ExecuteUpdateAsync(s => s.SetProperty(t => t.UserId, toUserId));
+
+    _db.ChangeTracker.Clear();
+
+    User user = await _db.Users.FirstAsync(u => u.Id == userId);
+    _db.Users.Remove(user);
+    await _db.SaveChangesAsync();
+
+    await transaction.CommitAsync();
+    return moved;
+}
+    </code-block>
+    <div class="col" style="gap:9px">
+      <i class="codestep" data-for="tx" data-lines="6"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:14px"><b>BEGIN</b>; <code class="i">await using</code> — Commit-მდე exception → <b>ROLLBACK</b> თავისით</div>
+      <i class="codestep" data-for="tx" data-lines="8-10"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">1. UPDATE — ტრანზაქციის <b>შიგნით</b></div>
+      <i class="codestep" data-for="tx" data-lines="14-16"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">2. DELETE — SaveChanges <b>იმავე</b> ტრანზაქციას იყენებს</div>
+      <i class="codestep" data-for="tx" data-lines="18"></i>
+      <div class="solve step" data-with style="display:block;font-size:14px">3. <b>COMMIT</b> — ორივე ერთად</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ცხადი ტრანზაქცია: გადაცემა + წაშლა
+
+```csharp Services/UserService.cs
+public async Task<int> DeleteWithTransferAsync(Guid userId, Guid toUserId)
+{
+    if (userId == DataContext.AdminId) throw new InvalidOperationException("ადმინს ვერ წაშლი");
+    if (userId == toUserId) throw new InvalidOperationException("საკუთარ თავს ვერ გადასცემ");
+
+    await using IDbContextTransaction transaction = await _db.Database.BeginTransactionAsync();
+
+    int moved = await _db.TodoItems
+        .Where(t => t.UserId == userId)
+        .ExecuteUpdateAsync(s => s.SetProperty(t => t.UserId, toUserId));
+
+    _db.ChangeTracker.Clear();
+
+    User user = await _db.Users.FirstAsync(u => u.Id == userId);
+    _db.Users.Remove(user);
+    await _db.SaveChangesAsync();
+
+    await transaction.CommitAsync();
+    return moved;
+}
+```
+
+- `BeginTransactionAsync()` → `BEGIN`. ამის შემდეგ ყველა ბრძანება — `ExecuteUpdate`-იც და `SaveChanges`-იც — **ერთ** ტრანზაქციაშია (`SaveChanges` საკუთარს აღარ ხსნის).
+- `CommitAsync()` → `COMMIT`: ორივე ცვლილება ერთად ინახება.
+- `await using` — თუ `CommitAsync`-მდე exception მოხდა, ტრანზაქცია `Dispose`-ზე თავისით უქმდება (`ROLLBACK`): დავალებები არ გადავა და მომხმარებელი არ წაიშლება. ცალკე `RollbackAsync` აქ არ გვჭირდება.
+- `IDbContextTransaction` — `using Microsoft.EntityFrameworkCore.Storage;`.
+- `_db.ChangeTracker.Clear()` — შემდეგ სლაიდზე.
+- Settings და Assignments `Remove(user)`-ზე Cascade-ით იშლება (ბაზა აკეთებს).
+  </aside>
+</section>
+<section class="slide" data-section="2 · ExecuteUpdate">
+  <div class="kicker c-red">💥 მახე · tracker არ იცის</div>
+  <h2>ExecuteUpdate-ის შემდეგ — <span class="c-red">მეხსიერებაში ძველი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:16px;align-items:start;margin-top:6px">
+    <code-block id="trap" lang="csharp" cls="sm" title="⭐⭐ საკლასო">
+TodoItem first = (await todos.GetAllAsync(me.Id)).First();   // ჩატვირთულია, Done
+await todos.ArchiveDoneAsync(me.Id);                         // ბაზაში: IsArchived = true
+Console.WriteLine(first.IsArchived);                         // false ❌
+
+await db.Entry(first).ReloadAsync();                         // ბაზიდან თავიდან
+Console.WriteLine(first.IsArchived);                         // true ✅
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:15px"><b>ExecuteUpdate</b> ბაზას ცვლის, tracker-ის ასლს — <b>არა</b></div>
+      <div class="problem step" style="display:block;font-size:15px">DeleteWithTransfer-ში: ჩატვირთულ დავალებებს ძველი <b>UserId</b> → Remove(user)-ის Cascade მათ <b>წაშლიდა</b>!</div>
+      <div class="solve step" style="display:block;font-size:15px"><b>ReloadAsync</b> — ერთი ობიექტი · <b>ChangeTracker.Clear()</b> — ყველაფერი დაივიწყე, თავიდან წაიკითხე</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 მახე: ExecuteUpdate-ის შემდეგ მეხსიერებაში ძველი მნიშვნელობა
+
+```csharp ⭐⭐ საკლასო
+TodoItem first = (await todos.GetAllAsync(me.Id)).First();   // ჩატვირთულია, Done
+await todos.ArchiveDoneAsync(me.Id);                         // ბაზაში: IsArchived = true
+Console.WriteLine(first.IsArchived);                         // false ❌
+
+await db.Entry(first).ReloadAsync();                         // ბაზიდან თავიდან
+Console.WriteLine(first.IsArchived);                         // true ✅
+```
+
+`ExecuteUpdate` / `ExecuteDelete` პირდაპირ ბაზაში მუშაობს — tracker-ში ჩატვირთული ობიექტები ამის შესახებ არაფერი იციან და ძველ მნიშვნელობებს ინახავენ.
+
+ეს უბრალოდ „ძველი ეკრანი“ კი არ არის — შეიძლება ზიანი მოიტანოს: `DeleteWithTransferAsync`-ში, თუ მომხმარებლის დავალებები უკვე ჩატვირთული იყო (მენიუს სია), tracker ფიქრობს, რომ ისინი ისევ მას ეკუთვნის. `Remove(user)` → EF tracker-ში Cascade-ს ასრულებს და **ამ დავალებებს წაშლის** — თუმცა ბაზაში ისინი უკვე სხვას ეკუთვნის.
+
+- `await db.Entry(x).ReloadAsync()` — ერთი ობიექტი ბაზიდან თავიდან.
+- `db.ChangeTracker.Clear()` — tracker ყველაფერს „ივიწყებს“; რაც შემდეგ გჭირდება, ბაზიდან თავიდან იკითხება.
+
+წესი: `Execute…`-ის შემდეგ იმავე `DataContext`-ში უკვე ჩატვირთულ ობიექტებს ნუ ენდობი.
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">ან ყველაფერი —<br><span class="grad">ან არაფერი</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>Detached · Added · Unchanged · Modified · Deleted</li><li>ერთი SaveChanges = ერთი ტრანზაქცია</li><li>ExecuteUpdate / ExecuteDelete — ერთი ბრძანება, tracker-ის გარეშე</li><li>ბევრი ბრძანება → BeginTransaction … Commit; შემდეგ — Clear / Reload</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🔁 <b>Code First vs Database First</b>: როცა ბაზა უკვე არსებობს — კოდს EF წერს</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🔒</div>
+  <aside class="study">
+## შეჯამება · ან ყველაფერი — ან არაფერი
+
+**დაიმახსოვრე:**
+
+1. entity-ის მდგომარეობები: `Detached`, `Added`, `Unchanged`, `Modified`, `Deleted`; EF ცვლილებას ასლთან შედარებით პოულობს. `Entry(x).State`, `ChangeTracker.DebugView`.
+2. ერთი `SaveChanges` — ერთი ტრანზაქცია: ყველა ცვლილება ან ინახება, ან არა. ჩვეულებრივ ცხადი ტრანზაქცია არ გვჭირდება.
+3. `ExecuteUpdateAsync(s => s.SetProperty(…))` / `ExecuteDeleteAsync()` — ბევრ სტრიქონზე ერთი ბრძანება, ჩატვირთვის და `SaveChanges`-ის გარეშე.
+4. რამდენიმე ცალკე ბრძანება (Execute… + SaveChanges, ორი SaveChanges) → `await using IDbContextTransaction t = await _db.Database.BeginTransactionAsync();` … `await t.CommitAsync();`; exception → rollback.
+5. `Execute…` tracker-ს არ ანახლებს: `Entry(x).ReloadAsync()` ან `ChangeTracker.Clear()`.
+
+### ⏭️ შემდეგ
+
+🔁 Code First vs Database First: როცა ბაზა უკვე არსებობს — კოდს EF წერს.
+  </aside>
+</section>
+<lecture-homework/>

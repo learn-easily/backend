@@ -1,0 +1,33 @@
+{
+  "title": "Change Tracking და ტრანზაქციები",
+  "why": "მომხმარებელი მიდის — მისი დავალებები სხვას უნდა გადაეცეს და თვითონ წაიშალოს. ორი ბრძანებაა: UPDATE და DELETE. თუ მეორე ჩავარდა, დავალებები უკვე სხვასთანაა, მომხმარებელი კი ადგილზე — ბაზა „ნახევრად“ შეიცვალა. SQL 07-ზე ამას `BEGIN … COMMIT` აგვარებდა. დღეს ვნახავთ, როგორ ადევნებს EF თვალს ობიექტებს (change tracking), რატომაა ერთი `SaveChanges` უკვე ტრანზაქცია, როდის გვჭირდება ცხადი ტრანზაქცია — და როგორ შევცვალოთ ათასი სტრიქონი ერთი ბრძანებით, ჩატვირთვის გარეშე.",
+  "outcomes": [
+    "entity-ის მდგომარეობები: `Detached`, `Added`, `Unchanged`, `Modified`, `Deleted`; `ChangeTracker.DebugView`",
+    "როგორ პოულობს EF ცვლილებას; ერთი `SaveChanges` = ერთი ტრანზაქცია",
+    "ცხადი ტრანზაქცია: `BeginTransactionAsync` / `CommitAsync`, rollback exception-ისას",
+    "`ExecuteUpdateAsync` / `ExecuteDeleteAsync` — ბევრი სტრიქონი ერთი ბრძანებით",
+    "მახე: `ExecuteUpdate` change tracker-ს გვერდს უვლის — `ChangeTracker.Clear`, `Reload`"
+  ],
+  "review": [
+    {
+      "q": "ობიექტი `new`-ით შევქმენით, `Add`-ით დავამატეთ, `SaveChanges` გამოვიძახეთ, `Title` შევცვალეთ. რა მდგომარეობები გაიარა?",
+      "a": "Detached → Added → Unchanged → Modified. შემდეგი SaveChanges-ის შემდეგ ისევ Unchanged"
+    },
+    {
+      "q": "ორი `Add` და ერთი `Remove`, მერე ერთი `SaveChangesAsync` — ტრანზაქცია დაგვჭირდება?",
+      "a": "არა — ერთი SaveChanges თავისით ერთ ტრანზაქციაშია: ან სამივე, ან არცერთი"
+    },
+    {
+      "q": "მაშინ `DeleteWithTransferAsync`-ს ცხადი ტრანზაქცია რატომ სჭირდება?",
+      "a": "ორი ცალკე ბრძანებაა: ExecuteUpdateAsync მაშინვე ბაზაშია (SaveChanges-ის გარეშე) და მერე SaveChanges. BeginTransaction ორივეს ერთ ტრანზაქციაში აერთიანებს; Commit-მდე exception → ორივე უქმდება"
+    },
+    {
+      "q": "`ExecuteUpdateAsync` vs ჩატვირთვა + შეცვლა + `SaveChanges` — როდის რომელი?",
+      "a": "ExecuteUpdate — ბევრ სტრიქონზე ერთი წესი, ერთი UPDATE, ჩატვირთვის გარეშე. ჩატვირთვა — როცა ობიექტის ლოგიკა / ვალიდაცია გჭირდება ან თითოს სხვადასხვა მნიშვნელობა"
+    },
+    {
+      "q": "`ExecuteUpdate`-ის შემდეგ ჩატვირთულ ობიექტს ძველი მნიშვნელობა აქვს. რატომ და რა ვქნათ?",
+      "a": "ის პირდაპირ ბაზაში მუშაობს და tracker-ს არ ანახლებს. `Entry(x).ReloadAsync()` ან `ChangeTracker.Clear()` და თავიდან წაკითხვა"
+    }
+  ]
+}

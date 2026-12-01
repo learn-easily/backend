@@ -1,57 +1,44 @@
-# SchoolDemo — ისტორიაში მოგზაურობა
+# 📋 EF-08 · LibraryReader: ბიბლიოთეკა Database First-ით
 
-მიგრაციები წინ, უკან და SQL-ად
+შენი LibraryApp-ის ბაზა (`library_ef`) — ახლა სხვა მხრიდან
 
 ## მოთხოვნები
 
-- SchoolDemo ბოლომდე: Group + 1-N კავშირი + დაბეჭდვა (თუ კლასში ვერ მორჩით)
-- `Student`-ს `Email` → `Add-Migration AddStudentEmail` → წაიკითხე → `Update-Database`
-- `Update-Database <Groups-ის მიგრაცია>` — უკან; SSMS: Email გაქრა? მერე ისევ წინ
-- `Script-Migration` — შეინახე SQL, რომელიც EF-მა დაწერა
+- ახალი პროექტი **LibraryReader**, `Scaffold-DbContext` `library_ef`-ზე — `-Tables`-ით (მიგრაციების ცხრილის გარეშე), `-Context DataContext`
+- **`COMPARE.md`** პროექტში — 6 განსხვავება LibraryApp-თან, თითოზე „რატომ“: enum-ები (`BookStatus`), N–N `Authors` (`BookAuthors`), `Review` (შედგენილი გასაღები), `Loan`-ის ორი FK, Configuration ფაილები, Id-ის გენერაცია
+- **ორი მოთხოვნა** LibraryReader-ში: (1) ხელმისაწვდომი წიგნები ავტორებით (`Include(b => b.Authors)`), (2) ყველაზე აქტიური მკითხველი — projection-ით
+- connection string-ის `#warning` — წაიკითხე და ერთი წინადადებით ჩაწერე `COMPARE.md`-ში, რას ნიშნავს
 
 ## ✓ მზადაა, როცა
 
-`__EFMigrationsHistory`-ში 3 მიგრაციაა, და შეგიძლია ახსნა, რა მოხდა Email-ის მონაცემებს უკან დაბრუნებისას
+LibraryReader ბეჭდავს იმავე წიგნებს, რასაც LibraryApp; `COMPARE.md` — 6 პუნქტი; `Migrations` საქაღალდე არ არის
 
 ## ⭐ ბონუსი
 
-- Email-ს `int?`-ის მსგავსად ისე დაამატე, რომ ძველ სტუდენტებს ცარიელი კი არა, `NULL` ჰქონდეთ (`string?`)
+- `-DataAnnotations` ფლაგით scaffold ცალკე საქაღალდეში — რა შეიცვალა entity-ებში? რომელი ვარიანტი უფრო გეწონება და რატომ?
+
+## 💡 მინიშნება
+
+`-Tables Books,Authors,BookAuthors,Genres,Members,MemberCards,Loans,Reviews` — სახელები ზუსტად ისე, როგორც ბაზაშია (დიდი ასოებით). enum-ის ნაცვლად სტატუსი ტექსტია: `Where(b => b.Status == "Available")`.
 
 ## ამოხსნა
 
-```csharp Group.cs
-public class Group
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public List<Student> Students { get; set; } = new List<Student>();
-}
-```
+```csharp Program.cs !
+using DataContext db = new DataContext();
 
-```csharp Student.cs
-public class Student
-{
-    public int Id { get; set; }
-    public string FirstName { get; set; } = string.Empty;
-    public string LastName { get; set; } = string.Empty;
-    public string? Email { get; set; }        // NULL ძველებისთვის
+var available = await db.Books
+    .Where(b => b.Status == "Available")          // enum აღარ არის — ტექსტი
+    .Include(b => b.Authors)
+    .OrderBy(b => b.Title)
+    .ToListAsync();
 
-    public int? GroupId { get; set; }         // ძველ სტუდენტებს ჯგუფი არ აქვთ
-    public Group? Group { get; set; }
-}
-```
+foreach (var b in available)
+    Console.WriteLine($"{b.Title} — {string.Join(", ", b.Authors.Select(a => a.Name))}");
 
-```plain Package Manager Console !
-Add-Migration AddGroups
-Update-Database
-Add-Migration AddStudentEmail
-Update-Database
+var top = await db.Members
+    .OrderByDescending(m => m.Loans.Count)
+    .Select(m => new { m.Name, Loans = m.Loans.Count })
+    .FirstOrDefaultAsync();
 
-Update-Database AddGroups   # უკან: Email სვეტი იშლება
-Update-Database             # წინ: Email ბრუნდება — ცარიელი
-Script-Migration            # ყველა მიგრაცია — SQL-ად
-```
-
-```warn
-უკან დაბრუნებისას `Down()` სვეტს **შლის** — მასში ჩაწერილი Email-ები სამუდამოდ იკარგება. წინ რომ წახვალ, სვეტი ცარიელი დაბრუნდება. ამიტომაა წესი: გაშვებულ მიგრაციას რეალურ ბაზაზე ასე არ „ვატრიალებთ“ — ახალ მიგრაციას ვწერთ.
+Console.WriteLine($"ყველაზე აქტიური: {top?.Name} ({top?.Loans})");
 ```

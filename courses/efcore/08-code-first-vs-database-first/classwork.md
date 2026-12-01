@@ -1,18 +1,21 @@
-# SchoolDemo — დამოუკიდებლად
+# TodoReader: scaffold და შედარება — აირჩიე დონე
 
-დავალება · ~13 წთ
+ახალი პროექტი TodoReader, იმავე `todo` ბაზაზე. ორი პროექტი გვერდიგვერდ გახსენი
 
 ## ნაბიჯები
 
-- ახალი **SchoolDemo**, ბაზა **SchoolDb**
-- `Student`: `Id`, `FirstName`, `LastName` → `InitialCreate` + 3 სტუდენტი
-- ახალი Entity `Group`: `Id`, `Name` — ერთ ჯგუფში ბევრი სტუდენტი → მიგრაცია
-- `Program.cs`: 2 ჯგუფი, სტუდენტები გაანაწილე და დაბეჭდე „ჯგუფი → სტუდენტები“
+- ⭐ **scaffold** — package-ები და `Scaffold-DbContext` (LMS / 08). დაითვალე: რამდენი კლასი შეიქმნა? რომელი ცხრილისთვის **არ** შეიქმნა და რატომ?
+- ⭐⭐ **შედარების ცხრილი** — 5 განსხვავება TodoApp-ის ხელით დაწერილ და scaffold-ის კოდს შორის (ტიპი, სახელი, კონფიგურაციის ადგილი…) და თითოეულზე: რატომ
+- ⭐⭐⭐ **ჩაწერა TodoReader-იდან** — ახალი დავალება: ჯერ `Id`-ის გარეშე (რა მოხდა?), მერე `Guid.CreateVersion7()`-ით. TodoApp-ში გამოჩნდა?
 
 ## ✓ მზადაა, როცა
 
-SSMS-ში ჩანს Groups + FK, და კონსოლი ჯგუფებს სტუდენტებით ბეჭდავს
+⭐ → 6 კლასი, `TodoItemTags` — კლასის გარეშე (მხოლოდ ორი FK — N–N); ⭐⭐ → ცხრილი 5 სტრიქონით; ⭐⭐⭐ → პირველი ცდა: მეორე დავალებაზე `duplicate key` (ორივეს `Guid.Empty`), მეორე — TodoApp-ის სიაში ჩანს
+
+## ⭐ ბონუსი
+
+- `-Tables`-ის გარეშე scaffold — `__EFMigrationsHistory`-საც დააგენერირებს? რატომ ჯობს `-Tables`?
 
 ## 💡 მინიშნება
 
-სად იქნება FK — Students-ში თუ Groups-ში? („ბევრის“ მხარეს.) ძველ სტუდენტებს ჯგუფი არ აქვთ — გაიხსენე AddCategories. ჯგუფიდან სტუდენტები: `db.Groups.Include(g => g.Students)`.
+რაც შედარებაში მოძებნე: `TodoStatus` vs `string`; `TodoItems` / `ReviewTasks` vs `TodoItemUsers` / `TodoItemReviewers`; `Data/Configurations` vs ერთი `OnModelCreating`; `List<T>` vs `virtual ICollection<T>`; `= string.Empty` vs `= null!`; seed (`HasData`) — არ არის.

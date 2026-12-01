@@ -1,33 +1,33 @@
 {
-  "title": "Database First პრაქტიკაში",
-  "repo": "efcore-03-database-first",
-  "why": "სამსახურში ხშირად ბაზა უკვე არსებობს: წლების წინ შექმნილი, სხვისი, DBA-ს მიერ მართული — და ცხრილების შეცვლის უფლება არ გაქვს. კლასებს ხელით ხომ არ გადაწერ? დღეს Database First-ს პრაქტიკაში ვხედავთ: ერთი ბრძანებით ბაზიდან კოდი, და როგორ განვაახლოთ ის ისე, რომ ჩვენი კოდი არ დაიკარგოს.",
+  "title": "Database First: ლიგის ბაზა",
+  "why": "SQL-ის კურსზე ⚽ ლიგის ბაზა ხელით ავაწყვეთ: ცხრილები, FK-ები, CHECK-ები, view `standings`. ახლა მასთან C#-იდან ვიმუშავებთ — ბაზას არ ვეხებით, კლასებს scaffold წერს. ეს ზუსტად ის სიტუაციაა, რაც სამსახურში გხვდება: არსებული ბაზა, სხვისი სახელები (`first_name`, `home_club_id`), view-ები. დღეს ვკითხულობთ, რა შექმნა scaffold-მა, ვწერთ ტურნირის ცხრილს LINQ-ით და ვადარებთ SQL 06-ს, ჩვენს კოდს `partial` კლასებში ვინახავთ — და ბაზის შეცვლის შემდეგ ხელახალი scaffold ჩვენს კოდს აღარ წაშლის.",
   "outcomes": [
-    "SQL სკრიპტით შექმნილი ბაზიდან კლასების გენერაცია: `Scaffold-DbContext`",
-    "გენერირებული Entity-ების და `OnModelCreating`-ის წაკითხვა",
-    "ბაზის ცვლილების შემდეგ განახლება: `-Force`",
-    "საკუთარი კოდის დაცვა `partial` კლასებით"
+    "არსებული ბაზის scaffold: snake_case → C#-ის სახელები (`HasColumnName`), ორი FK ერთ ცხრილზე, `PositionNavigation`",
+    "view scaffold-ში: entity გასაღების გარეშე (`HasNoKey`, `ToView`)",
+    "LINQ scaffold-ის მოდელზე: ტურნირის ცხრილი, ბომბარდირები, მატჩები — და შედარება SQL 05–06-თან",
+    "`partial` კლასები და `OnModelCreatingPartial` — ჩვენი კოდი გენერირებულისგან ცალკე",
+    "ბაზა შეიცვალა → `Scaffold-DbContext … -Force`"
   ],
   "review": [
     {
-      "q": "რას აკეთებს `Scaffold-DbContext`?",
-      "a": "ბაზას კითხულობს და აგენერირებს Entity კლასებს + DbContext-ს"
+      "q": "ბაზაში `home_club_id` და `away_club_id` — scaffold-მა `Club`-ში რა navigation-ები შექმნა?",
+      "a": "`MatchHomeClubs` და `MatchAwayClubs` — ორი კოლექცია; Match-ში — `HomeClub` და `AwayClub`"
     },
     {
-      "q": "ცხრილი Products — რა ჰქვია კლასს და DbSet-ს?",
-      "a": "`class Product` (მხოლობითი) · `DbSet Products`"
+      "q": "`players.position` სვეტი + FK `positions`-ზე. რატომ ჩნდება `PositionNavigation`?",
+      "a": "`Position` სახელი უკვე სვეტს (string FK) უკავია — navigation-ს EF `PositionNavigation`-ს არქმევს"
     },
     {
-      "q": "DBA-მ სვეტი დაამატა. რას ვაკეთებთ?",
-      "a": "იგივე `Scaffold-DbContext` + `-Force`"
+      "q": "view `standings` — scaffold-ში როგორ გამოიყურება და რა არ შეგიძლია მასთან?",
+      "a": "entity გასაღების გარეშე: `HasNoKey().ToView(\"standings\")`, ყველა სვეტი nullable. მხოლოდ კითხვა — Add / Update / Remove არა"
     },
     {
-      "q": "`-Force`-მა ჩვენი კოდი წაშალა. როგორ ავიცილოთ თავიდან?",
-      "a": "`partial` კლასი ცალკე ფოლდერში, იგივე namespace-ით"
+      "q": "`Player.FullName` `partial`-ში დავამატეთ. `Where(p => p.FullName.Contains(\"Saba\"))` რატომ ჩავარდება?",
+      "a": "FullName მხოლოდ C#-შია — ბაზაში სვეტი არ არის და EF მას SQL-ად ვერ თარგმნის. მოთხოვნაში — `p.FirstName + \" \" + p.LastName`"
     },
     {
-      "q": "Database First პროექტში Migrations ფოლდერი რატომ არ არის?",
-      "a": "ბაზას EF არ ქმნის — ის უკვე არსებობს; ცვლილებები ბაზაში ხდება"
+      "q": "DBA-მ `clubs`-ს სვეტი დაამატა. რას აკეთებ და რა არ იკარგება?",
+      "a": "იგივე `Scaffold-DbContext … -Force`: გენერირებული ფაილები გადაიწერება. partial ფაილები (`Models/Partials`, `DataContext.Partial.cs`) — არა"
     }
   ]
 }
