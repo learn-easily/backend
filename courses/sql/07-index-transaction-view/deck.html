@@ -1,0 +1,669 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     SQL · ლექცია 07 — Production: 100 000 სტრიქონი → ინდექსი/EXPLAIN → FK ინდექსები → ტრანსფერი ტრანზაქციით → ROLLBACK → ACID → VIEW → window functions → jsonb → function/procedure/trigger
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">SQL · ლექცია 07</div>
+    <h1 class="in" style="--d:.15s">ბაზა —<br><span class="grad">production-ისთვის</span></h1>
+    <p class="lead in mt" style="--d:.35s">ინდექსი, ტრანზაქცია, VIEW და window functions — სიჩქარე, მთლიანობა და რეიტინგი ⚡</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">⚡</div><div class="l">INDEX</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">🔒</div><div class="l">BEGIN</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">🥇</div><div class="l">RANK</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · ინდექსი">
+  <div class="kicker c-red">💥 პრობლემა · 100 000 მოთამაშე</div>
+  <h2>ერთი გვარი — <span class="c-red">99 998 ზედმეტი წაკითხვა</span></h2>
+  <code-block id="big" lang="sql" cls="xs" title="league/07-index.sql">
+CREATE TABLE players_big AS
+SELECT uuidv7()                                   AS id,
+       'Player' || n                              AS first_name,
+       'Lastname' || (n % 50000)                  AS last_name,
+       (ARRAY['GK', 'DF', 'MF', 'FW'])[1 + n % 4] AS position,
+       (1000 + n % 9000)::numeric(12,2)           AS salary
+FROM generate_series(1, 100000) AS n;
+
+EXPLAIN ANALYZE
+SELECT * FROM players_big WHERE last_name = 'Lastname4242';
+  </code-block>
+  <div class="grid2 mt" style="gap:16px;align-items:start">
+    <div class="term step"><div class="bar"><i></i><i></i><i></i><span>EXPLAIN ANALYZE · ინდექსის გარეშე</span></div><div class="body" style="font-size:15px"><span class="r">Seq Scan</span> on players_big<br>&nbsp;&nbsp;Filter: (last_name = 'Lastname4242')<br>&nbsp;&nbsp;<span class="warn">Rows Removed by Filter: 99998</span><br>Execution Time: <span class="r">11.352 ms</span></div></div>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="big" data-lines="1-7"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>generate_series</b> — რიცხვები 1-დან 100 000-მდე → 100 000 სტრიქონი ერთი ბრძანებით</div>
+      <i class="codestep" data-for="big" data-lines="9-10"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>EXPLAIN ANALYZE</b> — როგორ შეასრულა ბაზამ და რამდენ ხანში</div>
+      <div class="problem step" style="display:block;font-size:16px"><b>Seq Scan</b>: 2 სტრიქონისთვის — <b>ყველა</b> წაიკითხა</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: 100 000 მოთამაშე
+
+```sql league/07-index.sql
+CREATE TABLE players_big AS
+SELECT uuidv7()                                   AS id,
+       'Player' || n                              AS first_name,
+       'Lastname' || (n % 50000)                  AS last_name,
+       (ARRAY['GK', 'DF', 'MF', 'FW'])[1 + n % 4] AS position,
+       (1000 + n % 9000)::numeric(12,2)           AS salary
+FROM generate_series(1, 100000) AS n;
+
+EXPLAIN ANALYZE
+SELECT * FROM players_big WHERE last_name = 'Lastname4242';
+```
+
+```text შედეგი
+Seq Scan on players_big
+  Filter: (last_name = 'Lastname4242')
+  Rows Removed by Filter: 99998
+Execution Time: 11.352 ms
+```
+
+- `CREATE TABLE … AS SELECT` — ცხრილი მოთხოვნის შედეგიდან. `generate_series(1, 100000)` — რიცხვების „ცხრილი“: 100 000 სატესტო სტრიქონი ერთი ბრძანებით. `::numeric(12,2)` — ტიპის გადაყვანა.
+- `EXPLAIN ANALYZE` — მოთხოვნას ასრულებს და აჩვენებს **გეგმას**: როგორ მოძებნა და რამდენი დრო დასჭირდა.
+- **Seq Scan** (sequential scan) — ცხრილის ყველა სტრიქონი თავიდან ბოლომდე. 2 სტრიქონის საპოვნელად 99 998 ზედმეტი წაიკითხა. 11 ms ცოტაა — მაგრამ წამში 1000 მომხმარებლით და მილიონ სტრიქონზე სერვერი ამას ვერ გაუძლებს.
+  </aside>
+</section>
+<section class="slide" data-section="1 · ინდექსი">
+  <div class="kicker">💡 ახსნა · ინდექსი</div>
+  <h2>ინდექსი — <span class="grad">წიგნის საძიებელი</span></h2>
+  <div class="grid2" style="gap:22px;align-items:start;margin-top:12px">
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px">📖 წიგნის ბოლოს: „Foreign key — გვ. 214“. ყველა გვერდს აღარ ფურცლავ</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px"><b>ინდექსი</b> — სვეტის მნიშვნელობები <b>დალაგებულად</b> (B-tree) + მისამართი სტრიქონამდე. ძებნა — როგორც ორობითი ძებნა</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:17px">C#: <code class="i">List</code>-ში ძებნა vs <code class="i">Dictionary</code>-ში გასაღებით</div>
+    </div>
+    <table class="data step" style="font-size:16px">
+      <tr><th></th><th>ინდექსის გარეშე</th><th>ინდექსით</th></tr>
+      <tr><td>ძებნა / JOIN / ORDER BY</td><td class="bad">ყველა სტრიქონი</td><td class="new">პირდაპირ</td></tr>
+      <tr><td>INSERT / UPDATE / DELETE</td><td>ცხრილი</td><td class="bad">ცხრილი + ინდექსი</td></tr>
+      <tr><td>ადგილი დისკზე</td><td>ცხრილი</td><td class="bad">+ ინდექსი</td></tr>
+    </table>
+  </div>
+  <aside class="study">
+### 💡 ინდექსი — წიგნის საძიებელი
+
+წიგნის ბოლოს საძიებელი: „Foreign key — გვ. 214“. ყველა გვერდის ფურცვლა აღარ გჭირდება.
+
+**ინდექსი** — სვეტის მნიშვნელობები დალაგებულად (ხის სტრუქტურა, **B-tree**) და თითოეულთან — მისამართი ცხრილის სტრიქონამდე. დალაგებულში ძებნა ორობითია: 100 000-დან ~17 ნაბიჯი. C#-ის ანალოგია: `List`-ში ძებნა (ყველას ამოწმებ) vs `Dictionary`-ში გასაღებით.
+
+| | ინდექსის გარეშე | ინდექსით |
+|---|---|---|
+| ძებნა / JOIN / ORDER BY ამ სვეტით | ყველა სტრიქონი | პირდაპირ |
+| INSERT / UPDATE / DELETE | მხოლოდ ცხრილი | ცხრილი **და** ინდექსი |
+| ადგილი დისკზე | ცხრილი | + ინდექსი |
+
+ინდექსი უფასო არ არის: კითხვას აჩქარებს, ჩაწერას — ანელებს. ამიტომ ყველა სვეტზე არა — მხოლოდ იქ, რითაც ხშირად ეძებ ან აერთებ.
+  </aside>
+</section>
+<section class="slide" data-section="1 · ინდექსი">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · CREATE INDEX</div>
+  <h2>იგივე მოთხოვნა — <span class="grad">ინდექსით</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:20px;align-items:start;margin-top:8px">
+    <code-block id="idx" lang="sql" cls="sm" title="league/07-index.sql">
+CREATE INDEX ON players_big (last_name);
+
+EXPLAIN ANALYZE
+SELECT * FROM players_big WHERE last_name = 'Lastname4242';
+
+DROP TABLE players_big;
+    </code-block>
+    <div class="term step"><div class="bar"><i></i><i></i><i></i><span>EXPLAIN ANALYZE · ინდექსით</span></div><div class="body" style="font-size:15px">Bitmap Heap Scan on players_big<br>&nbsp;&nbsp;-&gt; <span class="g">Bitmap Index Scan</span> on players_big_last_name_idx<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Index Cond: (last_name = 'Lastname4242')<br>Execution Time: <span class="g">0.326 ms</span></div></div>
+  </div>
+  <div class="grid3 mt" style="gap:12px">
+    <i class="codestep" data-for="idx" data-lines="1"></i>
+    <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>CREATE INDEX ON</b> ცხრილი (სვეტი) — სახელს ბაზა თვითონ არქმევს</div>
+    <div class="callout step" style="--a:var(--asp);font-size:16px"><b>Index Scan</b> — 11 ms → 0.3 ms: <b>30-ჯერ</b> სწრაფი. მილიონზე — ათასჯერ</div>
+    <i class="codestep" data-for="idx" data-lines="6"></i>
+    <div class="callout step" data-with style="--a:var(--mvc);font-size:16px">სატესტო ცხრილი აღარ გვჭირდება</div>
+  </div>
+  <aside class="study">
+### ⌨️ CREATE INDEX
+
+```sql league/07-index.sql
+CREATE INDEX ON players_big (last_name);
+
+EXPLAIN ANALYZE
+SELECT * FROM players_big WHERE last_name = 'Lastname4242';
+
+DROP TABLE players_big;
+```
+
+```text შედეგი
+Bitmap Heap Scan on players_big
+  -> Bitmap Index Scan on players_big_last_name_idx
+       Index Cond: (last_name = 'Lastname4242')
+Execution Time: 0.326 ms
+```
+
+- `CREATE INDEX ON ცხრილი (სვეტი)` — სახელს ბაზა თვითონ არქმევს (`players_big_last_name_idx`).
+- გეგმაში ახლა **Index Scan** ჩანს (`Bitmap Index Scan` — მისი სახეობა, როცა რამდენიმე სტრიქონია): 11 ms → 0.3 ms. 100 000-ზე ~30-ჯერ, მილიონებზე — ათასობითჯერ სწრაფი, რადგან ძებნის დრო ინდექსით თითქმის არ იზრდება.
+- ზუსტი რიცხვები შენს კომპიუტერზე სხვა იქნება — მნიშვნელოვანია `Seq Scan` → `Index Scan` და განსხვავების მასშტაბი.
+  </aside>
+</section>
+<section class="slide" data-section="1 · ინდექსი">
+  <div class="kicker c-mvc">⌨️ ერთად · ინდექსები ლიგაში</div>
+  <h2>რაზე <span class="grad">დავამატოთ?</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:20px;align-items:start;margin-top:8px">
+    <code-block id="lidx" lang="sql" cls="sm" title="league/07-index.sql">
+CREATE INDEX ON players (club_id);
+CREATE INDEX ON goals (match_id);
+CREATE INDEX ON goals (player_id);
+CREATE INDEX ON matches (home_club_id);
+CREATE INDEX ON matches (away_club_id);
+CREATE INDEX ON players (last_name);
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="lidx" data-lines="1-5"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>FK სვეტები</b> — JOIN-ები სწორედ მათით. PostgreSQL ინდექსს თვითონ ქმნის მხოლოდ <b>PK</b>-ზე და <b>UNIQUE</b>-ზე — FK-ზე <b>არა</b></div>
+      <i class="codestep" data-for="lidx" data-lines="6"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>ძებნის</b> სვეტი — რითაც აპლიკაცია ეძებს</div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">არა: პატარა ცხრილებზე, იშვიათად საძიებო სვეტებზე, boolean-ზე (2 მნიშვნელობა). ბაზა ინდექსს მაინც არ გამოიყენებს, თუ Seq Scan უფრო იაფია</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ინდექსები ლიგაში: რაზე დავამატოთ?
+
+```sql league/07-index.sql
+CREATE INDEX ON players (club_id);
+CREATE INDEX ON goals (match_id);
+CREATE INDEX ON goals (player_id);
+CREATE INDEX ON matches (home_club_id);
+CREATE INDEX ON matches (away_club_id);
+CREATE INDEX ON players (last_name);
+```
+
+**დაამატე:**
+
+- **FK სვეტებზე** — ყველა JOIN სწორედ მათით მიდის. PostgreSQL ინდექსს ავტომატურად ქმნის მხოლოდ `PRIMARY KEY`-ზე და `UNIQUE`-ზე; FK-ზე — **არა**.
+- **ძებნის სვეტებზე** — რითაც აპლიკაცია ეძებს `WHERE`-ში ან ალაგებს `ORDER BY`-ში (გვარი, email, თარიღი).
+
+**არ დაამატო:** პატარა ცხრილებზე (რამდენიმე ასეული სტრიქონი), სვეტებზე, რომლითაც არ ეძებ, და სვეტებზე ცოტა განსხვავებული მნიშვნელობით (boolean). ბაზა ისედაც თვითონ წყვეტს: თუ Seq Scan უფრო იაფია, ინდექსს არ გამოიყენებს.
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · ტრანზაქცია">
+  <div class="kicker c-red">💥 პრობლემა · ტრანსფერი ორი ბრძანებაა</div>
+  <h2>შუაში რომ <span class="c-red">ჩავარდეს?</span></h2>
+  <div class="grid2" style="gap:22px;align-items:start;margin-top:14px">
+    <div class="col" style="gap:12px">
+      <div class="card accent step" style="--a:var(--mvc);padding:12px 16px"><h3 style="font-size:19px">1️⃣ INSERT INTO transfers ✅</h3><p class="small">ისტორია: Shengelia → Dinamo, 250 000</p></div>
+      <div class="card accent step" style="--a:var(--red);padding:12px 16px"><h3 style="font-size:19px">2️⃣ UPDATE players ❌</h3><p class="small">სერვერი გაითიშა / შეცდომა / ქსელი</p></div>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="problem step" style="display:block;font-size:17px">ისტორიაში — <b>Dinamo</b>-ში გადავიდა. players-ში — ისევ <b>Torpedo</b>-შია. ბაზა თავის თავს ეწინააღმდეგება</div>
+      <div class="callout step" style="--a:var(--net);font-size:17px">Shop-ში იგივე: შეკვეთა ჩაიწერა, მარაგი <b>არ</b> შემცირდა</div>
+      <div class="solve step" style="display:block;font-size:17px">საჭიროა: <b>ან ორივე, ან არცერთი</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: ტრანსფერი ორი ბრძანებაა
+
+1. `INSERT INTO transfers` — ისტორია: Shengelia → Dinamo Tbilisi, 250 000 ✅
+2. `UPDATE players SET club_id = …` — ❌ სერვერი გაითიშა, ქსელი გაწყდა, CHECK ჩავარდა…
+
+შედეგი: ისტორიაში ის Dinamo-ში გადავიდა, `players`-ში კი ისევ Torpedo-შია. ბაზა თავის თავს ეწინააღმდეგება. Shop-ში იგივე საფრთხეა: შეკვეთა ჩაიწერა, მარაგი არ შემცირდა.
+
+საჭიროა: **ან ორივე ცვლილება, ან არცერთი**.
+  </aside>
+</section>
+<section class="slide" data-section="2 · ტრანზაქცია">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · BEGIN … COMMIT</div>
+  <h2>ტრანსფერი — <span class="grad">ტრანზაქციით</span></h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="tx" lang="sql" cls="xs" title="league/07-transaction.sql">
+BEGIN;
+
+INSERT INTO transfers (player_id, from_club_id, to_club_id, fee, transfer_date)
+VALUES ((SELECT id FROM players WHERE last_name = 'Shengelia'),
+        (SELECT club_id FROM players WHERE last_name = 'Shengelia'),
+        (SELECT id FROM clubs WHERE name = 'Dinamo Tbilisi'),
+        250000, '2026-07-01');
+
+UPDATE players
+SET club_id = (SELECT id FROM clubs WHERE name = 'Dinamo Tbilisi')
+WHERE last_name = 'Shengelia';
+
+COMMIT;
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="tx" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>BEGIN</b> — ტრანზაქციის დასაწყისი: ცვლილებებს სხვები ჯერ <b>ვერ</b> ხედავენ</div>
+      <i class="codestep" data-for="tx" data-lines="5"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px">from — <b>ახლანდელი</b> კლუბი, UPDATE-მდე</div>
+      <i class="codestep" data-for="tx" data-lines="13"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px"><b>COMMIT</b> — ორივე ერთად ინახება და ყველასთვის ჩანს</div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">DBeaver: სკრიპტად — <b>Alt+X</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ტრანსფერი ტრანზაქციით: BEGIN … COMMIT
+
+```sql league/07-transaction.sql
+BEGIN;
+
+INSERT INTO transfers (player_id, from_club_id, to_club_id, fee, transfer_date)
+VALUES ((SELECT id FROM players WHERE last_name = 'Shengelia'),
+        (SELECT club_id FROM players WHERE last_name = 'Shengelia'),
+        (SELECT id FROM clubs WHERE name = 'Dinamo Tbilisi'),
+        250000, '2026-07-01');
+
+UPDATE players
+SET club_id = (SELECT id FROM clubs WHERE name = 'Dinamo Tbilisi')
+WHERE last_name = 'Shengelia';
+
+COMMIT;
+```
+
+- `BEGIN` — ტრანზაქცია იწყება. მისი ცვლილებები სხვა კავშირებისთვის (სხვა მომხმარებლებისთვის) ჯერ არ ჩანს.
+- `from_club_id` — მოთამაშის **ახლანდელი** კლუბი, `UPDATE`-მდე წაკითხული (Torpedo Kutaisi).
+- `COMMIT` — ორივე ცვლილება ერთად ინახება და ყველასთვის ერთდროულად ჩნდება.
+- ტრანზაქციის გარეშე ყოველი ბრძანება თავისით ერთ პატარა ტრანზაქციაა (**auto-commit** — DBeaver-ის ნაგულისხმევი რეჟიმი).
+- DBeaver-ში სკრიპტი მთლიანად გაუშვი — `Alt+X`.
+  </aside>
+</section>
+<section class="slide" data-section="2 · ტრანზაქცია">
+  <div class="kicker c-mvc">⌨️ ერთად ვამოწმებთ · ROLLBACK</div>
+  <h2>შეცდომა შუაში — <span class="grad">არაფერი</span> არ ინახება</h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="rb" lang="sql" cls="xs" title="league/07-transaction.sql">
+BEGIN;
+UPDATE players SET salary = salary + 1000 WHERE last_name = 'Chikovani';
+INSERT INTO transfers (player_id, from_club_id, to_club_id, fee, transfer_date)
+VALUES ((SELECT id FROM players WHERE last_name = 'Chikovani'), NULL, NULL, 0, '2026-07-01');
+ROLLBACK;
+
+SELECT salary FROM players WHERE last_name = 'Chikovani';
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="rb" data-lines="2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px">UPDATE ✅ — ხელფასი 3400 (მაგრამ ჯერ მხოლოდ ტრანზაქციაში)</div>
+      <i class="codestep" data-for="rb" data-lines="3-4"></i>
+      <div class="problem step" data-with style="display:block;font-size:16px">❌ <b>to_club_id NOT NULL</b> — ტრანზაქცია „aborted“: შემდეგი ბრძანებები უარყოფილია ROLLBACK-მდე</div>
+      <i class="codestep" data-for="rb" data-lines="5-7"></i>
+      <div class="solve step" data-with style="display:block;font-size:16px"><b>ROLLBACK</b> — UPDATE-იც გაუქმდა: ხელფასი ისევ <b>2400</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ROLLBACK: შეცდომა შუაში — არაფერი არ ინახება
+
+```sql league/07-transaction.sql
+BEGIN;
+UPDATE players SET salary = salary + 1000 WHERE last_name = 'Chikovani';
+INSERT INTO transfers (player_id, from_club_id, to_club_id, fee, transfer_date)
+VALUES ((SELECT id FROM players WHERE last_name = 'Chikovani'), NULL, NULL, 0, '2026-07-01');
+ROLLBACK;
+
+SELECT salary FROM players WHERE last_name = 'Chikovani';
+```
+
+1. `UPDATE` წარმატებულია — ხელფასი 3400, მაგრამ მხოლოდ ტრანზაქციის შიგნით.
+2. `INSERT` ჩავარდა: `null value in column "to_club_id" … violates not-null constraint`. PostgreSQL-ში ამის შემდეგ ტრანზაქცია „aborted“ მდგომარეობაშია — ყველა შემდეგი ბრძანება უარყოფილია, სანამ `ROLLBACK`-ს არ დაწერ.
+3. `ROLLBACK` — ტრანზაქციის ყველა ცვლილება უქმდება, `UPDATE`-იც: ხელფასი ისევ 2400.
+
+აპლიკაციაში (EF Core-ში) იგივე ხდება ავტომატურად: `SaveChanges` ყველა ცვლილებას ერთ ტრანზაქციაში ინახავს, შეცდომისას — არცერთს.
+  </aside>
+</section>
+<section class="slide" data-section="2 · ტრანზაქცია">
+  <div class="kicker">💡 ახსნა · ACID</div>
+  <h2>ტრანზაქციის <span class="grad">ოთხი გარანტია</span></h2>
+  <table class="data" style="font-size:17px;margin-top:16px">
+    <tr><th></th><th>გარანტია</th><th>ლიგაში</th></tr>
+    <tr class="step"><td class="new">A · Atomicity</td><td>ან ყველაფერი, ან არაფერი</td><td>ტრანსფერი: ისტორია + კლუბი ერთად</td></tr>
+    <tr class="step"><td class="new">C · Consistency</td><td>ყველა წესი (PK, FK, CHECK) დაცულია ბოლოს</td><td>to_club_id NULL → ტრანზაქცია არ ინახება</td></tr>
+    <tr class="step"><td class="new">I · Isolation</td><td>პარალელური ტრანზაქციები ერთმანეთს ნახევარ შედეგს არ ხედავენ</td><td>სხვა მომხმარებელი ვერ ნახავს „ნახევარ“ ტრანსფერს</td></tr>
+    <tr class="step"><td class="new">D · Durability</td><td>COMMIT-ის შემდეგ — სამუდამოდ, გათიშვის შემდეგაც</td><td>სერვერი გაითიშა — ტრანსფერი ადგილზეა</td></tr>
+  </table>
+  <aside class="study">
+### 💡 ACID: ტრანზაქციის ოთხი გარანტია
+
+| | გარანტია | ლიგაში |
+|---|---|---|
+| **A** · Atomicity | ან ყველა ცვლილება, ან არცერთი | ტრანსფერი: ისტორია და კლუბი ერთად |
+| **C** · Consistency | ტრანზაქციის ბოლოს ყველა წესი (PK, FK, CHECK, NOT NULL) დაცულია | `to_club_id` NULL → ტრანზაქცია არ ინახება |
+| **I** · Isolation | პარალელური ტრანზაქციები ერთმანეთის დაუსრულებელ ცვლილებებს ვერ ხედავენ | სხვა მომხმარებელი „ნახევარ“ ტრანსფერს ვერ ნახავს |
+| **D** · Durability | `COMMIT`-ის შემდეგ ცვლილება ინახება — სერვერის გათიშვის შემდეგაც | შუქი ჩაქრა — ტრანსფერი ადგილზეა |
+
+ეს ოთხი გარანტია არის ის, რაც `database.json`-ს არ ჰქონდა — და მთავარი მიზეზი, რის გამოც ფულსა და შეკვეთებს ბაზაში ვინახავთ.
+  </aside>
+</section>
+
+<section class="slide" data-section="3 · VIEW და window">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · VIEW</div>
+  <h2>ტურნირის ცხრილი — <span class="grad">სახელით</span></h2>
+  <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:18px;align-items:start;margin-top:4px">
+    <code-block id="vw" lang="sql" cls="xs" title="league/07-view.sql">
+CREATE VIEW standings AS
+WITH results AS (
+    SELECT home_club_id AS club_id, home_goals AS gf, away_goals AS ga
+    FROM matches WHERE home_goals IS NOT NULL
+    UNION ALL
+    SELECT away_club_id, away_goals, home_goals
+    FROM matches WHERE home_goals IS NOT NULL
+)
+SELECT c.name,
+       count(r.club_id) AS played,
+       -- … won, drawn, lost, goal_diff, points — 06-დან
+       sum(CASE WHEN r.gf > r.ga THEN 3 WHEN r.gf = r.ga THEN 1 ELSE 0 END) AS points
+FROM clubs c
+LEFT JOIN results r ON r.club_id = c.id
+GROUP BY c.name;
+
+SELECT * FROM standings ORDER BY points DESC, goal_diff DESC, name;
+SELECT name, points FROM standings WHERE points >= 4;
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="vw" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>CREATE VIEW</b> სახელი <b>AS</b> მოთხოვნა — 06-ის მოთხოვნა, ORDER BY-ს გარეშე</div>
+      <i class="codestep" data-for="vw" data-lines="17-18"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px">ცხრილივით: WHERE, ORDER BY, JOIN</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:16px">VIEW <b>მონაცემს არ ინახავს</b> — მოთხოვნას. ახალი მატჩი → ცხრილი თავისით განახლდება</div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">C#: property <code class="i">get =&gt; …</code> — ყოველ ჯერზე ითვლება</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ VIEW: შენახული მოთხოვნა
+
+```sql league/07-view.sql
+CREATE VIEW standings AS
+WITH results AS (
+    SELECT home_club_id AS club_id, home_goals AS gf, away_goals AS ga
+    FROM matches WHERE home_goals IS NOT NULL
+    UNION ALL
+    SELECT away_club_id, away_goals, home_goals
+    FROM matches WHERE home_goals IS NOT NULL
+)
+SELECT c.name,
+       count(r.club_id) AS played,
+       -- … won, drawn, lost, goal_diff, points — 06-დან (სრული: LMS / 07)
+       sum(CASE WHEN r.gf > r.ga THEN 3 WHEN r.gf = r.ga THEN 1 ELSE 0 END) AS points
+FROM clubs c
+LEFT JOIN results r ON r.club_id = c.id
+GROUP BY c.name;
+
+SELECT * FROM standings ORDER BY points DESC, goal_diff DESC, name;
+SELECT name, points FROM standings WHERE points >= 4;
+```
+
+- `CREATE VIEW სახელი AS მოთხოვნა` — მოთხოვნას სახელი ერქმევა. მერე მას ცხრილივით ვიყენებთ: `WHERE`, `ORDER BY`, `JOIN`.
+- VIEW მონაცემს **არ ინახავს** — მხოლოდ მოთხოვნას. ყოველ `SELECT`-ზე მოთხოვნა თავიდან სრულდება, ამიტომ ახალი მატჩის შემდეგ ცხრილი თავისით სწორია. C#-ის ანალოგია property `get => …`, რომელიც ყოველ ჯერზე ითვლის.
+- VIEW-ში `ORDER BY` არ წერია — ვალაგებთ, როცა ვკითხულობთ.
+- გამოყენება: რთული ანგარიში ერთხელ იწერება, აპლიკაცია და ადმინი კი უბრალო `SELECT`-ს წერენ.
+  </aside>
+</section>
+<section class="slide" data-section="3 · VIEW და window">
+  <div class="kicker">💡 ახსნა · window function</div>
+  <h2>GROUP BY <span class="grad">სტრიქონების დაკარგვის გარეშე</span></h2>
+  <div class="grid2" style="gap:22px;align-items:start;margin-top:12px">
+    <div class="col" style="gap:12px">
+      <div class="card accent step" style="--a:var(--asp);padding:12px 16px"><h3 style="font-size:19px">GROUP BY</h3><p class="small">ჯგუფი → <b>ერთი</b> სტრიქონი. დეტალი იკარგება</p></div>
+      <div class="card accent step" style="--a:var(--mvc);padding:12px 16px"><h3 style="font-size:19px">window · <code class="i">OVER (…)</code></h3><p class="small">ყველა სტრიქონი <b>რჩება</b> + გვერდით ახალი სვეტი, ითვლება „ფანჯარაზე“ — მეზობელ სტრიქონებზე</p></div>
+    </div>
+    <table class="data step" style="font-size:15px">
+      <tr><th>ფუნქცია</th><th>რას აბრუნებს</th></tr>
+      <tr><td class="mono">RANK()</td><td>ადგილი; ერთნაირს — ერთი: 1, 2, 3, 4, 4, 4</td></tr>
+      <tr><td class="mono">ROW_NUMBER()</td><td>რიგითი ნომერი: 1, 2, 3, 4, 5, 6</td></tr>
+      <tr><td class="mono">SUM(x) OVER (ORDER BY …)</td><td>დაგროვებითი ჯამი</td></tr>
+      <tr><td class="mono">PARTITION BY</td><td>ნუმერაცია / ჯამი — ყოველ ჯგუფში თავიდან</td></tr>
+    </table>
+  </div>
+  <aside class="study">
+### 💡 window function: GROUP BY სტრიქონების დაკარგვის გარეშე
+
+- `GROUP BY` ჯგუფს ერთ სტრიქონად აქცევს — დეტალი იკარგება.
+- **window function** (`ფუნქცია() OVER (…)`) ყველა სტრიქონს ტოვებს და გვერდით ახალ სვეტს ამატებს, რომელიც „ფანჯარაზე“ — მეზობელ სტრიქონებზე — ითვლება.
+
+| ფუნქცია | რას აბრუნებს |
+|---|---|
+| `RANK()` | ადგილი; ერთნაირ მნიშვნელობებს — ერთი ადგილი, მერე ნახტომი: 1, 2, 3, 4, 4, 4, 10 |
+| `DENSE_RANK()` | იგივე, ნახტომის გარეშე: 1, 2, 3, 4, 4, 4, 5 |
+| `ROW_NUMBER()` | უბრალოდ რიგითი ნომერი: 1, 2, 3, 4, 5, 6 |
+| `SUM(x) OVER (ORDER BY …)` | დაგროვებითი ჯამი |
+
+- `OVER (ORDER BY …)` — რა თანმიმდევრობით ითვლება.
+- `OVER (PARTITION BY სვეტი …)` — ფანჯარა იყოფა ჯგუფებად: ნუმერაცია / ჯამი ყოველ ჯგუფში თავიდან იწყება (თითო კლუბში ცალკე).
+  </aside>
+</section>
+<section class="slide" data-section="3 · VIEW და window">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · window functions</div>
+  <h2>ადგილი · საუკეთესო კლუბში · <span class="grad">დაგროვება</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:18px;align-items:start;margin-top:4px">
+    <code-block id="win" lang="sql" cls="xs" title="league/07-window.sql">
+SELECT p.last_name, count(*) AS goals,
+       RANK() OVER (ORDER BY count(*) DESC) AS place
+FROM goals g
+JOIN players p ON p.id = g.player_id
+GROUP BY p.id, p.last_name
+ORDER BY place, p.last_name;
+
+SELECT club, last_name, salary
+FROM (SELECT c.name AS club, p.last_name, p.salary,
+             ROW_NUMBER() OVER (PARTITION BY c.id ORDER BY p.salary DESC) AS rn
+      FROM players p
+      JOIN clubs c ON c.id = p.club_id) AS ranked
+WHERE rn = 1
+ORDER BY salary DESC;
+
+SELECT played_at::date                                        AS day,
+       home_goals + away_goals                                AS goals,
+       sum(home_goals + away_goals) OVER (ORDER BY played_at) AS total
+FROM matches
+WHERE home_goals IS NOT NULL
+ORDER BY played_at;
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="win" data-lines="2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>RANK</b> GROUP BY-ის შემდეგ ითვლება → Shengelia 1, Lobjanidze 2, Abashidze 3, ერთგოლიანები — 4</div>
+      <i class="codestep" data-for="win" data-lines="10"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:15px"><b>PARTITION BY c.id</b> — ნომერი ყოველ კლუბში 1-დან. rn = 1 → ყველაზე მაღალანაზღაურებადი</div>
+      <i class="codestep" data-for="win" data-lines="13"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:15px">window-ს WHERE-ში ვერ გამოიყენებ — ამიტომ subquery</div>
+      <i class="codestep" data-for="win" data-lines="18"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:15px"><b>SUM OVER</b> — 3, 3, 7, 10, 12, 16</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ window functions: ადგილი, საუკეთესო კლუბში, დაგროვება
+
+```sql league/07-window.sql
+SELECT p.last_name, count(*) AS goals,
+       RANK() OVER (ORDER BY count(*) DESC) AS place
+FROM goals g
+JOIN players p ON p.id = g.player_id
+GROUP BY p.id, p.last_name
+ORDER BY place, p.last_name;
+
+SELECT club, last_name, salary
+FROM (SELECT c.name AS club, p.last_name, p.salary,
+             ROW_NUMBER() OVER (PARTITION BY c.id ORDER BY p.salary DESC) AS rn
+      FROM players p
+      JOIN clubs c ON c.id = p.club_id) AS ranked
+WHERE rn = 1
+ORDER BY salary DESC;
+
+SELECT played_at::date                                        AS day,
+       home_goals + away_goals                                AS goals,
+       sum(home_goals + away_goals) OVER (ORDER BY played_at) AS total
+FROM matches
+WHERE home_goals IS NOT NULL
+ORDER BY played_at;
+```
+
+- **ადგილი:** `RANK()` GROUP BY-ის შემდეგ ითვლება, ამიტომ `count(*)`-ის მიხედვით ალაგებს: Shengelia 1, Lobjanidze 2, Abashidze 3, შვიდი ერთგოლიანი — ყველა 4.
+- **საუკეთესო კლუბში:** `ROW_NUMBER() OVER (PARTITION BY c.id ORDER BY p.salary DESC)` — ნუმერაცია ყოველ კლუბში 1-დან, ხელფასით კლებადად. window function-ს `WHERE`-ში ვერ გამოიყენებ (WHERE უფრო ადრე სრულდება), ამიტომ ჯერ subquery, მერე `WHERE rn = 1`.
+- **დაგროვება:** `sum(...) OVER (ORDER BY played_at)` — ყოველ სტრიქონში ჯამი მის ჩათვლით: 3, 3, 7, 10, 12, 16.
+- `played_at::date` — `timestamptz` → `date` (მხოლოდ დღე).
+  </aside>
+</section>
+<section class="slide" data-section="3 · VIEW და window">
+  <div class="kicker c-mvc">⌨️ ერთად · jsonb მოკლედ</div>
+  <h2>თავისუფალი სტრუქტურა — <span class="grad">jsonb</span></h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:20px;align-items:start;margin-top:8px">
+    <code-block id="js" lang="sql" cls="xs" title="league/07-jsonb-function.sql">
+ALTER TABLE clubs ADD COLUMN socials jsonb NOT NULL DEFAULT '{}';
+
+UPDATE clubs SET socials = '{"instagram": "@dinamo.example", "facebook": "dinamo.example"}'
+WHERE name = 'Dinamo Tbilisi';
+UPDATE clubs SET socials = '{"instagram": "@torpedo.example"}'
+WHERE name = 'Torpedo Kutaisi';
+
+SELECT name, socials ->> 'instagram' AS instagram
+FROM clubs
+WHERE socials ? 'instagram';
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="js" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>jsonb</b> — JSON ბაზაში: თითო კლუბს სხვადასხვა ქსელი, ცალკე სვეტების გარეშე</div>
+      <i class="codestep" data-for="js" data-lines="8"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>-&gt;&gt;</b> — ველი ტექსტად · <b>?</b> — „ასეთი ველი არის?“</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:16px">როდის: თარგმანები, პარამეტრები, ცვალებადი ატრიბუტები. <b>არა</b> — FK-ის და ძებნის ნაცვლად</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ jsonb მოკლედ
+
+```sql league/07-jsonb-function.sql
+ALTER TABLE clubs ADD COLUMN socials jsonb NOT NULL DEFAULT '{}';
+
+UPDATE clubs SET socials = '{"instagram": "@dinamo.example", "facebook": "dinamo.example"}'
+WHERE name = 'Dinamo Tbilisi';
+UPDATE clubs SET socials = '{"instagram": "@torpedo.example"}'
+WHERE name = 'Torpedo Kutaisi';
+
+SELECT name, socials ->> 'instagram' AS instagram
+FROM clubs
+WHERE socials ? 'instagram';
+```
+
+- `jsonb` — JSON, შენახული ბაზაში ორობითად (სწრაფი ძებნისთვის). თითო კლუბს სხვადასხვა სოციალური ქსელი შეიძლება ჰქონდეს — ცალკე სვეტების ან ცხრილის გარეშე.
+- `socials ->> 'instagram'` — ველის მნიშვნელობა ტექსტად (`->` — jsonb-ად). `socials ? 'instagram'` — ასეთი ველი არსებობს?
+- **როდის:** თარგმანები (`{"ka": "…", "en": "…"}`), პარამეტრები, ატრიბუტები, რომლებიც ჩანაწერიდან ჩანაწერამდე იცვლება.
+- **როდის არა:** რაზეც FK, CHECK ან ხშირი ძებნა / JOIN გჭირდება — ის ჩვეულებრივი სვეტი / ცხრილია. jsonb ნორმალიზაციის ნაცვლად არ გამოიყენება.
+  </aside>
+</section>
+<section class="slide" data-section="3 · VIEW და window">
+  <div class="kicker">💡 ახსნა · function · procedure · trigger</div>
+  <h2>კოდი ბაზის <span class="grad">შიგნით</span></h2>
+  <div class="grid3" style="gap:14px;margin-top:12px">
+    <div class="card accent step" style="--a:var(--net)"><h3>function</h3><p class="small">აბრუნებს მნიშვნელობას, SELECT-ში გამოიყენება</p></div>
+    <div class="card accent step" style="--a:var(--asp)"><h3>procedure</h3><p class="small"><code class="i">CALL</code>-ით: რამდენიმე ცვლილება, ტრანზაქციის მართვით</p></div>
+    <div class="card accent step" style="--a:var(--mvc)"><h3>trigger</h3><p class="small">ავტომატურად INSERT / UPDATE / DELETE-ზე (მაგ. updated_at)</p></div>
+  </div>
+  <code-block id="fn" lang="sql" cls="xs" title="league/07-jsonb-function.sql">
+CREATE FUNCTION player_age(birth date) RETURNS integer
+LANGUAGE sql
+AS $$ SELECT date_part('year', age(birth))::integer $$;
+
+SELECT last_name, birth_date, player_age(birth_date) AS age FROM players ORDER BY age;
+  </code-block>
+  <div class="callout step mt" style="--a:var(--muted);font-size:16px">backend-ში <b>იშვიათად</b>: წესები C#-ში ტესტირდება, Git-შია და ჩანს. ბაზაში — მხოლოდ სადაც მართლა საჭიროა</div>
+  <aside class="study">
+### 💡 კოდი ბაზის შიგნით: function, procedure, trigger
+
+| | რა არის | მაგალითი |
+|---|---|---|
+| **function** | აბრუნებს მნიშვნელობას; `SELECT`-ში გამოიყენება | `player_age(birth_date)` |
+| **procedure** | `CALL`-ით ეშვება; რამდენიმე ცვლილება, ტრანზაქციის მართვით | `CALL make_transfer(…)` |
+| **trigger** | ავტომატურად ეშვება `INSERT` / `UPDATE` / `DELETE`-ზე | `updated_at`-ის განახლება, აუდიტის ჟურნალი |
+
+```sql league/07-jsonb-function.sql
+CREATE FUNCTION player_age(birth date) RETURNS integer
+LANGUAGE sql
+AS $$ SELECT date_part('year', age(birth))::integer $$;
+
+SELECT last_name, birth_date, player_age(birth_date) AS age FROM players ORDER BY age;
+```
+
+- `$$ … $$` — ფუნქციის ტანი; `age(birth)` — ინტერვალი დღემდე, `date_part('year', …)` — მისი წლები.
+
+**რატომ იშვიათად backend-ში:** ბიზნეს-წესები C#-ში წერია — იქ ტესტირდება (C# 26), Git-შია, debugger-ით ჩანს და EF Core-თან ერთად მუშაობს. ბაზაში დამალული ლოგიკა ძნელი სანახავი და შესაცვლელია. ბაზაში — მხოლოდ იქ, სადაც მართლა საჭიროა: ანგარიშები, აუდიტი, მონაცემის მასობრივი დამუშავება.
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">სწრაფი, მთლიანი —<br><span class="grad">და მზა ანგარიშით</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>ინდექსი: FK-ებზე და ძებნის სვეტებზე; EXPLAIN ANALYZE</li><li>BEGIN … COMMIT / ROLLBACK — ან ყველა, ან არცერთი (ACID)</li><li>VIEW — შენახული მოთხოვნა, არა მონაცემი</li><li>RANK · ROW_NUMBER · SUM OVER · PARTITION BY</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🎓 <b>საფინალო</b>: შენი ბაზის წარდგენა და ტესტი 01–07-ზე</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">⚡</div>
+  <aside class="study">
+## შეჯამება · სწრაფი, მთლიანი — და მზა ანგარიშით
+
+**დაიმახსოვრე:**
+
+1. **ინდექსი** — დალაგებული საძიებელი: Seq Scan → Index Scan (`EXPLAIN ANALYZE`). კითხვას აჩქარებს, ჩაწერას ანელებს. FK-ებზე PostgreSQL ინდექსს თვითონ არ ქმნის — დაამატე; ასევე ძებნის სვეტებზე.
+2. **ტრანზაქცია** — `BEGIN` … `COMMIT`: ან ყველა ცვლილება, ან არცერთი; შეცდომისას `ROLLBACK`. **ACID**: Atomicity, Consistency, Isolation, Durability.
+3. **VIEW** — შენახული მოთხოვნა; ყოველ ჯერზე თავიდან სრულდება.
+4. **window functions** — სტრიქონები რჩება: `RANK()`, `ROW_NUMBER()`, `SUM() OVER (ORDER BY …)`, `PARTITION BY`. WHERE-ში — მხოლოდ subquery-ით.
+5. `jsonb` — ცვალებადი სტრუქტურისთვის (`->>`, `?`), არა ნორმალიზაციის ნაცვლად.
+6. function / procedure / trigger — არსებობს, მაგრამ backend-ში წესები C#-ში წერია.
+
+### ⏭️ შემდეგ
+
+🎓 საფინალო: შენი ბაზის წარდგენა და ტესტი 01–07-ზე.
+  </aside>
+</section>
+<lecture-homework/>

@@ -44,8 +44,7 @@ WHERE li.loan_id IS NULL;
 
 -- 3. დაუბრუნებელი წიგნები ჟანრით
 SELECT b.title, g.name AS genre, l.due_date
-FROM loan_items li
-JOIN loans l  ON l.id = li.loan_id
+FROM loan_items li JOIN loans l ON l.id = li.loan_id
 JOIN books b  ON b.id = li.book_id
 JOIN genres g ON g.id = b.genre_id
 WHERE l.returned_at IS NULL;

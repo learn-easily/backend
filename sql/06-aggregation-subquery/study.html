@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📖 აგრეგაცია და subquery — კონსპექტი</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet"><script>(()=>{const d=document.documentElement,K="lectures:theme";try{d.dataset.theme=localStorage.getItem(K)||"light"}catch(e){d.dataset.theme="light"}window.toggleTheme=()=>{const t=d.dataset.theme==="dark"?"light":"dark";d.dataset.theme=t;try{localStorage.setItem(K,t)}catch(e){}};document.addEventListener("click",e=>{const b=e.target.closest(".themebtn");if(b){b.blur();toggleTheme()}});addEventListener("storage",e=>{if(e.key===K)d.dataset.theme=e.newValue||"light"})})()</script>
+<script>/* სტუდენტი (კოდი არ აქვს) → მხოლოდ კონსპექტი: პრეზენტაციის ბმულები იმალება, „უკან“ → /notes/ */try{if(!localStorage.getItem('lectures:code'))document.documentElement.classList.add('student')}catch(e){document.documentElement.classList.add('student')}</script>
+<style>
+:root{--bg:#fbf8f3;--card:#fff;--ink:#1e2132;--ink2:#3b3f54;--muted:#7b8096;--line:#e6dfd2;--accent:#6d28d9;--accent-soft:#f3effe;--teal:#0d9488;
+  --green:#15803d;--amber:#b45309;--mono:"JetBrains Mono",ui-monospace,monospace;--sans:"Noto Sans Georgian",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17.5px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+/* top bar */
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .back{font:600 14px var(--mono);color:var(--muted);text-decoration:none;white-space:nowrap}
+.top .back:hover{color:var(--ink)}
+.top .ttl{flex:1;min-width:0;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .ttl small{font:500 13px var(--mono);color:var(--muted);margin-right:8px}
+.btn{font:700 14px var(--sans);text-decoration:none;border-radius:10px;padding:7px 14px;white-space:nowrap;border:1px solid var(--line);color:var(--ink);background:var(--card);cursor:pointer}
+.btn.play{background:var(--accent);border-color:var(--accent);color:var(--xc-fff,#fff)}
+.live{display:none;align-items:center;gap:8px;font:600 13px var(--mono);color:var(--teal);background:var(--xb-e6f6f4,#e6f6f4);border:1px solid var(--xb-bfe7e2,#bfe7e2);border-radius:999px;padding:5px 12px;cursor:pointer}
+.live.on{display:flex}
+.live .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);animation:pulse 1.6s infinite}
+.live.off{color:var(--muted);background:var(--card);border-color:var(--line)}.live.off .dot{background:var(--muted);animation:none}
+@keyframes pulse{50%{opacity:.3}}
+/* layout */
+.wrap{display:grid;grid-template-columns:230px minmax(0,1000px);gap:44px;justify-content:center;padding:32px 28px 120px}
+nav.toc{position:sticky;top:84px;align-self:start;font-size:14px;line-height:1.45}
+nav.toc .h{font:700 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+nav.toc a{display:block;color:var(--ink2);text-decoration:none;padding:6px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--accent)}
+nav.toc a.cur{color:var(--accent);border-left-color:var(--accent);font-weight:700}
+nav.toc .mats{margin-top:22px;display:flex;flex-direction:column;gap:6px}
+nav.toc .mats a{border:0;padding:2px 0;font:500 13px var(--mono);color:var(--teal);word-break:break-all}
+header.hero{margin-bottom:8px}
+header.hero .k{font:600 14px var(--mono);color:var(--accent)}
+header.hero h1{font-size:38px;line-height:1.2;margin:6px 0 10px;letter-spacing:-.01em}
+header.hero p{color:var(--muted);margin:0;font-size:15.5px}
+header.hero kbd{font:500 12px var(--mono);border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--card)}
+h2.sec{font-size:15px;font:700 13px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:48px 0 6px;padding-top:18px;border-top:1px solid var(--line)}
+/* blocks */
+.blk{position:relative;padding:14px 0 6px 22px;margin-left:-22px;border-left:3px solid transparent;transition:border-color .3s,background .3s;border-radius:0 12px 12px 0}
+.blk.cur{border-left-color:var(--accent);background:linear-gradient(90deg,var(--accent-soft),transparent 70%)}
+.anchor{position:absolute;top:0}
+.bh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.bh h3{font-size:22px;line-height:1.35;margin:4px 0 6px}
+.chip{flex:none;font:600 12px var(--mono);color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--card)}
+.chip:hover{color:var(--accent);border-color:var(--accent)}
+.blk h2{font-size:26px;line-height:1.3;margin:6px 0 10px}
+.blk h3:not(.bh h3){font-size:19px;margin:22px 0 6px}
+.blk h4{font-size:17px;margin:18px 0 4px}
+.blk p{margin:10px 0}
+.blk ul,.blk ol{padding-left:24px;margin:8px 0}
+.blk li{margin:4px 0}
+.blk strong{color:var(--ink)}
+.blk :not(pre)>code{font:600 .86em var(--mono);background:var(--xb-f1ece3,#f1ece3);border-radius:6px;padding:1px 6px;color:var(--xc-5b21b6,#5b21b6)}
+.blk table{border-collapse:collapse;margin:14px 0;font-size:15.5px;width:100%;display:block;overflow-x:auto}
+.blk th,.blk td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+.blk th{background:var(--xb-f6f1e8,#f6f1e8)}
+/* code */
+.codebox{margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--xb-fffdf9,#fffdf9)}
+.codebox .ch,.prompt .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 14px;font:600 12.5px var(--mono);color:var(--muted);background:var(--xb-f6f1e8,#f6f1e8);border-bottom:1px solid var(--line)}
+.copy{font:600 12px var(--mono);border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:7px;padding:3px 10px;cursor:pointer}
+.copy:hover{border-color:var(--ink)}
+.copy.ok{color:var(--green);border-color:var(--green)}
+pre.code{margin:0;padding:12px 0;overflow-x:auto;font:14px/1.65 var(--mono)}
+pre.code .ln{display:block;padding:0 16px;white-space:pre}
+.code .ttl{background:var(--bg2);color:var(--muted)}
+.code .ln.hl{background:rgba(109,40,217,.07);box-shadow:inset 3px 0 0 var(--net)}
+.code .ln.dim{opacity:.42}
+.code .k,.code .kd,.code .kn,.code .kr,.code .kc{color:#7c3aed}
+.code .kt{color:#2563eb}
+.code .s,.code .s1,.code .s2,.code .sa,.code .se,.code .si,.code .sd{color:var(--xc-15803d,#15803d)}
+.code .c,.code .c1,.code .cm,.code .cp,.code .ch{color:#8b8fa3}
+.code .m,.code .mi,.code .mf,.code .mh{color:var(--xc-c2410c,#c2410c)}
+.code .nf,.code .fm{color:#1d4ed8}
+.code .nc,.code .nn,.code .nt,.code .nd{color:var(--xc-b45309,#b45309)}
+.code .na{color:#7c3aed} .code .nb{color:var(--xc-0e7490,#0e7490)}
+.code .o,.code .p{color:var(--xc-64748b,#64748b)}
+.code .nv,.code .nx{color:var(--ink)}
+.code .go{color:var(--xc-64748b,#64748b)}
+/* prompt */
+.prompt{margin:16px 0;border:1px solid var(--xb-ddd2fb,#ddd2fb);border-radius:12px;overflow:hidden;background:var(--accent-soft)}
+.prompt .ph{background:var(--xb-ebe3fd,#ebe3fd);border-color:var(--xb-ddd2fb,#ddd2fb);color:var(--accent)}
+.prompt .pb{padding:12px 16px;white-space:pre-wrap;font-size:15.5px;line-height:1.6;color:var(--ink2)}
+/* self check */
+.selfcheck{margin:16px 0;border:1px solid var(--xb-cfe9d6,#cfe9d6);border-radius:12px;background:var(--xb-f3fbf5,#f3fbf5);padding:12px 16px}
+.selfcheck .sh{font-weight:700;color:var(--green);margin-bottom:6px}
+.selfcheck .sh small{font-weight:400;color:var(--muted);font-size:13.5px;margin-left:6px}
+.selfcheck details{border-top:1px solid var(--xb-dcefe1,#dcefe1);padding:8px 0}
+.selfcheck summary{cursor:pointer;font-weight:600;list-style:none;padding-left:26px;position:relative}
+.selfcheck summary::-webkit-details-marker{display:none}
+.selfcheck summary::before{content:"?";position:absolute;left:0;top:2px;width:18px;height:18px;border-radius:50%;background:var(--green);color:var(--xc-fff,#fff);font:700 12px/18px var(--mono);text-align:center}
+.selfcheck details[open] summary::before{content:"✓"}
+.selfcheck .ans{padding:6px 0 2px 26px;color:var(--ink2)}
+/* terms */
+.terms{margin:16px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 16px}
+.terms .th{font-weight:700;margin-bottom:6px}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0}
+.terms dt{font:600 14.5px var(--mono);color:var(--accent)}
+.terms dd{margin:0;color:var(--ink2)}
+/* callouts */
+.callout{display:flex;gap:12px;margin:14px 0;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.callout .ci{font-size:20px;line-height:1.6}
+.callout>div>p:first-child{margin-top:0}.callout>div>p:last-child{margin-bottom:0}
+.callout.warn{background:var(--xb-fff8eb,#fff8eb);border-color:var(--xb-f6dfb5,#f6dfb5)}
+.callout.note{background:var(--xb-eef5ff,#eef5ff);border-color:var(--xb-cfe0fb,#cfe0fb)}
+@media (max-width:980px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:0;padding:20px 16px 100px}
+  nav.toc{position:static;margin-bottom:12px}
+  nav.toc details{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px}
+  nav.toc details>summary{cursor:pointer;font-weight:700}
+  nav.toc .h{display:none}
+  header.hero h1{font-size:30px}
+  .blk{padding-left:14px;margin-left:-14px}
+  .top .ttl small{display:none}
+  .terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:8px}
+}
+@media (min-width:981px){nav.toc details>summary{display:none}}
+@media print{.top,nav.toc,.copy,.chip,.live{display:none}.wrap{display:block;padding:0}.selfcheck details{display:block}.blk.cur{background:none}}
+/* მუქი თემა — დანარჩენ ფერებს build.py-ის themeify() ცვლის */
+html[data-theme=dark]{color-scheme:dark;--bg:#16181d;--card:#1e2128;--ink:#e6e2da;--ink2:#bebab1;--muted:#8a8e98;--line:#2d313b;
+  --accent:#ab9ff2;--accent-soft:#272439;--teal:#72bfb3;--green:#8fc8a1;--amber:#dfa96e}
+html[data-theme=dark] .codebox{background:#1a1d23}
+.themebtn .d{display:none}html[data-theme=dark] .themebtn .l{display:none}html[data-theme=dark] .themebtn .d{display:inline}
+html.student .for-lecturer,html:not(.student) .for-student,html.student .btn.play,html.student .chip,html.student .live{display:none!important}
+</style><style>html[data-theme=dark]{--xb-bfe7e2:#2d5d57;--xb-cfe0fb:#2d3f5d;--xb-cfe9d6:#2d5d3a;--xb-dcefe1:#2d5d39;--xb-ddd2fb:#3a2d5d;--xb-e6f6f4:#1d3532;--xb-ebe3fd:#241d35;--xb-eef5ff:#1d2735;--xb-f1ece3:#3c414d;--xb-f3fbf5:#1d3523;--xb-f6dfb5:#5d4c2d;--xb-f6f1e8:#1d2027;--xb-fff8eb:#352c1d;--xb-fffdf9:#1e2128;--xc-0e7490:#adddeb;--xc-15803d:#adebc4;--xc-5b21b6:#c5adeb;--xc-64748b:#c4cbd4;--xc-b45309:#ebc8ad;--xc-c2410c:#ebbfad;--xc-fff:#16181d}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" id="back" href="../../">← ლექციები</a>
+  <script>if(document.documentElement.classList.contains('student')){const b=document.getElementById('back');b.href='../../notes/';b.textContent='← კონსპექტები'}</script>
+  <div class="ttl"><small>SQL · 6</small>აგრეგაცია და subquery</div>
+  <button class="live" id="live" type="button" title="ჩართული: ტექსტი პრეზენტაციას მიჰყვება"><span class="dot"></span><span class="lt">მიჰყვება სლაიდებს</span></button>
+  <button class="themebtn btn" type="button" title="ღია / მუქი თემა (T)"><span class="l">🌙</span><span class="d">☀️</span></button>
+  <a class="btn play" href="index.html">▶ პრეზენტაცია</a>
+</div>
+<div class="wrap">
+  <nav class="toc"><details id="tocd"><summary>სარჩევი</summary><div class="h">სარჩევი</div><a href="#sec-1">გამეორება</a><a href="#sec-2">საშინაოს განხილვა</a><a href="#sec-3">დღის თემა</a><a href="#sec-4">1 · აგრეგაცია</a><a href="#sec-5">2 · subquery</a><a href="#sec-6">პრაქტიკა</a><a href="#sec-7">შეჯამება</a><a href="#sec-8">საშინაო</a><div class="mats"></div></details></nav>
+  <main>
+    <header class="hero">
+      <div class="k">📖 კონსპექტი · SQL · ლექცია 6</div>
+      <h1>აგრეგაცია და subquery</h1>
+      <p class="for-student">წაიკითხე ლექციის შემდეგ ან სახლში. კოდი და AI-ს პრომპტები კოპირდება ერთი დაჭერით.</p>
+      <p class="for-lecturer">წაიკითხე ლექციის შემდეგ, ან პრეზენტაციასთან ერთად: პრეზენტაციაში დააჭირე <kbd>P</kbd> და ეს გვერდი სლაიდებს გაჰყვება. კოდი და AI-ს პრომპტები კოპირდება ერთი დაჭერით.</p>
+    </header>
+    <h2 class="sec" id="sec-1">გამეორება</h2>
+<article class="blk" data-slides="1,2"><span class="anchor" id="s-1"></span><span class="anchor" id="s-2"></span><div class="bh"><h3>გავიხსენოთ წინა ლექცია</h3><a class="chip" href="index.html#/1" data-go="1" title="პრეზენტაციაში გახსნა">სლაიდი 1</a></div>
+<p>ლექცია 5 — <strong>JOIN და UNION</strong>. ახალ თემამდე ვამოწმებთ, რა დაგვამახსოვრდა. ჯერ თვითონ უპასუხე, მერე გახსენი პასუხი. თუ რომელიმე გაგიჭირდა, <a href="../05-join-union/study.html">წინა ლექციის კონსპექტს</a> გადახედე.</p>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary><code>INNER JOIN</code> და <code>LEFT JOIN</code> — რა განსხვავებაა შედეგში?</summary><div class="ans">INNER — მხოლოდ სტრიქონები, რომლებსაც მეორე ცხრილში წყვილი აქვთ. LEFT — მარცხენა ცხრილის ყველა სტრიქონი; წყვილის გარეშე მარჯვენა სვეტები NULL</div></details><details><summary>როგორ იპოვი კლუბებს, რომლებსაც სტადიონი არ აქვთ?</summary><div class="ans"><code>clubs LEFT JOIN stadiums ON s.club_id = c.id WHERE s.id IS NULL</code></div></details><details><summary>მატჩების სიაში ორივე კლუბის სახელი — როგორ?</summary><div class="ans">clubs ორჯერ, სხვადასხვა alias-ით: <code>JOIN clubs h ON h.id = m.home_club_id JOIN clubs a ON a.id = m.away_club_id</code></div></details><details><summary><code>UNION</code> და <code>UNION ALL</code> — განსხვავება? რა პირობა აქვს ორივეს?</summary><div class="ans">UNION გამეორებებს შლის, UNION ALL — არა (და უფრო სწრაფია). ორივე მოთხოვნას სვეტების ერთნაირი რაოდენობა და თავსებადი ტიპები უნდა ჰქონდეს</div></details><details><summary><code>LEFT JOIN goals … WHERE g.minute &gt; 45</code> — რატომ ქრება მოთამაშეები გოლის გარეშე?</summary><div class="ans">მათ g.minute NULL აქვთ და <code>NULL &gt; 45</code> true არ არის — WHERE მათ შლის და LEFT JOIN პრაქტიკულად INNER-ად იქცევა. პირობა მარჯვენა ცხრილზე ON-ში უნდა ეწეროს</div></details></div></article>
+<h2 class="sec" id="sec-2">საშინაოს განხილვა</h2>
+<article class="blk" data-slides="3"><span class="anchor" id="s-3"></span><div class="bh"><h3>საშინაოს განხილვა</h3><a class="chip" href="index.html#/3" data-go="3" title="პრეზენტაციაში გახსნა">სლაიდი 3</a></div>
+<p>წინა ლექციის საშინაო: <strong>📋 SQL-05 · შენი ბაზა — JOIN-ით</strong>. ქვემოთ არის ერთ-ერთი სწორი ამოხსნა. შენი კოდი შეიძლება სხვანაირად იყოს დაწერილი — მთავარია, მოთხოვნები სრულდებოდეს.</p>
+<h3>მოთხოვნები</h3>
+<ul>
+<li>ფაილი <code>05-joins.sql</code>, ყოველ მოთხოვნას ზემოთ კომენტარი — რომელ ეკრანს / კითხვას პასუხობს:
+  1. <strong>„შეკვეთა“ სრულად</strong> — მომხმარებლის email, თარიღი, ხაზები კატალოგის სახელით (3–4 ცხრილი)
+  2. <strong>LEFT JOIN</strong> — „რაც არავის უყიდია / წაუღია / დაუჯავშნია“
+  3. <strong>კატეგორიით</strong> — კატალოგი კატეგორიის სახელით (04-ის ცხრილიდან) და ერთი ფილტრით
+  4. შენი არჩევანით — ან <code>UNION</code>, ან ერთი ცხრილი ორჯერ</li>
+<li>ყველა ცხრილს — alias; <code>SELECT *</code> — არა, მხოლოდ საჭირო სვეტები</li>
+</ul>
+<h3>ამოხსნა</h3>
+<p>ერთ-ერთი სფერო, <strong>ბიბლიოთეკა</strong>: სამი მოთხოვნა (მეოთხე — იგივე პრინციპით).</p>
+<div class="codebox"><div class="ch"><span>library/05-joins.sql</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="c1">-- 1. გატანები: მკითხველი და წიგნები</span></span><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="n">u</span><span class="p">.</span><span class="n">email</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="p">.</span><span class="n">loaned_at</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">title</span></span><span class="ln"><span class="k">FROM</span><span class="w"> </span><span class="n">loans</span><span class="w"> </span><span class="n">l</span></span><span class="ln"><span class="k">JOIN</span><span class="w"> </span><span class="n">users</span><span class="w"> </span><span class="n">u</span><span class="w">       </span><span class="k">ON</span><span class="w"> </span><span class="n">u</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">l</span><span class="p">.</span><span class="n">user_id</span></span><span class="ln"><span class="k">JOIN</span><span class="w"> </span><span class="n">loan_items</span><span class="w"> </span><span class="n">li</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">li</span><span class="p">.</span><span class="n">loan_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">l</span><span class="p">.</span><span class="n">id</span></span><span class="ln"><span class="k">JOIN</span><span class="w"> </span><span class="n">books</span><span class="w"> </span><span class="n">b</span><span class="w">       </span><span class="k">ON</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">li</span><span class="p">.</span><span class="n">book_id</span></span><span class="ln"><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">l</span><span class="p">.</span><span class="n">loaned_at</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="c1">-- 2. წიგნები, რომლებიც არავის წაუღია</span></span><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">title</span></span><span class="ln"><span class="k">FROM</span><span class="w"> </span><span class="n">books</span><span class="w"> </span><span class="n">b</span></span><span class="ln"><span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">loan_items</span><span class="w"> </span><span class="n">li</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">li</span><span class="p">.</span><span class="n">book_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">id</span></span><span class="ln"><span class="k">WHERE</span><span class="w"> </span><span class="n">li</span><span class="p">.</span><span class="n">loan_id</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="c1">-- 3. დაუბრუნებელი წიგნები ჟანრით</span></span><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">title</span><span class="p">,</span><span class="w"> </span><span class="k">g</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">genre</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="p">.</span><span class="n">due_date</span></span><span class="ln"><span class="k">FROM</span><span class="w"> </span><span class="n">loan_items</span><span class="w"> </span><span class="n">li</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">loans</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">l</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">li</span><span class="p">.</span><span class="n">loan_id</span></span><span class="ln"><span class="k">JOIN</span><span class="w"> </span><span class="n">books</span><span class="w"> </span><span class="n">b</span><span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">li</span><span class="p">.</span><span class="n">book_id</span></span><span class="ln"><span class="k">JOIN</span><span class="w"> </span><span class="n">genres</span><span class="w"> </span><span class="k">g</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">g</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">genre_id</span></span><span class="ln"><span class="k">WHERE</span><span class="w"> </span><span class="n">l</span><span class="p">.</span><span class="n">returned_at</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="p">;</span></span></code></pre></div></article>
+<h2 class="sec" id="sec-3">დღის თემა</h2>
+<article class="blk" data-slides="4"><span class="anchor" id="s-4"></span><div class="bh"><h3>დღის თემა: აგრეგაცია და subquery</h3><a class="chip" href="index.html#/4" data-go="4" title="პრეზენტაციაში გახსნა">სლაიდი 4</a></div>
+<p>C#-ის 20-ე ლექციაზე ადმინის სტატისტიკას LINQ-ით ვითვლიდით: <code>Count</code>, <code>Sum</code>, <code>Average</code>, <code>GroupBy</code>. ამისთვის ყველა მონაცემი მეხსიერებაში უნდა ჩატვირთულიყო. ბაზას იგივე თვითონ შეუძლია — სერვერზე, ერთი მოთხოვნით, და პროგრამას მხოლოდ შედეგი უბრუნდება. დღეს ვისწავლით აგრეგაციას და დაჯგუფებას, მოთხოვნას მოთხოვნის შიგნით (subquery) და <code>WITH</code>-ს — და ბოლოს ავაწყობთ ნამდვილ <strong>ტურნირის ცხრილს</strong>: ქულები, მოგება-ფრე-წაგება, გოლების სხვაობა.</p>
+<p><strong>ლექციის ბოლოს შეძლებ:</strong></p>
+<ul>
+<li><code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>; <code>count(*)</code> და <code>count(სვეტი)</code></li>
+<li><code>GROUP BY</code> — თითო სტრიქონი თითო ჯგუფზე</li>
+<li><code>HAVING</code> და <code>WHERE</code>: პირობა ჯგუფზე და სტრიქონზე</li>
+<li>subquery <code>WHERE</code>-ში, <code>FROM</code>-ში; <code>IN</code>, <code>EXISTS</code></li>
+<li>CTE (<code>WITH</code>), <code>CASE</code>, <code>coalesce</code> — ტურნირის ცხრილი</li>
+</ul></article>
+<h2 class="sec" id="sec-4">1 · აგრეგაცია</h2>
+<article class="blk" data-slides="5"><span class="anchor" id="s-5"></span><div class="bh"><h3>💥 პრობლემა: სტატისტიკა მეხსიერებაში</h3><a class="chip" href="index.html#/5" data-go="5" title="პრეზენტაციაში გახსნა">სლაიდი 5</a></div>
+<div class="codebox"><div class="ch"><span>Shop · ადმინის სტატისტიკა (C# 20)</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="n">List</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Database</span><span class="p">.</span><span class="n">Orders</span><span class="p">;</span><span class="w">      </span><span class="c1">// ყველა შეკვეთა მეხსიერებაში</span></span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">orders</span><span class="p">.</span><span class="n">Count</span><span class="p">;</span></span><span class="ln"><span class="kt">decimal</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">orders</span><span class="p">.</span><span class="n">Sum</span><span class="p">(</span><span class="n">o</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">Total</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="kt">var</span><span class="w"> </span><span class="n">byStatus</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">orders</span></span><span class="ln"><span class="w">    </span><span class="p">.</span><span class="n">GroupBy</span><span class="p">(</span><span class="n">o</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">Status</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">.</span><span class="n">Select</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">Key</span><span class="p">,</span><span class="w"> </span><span class="n">Count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">Count</span><span class="p">(</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<p>C#-ში ერთი რიცხვის — „რამდენი შეკვეთაა?“ — დასათვლელად ყველა შეკვეთა მეხსიერებაში უნდა ჩატვირთულიყო. მილიონი შეკვეთის დროს ეს მილიონი ობიექტია, რომელიც ბაზიდან ქსელით მოდის.</p>
+<p>ბაზას იგივე თვითონ შეუძლია — იქ, სადაც მონაცემია. პროგრამას უბრუნდება მხოლოდ შედეგი. EF Core-ში LINQ-ის <code>Count</code>, <code>Sum</code>, <code>GroupBy</code> სწორედ იმ SQL-ად ითარგმნება, რომელსაც დღეს ვისწავლით.</p></article>
+<article class="blk" data-slides="6"><span class="anchor" id="s-6"></span><div class="bh"><h3>⌨️ აგრეგატები: ბევრი სტრიქონი → ერთი შედეგი</h3><a class="chip" href="index.html#/6" data-go="6" title="პრეზენტაციაში გახსნა">სლაიდი 6</a></div>
+<div class="codebox"><div class="ch"><span>league/06-aggregates.sql</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w">              </span><span class="k">AS</span><span class="w"> </span><span class="n">players</span><span class="p">,</span></span><span class="ln"><span class="w">       </span><span class="k">count</span><span class="p">(</span><span class="n">shirt_number</span><span class="p">)</span><span class="w">   </span><span class="k">AS</span><span class="w"> </span><span class="n">with_number</span><span class="p">,</span></span><span class="ln"><span class="w">       </span><span class="k">sum</span><span class="p">(</span><span class="n">salary</span><span class="p">)</span><span class="w">           </span><span class="k">AS</span><span class="w"> </span><span class="n">payroll</span><span class="p">,</span></span><span class="ln"><span class="w">       </span><span class="n">round</span><span class="p">(</span><span class="k">avg</span><span class="p">(</span><span class="n">salary</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">avg_salary</span><span class="p">,</span></span><span class="ln"><span class="w">       </span><span class="k">min</span><span class="p">(</span><span class="n">salary</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="k">max</span><span class="p">(</span><span class="n">salary</span><span class="p">)</span></span><span class="ln"><span class="k">FROM</span><span class="w"> </span><span class="n">players</span><span class="p">;</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>SQL</th>
+<th>LINQ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>count(*)</code></td>
+<td><code>Count()</code></td>
+</tr>
+<tr>
+<td><code>sum(x)</code></td>
+<td><code>Sum(p =&gt; p.X)</code></td>
+</tr>
+<tr>
+<td><code>avg(x)</code></td>
+<td><code>Average(p =&gt; p.X)</code></td>
+</tr>
+<tr>
+<td><code>min(x)</code> / <code>max(x)</code></td>
+<td><code>Min</code> / <code>Max</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>count(*)</code> ყველა სტრიქონს ითვლის (14); <code>count(shirt_number)</code> — მხოლოდ იმას, სადაც სვეტი NULL არ არის (13 — Tsintsadze-ს ნომერი არ აქვს).</li>
+<li><code>sum</code>, <code>avg</code>, <code>min</code>, <code>max</code> NULL-ებს გამოტოვებენ. ცარიელ ცხრილზე <code>count</code> → 0, დანარჩენი → NULL (C#-ში <code>Average</code> ცარიელზე exception-ს ისროდა).</li>
+<li><code>round(avg(salary), 2)</code> — ორ ციფრამდე დამრგვალება.</li>
+</ul></article>
+<article class="blk" data-slides="7"><span class="anchor" id="s-7"></span><div class="bh"><h3>💡 GROUP BY: თითო სტრიქონი თითო ჯგუფზე</h3><a class="chip" href="index.html#/7" data-go="7" title="პრეზენტაციაში გახსნა">სლაიდი 7</a></div>
+<table>
+<thead>
+<tr>
+<th>club</th>
+<th>last_name</th>
+<th>salary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dila Gori</td>
+<td>Chikovani</td>
+<td>2400</td>
+</tr>
+<tr>
+<td>Dila Gori</td>
+<td>Mikeladze</td>
+<td>2600</td>
+</tr>
+<tr>
+<td>Dila Gori</td>
+<td>Japaridze</td>
+<td>2500</td>
+</tr>
+<tr>
+<td>Iberia 1999</td>
+<td>Abashidze</td>
+<td>3100</td>
+</tr>
+<tr>
+<td>Iberia 1999</td>
+<td>Kvaratskhelia</td>
+<td>4200</td>
+</tr>
+</tbody>
+</table>
+<p><code>GROUP BY c.name</code> → ერთნაირი კლუბის სტრიქონები ერთ ჯგუფად იკრიბება, აგრეგატი თითოეულ ჯგუფში ცალკე ითვლება: Dila Gori · 3 · 2500.00; Iberia 1999 · 2 · 3650.00.</p>
+<ul>
+<li>C#: <code>GroupBy(p =&gt; p.Club).Select(g =&gt; new { g.Key, Count = g.Count(), Avg = g.Average(p =&gt; p.Salary) })</code>.</li>
+<li><strong>წესი:</strong> <code>SELECT</code>-ში მხოლოდ ის სვეტები, რომლითაც აჯგუფებ, და აგრეგატები. <code>p.last_name</code> — შეცდომა: ჯგუფს სამი გვარი აქვს, ბაზამ არ იცის, რომელი აჩვენოს.</li>
+<li>PK-ით დაჯგუფებისას (<code>GROUP BY p.id</code>) PostgreSQL იმავე ცხრილის სხვა სვეტებსაც უშვებს — PK-ით ისინი ცალსახად განისაზღვრება.</li>
+</ul></article>
+<article class="blk" data-slides="8"><span class="anchor" id="s-8"></span><div class="bh"><h3>⌨️ GROUP BY: კლუბები და ბომბარდირები</h3><a class="chip" href="index.html#/8" data-go="8" title="პრეზენტაციაში გახსნა">სლაიდი 8</a></div>
+<div class="codebox"><div class="ch"><span>league/06-aggregates.sql</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">players</span><span class="p">,</span><span class="w"> </span><span class="n">round</span><span class="p">(</span><span class="k">avg</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">salary</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">avg_salary</span></span><span class="ln"><span class="k">FROM</span><span class="w"> </span><span class="n">clubs</span><span class="w"> </span><span class="k">c</span></span><span class="ln"><span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">players</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">club_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">id</span></span><span class="ln"><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">name</span></span><span class="ln"><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">players</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">name</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">first_name</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">last_name</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">goals</span></span><span class="ln"><span class="k">FROM</span><span class="w"> </span><span class="n">goals</span><span class="w"> </span><span class="k">g</span></span><span class="ln"><span class="k">JOIN</span><span class="w"> </span><span class="n">players</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">g</span><span class="p">.</span><span class="n">player_id</span></span><span class="ln"><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">first_name</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">last_name</span></span><span class="ln"><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">goals</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">last_name</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li>კლუბები: <code>LEFT JOIN</code>, რომ Kolkheti Poti-ც ჩანდეს, და <code>count(p.id)</code> — ის 0-ს აჩვენებს. <code>count(*)</code> აქ შეცდომა იქნებოდა: LEFT JOIN მოთამაშეების გარეშე კლუბს ერთ სტრიქონს აძლევს (NULL-ებით), და count(*) მას 1-ად დათვლიდა.</li>
+<li>ბომბარდირები: ჯგუფი მოთამაშეა. ვაჯგუფებთ <code>p.id</code>-ით — ორი სხვადასხვა მოთამაშე ერთნაირი გვარით ერთ ჯგუფში არ უნდა მოხვდეს.</li>
+<li><code>ORDER BY goals DESC</code> — დალაგება აგრეგატის alias-ით: Shengelia 4, Lobjanidze 3, Abashidze 2, დანარჩენი შვიდი — თითო.</li>
+</ul></article>
+<article class="blk" data-slides="9"><span class="anchor" id="s-9"></span><div class="bh"><h3>⌨️ WHERE და HAVING</h3><a class="chip" href="index.html#/9" data-go="9" title="პრეზენტაციაში გახსნა">სლაიდი 9</a></div>
+<div class="codebox"><div class="ch"><span>league/06-aggregates.sql</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">round</span><span class="p">(</span><span class="k">avg</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">salary</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">avg_salary</span></span><span class="ln"><span class="k">FROM</span><span class="w"> </span><span class="n">clubs</span><span class="w"> </span><span class="k">c</span></span><span class="ln"><span class="k">JOIN</span><span class="w"> </span><span class="n">players</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">club_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">id</span></span><span class="ln"><span class="k">WHERE</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">is_injured</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">false</span></span><span class="ln"><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">name</span></span><span class="ln"><span class="k">HAVING</span><span class="w"> </span><span class="k">avg</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">salary</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">3000</span></span><span class="ln"><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">avg_salary</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>WHERE</th>
+<th>HAVING</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>რას ფილტრავს</td>
+<td>სტრიქონებს</td>
+<td>ჯგუფებს</td>
+</tr>
+<tr>
+<td>როდის</td>
+<td>დაჯგუფებამდე</td>
+<td>დაჯგუფების შემდეგ</td>
+</tr>
+<tr>
+<td>აგრეგატი შეიძლება?</td>
+<td>არა</td>
+<td>კი</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>WHERE p.is_injured = false</code> — ტრავმირებული Davit Kiladze (02-ის საკლასოდან) საშუალოში საერთოდ არ შედის: Torpedo-ს საშუალო 3800 → 4100.</li>
+<li><code>HAVING avg(p.salary) &gt; 3000</code> — დარჩება მხოლოდ ჯგუფები, რომელთა საშუალოც 3000-ზე მეტია: Dinamo, Torpedo, Iberia.</li>
+<li>თანმიმდევრობა, როგორც ბაზა ასრულებს: <code>FROM</code> / <code>JOIN</code> → <code>WHERE</code> → <code>GROUP BY</code> → <code>HAVING</code> → <code>SELECT</code> → <code>ORDER BY</code>. ამიტომ <code>WHERE</code>-ში აგრეგატი ჯერ არ არსებობს.</li>
+</ul></article>
+<h2 class="sec" id="sec-5">2 · subquery</h2>
+<article class="blk" data-slides="10"><span class="anchor" id="s-10"></span><div class="bh"><h3>⌨️ subquery: მოთხოვნა მოთხოვნაში</h3><a class="chip" href="index.html#/10" data-go="10" title="პრეზენტაციაში გახსნა">სლაიდი 10</a></div>
+<div class="codebox"><div class="ch"><span>league/06-subqueries.sql</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="n">first_name</span><span class="p">,</span><span class="w"> </span><span class="n">last_name</span><span class="p">,</span><span class="w"> </span><span class="n">salary</span></span><span class="ln"><span class="k">FROM</span><span class="w"> </span><span class="n">players</span></span><span class="ln"><span class="k">WHERE</span><span class="w"> </span><span class="n">salary</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="k">avg</span><span class="p">(</span><span class="n">salary</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">players</span><span class="p">)</span></span><span class="ln"><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">salary</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">clubs</span></span><span class="ln"><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">club_id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stadiums</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">clubs</span><span class="w"> </span><span class="k">c</span></span><span class="ln"><span class="k">WHERE</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">players</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">club_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">id</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="n">round</span><span class="p">(</span><span class="k">avg</span><span class="p">(</span><span class="n">goals</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">avg_goals</span></span><span class="ln"><span class="k">FROM</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">player_id</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">goals</span></span><span class="ln"><span class="w">      </span><span class="k">FROM</span><span class="w"> </span><span class="n">goals</span></span><span class="ln"><span class="w">      </span><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">player_id</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">per_player</span><span class="p">;</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>subquery აბრუნებს</th>
+<th>სად</th>
+<th>მაგალითი</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ერთ მნიშვნელობას</td>
+<td>შედარებაში</td>
+<td><code>salary &gt; (SELECT avg(salary) …)</code> — 3540.71-ზე მეტი: 5 მოთამაშე</td>
+</tr>
+<tr>
+<td>სიას</td>
+<td><code>IN (…)</code></td>
+<td>კლუბები, რომლებსაც სტადიონი აქვთ: 3</td>
+</tr>
+<tr>
+<td>„არის თუ არა“</td>
+<td><code>EXISTS (…)</code></td>
+<td><code>NOT EXISTS</code> — კლუბი მოთამაშეების გარეშე: Kolkheti Poti</td>
+</tr>
+<tr>
+<td>ცხრილს</td>
+<td><code>FROM (…) AS სახელი</code></td>
+<td>საშუალოდ 1.60 გოლი თითო გოლის გამტანზე</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>WHERE salary &gt; avg(salary)</code> არ იმუშავებდა — WHERE-ში აგრეგატი არ შეიძლება. subquery საშუალოს ცალკე ითვლის.</li>
+<li><code>EXISTS</code> — C#-ის <code>Any</code>: subquery ერთ სტრიქონს მაინც აბრუნებს? <code>SELECT 1</code> — სვეტი სულ ერთია, მნიშვნელოვანია მხოლოდ, არის თუ არა სტრიქონი.</li>
+<li><code>EXISTS</code>-ის subquery გარე სტრიქონს „იცნობს“ (<code>p.club_id = c.id</code>) — თითოეული კლუბისთვის ცალკე მოწმდება.</li>
+<li><code>FROM</code>-ში subquery-ს სახელი (<code>AS per_player</code>) სავალდებულოა.</li>
+</ul></article>
+<article class="blk" data-slides="11"><span class="anchor" id="s-11"></span><div class="bh"><h3>💡 ტურნირის ცხრილის იდეა: ერთი მატჩი — ორი შედეგი</h3><a class="chip" href="index.html#/11" data-go="11" title="პრეზენტაციაში გახსნა">სლაიდი 11</a></div>
+<p><code>matches</code>-ის ერთი სტრიქონი (Dinamo 2:1 Torpedo) ორ კლუბს ეხება. ცხრილისთვის ყოველ კლუბს თავისი სტრიქონი სჭირდება — მასპინძლადაც და სტუმრადაც:</p>
+<table>
+<thead>
+<tr>
+<th>club</th>
+<th>gf (გატანილი)</th>
+<th>ga (გაშვებული)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dinamo</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Torpedo</td>
+<td>1</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>ყოველი ჩატარებული მატჩი → ორი სტრიქონი: მასპინძლის თვალით და სტუმრის თვალით (<code>UNION ALL</code>).</li>
+<li><code>GROUP BY</code> კლუბით: მოგება (gf &gt; ga), ფრე (gf = ga), წაგება, გოლების სხვაობა, ქულები (3 / 1 / 0).</li>
+</ol>
+<p>პირველ ნაბიჯს სახელს ვარქმევთ <strong>CTE</strong>-ით — <code>WITH results AS (…)</code> — და მეორეში ჩვეულებრივ ცხრილივით ვიყენებთ.</p></article>
+<article class="blk" data-slides="12"><span class="anchor" id="s-12"></span><div class="bh"><h3>⌨️ ტურნირის ცხრილი: WITH + CASE</h3><a class="chip" href="index.html#/12" data-go="12" title="პრეზენტაციაში გახსნა">სლაიდი 12</a></div>
+<div class="codebox"><div class="ch"><span>league/06-standings.sql</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">WITH</span><span class="w"> </span><span class="n">results</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span></span><span class="ln"><span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="n">home_club_id</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">club_id</span><span class="p">,</span><span class="w"> </span><span class="n">home_goals</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">gf</span><span class="p">,</span><span class="w"> </span><span class="n">away_goals</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ga</span></span><span class="ln"><span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">matches</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">home_goals</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span></span><span class="ln"><span class="w">    </span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span></span><span class="ln"><span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="n">away_club_id</span><span class="p">,</span><span class="w"> </span><span class="n">away_goals</span><span class="p">,</span><span class="w"> </span><span class="n">home_goals</span></span><span class="ln"><span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">matches</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">home_goals</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span></span><span class="ln"><span class="p">)</span></span><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">name</span><span class="p">,</span></span><span class="ln"><span class="w">       </span><span class="k">count</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="n">club_id</span><span class="p">)</span><span class="w">                                                     </span><span class="k">AS</span><span class="w"> </span><span class="n">played</span><span class="p">,</span></span><span class="ln"><span class="w">       </span><span class="k">sum</span><span class="p">(</span><span class="k">CASE</span><span class="w"> </span><span class="k">WHEN</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">gf</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">ga</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">END</span><span class="p">)</span><span class="w">                         </span><span class="k">AS</span><span class="w"> </span><span class="n">won</span><span class="p">,</span></span><span class="ln"><span class="w">       </span><span class="k">sum</span><span class="p">(</span><span class="k">CASE</span><span class="w"> </span><span class="k">WHEN</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">gf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">ga</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">END</span><span class="p">)</span><span class="w">                         </span><span class="k">AS</span><span class="w"> </span><span class="n">drawn</span><span class="p">,</span></span><span class="ln"><span class="w">       </span><span class="k">sum</span><span class="p">(</span><span class="k">CASE</span><span class="w"> </span><span class="k">WHEN</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">gf</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">ga</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">END</span><span class="p">)</span><span class="w">                         </span><span class="k">AS</span><span class="w"> </span><span class="n">lost</span><span class="p">,</span></span><span class="ln"><span class="w">       </span><span class="k">coalesce</span><span class="p">(</span><span class="k">sum</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="n">gf</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">ga</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">                                        </span><span class="k">AS</span><span class="w"> </span><span class="n">goal_diff</span><span class="p">,</span></span><span class="ln"><span class="w">       </span><span class="k">sum</span><span class="p">(</span><span class="k">CASE</span><span class="w"> </span><span class="k">WHEN</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">gf</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">ga</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="k">WHEN</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">gf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">ga</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">ELSE</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">END</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">points</span></span><span class="ln"><span class="k">FROM</span><span class="w"> </span><span class="n">clubs</span><span class="w"> </span><span class="k">c</span></span><span class="ln"><span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">results</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">club_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">id</span></span><span class="ln"><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">name</span></span><span class="ln"><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">points</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="n">goal_diff</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">name</span><span class="p">;</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>name</th>
+<th>played</th>
+<th>won</th>
+<th>drawn</th>
+<th>lost</th>
+<th>goal_diff</th>
+<th>points</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dinamo Tbilisi</td>
+<td>3</td>
+<td>2</td>
+<td>1</td>
+<td>0</td>
+<td>2</td>
+<td>7</td>
+</tr>
+<tr>
+<td>Torpedo Kutaisi</td>
+<td>3</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Iberia 1999</td>
+<td>3</td>
+<td>0</td>
+<td>2</td>
+<td>1</td>
+<td>−1</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Dila Gori</td>
+<td>3</td>
+<td>0</td>
+<td>2</td>
+<td>1</td>
+<td>−2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Kolkheti Poti</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>WITH results AS (…)</code> — <strong>CTE</strong> (Common Table Expression): subquery-ს სახელი. რთული მოთხოვნა ნაწილებად იყოფა და ზემოდან ქვემოთ იკითხება. <code>results</code> 12 სტრიქონია: 6 ჩატარებული მატჩი × 2; მე-7 მატჩი (ანგარიში NULL) არ შედის.</li>
+<li><code>CASE WHEN … THEN … ELSE … END</code> — C#-ის ternary / switch expression: <code>gf &gt; ga ? 3 : gf == ga ? 1 : 0</code>. <code>sum(CASE … 1 ELSE 0)</code> — დათვლა პირობით.</li>
+<li><code>coalesce(x, 0)</code> — C#-ის <code>x ?? 0</code>: Kolkheti Poti-ს გოლები არ აქვს, <code>sum</code> NULL-ს დააბრუნებდა.</li>
+<li><code>LEFT JOIN results</code> — უთამაშებელი კლუბიც ცხრილშია; <code>count(r.club_id)</code> მას 0-ს უთვლის.</li>
+<li>დალაგება: ქულები, მერე გოლების სხვაობა — Iberia (−1) Dila-ზე (−2) მაღლაა.</li>
+<li>07-ზე ამ მოთხოვნას <strong>VIEW</strong>-ად შევინახავთ — ყოველ ჯერზე აღარ დავწერთ.</li>
+</ul></article>
+<h2 class="sec" id="sec-6">პრაქტიკა</h2>
+<article class="blk" data-slides="13"><span class="anchor" id="s-13"></span><div class="bh"><h3>კლასში დავალება: ლიგა: სტატისტიკა — აირჩიე დონე</h3><a class="chip" href="index.html#/13" data-go="13" title="პრეზენტაციაში გახსნა">სლაიდი 13</a></div>
+<p>ყველაფერი ბაზა <code>league</code>-ში. ჯერ თქვი, რა არის „ჯგუფი“ (კლუბი? მოთამაშე?) და რა ითვლება ყოველ ჯგუფში</p>
+<h3>ნაბიჯები</h3>
+<ul>
+<li>⭐ <strong>გოლები კლუბებით</strong> — რამდენი გოლი გაიტანეს თითოეული კლუბის მოთამაშეებმა, დიდიდან პატარისკენ</li>
+<li>⭐⭐ <strong>5+ გოლი</strong> — მხოლოდ კლუბები, რომლებსაც 5 ან მეტი გოლი აქვთ</li>
+<li>⭐⭐⭐ <strong>კლუბის ვარსკვლავები</strong> — მოთამაშეები, რომელთა ხელფასი <strong>საკუთარი</strong> კლუბის საშუალოზე მეტია</li>
+</ul>
+<h3>✓ მზადაა, როცა</h3>
+<p>⭐ → Torpedo Kutaisi 6, Dinamo Tbilisi 5, Iberia 1999 3, Dila Gori 2; ⭐⭐ → Torpedo და Dinamo; ⭐⭐⭐ → 5 მოთამაშე: Shengelia, Lobjanidze, Beridze, Kvaratskhelia, Mikeladze</p>
+<h3>⭐ ბონუსი</h3>
+<ul>
+<li>🥅 მეკარეები, რომლებიც თავიანთი კლუბის <strong>ყველა</strong> მატჩში ითამაშეს? — ჯერ თქვი, რა მონაცემი გაკლია ამ კითხვაზე საპასუხოდ (მინიშნება: <code>match_lineups</code>)</li>
+</ul>
+<h3>💡 მინიშნება</h3>
+<p>ჯგუფზე პირობა — <code>HAVING</code>, არა <code>WHERE</code>. ⭐⭐⭐-ში subquery „იცნობს“ გარე მოთხოვნის სტრიქონს: <code>WHERE p2.club_id = p.club_id</code> — ყოველი მოთამაშისთვის საკუთარი კლუბის საშუალო ითვლება.</p></article>
+<h2 class="sec" id="sec-7">შეჯამება</h2>
+<article class="blk" data-slides="14"><span class="anchor" id="s-14"></span><div class="bh"><h3>შეამოწმე, რა დაგამახსოვრდა</h3><a class="chip" href="index.html#/14" data-go="14" title="პრეზენტაციაში გახსნა">სლაიდი 14</a></div>
+<p>ეს კითხვები შემდეგი ლექციის დასაწყისშიც დაისმება.</p>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary><code>count(*)</code> და <code>count(shirt_number)</code> — რატომ განსხვავდება შედეგი?</summary><div class="ans">count(*) ყველა სტრიქონს ითვლის, count(სვეტი) — მხოლოდ იმას, სადაც სვეტი NULL არ არის (Tsintsadze-ს ნომერი არ აქვს: 14 და 13)</div></details><details><summary><code>GROUP BY c.name</code>-ის შემდეგ <code>SELECT</code>-ში რა შეიძლება ეწეროს?</summary><div class="ans">მხოლოდ დაჯგუფების სვეტები და აგრეგატები (count, sum, avg…). სხვა სვეტი — შეცდომა: ჯგუფს ბევრი მნიშვნელობა აქვს, რომელი აიღოს?</div></details><details><summary><code>WHERE</code> და <code>HAVING</code> — რომელი როდის?</summary><div class="ans">WHERE ფილტრავს სტრიქონებს დაჯგუფებამდე (აგრეგატი არ შეიძლება). HAVING — ჯგუფებს დაჯგუფების შემდეგ (<code>HAVING count(*) &gt;= 5</code>)</div></details><details><summary>კლუბის მოთამაშეების დასათვლელად <code>LEFT JOIN players</code>-ით — <code>count(*)</code> თუ <code>count(p.id)</code>?</summary><div class="ans">count(p.id): მოთამაშეების გარეშე კლუბს LEFT JOIN ერთ სტრიქონს აძლევს NULL-ებით — count(*) 1-ს დათვლიდა, count(p.id) — 0-ს</div></details><details><summary><code>WITH results AS (...)</code> — რას გვაძლევს?</summary><div class="ans">subquery-ს სახელს: რთული მოთხოვნა ნაწილებად იყოფა და ზემოდან ქვემოთ იკითხება, როგორც დროებითი ცხრილი ამ მოთხოვნისთვის</div></details><details><summary><code>CASE WHEN r.gf &gt; r.ga THEN 3 WHEN r.gf = r.ga THEN 1 ELSE 0 END</code> — C#-ში რას ჰგავს?</summary><div class="ans">switch expression-ს / ternary-ს: <code>gf &gt; ga ? 3 : gf == ga ? 1 : 0</code> — მოგება 3, ფრე 1, წაგება 0</div></details></div></article>
+<article class="blk" data-slides="15"><span class="anchor" id="s-15"></span><div class="bh"><h3>შეჯამება · ბაზა ითვლის — პროგრამა იღებს შედეგს</h3><a class="chip" href="index.html#/15" data-go="15" title="პრეზენტაციაში გახსნა">სლაიდი 15</a></div>
+<p><strong>დაიმახსოვრე:</strong></p>
+<ol>
+<li>აგრეგატები: <code>count(*)</code> (ყველა), <code>count(სვეტი)</code> (NULL-ის გარეშე), <code>sum</code>, <code>avg</code>, <code>min</code>, <code>max</code>; <code>round(x, 2)</code>.</li>
+<li><code>GROUP BY</code> — თითო სტრიქონი თითო ჯგუფზე; <code>SELECT</code>-ში მხოლოდ დაჯგუფების სვეტები და აგრეგატები. <code>LEFT JOIN</code>-თან — <code>count(მარჯვენა.id)</code>.</li>
+<li><code>WHERE</code> — სტრიქონებზე, დაჯგუფებამდე; <code>HAVING</code> — ჯგუფებზე, აგრეგატით.</li>
+<li>subquery: ერთი მნიშვნელობა (შედარებაში), სია (<code>IN</code>), „არის თუ არა“ (<code>EXISTS</code>), ცხრილი (<code>FROM … AS სახელი</code>).</li>
+<li><code>WITH სახელი AS (…)</code> — CTE; <code>CASE WHEN … THEN … ELSE … END</code>; <code>coalesce(x, 0)</code>.</li>
+<li>ტურნირის ცხრილი: მატჩი → ორი შედეგი (<code>UNION ALL</code>) → <code>GROUP BY</code> კლუბით.</li>
+</ol>
+<h3>⏭️ შემდეგ</h3>
+<p>⚡ Production: ინდექსი 100 000 სტრიქონზე, ტრანსფერი ტრანზაქციით, VIEW და window functions.</p></article>
+<h2 class="sec" id="sec-8">საშინაო</h2>
+<article class="blk" data-slides="16"><span class="anchor" id="s-16"></span><div class="bh"><h3>საშინაო დავალება: 📋 SQL-06 · შენი სტატისტიკა — SQL-ით</h3><a class="chip" href="index.html#/16" data-go="16" title="პრეზენტაციაში გახსნა">სლაიდი 16</a></div>
+<p>C#-ის HW-20-ის ადმინის „სტატისტიკა“ LINQ-ით მეხსიერებაში ითვლებოდა. ახლა — ბაზაში</p>
+<h3>მოთხოვნები</h3>
+<ul>
+<li>ფაილი <code>06-reports.sql</code>, ყოველ მოთხოვნას ზემოთ — LINQ-ის ანალოგი კომენტარად:
+  1. <strong>ჯამები</strong> — რაოდენობა, ჯამი, საშუალო, მინ / მაქს ერთ მოთხოვნაში
+  2. <strong>GROUP BY</strong> — კატეგორიების მიხედვით (კატეგორიის სახელით, ცარიელი კატეგორიაც ჩანს — <code>LEFT JOIN</code> + <code>count(სვეტი)</code>)
+  3. <strong>HAVING</strong> — მომხმარებლები, რომლებსაც N-ზე მეტი „შეკვეთა“ აქვთ
+  4. <strong>subquery</strong> — საშუალოზე ძვირი / მეტი (<code>WHERE ... &gt; (SELECT avg ...)</code>)
+  5. <strong>CTE</strong> — „ყველაზე პოპულარული“ ჩანაწერი (<code>WITH</code> + <code>max</code>)</li>
+</ul>
+<h3>✓ მზადაა, როცა</h3>
+<p><code>01</code> → … → <code>06</code> ცარიელ ბაზაზე ეშვება; თითოეული მოთხოვნის შედეგი ემთხვევა იმას, რასაც C#-ის სტატისტიკა იმავე მონაცემზე დაბეჭდავდა</p>
+<h3>⭐ ბონუსი</h3>
+<ul>
+<li>„ტურნირის ცხრილი“ შენი სფეროდან: მაგ. ჟანრების რეიტინგი — გატანები, უნიკალური მკითხველები (<code>count(DISTINCT user_id)</code>), წილი პროცენტებით</li>
+</ul>
+<h3>💡 მინიშნება</h3>
+<p><code>round(avg(x), 2)</code> — 2 ციფრი მძიმის შემდეგ. NULL-ის ნაცვლად 0 — <code>coalesce(sum(x), 0)</code> (C#-ის <code>??</code>). LINQ → SQL: <code>Where</code> → <code>WHERE</code>, <code>GroupBy</code> → <code>GROUP BY</code>, <code>Where</code> ჯგუფებზე → <code>HAVING</code>, <code>Count()</code> → <code>count(*)</code>.</p></article>
+  </main>
+</div>
+<script>
+const DECK = "SQL · 6 — აგრეგაცია და subquery";
+if (matchMedia('(min-width:981px)').matches) document.getElementById('tocd').open = true;
+const blocks = [...document.querySelectorAll('.blk')];
+const tocLinks = [...document.querySelectorAll('nav.toc a[href^="#sec-"]')];
+const secOf = b => { let e = b; while (e && !(e.matches && e.matches('h2.sec'))) e = e.previousElementSibling; return e; };
+function mark(b, toc_only) {
+  if (!toc_only) blocks.forEach(x => x.classList.toggle('cur', x === b));
+  const s = b && secOf(b); tocLinks.forEach(a => a.classList.toggle('cur', s && a.getAttribute('href') === '#' + s.id));
+}
+const blockFor = n => blocks.find(b => b.dataset.slides.split(',').includes(String(n)));
+
+// copy buttons (code: one line per .ln)
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.copy'); if (!btn) return;
+  const box = btn.closest('.codebox, .prompt');
+  const text = box.matches('.prompt') ? box.querySelector('.pb').textContent : [...box.querySelectorAll('.ln')].map(l => l.textContent).join('\n');
+  navigator.clipboard.writeText(text).then(() => { btn.textContent = '✓ დაკოპირდა'; btn.classList.add('ok'); setTimeout(() => { btn.textContent = 'კოპირება'; btn.classList.remove('ok'); }, 1600); });
+});
+
+// live mode: opened from the deck with P — follow the projector
+const live = new URLSearchParams(location.search).has('live');
+let follow = true, bc = null;
+const liveBtn = document.getElementById('live');
+if (live) {
+  try { bc = new BroadcastChannel('deck-' + DECK); } catch (e) {}
+  liveBtn.classList.add('on');
+  liveBtn.onclick = () => { follow = !follow; liveBtn.classList.toggle('off', !follow); liveBtn.querySelector('.lt').textContent = follow ? 'მიჰყვება სლაიდებს' : 'თავისუფლად ვკითხულობ'; };
+  if (bc) {
+    bc.onmessage = ({ data }) => {
+      if (data.t !== 'state' || !follow) return;
+      const b = blockFor(data.i + 1); if (!b || b.classList.contains('cur')) return;
+      mark(b); b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    bc.postMessage({ t: 'hello' });
+  }
+  document.addEventListener('click', e => {   // slide chip → move the projector deck
+    const c = e.target.closest('.chip[data-go]'); if (!c || !bc) return;
+    e.preventDefault(); bc.postMessage({ t: 'go', n: +c.dataset.go - 1 });
+  });
+}
+// deep link #s-12
+const h = location.hash.match(/^#s-(\d+)$/);
+if (h) { const b = blockFor(+h[1]); if (b) { mark(b); setTimeout(() => b.scrollIntoView({ block: 'start' }), 50); } }
+// highlight section in the TOC while reading
+const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting && !(live && follow)) mark(x.target, true); }), { rootMargin: '-30% 0px -60% 0px' });
+blocks.forEach(b => io.observe(b));
+</script>
+</body></html>

@@ -1,0 +1,487 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     SQL · ლექცია 06 — აგრეგაცია და subquery: LINQ-ის სტატისტიკა მეხსიერებაში → აგრეგატები → GROUP BY → WHERE vs HAVING → subquery/IN/EXISTS → CTE + CASE → ტურნირის ცხრილი
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">SQL · ლექცია 06</div>
+    <h1 class="in" style="--d:.15s">აგრეგაცია —<br><span class="grad">ტურნირის ცხრილი</span></h1>
+    <p class="lead in mt" style="--d:.35s">COUNT, SUM, GROUP BY, subquery და WITH — ბაზა ითვლის, პროგრამა მხოლოდ შედეგს იღებს 📊</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">🏆</div><div class="l">standings</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">📊</div><div class="l">GROUP BY</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">🪆</div><div class="l">subquery</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · აგრეგაცია">
+  <div class="kicker c-red">💥 პრობლემა · სტატისტიკა მეხსიერებაში</div>
+  <h2>C# 20: <span class="c-red">ყველაფერი ჩატვირთე</span> — მერე დათვალე</h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:20px;align-items:start;margin-top:10px">
+    <code-block id="cs" lang="csharp" cls="sm" title="Shop · ადმინის სტატისტიკა (C# 20)">
+List<Order> orders = Database.Orders;      // ყველა შეკვეთა მეხსიერებაში
+int count = orders.Count;
+decimal total = orders.Sum(o => o.Total());
+var byStatus = orders
+    .GroupBy(o => o.Status)
+    .Select(g => new { g.Key, Count = g.Count() });
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="problem step" style="display:block;font-size:17px">მილიონი შეკვეთა → მილიონი ობიექტი <b>ქსელით</b> და <b>მეხსიერებაში</b> — ერთი რიცხვისთვის</div>
+      <div class="solve step" style="display:block;font-size:17px">ბაზა ითვლის <b>იქვე</b>, სადაც მონაცემია — პროგრამას უბრუნდება მხოლოდ შედეგი: რამდენიმე სტრიქონი</div>
+      <div class="callout step" style="--a:var(--muted);font-size:16px">EF Core-ში LINQ-ის <code class="i">Count</code> / <code class="i">GroupBy</code> სწორედ ამ SQL-ად ითარგმნება</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: სტატისტიკა მეხსიერებაში
+
+```csharp Shop · ადმინის სტატისტიკა (C# 20)
+List<Order> orders = Database.Orders;      // ყველა შეკვეთა მეხსიერებაში
+int count = orders.Count;
+decimal total = orders.Sum(o => o.Total());
+var byStatus = orders
+    .GroupBy(o => o.Status)
+    .Select(g => new { g.Key, Count = g.Count() });
+```
+
+C#-ში ერთი რიცხვის — „რამდენი შეკვეთაა?“ — დასათვლელად ყველა შეკვეთა მეხსიერებაში უნდა ჩატვირთულიყო. მილიონი შეკვეთის დროს ეს მილიონი ობიექტია, რომელიც ბაზიდან ქსელით მოდის.
+
+ბაზას იგივე თვითონ შეუძლია — იქ, სადაც მონაცემია. პროგრამას უბრუნდება მხოლოდ შედეგი. EF Core-ში LINQ-ის `Count`, `Sum`, `GroupBy` სწორედ იმ SQL-ად ითარგმნება, რომელსაც დღეს ვისწავლით.
+  </aside>
+</section>
+<section class="slide" data-section="1 · აგრეგაცია">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · აგრეგატები</div>
+  <h2>ბევრი სტრიქონი → <span class="grad">ერთი შედეგი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:20px;align-items:start;margin-top:8px">
+    <code-block id="agg" lang="sql" cls="sm" title="league/06-aggregates.sql">
+SELECT count(*)              AS players,
+       count(shirt_number)   AS with_number,
+       sum(salary)           AS payroll,
+       round(avg(salary), 2) AS avg_salary,
+       min(salary), max(salary)
+FROM players;
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="agg" data-lines="1-2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>count(*)</b> — ყველა სტრიქონი (14) · <b>count(სვეტი)</b> — NULL-ის გარეშე (13: Tsintsadze-ს ნომერი არ აქვს)</div>
+      <i class="codestep" data-for="agg" data-lines="3-5"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px">sum · avg · min · max — <b>NULL-ებს გამოტოვებენ</b>. <code class="i">round(x, 2)</code> — 2 ციფრი</div>
+      <table class="data step" style="font-size:14px"><tr><th>players</th><th>with_number</th><th>avg_salary</th><th>max</th></tr><tr><td>14</td><td>13</td><td>3540.71</td><td>6100.00</td></tr></table>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ აგრეგატები: ბევრი სტრიქონი → ერთი შედეგი
+
+```sql league/06-aggregates.sql
+SELECT count(*)              AS players,
+       count(shirt_number)   AS with_number,
+       sum(salary)           AS payroll,
+       round(avg(salary), 2) AS avg_salary,
+       min(salary), max(salary)
+FROM players;
+```
+
+| SQL | LINQ |
+|---|---|
+| `count(*)` | `Count()` |
+| `sum(x)` | `Sum(p => p.X)` |
+| `avg(x)` | `Average(p => p.X)` |
+| `min(x)` / `max(x)` | `Min` / `Max` |
+
+- `count(*)` ყველა სტრიქონს ითვლის (14); `count(shirt_number)` — მხოლოდ იმას, სადაც სვეტი NULL არ არის (13 — Tsintsadze-ს ნომერი არ აქვს).
+- `sum`, `avg`, `min`, `max` NULL-ებს გამოტოვებენ. ცარიელ ცხრილზე `count` → 0, დანარჩენი → NULL (C#-ში `Average` ცარიელზე exception-ს ისროდა).
+- `round(avg(salary), 2)` — ორ ციფრამდე დამრგვალება.
+  </aside>
+</section>
+<section class="slide" data-section="1 · აგრეგაცია">
+  <div class="kicker">💡 ახსნა · GROUP BY</div>
+  <h2>თითო სტრიქონი — <span class="grad">თითო ჯგუფზე</span></h2>
+  <div class="grid2" style="gap:22px;align-items:start;margin-top:12px">
+    <table class="data in" style="font-size:15px">
+      <tr><th>club</th><th>last_name</th><th>salary</th></tr>
+      <tr><td class="new">Dila Gori</td><td>Chikovani</td><td>2400</td></tr>
+      <tr><td class="new">Dila Gori</td><td>Mikeladze</td><td>2600</td></tr>
+      <tr><td class="new">Dila Gori</td><td>Japaridze</td><td>2500</td></tr>
+      <tr><td>Iberia 1999</td><td>Abashidze</td><td>3100</td></tr>
+      <tr><td>Iberia 1999</td><td>Kvaratskhelia</td><td>4200</td></tr>
+    </table>
+    <div class="col" style="gap:12px">
+      <div class="mono step" style="font-size:18px">→ Dila Gori · 3 · 2500.00<br>→ Iberia 1999 · 2 · 3650.00</div>
+      <div class="callout step" style="--a:var(--net);font-size:17px"><b>GROUP BY c.name</b> — ერთნაირი კლუბის სტრიქონები ერთ ჯგუფში; აგრეგატი ითვლება <b>თითოეულ</b> ჯგუფში</div>
+      <div class="problem step" style="display:block;font-size:16px">SELECT-ში — <b>მხოლოდ</b> დაჯგუფების სვეტები და აგრეგატები. <code class="i">p.last_name</code>? — ჯგუფს 3 გვარი აქვს, რომელი?</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 GROUP BY: თითო სტრიქონი თითო ჯგუფზე
+
+| club | last_name | salary |
+|---|---|---|
+| Dila Gori | Chikovani | 2400 |
+| Dila Gori | Mikeladze | 2600 |
+| Dila Gori | Japaridze | 2500 |
+| Iberia 1999 | Abashidze | 3100 |
+| Iberia 1999 | Kvaratskhelia | 4200 |
+
+`GROUP BY c.name` → ერთნაირი კლუბის სტრიქონები ერთ ჯგუფად იკრიბება, აგრეგატი თითოეულ ჯგუფში ცალკე ითვლება: Dila Gori · 3 · 2500.00; Iberia 1999 · 2 · 3650.00.
+
+- C#: `GroupBy(p => p.Club).Select(g => new { g.Key, Count = g.Count(), Avg = g.Average(p => p.Salary) })`.
+- **წესი:** `SELECT`-ში მხოლოდ ის სვეტები, რომლითაც აჯგუფებ, და აგრეგატები. `p.last_name` — შეცდომა: ჯგუფს სამი გვარი აქვს, ბაზამ არ იცის, რომელი აჩვენოს.
+- PK-ით დაჯგუფებისას (`GROUP BY p.id`) PostgreSQL იმავე ცხრილის სხვა სვეტებსაც უშვებს — PK-ით ისინი ცალსახად განისაზღვრება.
+  </aside>
+</section>
+<section class="slide" data-section="1 · აგრეგაცია">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · GROUP BY</div>
+  <h2>კლუბები და <span class="grad">ბომბარდირები</span></h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="grp" lang="sql" cls="xs" title="league/06-aggregates.sql">
+SELECT c.name, count(p.id) AS players, round(avg(p.salary), 2) AS avg_salary
+FROM clubs c
+LEFT JOIN players p ON p.club_id = c.id
+GROUP BY c.name
+ORDER BY players DESC, c.name;
+
+SELECT p.first_name, p.last_name, count(*) AS goals
+FROM goals g
+JOIN players p ON p.id = g.player_id
+GROUP BY p.id, p.first_name, p.last_name
+ORDER BY goals DESC, p.last_name;
+    </code-block>
+    <div class="col" style="gap:11px">
+      <i class="codestep" data-for="grp" data-lines="1-3"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>LEFT JOIN + count(p.id)</b> — Kolkheti Poti: <b>0</b>. count(*) აქ 1-ს დათვლიდა: LEFT JOIN-ის NULL-სტრიქონს</div>
+      <i class="codestep" data-for="grp" data-lines="10"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px">ჯგუფი — <b>მოთამაშე</b> (id-ით: ორი ერთნაირი გვარი ერთ ჯგუფში არ უნდა მოხვდეს)</div>
+      <i class="codestep" data-for="grp" data-lines="11"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px">ORDER BY აგრეგატის alias-ით: Shengelia 4, Lobjanidze 3, Abashidze 2…</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ GROUP BY: კლუბები და ბომბარდირები
+
+```sql league/06-aggregates.sql
+SELECT c.name, count(p.id) AS players, round(avg(p.salary), 2) AS avg_salary
+FROM clubs c
+LEFT JOIN players p ON p.club_id = c.id
+GROUP BY c.name
+ORDER BY players DESC, c.name;
+
+SELECT p.first_name, p.last_name, count(*) AS goals
+FROM goals g
+JOIN players p ON p.id = g.player_id
+GROUP BY p.id, p.first_name, p.last_name
+ORDER BY goals DESC, p.last_name;
+```
+
+- კლუბები: `LEFT JOIN`, რომ Kolkheti Poti-ც ჩანდეს, და `count(p.id)` — ის 0-ს აჩვენებს. `count(*)` აქ შეცდომა იქნებოდა: LEFT JOIN მოთამაშეების გარეშე კლუბს ერთ სტრიქონს აძლევს (NULL-ებით), და count(*) მას 1-ად დათვლიდა.
+- ბომბარდირები: ჯგუფი მოთამაშეა. ვაჯგუფებთ `p.id`-ით — ორი სხვადასხვა მოთამაშე ერთნაირი გვარით ერთ ჯგუფში არ უნდა მოხვდეს.
+- `ORDER BY goals DESC` — დალაგება აგრეგატის alias-ით: Shengelia 4, Lobjanidze 3, Abashidze 2, დანარჩენი შვიდი — თითო.
+  </aside>
+</section>
+<section class="slide" data-section="1 · აგრეგაცია">
+  <div class="kicker c-mvc">⌨️ ერთად · WHERE და HAVING</div>
+  <h2>სტრიქონზე და <span class="grad">ჯგუფზე</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:20px;align-items:start;margin-top:8px">
+    <code-block id="hav" lang="sql" cls="sm" title="league/06-aggregates.sql">
+SELECT c.name, round(avg(p.salary), 2) AS avg_salary
+FROM clubs c
+JOIN players p ON p.club_id = c.id
+WHERE p.is_injured = false
+GROUP BY c.name
+HAVING avg(p.salary) > 3000
+ORDER BY avg_salary DESC;
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="hav" data-lines="4"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>WHERE</b> — სტრიქონებს ფილტრავს <b>დაჯგუფებამდე</b>: ტრავმირებული Kiladze საშუალოში არ ითვლება</div>
+      <i class="codestep" data-for="hav" data-lines="6"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>HAVING</b> — ჯგუფებს ფილტრავს <b>დაჯგუფების შემდეგ</b>: აგრეგატით</div>
+      <table class="data step" style="font-size:14px"><tr><th>name</th><th>avg_salary</th></tr><tr><td>Dinamo Tbilisi</td><td>4592.50</td></tr><tr><td>Torpedo Kutaisi</td><td class="new">4100.00</td></tr><tr><td>Iberia 1999</td><td>3650.00</td></tr></table>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">Torpedo: 3800 → <b>4100</b> — WHERE-მა Kiladze ამოიღო</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ WHERE და HAVING
+
+```sql league/06-aggregates.sql
+SELECT c.name, round(avg(p.salary), 2) AS avg_salary
+FROM clubs c
+JOIN players p ON p.club_id = c.id
+WHERE p.is_injured = false
+GROUP BY c.name
+HAVING avg(p.salary) > 3000
+ORDER BY avg_salary DESC;
+```
+
+| | WHERE | HAVING |
+|---|---|---|
+| რას ფილტრავს | სტრიქონებს | ჯგუფებს |
+| როდის | დაჯგუფებამდე | დაჯგუფების შემდეგ |
+| აგრეგატი შეიძლება? | არა | კი |
+
+- `WHERE p.is_injured = false` — ტრავმირებული Davit Kiladze (02-ის საკლასოდან) საშუალოში საერთოდ არ შედის: Torpedo-ს საშუალო 3800 → 4100.
+- `HAVING avg(p.salary) > 3000` — დარჩება მხოლოდ ჯგუფები, რომელთა საშუალოც 3000-ზე მეტია: Dinamo, Torpedo, Iberia.
+- თანმიმდევრობა, როგორც ბაზა ასრულებს: `FROM` / `JOIN` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY`. ამიტომ `WHERE`-ში აგრეგატი ჯერ არ არსებობს.
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · subquery">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · subquery</div>
+  <h2>მოთხოვნა <span class="grad">მოთხოვნაში</span></h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="sub" lang="sql" cls="xs" title="league/06-subqueries.sql">
+SELECT first_name, last_name, salary
+FROM players
+WHERE salary > (SELECT avg(salary) FROM players)
+ORDER BY salary DESC;
+
+SELECT name FROM clubs
+WHERE id IN (SELECT club_id FROM stadiums);
+
+SELECT c.name FROM clubs c
+WHERE NOT EXISTS (SELECT 1 FROM players p WHERE p.club_id = c.id);
+
+SELECT round(avg(goals), 2) AS avg_goals
+FROM (SELECT player_id, count(*) AS goals
+      FROM goals
+      GROUP BY player_id) AS per_player;
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="sub" data-lines="3"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>ერთი მნიშვნელობა</b> (3540.71) — შედარებაში. 03-ზე id-ებისთვის ასე ვწერდით</div>
+      <i class="codestep" data-for="sub" data-lines="6-7"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>IN</b> — subquery აბრუნებს <b>სიას</b></div>
+      <i class="codestep" data-for="sub" data-lines="9-10"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px"><b>EXISTS</b> — „არის ერთი მაინც?“ — C#-ის <code class="i">Any</code>. NOT → Kolkheti Poti</div>
+      <i class="codestep" data-for="sub" data-lines="12-15"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:16px"><b>FROM</b>-ში — შედეგი, როგორც ცხრილი; სახელი სავალდებულოა → 1.60</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ subquery: მოთხოვნა მოთხოვნაში
+
+```sql league/06-subqueries.sql
+SELECT first_name, last_name, salary
+FROM players
+WHERE salary > (SELECT avg(salary) FROM players)
+ORDER BY salary DESC;
+
+SELECT name FROM clubs
+WHERE id IN (SELECT club_id FROM stadiums);
+
+SELECT c.name FROM clubs c
+WHERE NOT EXISTS (SELECT 1 FROM players p WHERE p.club_id = c.id);
+
+SELECT round(avg(goals), 2) AS avg_goals
+FROM (SELECT player_id, count(*) AS goals
+      FROM goals
+      GROUP BY player_id) AS per_player;
+```
+
+| subquery აბრუნებს | სად | მაგალითი |
+|---|---|---|
+| ერთ მნიშვნელობას | შედარებაში | `salary > (SELECT avg(salary) …)` — 3540.71-ზე მეტი: 5 მოთამაშე |
+| სიას | `IN (…)` | კლუბები, რომლებსაც სტადიონი აქვთ: 3 |
+| „არის თუ არა“ | `EXISTS (…)` | `NOT EXISTS` — კლუბი მოთამაშეების გარეშე: Kolkheti Poti |
+| ცხრილს | `FROM (…) AS სახელი` | საშუალოდ 1.60 გოლი თითო გოლის გამტანზე |
+
+- `WHERE salary > avg(salary)` არ იმუშავებდა — WHERE-ში აგრეგატი არ შეიძლება. subquery საშუალოს ცალკე ითვლის.
+- `EXISTS` — C#-ის `Any`: subquery ერთ სტრიქონს მაინც აბრუნებს? `SELECT 1` — სვეტი სულ ერთია, მნიშვნელოვანია მხოლოდ, არის თუ არა სტრიქონი.
+- `EXISTS`-ის subquery გარე სტრიქონს „იცნობს“ (`p.club_id = c.id`) — თითოეული კლუბისთვის ცალკე მოწმდება.
+- `FROM`-ში subquery-ს სახელი (`AS per_player`) სავალდებულოა.
+  </aside>
+</section>
+<section class="slide" data-section="2 · subquery">
+  <div class="kicker">💡 ახსნა · ტურნირის ცხრილის იდეა</div>
+  <h2>ერთი მატჩი — <span class="grad">ორი შედეგი</span></h2>
+  <div class="grid2" style="gap:22px;align-items:start;margin-top:12px">
+    <div class="col" style="gap:10px">
+      <div class="mono b" style="color:var(--net)">matches</div>
+      <table class="data in" style="font-size:15px"><tr><th>home</th><th>away</th><th>home_goals</th><th>away_goals</th></tr><tr><td>Dinamo</td><td>Torpedo</td><td>2</td><td>1</td></tr></table>
+      <div style="font-size:28px;text-align:center">⬇️</div>
+      <div class="mono b" style="color:var(--mvc)">results (კლუბის თვალით)</div>
+      <table class="data in" style="font-size:15px"><tr><th>club</th><th>gf</th><th>ga</th></tr><tr><td>Dinamo</td><td>2</td><td>1</td></tr><tr><td>Torpedo</td><td>1</td><td>2</td></tr></table>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px">ცხრილში ყოველ კლუბს თავისი სტრიქონი სჭირდება — მასპინძლადაც და სტუმრადაც</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">1️⃣ ყოველი მატჩი → <b>ორი</b> სტრიქონი (<code class="i">UNION ALL</code>): gf — გატანილი, ga — გაშვებული</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:17px">2️⃣ <b>GROUP BY</b> კლუბით: მოგება, ფრე, წაგება, სხვაობა, ქულები</div>
+      <div class="callout step" style="--a:var(--pink);font-size:17px">ნაბიჯ 1-ს სახელს ვარქმევთ — <b>WITH results AS (…)</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 ტურნირის ცხრილის იდეა: ერთი მატჩი — ორი შედეგი
+
+`matches`-ის ერთი სტრიქონი (Dinamo 2:1 Torpedo) ორ კლუბს ეხება. ცხრილისთვის ყოველ კლუბს თავისი სტრიქონი სჭირდება — მასპინძლადაც და სტუმრადაც:
+
+| club | gf (გატანილი) | ga (გაშვებული) |
+|---|---|---|
+| Dinamo | 2 | 1 |
+| Torpedo | 1 | 2 |
+
+1. ყოველი ჩატარებული მატჩი → ორი სტრიქონი: მასპინძლის თვალით და სტუმრის თვალით (`UNION ALL`).
+2. `GROUP BY` კლუბით: მოგება (gf > ga), ფრე (gf = ga), წაგება, გოლების სხვაობა, ქულები (3 / 1 / 0).
+
+პირველ ნაბიჯს სახელს ვარქმევთ **CTE**-ით — `WITH results AS (…)` — და მეორეში ჩვეულებრივ ცხრილივით ვიყენებთ.
+  </aside>
+</section>
+<section class="slide" data-section="2 · subquery">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · WITH + CASE</div>
+  <h2>🏆 <span class="grad">ტურნირის ცხრილი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:18px;align-items:start;margin-top:4px">
+    <code-block id="std" lang="sql" cls="xs" title="league/06-standings.sql">
+WITH results AS (
+    SELECT home_club_id AS club_id, home_goals AS gf, away_goals AS ga
+    FROM matches WHERE home_goals IS NOT NULL
+    UNION ALL
+    SELECT away_club_id, away_goals, home_goals
+    FROM matches WHERE home_goals IS NOT NULL
+)
+SELECT c.name,
+       count(r.club_id)                                                     AS played,
+       sum(CASE WHEN r.gf > r.ga THEN 1 ELSE 0 END)                         AS won,
+       sum(CASE WHEN r.gf = r.ga THEN 1 ELSE 0 END)                         AS drawn,
+       sum(CASE WHEN r.gf < r.ga THEN 1 ELSE 0 END)                         AS lost,
+       coalesce(sum(r.gf - r.ga), 0)                                        AS goal_diff,
+       sum(CASE WHEN r.gf > r.ga THEN 3 WHEN r.gf = r.ga THEN 1 ELSE 0 END) AS points
+FROM clubs c
+LEFT JOIN results r ON r.club_id = c.id
+GROUP BY c.name
+ORDER BY points DESC, goal_diff DESC, c.name;
+    </code-block>
+    <div class="col" style="gap:9px">
+      <i class="codestep" data-for="std" data-lines="1-7"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>WITH</b> — 12 სტრიქონი: 6 მატჩი × 2. მე-7 (NULL) — გარეთ</div>
+      <i class="codestep" data-for="std" data-lines="10"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:15px"><b>CASE</b> = C#-ის <code class="i">gf &gt; ga ? 1 : 0</code>; sum — რამდენჯერ</div>
+      <i class="codestep" data-for="std" data-lines="13"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:15px"><b>coalesce</b>(x, 0) = C#-ის <code class="i">x ?? 0</code> — Kolkheti-სთვის</div>
+      <i class="codestep" data-for="std" data-lines="15-16"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:15px"><b>LEFT JOIN</b> — უთამაშებელი კლუბიც ცხრილშია</div>
+      <table class="data step" style="font-size:13px"><tr><th>name</th><th>P</th><th>GD</th><th>Pts</th></tr><tr><td>Dinamo Tbilisi</td><td>3</td><td>2</td><td>7</td></tr><tr><td>Torpedo Kutaisi</td><td>3</td><td>1</td><td>4</td></tr><tr><td>Iberia 1999</td><td>3</td><td>−1</td><td>2</td></tr><tr><td>Dila Gori</td><td>3</td><td>−2</td><td>2</td></tr><tr><td>Kolkheti Poti</td><td>0</td><td>0</td><td>0</td></tr></table>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ტურნირის ცხრილი: WITH + CASE
+
+```sql league/06-standings.sql
+WITH results AS (
+    SELECT home_club_id AS club_id, home_goals AS gf, away_goals AS ga
+    FROM matches WHERE home_goals IS NOT NULL
+    UNION ALL
+    SELECT away_club_id, away_goals, home_goals
+    FROM matches WHERE home_goals IS NOT NULL
+)
+SELECT c.name,
+       count(r.club_id)                                                     AS played,
+       sum(CASE WHEN r.gf > r.ga THEN 1 ELSE 0 END)                         AS won,
+       sum(CASE WHEN r.gf = r.ga THEN 1 ELSE 0 END)                         AS drawn,
+       sum(CASE WHEN r.gf < r.ga THEN 1 ELSE 0 END)                         AS lost,
+       coalesce(sum(r.gf - r.ga), 0)                                        AS goal_diff,
+       sum(CASE WHEN r.gf > r.ga THEN 3 WHEN r.gf = r.ga THEN 1 ELSE 0 END) AS points
+FROM clubs c
+LEFT JOIN results r ON r.club_id = c.id
+GROUP BY c.name
+ORDER BY points DESC, goal_diff DESC, c.name;
+```
+
+| name | played | won | drawn | lost | goal_diff | points |
+|---|---|---|---|---|---|---|
+| Dinamo Tbilisi | 3 | 2 | 1 | 0 | 2 | 7 |
+| Torpedo Kutaisi | 3 | 1 | 1 | 1 | 1 | 4 |
+| Iberia 1999 | 3 | 0 | 2 | 1 | −1 | 2 |
+| Dila Gori | 3 | 0 | 2 | 1 | −2 | 2 |
+| Kolkheti Poti | 0 | 0 | 0 | 0 | 0 | 0 |
+
+- `WITH results AS (…)` — **CTE** (Common Table Expression): subquery-ს სახელი. რთული მოთხოვნა ნაწილებად იყოფა და ზემოდან ქვემოთ იკითხება. `results` 12 სტრიქონია: 6 ჩატარებული მატჩი × 2; მე-7 მატჩი (ანგარიში NULL) არ შედის.
+- `CASE WHEN … THEN … ELSE … END` — C#-ის ternary / switch expression: `gf > ga ? 3 : gf == ga ? 1 : 0`. `sum(CASE … 1 ELSE 0)` — დათვლა პირობით.
+- `coalesce(x, 0)` — C#-ის `x ?? 0`: Kolkheti Poti-ს გოლები არ აქვს, `sum` NULL-ს დააბრუნებდა.
+- `LEFT JOIN results` — უთამაშებელი კლუბიც ცხრილშია; `count(r.club_id)` მას 0-ს უთვლის.
+- დალაგება: ქულები, მერე გოლების სხვაობა — Iberia (−1) Dila-ზე (−2) მაღლაა.
+- 07-ზე ამ მოთხოვნას **VIEW**-ად შევინახავთ — ყოველ ჯერზე აღარ დავწერთ.
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">ბაზა ითვლის —<br><span class="grad">პროგრამა იღებს შედეგს</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>count(*) / count(სვეტი) · sum · avg · min · max</li><li>GROUP BY: SELECT-ში — ჯგუფი და აგრეგატები</li><li>WHERE — სტრიქონი, HAVING — ჯგუფი</li><li>subquery: მნიშვნელობა · IN · EXISTS · FROM; WITH · CASE · coalesce</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">⚡ <b>Production</b>: ინდექსი 100 000 სტრიქონზე, ტრანსფერი ტრანზაქციით, VIEW და window functions</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🏆</div>
+  <aside class="study">
+## შეჯამება · ბაზა ითვლის — პროგრამა იღებს შედეგს
+
+**დაიმახსოვრე:**
+
+1. აგრეგატები: `count(*)` (ყველა), `count(სვეტი)` (NULL-ის გარეშე), `sum`, `avg`, `min`, `max`; `round(x, 2)`.
+2. `GROUP BY` — თითო სტრიქონი თითო ჯგუფზე; `SELECT`-ში მხოლოდ დაჯგუფების სვეტები და აგრეგატები. `LEFT JOIN`-თან — `count(მარჯვენა.id)`.
+3. `WHERE` — სტრიქონებზე, დაჯგუფებამდე; `HAVING` — ჯგუფებზე, აგრეგატით.
+4. subquery: ერთი მნიშვნელობა (შედარებაში), სია (`IN`), „არის თუ არა“ (`EXISTS`), ცხრილი (`FROM … AS სახელი`).
+5. `WITH სახელი AS (…)` — CTE; `CASE WHEN … THEN … ELSE … END`; `coalesce(x, 0)`.
+6. ტურნირის ცხრილი: მატჩი → ორი შედეგი (`UNION ALL`) → `GROUP BY` კლუბით.
+
+### ⏭️ შემდეგ
+
+⚡ Production: ინდექსი 100 000 სტრიქონზე, ტრანსფერი ტრანზაქციით, VIEW და window functions.
+  </aside>
+</section>
+<lecture-homework/>
