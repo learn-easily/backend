@@ -26,7 +26,7 @@
 
 ## ამოხსნა
 
-ლექტორის LMS-ში (ნიმუში): API — LMS / 26, frontend — `lms-web`, ტეგი `lecture-26`. ბონუსი — polling მხოლოდ ხილულ tab-ზე:
+ლექტორის LMS-ში (ნიმუში): API — LMS / 26, frontend — LMS / 26 (`lms-web/…` ფაილები). ბონუსი — polling მხოლოდ ხილულ tab-ზე:
 
 ```typescript notifications.service.ts · constructor
 constructor() {

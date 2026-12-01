@@ -22,7 +22,7 @@
 
 ## ამოხსნა
 
-ლექტორის LMS-ში (ნიმუში): CORS — LMS / 25 (`Program.cs`), frontend — `lms-web`, ტეგი `lecture-25`.
+ლექტორის LMS-ში (ნიმუში): CORS — LMS / 25 (`Program.cs`), frontend — LMS / 25 (`lms-web/…` ფაილები).
 
 ```typescript core/auth.guard.ts · roleGuard
 export function roleGuard(...roles: Role[]): CanMatchFn {
