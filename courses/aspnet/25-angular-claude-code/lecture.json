@@ -1,0 +1,39 @@
+{
+  "title": "Angular + Claude Code #1",
+  "repo": "aspnet-api-25-angular-claude-code",
+  "why": "API მზადაა: 40-ზე მეტი endpoint, 8 წესი, 3 როლი. მომხმარებელი კი Scalar-ით არ იმუშავებს. Angular-ის გვერდები ერთმანეთს ჰგავს: სია, ფორმა, შეცდომა, როლი. ასეთ განმეორებად კოდს AI სწრაფად წერს, თუ იცის პროექტის წესები და API-ის კონტრაქტი. ცუდ გეგმაზე კი ისევე სწრაფად წერს ცუდ კოდს. დღეს ვსწავლობთ, როგორ დავგეგმოთ AI-სთან (`CLAUDE.md`, OpenAPI, plan mode) და როგორ შევამოწმოთ მისი კოდი. პირველი მოთხოვნა Angular-იდან API-ზე ჩავარდება, თუმცა Scalar-ში ყველაფერი მუშაობს. მიზეზი CORS-ია, ბრაუზერის წესი, და მას API-ში ვასწორებთ.",
+  "outcomes": [
+    "`CLAUDE.md` frontend-ისთვის: stack, API კონტრაქტი, შეცდომების ერთი გზა, „არასოდეს“",
+    "OpenAPI როგორც კონტექსტი · plan mode: გეგმაში ჩანს, რა აკლია API-ს (`GET /api/groups`)",
+    "CORS: origin, preflight, `WithExposedHeaders`, `UseCors()`-ის ადგილი pipeline-ში",
+    "Angular 21: token → `computed` user / role · ფუნქციური interceptor · `canMatch` guard",
+    "ProblemDetails UI-ში: `toProblem`, `<app-problem>`, 400-ის `errors` → Signal Forms-ის ველები",
+    "`httpResource` + Signal Forms + `firstValueFrom` · AI-ის კოდის review: ტიპური შეცდომები"
+  ],
+  "review": [
+    {
+      "q": "Scalar-ში endpoint მუშაობს, Angular-იდან კი „blocked by CORS policy“. რატომ?",
+      "a": "CORS ბრაუზერის წესია: სხვა origin-ის (scheme + host + port) პასუხს JS-ს მხოლოდ მაშინ აძლევს, თუ სერვერი `Access-Control-Allow-Origin`-ით დაუშვებს · `localhost:4200` ≠ `localhost:7001` · Scalar იმავე origin-იდანაა, curl-ს და Postman-ს CORS საერთოდ არ აქვთ"
+    },
+    {
+      "q": "რა არის preflight და როდის იგზავნება?",
+      "a": "`OPTIONS` მოთხოვნა ნამდვილის წინ: „შეიძლება?“ · იგზავნება „არამარტივ“ მოთხოვნაზე: `Authorization` header, `Content-Type: application/json`, `PUT` / `DELETE` · API პასუხობს `Allow-Origin`, `Allow-Methods`, `Allow-Headers`-ით, მხოლოდ მერე მიდის ნამდვილი მოთხოვნა"
+    },
+    {
+      "q": "რატომ `UseCors()` — `UseAuthentication`-ზე და Maintenance-ზე ადრე?",
+      "a": "preflight-ს token არ აქვს → fallback policy 401-ს დააბრუნებდა · Maintenance-ის 503-ს CORS header არ ექნებოდა → ბრაუზერი JS-ს მხოლოდ „status 0“-ს აჩვენებს, ProblemDetails-ს — არა"
+    },
+    {
+      "q": "frontend-მა JWT-დან role წაიკითხა და მენიუ ააწყო. ეს დაცვაა?",
+      "a": "არა · payload base64-ია, ბრაუზერი მას კითხულობს, მაგრამ ხელმოწერას ვერ ამოწმებს · role localStorage-ში შეიძლება შეიცვალოს, API პირდაპირ გამოიძახო · UI-ში როლი — მხოლოდ UX (ღილაკის დამალვა) · დაცვა — API-ის policy-ები"
+    },
+    {
+      "q": "interceptor-ში რატომ ვამოწმებთ, რომ მოთხოვნა ჩვენს API-ზე მიდის?",
+      "a": "token მხოლოდ ჩვენს API-ს ეკუთვნის · სხვა დომენზე (რუკა, ამინდი, ანალიტიკა) გაგზავნილი token გაჟონვაა — მისი მფლობელი ჩვენი სახელით შევა"
+    },
+    {
+      "q": "რატომ იწყება AI-სთან მუშაობა plan mode-ით?",
+      "a": "plan mode-ში AI კითხულობს, მაგრამ ფაილებს არ ცვლის — აბრუნებს გეგმას · გეგმაში შეცდომა (API-ს აკლია endpoint, 403 როლზე, ზედმეტი სერვისი) ერთ აბზაცში ჩანს და იაფად სწორდება · კოდში — ათ ფაილში"
+    }
+  ]
+}
