@@ -190,7 +190,7 @@ builder.Services.AddHostedService<ReminderService>();
 ```
 
 - **`BackgroundService`** — `ExecuteAsync` იძახება აპლიკაციის სტარტზე და მუშაობს, სანამ აპლიკაცია ცოცხალია. `stoppingToken` — გაჩერების სიგნალი (Ctrl+C, deploy).
-- **`PeriodicTimer`** — `while (true) { … await Task.Delay(…) }`-ის ნაცვლად: ციკლები არ „ცურავს“ და გაჩერებისას `WaitForNextTickAsync` სუფთად სრულდება. `TimeProvider`-ით — ტესტში დრო ხელით აიწევს (18, 21).
+- **`PeriodicTimer`** — `while (true) { … await Task.Delay(…) }`-ის ნაცვლად: ციკლები არ „ცურავს“ და გაჩერებისას `WaitForNextTickAsync` სუფთად სრულდება. `TimeProvider`-ით — ტესტში დრო ხელით აიწევს (18, 23).
 - `do … while` — პირველი ციკლი **სტარტზევე**, მერე ყოველ 10 წუთში (`Jobs:ReminderIntervalMinutes`).
 - **`try/catch` აუცილებელია:** .NET 6-დან `ExecuteAsync`-იდან გამოსული exception **მთელ host-ს აჩერებს** — ერთი ცუდი ჩანაწერი API-ს გათიშავდა. `OperationCanceledException`-ს არ ვიჭერთ — ეს ნორმალური გაჩერებაა.
   </aside>
@@ -419,7 +419,7 @@ foreach (var item in pending)
       <div class="callout step" data-with style="--a:var(--red);font-size:14px">Gmail გაითიშა → ცდა +1 → <b>შემდეგ ციკლში</b> თავიდან · API-ს არაფერი ეხება</div>
       <i class="codestep" data-for="ed" data-lines="20"></i>
       <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">თითოეულის შემდეგ — მე-5-ის შეცდომამ ოთხის სტატუსი არ დაკარგოს</div>
-      <div class="callout step" style="--a:var(--muted);font-size:14px">ორი სერვერი → ერთი წერილი <b>ორჯერ</b> · <code class="i">SKIP LOCKED</code> / Hangfire — 25–26</div>
+      <div class="callout step" style="--a:var(--muted);font-size:14px">ორი სერვერი → ერთი წერილი <b>ორჯერ</b> · გამოსავალი: <code class="i">SKIP LOCKED</code> / Hangfire</div>
     </div>
   </div>
   <aside class="study">
@@ -456,7 +456,7 @@ foreach (var item in pending)
 - `SaveChanges` თითოეულის შემდეგ — ციკლის შუაში შეცდომამ უკვე გაგზავნილი არ „დაივიწყოს“ (თორემ ხელახლა გაიგზავნებოდა).
 
 ```warn
-ორ სერვერზე (scale out) ორივე `EmailDispatcher` ერთსა და იმავე რიგებს აიღებს → ერთი წერილი ორჯერ. გამოსავალი: რიგის „დაჯავშნა“ (`SELECT … FOR UPDATE SKIP LOCKED`), distributed lock, ან ცალკე worker / Hangfire. LMS ერთ სერვერზეა — ამას 25–26-ში დავუბრუნდებით.
+ორ სერვერზე (scale out) ორივე `EmailDispatcher` ერთსა და იმავე რიგებს აიღებს → ერთი წერილი ორჯერ. გამოსავალი: რიგის „დაჯავშნა“ (`SELECT … FOR UPDATE SKIP LOCKED`), distributed lock, ან ცალკე worker / Hangfire. LMS ერთ სერვერზეა, ამიტომ ახლა ეს საკმარისია.
 ```
   </aside>
 </section>
