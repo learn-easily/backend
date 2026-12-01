@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📖 Rate Limiting — კონსპექტი</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet"><script>(()=>{const d=document.documentElement,K="lectures:theme";try{d.dataset.theme=localStorage.getItem(K)||"light"}catch(e){d.dataset.theme="light"}window.toggleTheme=()=>{const t=d.dataset.theme==="dark"?"light":"dark";d.dataset.theme=t;try{localStorage.setItem(K,t)}catch(e){}};document.addEventListener("click",e=>{const b=e.target.closest(".themebtn");if(b){b.blur();toggleTheme()}});addEventListener("storage",e=>{if(e.key===K)d.dataset.theme=e.newValue||"light"})})()</script>
+<script>/* სტუდენტი (კოდი არ აქვს) → მხოლოდ კონსპექტი: პრეზენტაციის ბმულები იმალება, „უკან“ → /notes/ */try{if(!localStorage.getItem('lectures:code'))document.documentElement.classList.add('student')}catch(e){document.documentElement.classList.add('student')}</script>
+<style>
+:root{--bg:#fbf8f3;--card:#fff;--ink:#1e2132;--ink2:#3b3f54;--muted:#7b8096;--line:#e6dfd2;--accent:#6d28d9;--accent-soft:#f3effe;--teal:#0d9488;
+  --green:#15803d;--amber:#b45309;--mono:"JetBrains Mono",ui-monospace,monospace;--sans:"Noto Sans Georgian",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17.5px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+/* top bar */
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .back{font:600 14px var(--mono);color:var(--muted);text-decoration:none;white-space:nowrap}
+.top .back:hover{color:var(--ink)}
+.top .ttl{flex:1;min-width:0;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .ttl small{font:500 13px var(--mono);color:var(--muted);margin-right:8px}
+.btn{font:700 14px var(--sans);text-decoration:none;border-radius:10px;padding:7px 14px;white-space:nowrap;border:1px solid var(--line);color:var(--ink);background:var(--card);cursor:pointer}
+.btn.play{background:var(--accent);border-color:var(--accent);color:var(--xc-fff,#fff)}
+.live{display:none;align-items:center;gap:8px;font:600 13px var(--mono);color:var(--teal);background:var(--xb-e6f6f4,#e6f6f4);border:1px solid var(--xb-bfe7e2,#bfe7e2);border-radius:999px;padding:5px 12px;cursor:pointer}
+.live.on{display:flex}
+.live .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);animation:pulse 1.6s infinite}
+.live.off{color:var(--muted);background:var(--card);border-color:var(--line)}.live.off .dot{background:var(--muted);animation:none}
+@keyframes pulse{50%{opacity:.3}}
+/* layout */
+.wrap{display:grid;grid-template-columns:230px minmax(0,1000px);gap:44px;justify-content:center;padding:32px 28px 120px}
+nav.toc{position:sticky;top:84px;align-self:start;font-size:14px;line-height:1.45}
+nav.toc .h{font:700 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+nav.toc a{display:block;color:var(--ink2);text-decoration:none;padding:6px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--accent)}
+nav.toc a.cur{color:var(--accent);border-left-color:var(--accent);font-weight:700}
+nav.toc .mats{margin-top:22px;display:flex;flex-direction:column;gap:6px}
+nav.toc .mats a{border:0;padding:2px 0;font:500 13px var(--mono);color:var(--teal);word-break:break-all}
+header.hero{margin-bottom:8px}
+header.hero .k{font:600 14px var(--mono);color:var(--accent)}
+header.hero h1{font-size:38px;line-height:1.2;margin:6px 0 10px;letter-spacing:-.01em}
+header.hero p{color:var(--muted);margin:0;font-size:15.5px}
+header.hero kbd{font:500 12px var(--mono);border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--card)}
+h2.sec{font-size:15px;font:700 13px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:48px 0 6px;padding-top:18px;border-top:1px solid var(--line)}
+/* blocks */
+.blk{position:relative;padding:14px 0 6px 22px;margin-left:-22px;border-left:3px solid transparent;transition:border-color .3s,background .3s;border-radius:0 12px 12px 0}
+.blk.cur{border-left-color:var(--accent);background:linear-gradient(90deg,var(--accent-soft),transparent 70%)}
+.anchor{position:absolute;top:0}
+.bh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.bh h3{font-size:22px;line-height:1.35;margin:4px 0 6px}
+.chip{flex:none;font:600 12px var(--mono);color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--card)}
+.chip:hover{color:var(--accent);border-color:var(--accent)}
+.blk h2{font-size:26px;line-height:1.3;margin:6px 0 10px}
+.blk h3:not(.bh h3){font-size:19px;margin:22px 0 6px}
+.blk h4{font-size:17px;margin:18px 0 4px}
+.blk p{margin:10px 0}
+.blk ul,.blk ol{padding-left:24px;margin:8px 0}
+.blk li{margin:4px 0}
+.blk strong{color:var(--ink)}
+.blk :not(pre)>code{font:600 .86em var(--mono);background:var(--xb-f1ece3,#f1ece3);border-radius:6px;padding:1px 6px;color:var(--xc-5b21b6,#5b21b6)}
+.blk table{border-collapse:collapse;margin:14px 0;font-size:15.5px;width:100%;display:block;overflow-x:auto}
+.blk th,.blk td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+.blk th{background:var(--xb-f6f1e8,#f6f1e8)}
+/* code */
+.codebox{margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--xb-fffdf9,#fffdf9)}
+.codebox .ch,.prompt .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 14px;font:600 12.5px var(--mono);color:var(--muted);background:var(--xb-f6f1e8,#f6f1e8);border-bottom:1px solid var(--line)}
+.copy{font:600 12px var(--mono);border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:7px;padding:3px 10px;cursor:pointer}
+.copy:hover{border-color:var(--ink)}
+.copy.ok{color:var(--green);border-color:var(--green)}
+pre.code{margin:0;padding:12px 0;overflow-x:auto;font:14px/1.65 var(--mono)}
+pre.code .ln{display:block;padding:0 16px;white-space:pre}
+.code .ttl{background:var(--bg2);color:var(--muted)}
+.code .ln.hl{background:rgba(109,40,217,.07);box-shadow:inset 3px 0 0 var(--net)}
+.code .ln.dim{opacity:.42}
+.code .k,.code .kd,.code .kn,.code .kr,.code .kc{color:#7c3aed}
+.code .kt{color:#2563eb}
+.code .s,.code .s1,.code .s2,.code .sa,.code .se,.code .si,.code .sd{color:var(--xc-15803d,#15803d)}
+.code .c,.code .c1,.code .cm,.code .cp,.code .ch{color:#8b8fa3}
+.code .m,.code .mi,.code .mf,.code .mh{color:var(--xc-c2410c,#c2410c)}
+.code .nf,.code .fm{color:#1d4ed8}
+.code .nc,.code .nn,.code .nt,.code .nd{color:var(--xc-b45309,#b45309)}
+.code .na{color:#7c3aed} .code .nb{color:var(--xc-0e7490,#0e7490)}
+.code .o,.code .p{color:var(--xc-64748b,#64748b)}
+.code .nv,.code .nx{color:var(--ink)}
+.code .go{color:var(--xc-64748b,#64748b)}
+/* prompt */
+.prompt{margin:16px 0;border:1px solid var(--xb-ddd2fb,#ddd2fb);border-radius:12px;overflow:hidden;background:var(--accent-soft)}
+.prompt .ph{background:var(--xb-ebe3fd,#ebe3fd);border-color:var(--xb-ddd2fb,#ddd2fb);color:var(--accent)}
+.prompt .pb{padding:12px 16px;white-space:pre-wrap;font-size:15.5px;line-height:1.6;color:var(--ink2)}
+/* self check */
+.selfcheck{margin:16px 0;border:1px solid var(--xb-cfe9d6,#cfe9d6);border-radius:12px;background:var(--xb-f3fbf5,#f3fbf5);padding:12px 16px}
+.selfcheck .sh{font-weight:700;color:var(--green);margin-bottom:6px}
+.selfcheck .sh small{font-weight:400;color:var(--muted);font-size:13.5px;margin-left:6px}
+.selfcheck details{border-top:1px solid var(--xb-dcefe1,#dcefe1);padding:8px 0}
+.selfcheck summary{cursor:pointer;font-weight:600;list-style:none;padding-left:26px;position:relative}
+.selfcheck summary::-webkit-details-marker{display:none}
+.selfcheck summary::before{content:"?";position:absolute;left:0;top:2px;width:18px;height:18px;border-radius:50%;background:var(--green);color:var(--xc-fff,#fff);font:700 12px/18px var(--mono);text-align:center}
+.selfcheck details[open] summary::before{content:"✓"}
+.selfcheck .ans{padding:6px 0 2px 26px;color:var(--ink2)}
+/* terms */
+.terms{margin:16px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 16px}
+.terms .th{font-weight:700;margin-bottom:6px}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0}
+.terms dt{font:600 14.5px var(--mono);color:var(--accent)}
+.terms dd{margin:0;color:var(--ink2)}
+/* callouts */
+.callout{display:flex;gap:12px;margin:14px 0;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.callout .ci{font-size:20px;line-height:1.6}
+.callout>div>p:first-child{margin-top:0}.callout>div>p:last-child{margin-bottom:0}
+.callout.warn{background:var(--xb-fff8eb,#fff8eb);border-color:var(--xb-f6dfb5,#f6dfb5)}
+.callout.note{background:var(--xb-eef5ff,#eef5ff);border-color:var(--xb-cfe0fb,#cfe0fb)}
+@media (max-width:980px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:0;padding:20px 16px 100px}
+  nav.toc{position:static;margin-bottom:12px}
+  nav.toc details{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px}
+  nav.toc details>summary{cursor:pointer;font-weight:700}
+  nav.toc .h{display:none}
+  header.hero h1{font-size:30px}
+  .blk{padding-left:14px;margin-left:-14px}
+  .top .ttl small{display:none}
+  .terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:8px}
+}
+@media (min-width:981px){nav.toc details>summary{display:none}}
+@media print{.top,nav.toc,.copy,.chip,.live{display:none}.wrap{display:block;padding:0}.selfcheck details{display:block}.blk.cur{background:none}}
+/* მუქი თემა — დანარჩენ ფერებს build.py-ის themeify() ცვლის */
+html[data-theme=dark]{color-scheme:dark;--bg:#16181d;--card:#1e2128;--ink:#e6e2da;--ink2:#bebab1;--muted:#8a8e98;--line:#2d313b;
+  --accent:#ab9ff2;--accent-soft:#272439;--teal:#72bfb3;--green:#8fc8a1;--amber:#dfa96e}
+html[data-theme=dark] .codebox{background:#1a1d23}
+.themebtn .d{display:none}html[data-theme=dark] .themebtn .l{display:none}html[data-theme=dark] .themebtn .d{display:inline}
+html.student .for-lecturer,html:not(.student) .for-student,html.student .btn.play,html.student .chip,html.student .live{display:none!important}
+</style><style>html[data-theme=dark]{--xb-bfe7e2:#2d5d57;--xb-cfe0fb:#2d3f5d;--xb-cfe9d6:#2d5d3a;--xb-dcefe1:#2d5d39;--xb-ddd2fb:#3a2d5d;--xb-e6f6f4:#1d3532;--xb-ebe3fd:#241d35;--xb-eef5ff:#1d2735;--xb-f1ece3:#3c414d;--xb-f3fbf5:#1d3523;--xb-f6dfb5:#5d4c2d;--xb-f6f1e8:#1d2027;--xb-fff8eb:#352c1d;--xb-fffdf9:#1e2128;--xc-0e7490:#adddeb;--xc-15803d:#adebc4;--xc-5b21b6:#c5adeb;--xc-64748b:#c4cbd4;--xc-b45309:#ebc8ad;--xc-c2410c:#ebbfad;--xc-fff:#16181d}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" id="back" href="../../">← ლექციები</a>
+  <script>if(document.documentElement.classList.contains('student')){const b=document.getElementById('back');b.href='../../notes/';b.textContent='← კონსპექტები'}</script>
+  <div class="ttl"><small>ASP.NET · 20</small>Rate Limiting</div>
+  <button class="live" id="live" type="button" title="ჩართული: ტექსტი პრეზენტაციას მიჰყვება"><span class="dot"></span><span class="lt">მიჰყვება სლაიდებს</span></button>
+  <button class="themebtn btn" type="button" title="ღია / მუქი თემა (T)"><span class="l">🌙</span><span class="d">☀️</span></button>
+  <a class="btn play" href="index.html">▶ პრეზენტაცია</a>
+</div>
+<div class="wrap">
+  <nav class="toc"><details id="tocd"><summary>სარჩევი</summary><div class="h">სარჩევი</div><a href="#sec-1">გამეორება</a><a href="#sec-2">საშინაოს განხილვა</a><a href="#sec-3">დღის თემა</a><a href="#sec-4">1 · ალგორითმები</a><a href="#sec-5">2 · LMS</a><a href="#sec-6">საშინაოსთვის</a><a href="#sec-7">შეჯამება</a><a href="#sec-8">საშინაო</a><div class="mats"></div></details></nav>
+  <main>
+    <header class="hero">
+      <div class="k">📖 კონსპექტი · ASP.NET · ლექცია 20</div>
+      <h1>Rate Limiting</h1>
+      <p class="for-student">წაიკითხე ლექციის შემდეგ ან სახლში. კოდი და AI-ს პრომპტები კოპირდება ერთი დაჭერით.</p>
+      <p class="for-lecturer">წაიკითხე ლექციის შემდეგ, ან პრეზენტაციასთან ერთად: პრეზენტაციაში დააჭირე <kbd>P</kbd> და ეს გვერდი სლაიდებს გაჰყვება. კოდი და AI-ს პრომპტები კოპირდება ერთი დაჭერით.</p>
+    </header>
+    <h2 class="sec" id="sec-1">გამეორება</h2>
+<article class="blk" data-slides="1,2"><span class="anchor" id="s-1"></span><span class="anchor" id="s-2"></span><div class="bh"><h3>გავიხსენოთ წინა ლექცია</h3><a class="chip" href="index.html#/1" data-go="1" title="პრეზენტაციაში გახსნა">სლაიდი 1</a></div>
+<p>ლექცია 19 — <strong>Background Jobs და კურსის დასრულება</strong>. ახალ თემამდე ვამოწმებთ, რა დაგვამახსოვრდა. ჯერ თვითონ უპასუხე, მერე გახსენი პასუხი. თუ რომელიმე გაგიჭირდა, <a href="../19-background-jobs/study.html">წინა ლექციის კონსპექტს</a> გადახედე.</p>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary>რატომ არ შეიძლება <code>DataContext</code>-ის <code>BackgroundService</code>-ის constructor-ში მიღება?</summary><div class="ans">BackgroundService Singleton-ია — მთელი აპლიკაციის სიცოცხლე · DataContext Scoped — ერთი მოთხოვნა · ფონურად მოთხოვნა არ არის, ამიტომ scope-ს თვითონ ვქმნით: <code>IServiceScopeFactory.CreateScope()</code> ყოველ ციკლზე → ახალი DataContext, change tracker ცარიელია (12-ის middleware-ის ამბავი)</div></details><details><summary>რა მოხდება, თუ exception <code>ExecuteAsync</code>-იდან გავა?</summary><div class="ans">.NET 6-დან default — მთელი აპლიკაცია (host) ჩერდება · ერთი ცუდი ჩანაწერი API-ს გათიშავდა · ამიტომ ციკლის შიგთავსი <code>try/catch</code>-შია: ვლოგავთ და შემდეგ tick-ს ველოდებით · <code>OperationCanceledException</code> — არ ვიჭერთ: ეს ნორმალური გაჩერებაა</div></details><details><summary>რატომ ვინახავთ შეტყობინებას ბაზაში და email-ს ცალკე ვაგზავნით?</summary><div class="ans">SMTP ნელია (წამები) და ხანდახან ითიშება · მოთხოვნის შიგნით: ნელი პასუხი, ან შეცდომა, თუმცა მთავარი საქმე (კურსის დასრულება) უკვე შესრულდა · ბაზაში — იმავე ტრანზაქციაში, რაც მიზეზი: ან ორივე, ან არცერთი · email — ფონურად, ჩავარდნაზე შემდეგ ციკლში თავიდან (Outbox-ის მარტივი ფორმა)</div></details><details><summary>რისთვის არის <code>Notification.Key</code> და unique index?</summary><div class="ans">ReminderService ყოველ 10 წუთში ერთსა და იმავე დედლაინს ხედავს · Key (<code>deadline:{assignment}:{student}</code>) — ერთი შეხსენება ერთხელ · unique index — ბოლო დაცვა: ორი ერთდროული ციკლიც ვერ შექმნის დუბლიკატს</div></details><details><summary>რატომ არის R8 (კურსის შედეგი) <code>Group</code>-ში და არა handler-ში?</summary><div class="ans">ის მხოლოდ ერთი aggregate-ის მონაცემებს იყენებს: ჩარიცხვები, ლექციები და დასწრება, დავალებები და ქულები · წესი (≥ 6 და ≥ 75%) ბიზნესისაა და ერთ ადგილას უნდა იყოს · ორი handler იყენებს: შედეგების ნახვა და კურსის დასრულება</div></details><details><summary>API ორ სერვერზე გაეშვა (scale out). რა პრობლემა ჩნდება ფონურ სამუშაოებთან?</summary><div class="ans">ორივე სერვერზე იმუშავებს ReminderService და EmailDispatcher · შეხსენებას unique Key დაიცავს, email-ს — არა: ერთი წერილი ორჯერ გაიგზავნება · გამოსავალი: რიგის „დაჯავშნა“ (<code>FOR UPDATE SKIP LOCKED</code>), distributed lock, ან ფონური სამუშაო ცალკე პროცესში (Hangfire, Quartz, worker service)</div></details></div></article>
+<h2 class="sec" id="sec-2">საშინაოს განხილვა</h2>
+<article class="blk" data-slides="3"><span class="anchor" id="s-3"></span><div class="bh"><h3>საშინაოს განხილვა</h3><a class="chip" href="index.html#/3" data-go="3" title="პრეზენტაციაში გახსნა">სლაიდი 3</a></div>
+<p>წინა ლექციის საშინაო: <strong>შენი სფერო: ფონური სამუშაოები</strong>. ქვემოთ არის ერთ-ერთი სწორი ამოხსნა. შენი კოდი შეიძლება სხვანაირად იყოს დაწერილი — მთავარია, მოთხოვნები სრულდებოდეს.</p>
+<h3>მოთხოვნები</h3>
+<ul>
+<li><code>Notification</code> (<code>Key</code> — unique) + <code>Notifier</code> · <code>GET /api/notifications/me</code> (pagination, მხოლოდ საკუთარი) · <code>PUT …/{id}/read</code></li>
+<li><strong>ორი</strong> შეტყობინება შენს სფეროში: ერთი — მოქმედებიდან (handler-ში, იმავე <code>SaveChanges</code>-ით), მეორე — დროიდან (ფონურად)</li>
+<li><code>BackgroundService</code> + <code>PeriodicTimer(interval, TimeProvider)</code> · <code>IServiceScopeFactory</code> · ციკლი <code>try/catch</code>-ში · ინტერვალი — <code>JobsOptions</code></li>
+<li><code>EmailSender</code> (MailKit) + <code>SmtpOptions</code> · app password — <strong>მხოლოდ</strong> User Secrets · <code>Enabled: false</code> — მხოლოდ ლოგი</li>
+<li><code>EmailDispatcher</code> — გაუგზავნელი, retry (<code>MaxEmailAttempts</code>), <code>SaveChanges</code> თითოეულის შემდეგ</li>
+<li>R8-ის მსგავსი „შედეგის“ წესი შენს aggregate-ში + endpoint მის სანახავად</li>
+</ul>
+<h3>ამოხსნა</h3>
+<p>ლექტორის LMS-ში (ნიმუში): ფაილი იშლება მხოლოდ, თუ <strong>ძველია</strong> — ახლახან ატვირთულს ბაზაში ჯერ ვერ ვიპოვით (SaveChanges ჯერ არ მომხდარა).</p>
+<div class="codebox"><div class="ch"><span>Common/Files/OrphanFileCleaner.cs · RunOnceAsync</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">private</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="w"> </span><span class="nf">RunOnceAsync</span><span class="p">(</span><span class="n">CancellationToken</span><span class="w"> </span><span class="n">cancellationToken</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">using</span><span class="w"> </span><span class="nn">IServiceScope</span><span class="w"> </span><span class="n">scope</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_scopes</span><span class="p">.</span><span class="n">CreateScope</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">DataContext</span><span class="w"> </span><span class="n">db</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">scope</span><span class="p">.</span><span class="n">ServiceProvider</span><span class="p">.</span><span class="n">GetRequiredService</span><span class="o">&lt;</span><span class="n">DataContext</span><span class="o">&gt;</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">DateTime</span><span class="w"> </span><span class="n">threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_time</span><span class="p">.</span><span class="n">GetUtcNow</span><span class="p">(</span><span class="p">)</span><span class="p">.</span><span class="n">UtcDateTime</span><span class="p">.</span><span class="n">AddHours</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="n">HashSet</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="n">known</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="n">db</span><span class="p">.</span><span class="n">Groups</span></span><span class="ln"><span class="w">        </span><span class="p">.</span><span class="n">SelectMany</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">Assignments</span><span class="p">)</span><span class="p">.</span><span class="n">SelectMany</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">Submissions</span><span class="p">)</span><span class="p">.</span><span class="n">Select</span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">StoredFileName</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="p">.</span><span class="n">ToListAsync</span><span class="p">(</span><span class="n">cancellationToken</span><span class="p">)</span><span class="p">)</span><span class="p">.</span><span class="n">ToHashSet</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">Directory</span><span class="p">.</span><span class="n">EnumerateFiles</span><span class="p">(</span><span class="n">_root</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="kt">string</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Path</span><span class="p">.</span><span class="n">GetFileName</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">known</span><span class="p">.</span><span class="n">Contains</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">File</span><span class="p">.</span><span class="n">GetCreationTimeUtc</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">threshold</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="p">{</span></span><span class="ln"><span class="w">            </span><span class="n">File</span><span class="p">.</span><span class="n">Delete</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">            </span><span class="n">_logger</span><span class="p">.</span><span class="n">LogInformation</span><span class="p">(</span><span class="s">"ობოლი ფაილი წაიშალა: {File}"</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="p">}</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary>რატომ „1 საათზე ძველი“ და არა უბრალოდ „ბაზაში არ არის“?</summary><div class="ans">ატვირთვისას ფაილი ჯერ დისკზე იწერება, მერე — SaveChanges. ამ წამებში ფაილი ბაზაში ჯერ არ არის. ზღვრის გარეშე cleaner მას წაშლიდა და ახლად ჩაბარებული ნამუშევარი დაიკარგებოდა</div></details><details><summary>ყველა StoredFileName-ის მეხსიერებაში ჩატვირთვა — პრობლემა ხომ არ არის?</summary><div class="ans">LMS-ის მასშტაბზე (ათასობით ფაილი) — არა: სტრიქონების HashSet რამდენიმე MB-ია. მილიონებზე გვერდებად (Skip / Take ან სახელების ნაწილებად) უნდა შემოწმდეს</div></details></div></article>
+<h2 class="sec" id="sec-3">დღის თემა</h2>
+<article class="blk" data-slides="4"><span class="anchor" id="s-4"></span><div class="bh"><h3>დღის თემა: Rate Limiting</h3><a class="chip" href="index.html#/4" data-go="4" title="პრეზენტაციაში გახსნა">სლაიდი 4</a></div>
+<p>API მზადაა და ღიაა ინტერნეტისთვის, ამიტომ მას ყველა ხედავს: ის, ვინც login-ზე წამში ასობით პაროლს სცდის, და ის, ვისი შეცდომიანი frontend ციკლში ათასობით მოთხოვნას აგზავნის. Argon2id (14) პაროლის გამოცნობას ანელებს, მაგრამ ყოველი ცდა სერვერს 19 MiB მეხსიერება უჯდება, ასე რომ შეტევა მთელ სერვერს დატვირთავს. დღეს თითოეულ კლიენტს ლიმიტს ვუწესებთ: login-ზე მკაცრს IP-ის მიხედვით, დანარჩენზე მომხმარებლის მიხედვით. ჯერ კი ოთხ ალგორითმს ცოცხლად შევადარებთ, რომ ვიცოდეთ, რომელი რისთვისაა.</p>
+<p><strong>ლექციის ბოლოს შეძლებ:</strong></p>
+<ul>
+<li>ოთხი ალგორითმი: fixed window, sliding window, token bucket, concurrency — და რომელი როდის</li>
+<li><code>AddRateLimiter</code>, <code>UseRateLimiter</code> (Authentication-ის შემდეგ), <code>RequireRateLimiting</code> / <code>DisableRateLimiting</code></li>
+<li>partition: IP-ით (login), მომხმარებლით (api) · როლის მიხედვით სხვადასხვა ლიმიტი</li>
+<li>429 ProblemDetails-ით + <code>Retry-After</code> (<code>OnRejected</code>)</li>
+<li>ჩაშენებული limiter-ის ზღვარი: მეხსიერებაშია — ორ სერვერზე ორი ცალკე მრიცხველი</li>
+</ul></article>
+<article class="blk" data-slides="5"><span class="anchor" id="s-5"></span><div class="bh"><h3>პრობლემა: ერთი კლიენტი — მთელი სერვერი</h3><a class="chip" href="index.html#/5" data-go="5" title="პრეზენტაციაში გახსნა">სლაიდი 5</a></div>
+<p>API ინტერნეტშია და მას ყველა ხედავს:</p>
+<ul>
+<li><strong>brute force:</strong> login-ზე წამში 200 პაროლი. Argon2id (14) თითო ცდას 19 MiB-ს ახარჯავს: 200 × 19 MiB ≈ 3.8 GB მეხსიერება <strong>წამში</strong>. პაროლის გამოცნობა ნელია, მაგრამ სერვერი მანამდე ჩავარდება.</li>
+<li><strong>შეცდომიანი კლიენტი:</strong> frontend-ის ბაგი (<code>useEffect</code> ციკლში) ათასობით მოთხოვნას აგზავნის — სხვა მომხმარებლებისთვის API „ნელი“ ხდება.</li>
+</ul>
+<p>„ვინ ხარ“ (14) და „რა შეგიძლია“ (15) უკვე ვიცით. აკლია „<strong>რამდენჯერ</strong>“ — <strong>rate limiting</strong>: ლიმიტი კლიენტზე დროის ერთეულში; ზედმეტი → <strong>429 Too Many Requests</strong>.</p>
+<p>ASP.NET Core-ში (.NET 7-დან) ჩაშენებულია — <code>AddRateLimiter</code> + middleware. ჯერ ოთხ ალგორითმს ცოცხლად შევადარებთ, მერე LMS-ს დავიცავთ.</p></article>
+<h2 class="sec" id="sec-4">1 · ალგორითმები</h2>
+<article class="blk" data-slides="6"><span class="anchor" id="s-6"></span><div class="bh"><h3>ნაწილი 1 · ოთხი ალგორითმი</h3><a class="chip" href="index.html#/6" data-go="6" title="პრეზენტაციაში გახსნა">სლაიდი 6</a></div>
+<p>ოთხივე ერთნაირ ლიმიტს ვაძლევთ — 5 მოთხოვნა 10 წამში — და PowerShell-ის ციკლით ვუგზავნით 12 მოთხოვნას. შედეგი განსხვავებულია.</p></article>
+<article class="blk" data-slides="7"><span class="anchor" id="s-7"></span><div class="bh"><h3>შედარება: 5 მოთხოვნა / 10 წამი — ოთხნაირად</h3><a class="chip" href="index.html#/7" data-go="7" title="პრეზენტაციაში გახსნა">სლაიდი 7</a></div>
+<table>
+<thead>
+<tr>
+<th>ალგორითმი</th>
+<th>როგორ ითვლის</th>
+<th>ნაკლი</th>
+<th>როდის</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>fixed window</strong></td>
+<td>ფანჯარა 10:00:00–10:00:10: 5 მოთხოვნა, მერე ნულდება</td>
+<td>საზღვარზე „ორმაგი“: :09-ზე 5 + :10-ზე 5 = 2 წამში 10</td>
+<td>მარტივი, მკაცრი — <strong>login</strong></td>
+</tr>
+<tr>
+<td><strong>sliding window</strong></td>
+<td>ყოველთვის <strong>ბოლო</strong> 10 წამს ითვლის — ფანჯარა 5 ნაწილად (2-2 წამი)</td>
+<td>ცოტა მეტი მეხსიერება</td>
+<td>როცა თანაბარი ზღვარი გინდა</td>
+</tr>
+<tr>
+<td><strong>token bucket</strong></td>
+<td>ვედროში 5 ჟეტონი; მოთხოვნა ერთს ხარჯავს; ყოველ 2 წამში +1</td>
+<td>—</td>
+<td><strong>API</strong>: მოკლე „აფეთქება“ (გვერდის ჩატვირთვა) ნებადართულია, საშუალოდ — ლიმიტი</td>
+</tr>
+<tr>
+<td><strong>concurrency</strong></td>
+<td><strong>ერთდროულად</strong> მაქსიმუმ 2 — დრო საერთოდ არ ითვლება</td>
+<td>სიჩქარეს არ ზღუდავს</td>
+<td>ძვირი, ნელი ოპერაცია: რეპორტი, ფაილის დამუშავება</td>
+</tr>
+</tbody>
+</table>
+<p><strong>ცოცხალი შედარება</strong> (LMS / 20, მხოლოდ Development): <code>/api/demo/rate/fixed</code>, <code>/sliding</code>, <code>/token</code>, <code>/concurrency</code>.</p>
+<div class="codebox"><div class="ch"><span>powershell</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="c"># Windows PowerShell — 12 მოთხოვნა ზედიზედ, ეკრანზე სტატუსები</span></span><span class="ln"><span class="k">for</span> <span class="p">(</span><span class="nv">$i</span> <span class="p">=</span> <span class="n">1</span><span class="p">;</span> <span class="nv">$i</span> <span class="o">-le</span> <span class="n">12</span><span class="p">;</span> <span class="nv">$i</span><span class="p">+</span><span class="p">+</span><span class="p">)</span> <span class="p">{</span> <span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">-k</span> <span class="n">-o</span> <span class="n">NUL</span> <span class="n">-w</span> <span class="s2">"</span><span class="s2">%{http_code} </span><span class="s2">"</span> <span class="n">https</span><span class="p">:</span><span class="p">/</span><span class="p">/</span><span class="n">localhost</span><span class="p">:</span><span class="n">7001</span><span class="p">/</span><span class="n">api</span><span class="p">/</span><span class="n">demo</span><span class="p">/</span><span class="n">rate</span><span class="p">/</span><span class="n">fixed</span> <span class="p">}</span></span></code></pre></div>
+<ul>
+<li><strong>fixed:</strong> 5 × 200, 7 × 429 · 10 წამში — ისევ 5. ორჯერ გაუშვი ფანჯრის საზღვარზე — 2 წამში 10 გავა.</li>
+<li><strong>sliding:</strong> საზღვარზე „ორმაგი“ აღარ ხდება.</li>
+<li><strong>token:</strong> 5 × 200, მერე 429 · ყოველ 2 წამში — ერთი 200.</li>
+<li><strong>concurrency:</strong> endpoint 3 წამს „ფიქრობს“ — ორ ფანჯარაში ერთდროულად გაუშვი: 2 ერთად გადის, მესამე — 429.</li>
+</ul></article>
+<article class="blk" data-slides="8,9"><span class="anchor" id="s-8"></span><span class="anchor" id="s-9"></span><div class="bh"><h3>demo policy-ები: ოთხი ხაზი</h3><a class="chip" href="index.html#/8" data-go="8" title="პრეზენტაციაში გახსნა">სლაიდი 8</a></div>
+<div class="codebox"><div class="ch"><span>Common/RateLimiting/RateLimitingSetup.cs · AddDemoPolicies (ნაწილი)</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="n">options</span><span class="p">.</span><span class="n">AddFixedWindowLimiter</span><span class="p">(</span><span class="s">"demo-fixed"</span><span class="p">,</span><span class="w"> </span><span class="n">limiter</span><span class="w"> </span><span class="o">=&gt;</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">limiter</span><span class="p">.</span><span class="n">PermitLimit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">limiter</span><span class="p">.</span><span class="n">Window</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TimeSpan</span><span class="p">.</span><span class="n">FromSeconds</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">options</span><span class="p">.</span><span class="n">AddSlidingWindowLimiter</span><span class="p">(</span><span class="s">"demo-sliding"</span><span class="p">,</span><span class="w"> </span><span class="n">limiter</span><span class="w"> </span><span class="o">=&gt;</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">limiter</span><span class="p">.</span><span class="n">PermitLimit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">limiter</span><span class="p">.</span><span class="n">Window</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TimeSpan</span><span class="p">.</span><span class="n">FromSeconds</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">limiter</span><span class="p">.</span><span class="n">SegmentsPerWindow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w">   </span><span class="c1">// ფანჯარა 5 ნაწილად — 2-2 წამი</span></span><span class="ln"><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">options</span><span class="p">.</span><span class="n">AddTokenBucketLimiter</span><span class="p">(</span><span class="s">"demo-token"</span><span class="p">,</span><span class="w"> </span><span class="n">limiter</span><span class="w"> </span><span class="o">=&gt;</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">limiter</span><span class="p">.</span><span class="n">TokenLimit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">limiter</span><span class="p">.</span><span class="n">TokensPerPeriod</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">limiter</span><span class="p">.</span><span class="n">ReplenishmentPeriod</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TimeSpan</span><span class="p">.</span><span class="n">FromSeconds</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">options</span><span class="p">.</span><span class="n">AddConcurrencyLimiter</span><span class="p">(</span><span class="s">"demo-concurrency"</span><span class="p">,</span><span class="w"> </span><span class="n">limiter</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">limiter</span><span class="p">.</span><span class="n">PermitLimit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Features/Demo/RateLimitDemoEndpoints.cs · ნაწილი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">group</span><span class="p">.</span><span class="n">MapGet</span><span class="p">(</span><span class="s">"/fixed"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Results</span><span class="p">.</span><span class="n">Ok</span><span class="p">(</span><span class="n">DateTime</span><span class="p">.</span><span class="n">UtcNow</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">.</span><span class="n">RequireRateLimiting</span><span class="p">(</span><span class="s">"demo-fixed"</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li>policy სახელით რეგისტრირდება და endpoint-ზე <code>RequireRateLimiting</code>-ით ებმება — 15-ის <code>RequireAuthorization</code>-ის მსგავსად. <code>DisableRateLimiting()</code> — გამონაკლისი.</li>
+<li><code>QueueLimit</code> (default 0) — ლიმიტის ზემოთ მოთხოვნა რიგში არ ელოდება, მაშინვე 429.</li>
+<li><strong>ეს policy-ები partition-ის გარეშეა</strong> — ერთი მრიცხველი <strong>ყველასთვის</strong>. demo-სთვის კარგია; LMS-ში ერთი სტუდენტი ყველას ლიმიტს დახარჯავდა. ნაწილი 2-ში — თითოეულს საკუთარი.</li>
+</ul></article>
+<h2 class="sec" id="sec-5">2 · LMS</h2>
+<article class="blk" data-slides="10"><span class="anchor" id="s-10"></span><div class="bh"><h3>ნაწილი 2 · partition: თითოეულს თავისი ლიმიტი</h3><a class="chip" href="index.html#/10" data-go="10" title="პრეზენტაციაში გახსნა">სლაიდი 10</a></div>
+<p><strong>partition</strong> — მრიცხველი თითო გასაღებზე (IP, მომხმარებელი). ერთი სტუდენტი თავის ლიმიტს ხარჯავს და სხვებს არ ეხება.</p></article>
+<article class="blk" data-slides="11"><span class="anchor" id="s-11"></span><div class="bh"><h3>login + api: ორი policy, ორი გასაღები</h3><a class="chip" href="index.html#/11" data-go="11" title="პრეზენტაციაში გახსნა">სლაიდი 11</a></div>
+<div class="codebox"><div class="ch"><span>Common/RateLimiting/RateLimitingSetup.cs · ნაწილი (სრული — LMS / 20)</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="c1">// login: IP-ით, მკაცრი — 5 ცდა წუთში (brute force-ის წინააღმდეგ)</span></span><span class="ln"><span class="n">options</span><span class="p">.</span><span class="n">AddPolicy</span><span class="p">(</span><span class="n">RateLimitPolicies</span><span class="p">.</span><span class="n">Login</span><span class="p">,</span><span class="w"> </span><span class="n">httpContext</span><span class="w"> </span><span class="o">=&gt;</span></span><span class="ln"><span class="w">    </span><span class="n">RateLimitPartition</span><span class="p">.</span><span class="n">GetFixedWindowLimiter</span><span class="p">(</span></span><span class="ln"><span class="w">        </span><span class="n">partitionKey</span><span class="p">:</span><span class="w"> </span><span class="n">ClientIp</span><span class="p">(</span><span class="n">httpContext</span><span class="p">)</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="n">factory</span><span class="p">:</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">FixedWindowRateLimiterOptions</span></span><span class="ln"><span class="w">        </span><span class="p">{</span></span><span class="ln"><span class="w">            </span><span class="n">PermitLimit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span></span><span class="ln"><span class="w">            </span><span class="n">Window</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TimeSpan</span><span class="p">.</span><span class="n">FromMinutes</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="p">,</span></span><span class="ln"><span class="w">            </span><span class="n">QueueLimit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span></span><span class="ln"><span class="w">        </span><span class="p">}</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="c1">// api: მომხმარებლით · მენეჯერს — მეტი · ანონიმურს — IP-ით და ცოტა</span></span><span class="ln"><span class="n">options</span><span class="p">.</span><span class="n">AddPolicy</span><span class="p">(</span><span class="n">RateLimitPolicies</span><span class="p">.</span><span class="n">Api</span><span class="p">,</span><span class="w"> </span><span class="n">httpContext</span><span class="w"> </span><span class="o">=&gt;</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="kt">string?</span><span class="w"> </span><span class="n">accountId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">httpContext</span><span class="p">.</span><span class="n">User</span><span class="p">.</span><span class="n">FindFirstValue</span><span class="p">(</span><span class="n">JwtRegisteredClaimNames</span><span class="p">.</span><span class="n">Sub</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">accountId</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="k">null</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">RateLimitPartition</span><span class="p">.</span><span class="n">GetTokenBucketLimiter</span><span class="p">(</span><span class="s">$"ip:{ClientIp(httpContext)}"</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Bucket</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">httpContext</span><span class="p">.</span><span class="n">User</span><span class="p">.</span><span class="n">IsInRole</span><span class="p">(</span><span class="k">nameof</span><span class="p">(</span><span class="n">Role</span><span class="p">.</span><span class="n">Manager</span><span class="p">)</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">200</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="mi">60</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">RateLimitPartition</span><span class="p">.</span><span class="n">GetTokenBucketLimiter</span><span class="p">(</span><span class="s">$"user:{accountId}"</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Bucket</span><span class="p">(</span><span class="n">limit</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li><code>AddPolicy(name, httpContext =&gt; RateLimitPartition…)</code> — ყოველ მოთხოვნაზე ვწყვეტთ <strong>გასაღებს</strong> და ალგორითმს. limiter იქმნება ერთხელ თითო გასაღებზე და ინახება.</li>
+<li><strong>login — IP-ით, fixed window, 5 / წთ.</strong> login-მდე მომხმარებელი უცნობია (token ჯერ არ არის). Email-ით რომ დაგვეყო, თავდამსხმელი ბევრ Email-ზე თითო-თითოს სცდიდა.</li>
+<li><strong>api — მომხმარებლით (<code>sub</code>), token bucket.</strong> გვერდის ჩატვირთვისას 10 მოთხოვნა ერთად — ნორმალურია; საშუალოდ — 60 წუთში. მენეჯერი ბევრს მუშაობს — 200. ანონიმური (login-ამდე, Scalar) — IP-ით, 20.</li>
+<li><code>Bucket(limit)</code> — <code>TokenLimit = limit</code>, ყოველ 10 წამში +limit/6 (≈ limit წუთში).</li>
+<li>გასაღებში პრეფიქსი (<code>ip:</code>, <code>user:</code>) — ორი სხვადასხვა ტიპის გასაღები ერთმანეთს არ დაემთხვევა.</li>
+</ul>
+<div class="callout warn"><span class="ci">⚠️</span><div><p>proxy-ის (nginx, Cloudflare) უკან <code>RemoteIpAddress</code> <strong>proxy-ის</strong> IP-ია — ყველა კლიენტი ერთ partition-ში მოხვდება. deploy-ზე საჭიროა <code>UseForwardedHeaders</code> (<code>X-Forwarded-For</code>) — მხოლოდ სანდო proxy-იდან.</p></div></div></article>
+<article class="blk" data-slides="12"><span class="anchor" id="s-12"></span><div class="bh"><h3>რეგისტრაცია და 429</h3><a class="chip" href="index.html#/12" data-go="12" title="პრეზენტაციაში გახსნა">სლაიდი 12</a></div>
+<div class="codebox"><div class="ch"><span>Program.cs · ნაწილი (სრული — LMS / 20)</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="n">builder</span><span class="p">.</span><span class="n">Services</span><span class="p">.</span><span class="n">AddLmsRateLimiting</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="c1">// …</span></span><span class="ln"><span class="n">app</span><span class="p">.</span><span class="n">UseAuthentication</span><span class="p">(</span><span class="p">)</span><span class="p">;</span><span class="w">   </span><span class="c1">// token → HttpContext.User (ვინ ხარ?)</span></span><span class="ln"><span class="n">app</span><span class="p">.</span><span class="n">UseRateLimiter</span><span class="p">(</span><span class="p">)</span><span class="p">;</span><span class="w">      </span><span class="c1">// Authentication-ის შემდეგ: partition მომხმარებლით</span></span><span class="ln"><span class="n">app</span><span class="p">.</span><span class="n">UseAuthorization</span><span class="p">(</span><span class="p">)</span><span class="p">;</span><span class="w">    </span><span class="c1">// policy-ები → 401 / 403 (შეგიძლია?)</span></span><span class="ln"> </span><span class="ln"><span class="c1">// ყველა API endpoint — api ლიმიტის ქვეშ, ერთი ხაზით</span></span><span class="ln"><span class="n">RouteGroupBuilder</span><span class="w"> </span><span class="n">api</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">app</span><span class="p">.</span><span class="n">MapGroup</span><span class="p">(</span><span class="s">""</span><span class="p">)</span><span class="p">.</span><span class="n">RequireRateLimiting</span><span class="p">(</span><span class="n">RateLimitPolicies</span><span class="p">.</span><span class="n">Api</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">api</span><span class="p">.</span><span class="n">MapCourseEndpoints</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">api</span><span class="p">.</span><span class="n">MapGroupEndpoints</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">api</span><span class="p">.</span><span class="n">MapAuthEndpoints</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="o">/</span><span class="o">/</span><span class="w"> </span><span class="err">…</span><span class="w"> </span><span class="n">ყველა</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Features/Auth/Login/LoginEndpoint.cs · ბოლო</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="p">.</span><span class="n">AllowAnonymous</span><span class="p">(</span><span class="p">)</span><span class="w">   </span><span class="c1">// fallback policy-ის გამონაკლისი: login-მდე token არ გაქვს</span></span><span class="ln"><span class="p">.</span><span class="n">RequireRateLimiting</span><span class="p">(</span><span class="n">RateLimitPolicies</span><span class="p">.</span><span class="n">Login</span><span class="p">)</span><span class="p">;</span><span class="w">   </span><span class="o">/</span><span class="o">/</span><span class="w"> </span><span class="n">endpoint</span><span class="o">-</span><span class="n">ის</span><span class="w"> </span><span class="n">policy</span><span class="w"> </span><span class="n">ფარავს</span><span class="w"> </span><span class="n">ჯგუფის</span><span class="w"> </span><span class="n">api</span><span class="o">-</span><span class="n">ს</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>RateLimitingSetup.cs · OnRejected</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">context</span><span class="p">.</span><span class="n">Lease</span><span class="p">.</span><span class="n">TryGetMetadata</span><span class="p">(</span><span class="n">MetadataName</span><span class="p">.</span><span class="n">RetryAfter</span><span class="p">,</span><span class="w"> </span><span class="k">out</span><span class="w"> </span><span class="n">TimeSpan</span><span class="w"> </span><span class="n">retryAfter</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="n">context</span><span class="p">.</span><span class="n">HttpContext</span><span class="p">.</span><span class="n">Response</span><span class="p">.</span><span class="n">Headers</span><span class="p">.</span><span class="n">RetryAfter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="n">Math</span><span class="p">.</span><span class="n">Ceiling</span><span class="p">(</span><span class="n">retryAfter</span><span class="p">.</span><span class="n">TotalSeconds</span><span class="p">)</span><span class="p">)</span><span class="p">.</span><span class="n">ToString</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="n">IResult</span><span class="w"> </span><span class="n">problem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Results</span><span class="p">.</span><span class="n">Problem</span><span class="p">(</span></span><span class="ln"><span class="w">    </span><span class="n">statusCode</span><span class="p">:</span><span class="w"> </span><span class="n">StatusCodes</span><span class="p">.</span><span class="n">Status429TooManyRequests</span><span class="p">,</span></span><span class="ln"><span class="w">    </span><span class="n">detail</span><span class="p">:</span><span class="w"> </span><span class="s">"ძალიან ბევრი მოთხოვნა. ცოტა ხანში სცადე"</span><span class="p">,</span></span><span class="ln"><span class="w">    </span><span class="n">extensions</span><span class="p">:</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Dictionary</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">object?</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">[</span><span class="s">"code"</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"RateLimited"</span><span class="w"> </span><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="k">await</span><span class="w"> </span><span class="n">problem</span><span class="p">.</span><span class="n">ExecuteAsync</span><span class="p">(</span><span class="n">context</span><span class="p">.</span><span class="n">HttpContext</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li><strong><code>UseRateLimiter</code> — <code>UseAuthentication</code>-ის შემდეგ:</strong> <code>api</code> policy მომხმარებლით ყოფს. ადრე რომ ყოფილიყო, <code>HttpContext.User</code> ცარიელი იქნებოდა და ყველა ანონიმურის (IP) ლიმიტში მოხვდებოდა.</li>
+<li><strong>ერთი <code>MapGroup("")</code></strong> — ყველა <code>Map…Endpoints</code> მის ქვეშ (ჯგუფები ერთმანეთში ჩაიდგმება). ახალი endpoint ავტომატურად დაცულია — 15-ის fallback-ის მსგავსად. <code>CLAUDE.md</code>-ში — ახალი წესი.</li>
+<li>login-ს <strong>საკუთარი</strong> policy აქვს: endpoint-ის metadata ჯგუფისას ფარავს.</li>
+<li><strong>429:</strong> <code>OnRejected</code> — <code>Retry-After</code> (წამებში, limiter-ის metadata-დან) + ProblemDetails <code>code: RateLimited</code>-ით. კლიენტმა იცის, <strong>რამდენ</strong> ხანში სცადოს.</li>
+</ul>
+<div class="callout warn"><span class="ci">⚠️</span><div><p>ჩაშენებული limiter <strong>მეხსიერებაშია</strong>. ორ სერვერზე — ორი ცალკე მრიცხველი: ფაქტობრივად ორმაგი ლიმიტი. გამოსავალი: საერთო მრიცხველი Redis-ში (შემდეგი ლექციის Redis) ან ლიმიტი gateway-ზე (nginx, Cloudflare).</p></div></div></article>
+<h2 class="sec" id="sec-6">საშინაოსთვის</h2>
+<article class="blk" data-slides="13"><span class="anchor" id="s-13"></span><div class="bh"><h3>ხშირი შეცდომები</h3><a class="chip" href="index.html#/13" data-go="13" title="პრეზენტაციაში გახსნა">სლაიდი 13</a></div>
+<table>
+<thead>
+<tr>
+<th>რას ხედავ</th>
+<th>მიზეზი და გამოსწორება</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ლიმიტი საერთოდ არ მუშაობს</td>
+<td><code>app.UseRateLimiter()</code> აკლია → Authentication-ის შემდეგ</td>
+</tr>
+<tr>
+<td>ყველა ერთ ლიმიტს ხარჯავს</td>
+<td>partition-ის გარეშე policy, ან <code>UseRateLimiter</code> Authentication-მდეა → <code>AddPolicy</code> + სწორი რიგი</td>
+</tr>
+<tr>
+<td>503 და არა 429</td>
+<td>default <code>RejectionStatusCode</code> 503-ია → <code>options.RejectionStatusCode = 429</code></td>
+</tr>
+<tr>
+<td>login-ზე ლიმიტი 60-ია, არა 5</td>
+<td>ჯგუფის <code>api</code> მოქმედებს → login-ზე <code>RequireRateLimiting(RateLimitPolicies.Login)</code></td>
+</tr>
+<tr>
+<td><code>Retry-After</code> header არ ჩანს</td>
+<td><code>OnRejected</code>-ში არ დაწერილა → <code>context.Lease.TryGetMetadata(MetadataName.RetryAfter, …)</code></td>
+</tr>
+</tbody>
+</table>
+<div class="prompt"><div class="ph"><span>🤖 ჩემი rate limiting — შეამოწმე</span><button class="copy" type="button">კოპირება</button></div><div class="pb">ვსწავლობ ASP.NET Core Web API-ს (.NET 10). დავამატე rate limiting: login — IP-ით fixed window, api — მომხმარებლით token bucket, 429 ProblemDetails-ით და Retry-After-ით.
+აი ჩემი კოდი: [ჩასვი AddRateLimiter-ის კონფიგურაცია, Program.cs-ის middleware-ების რიგი და Map-ები, login endpoint]
+შეამოწმე თავდამსხმელის თვალით: login-ის ლიმიტს გვერდს როგორ ავუვლი? შეუძლია ერთ მომხმარებელს სხვისი ლიმიტის დახარჯვა? proxy-ის უკან რა მოხდება? ორ სერვერზე? ალგორითმები სწორადაა არჩეული? მზა კოდი ნუ დამიწერე, მიმითითე და ამიხსენი რატომ. ქართულად.</div></div></article>
+<h2 class="sec" id="sec-7">შეჯამება</h2>
+<article class="blk" data-slides="14"><span class="anchor" id="s-14"></span><div class="bh"><h3>შეამოწმე, რა დაგამახსოვრდა</h3><a class="chip" href="index.html#/14" data-go="14" title="პრეზენტაციაში გახსნა">სლაიდი 14</a></div>
+<p>ეს კითხვები შემდეგი ლექციის დასაწყისშიც დაისმება.</p>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary>fixed window-ის რა პრობლემას აგვარებს sliding window?</summary><div class="ans">fixed: 5 / წუთი, ფანჯარა 10:00:00-ზე იწყება · კლიენტი 10:00:59-ზე 5-ს აგზავნის და 10:01:00-ზე კიდევ 5-ს → 2 წამში 10, ორმაგი ლიმიტი · sliding ფანჯარას ნაწილებად (segments) ყოფს და ბოლო წუთს ითვლის — საზღვარზე „ორმაგი“ აღარ გამოდის</div></details><details><summary>token bucket — როგორ მუშაობს და რისთვის კარგია?</summary><div class="ans">ვედროში N ჟეტონია, ყოველი მოთხოვნა ერთს ხარჯავს, ვედრო თანაბრად ივსება (მაგ. 10 წამში 10) · ცარიელია → 429 · უშვებს მოკლე „აფეთქებას“ (გვერდის ჩატვირთვისას 10 მოთხოვნა ერთად), საშუალოდ კი ლიმიტს იცავს — API-სთვის ხშირად საუკეთესო</div></details><details><summary>concurrency limiter რით განსხვავდება დანარჩენი სამისგან?</summary><div class="ans">ის დროს არ ითვლის — ითვლის, რამდენი მოთხოვნა სრულდება <strong>ერთდროულად</strong> · კარგია ძვირი, ნელი ოპერაციისთვის (რეპორტი, ფაილის დამუშავება): 2 ერთად, მესამე — 429 ან რიგი</div></details><details><summary>login-ის ლიმიტი რატომ IP-ით და არა მომხმარებლით?</summary><div class="ans">login-მდე მომხმარებელი უცნობია — token ჯერ არ არის · Email-ით რომ დაგვეყო, თავდამსხმელი ბევრ Email-ზე თითო-თითოს სცდიდა · IP-ით ერთი კომპიუტერი წუთში 5-ს ცდის, ნებისმიერ ანგარიშზე</div></details><details><summary>რატომ <code>UseRateLimiter</code> <code>UseAuthentication</code>-ის შემდეგ?</summary><div class="ans">api policy მომხმარებლის მიხედვით ყოფს (<code>sub</code> claim) · Authentication-მდე <code>HttpContext.User</code> ცარიელია — ყველა „ანონიმური“ იქნებოდა და IP-ის ლიმიტში მოხვდებოდა</div></details><details><summary>API ორ სერვერზე გაეშვა. რა ემართება ლიმიტს?</summary><div class="ans">ჩაშენებული limiter-ის მრიცხველი თითოეული სერვერის მეხსიერებაშია · load balancer მოთხოვნებს ანაწილებს → ფაქტობრივად ორმაგი ლიმიტი · გამოსავალი: საერთო მრიცხველი (Redis-ზე დაფუძნებული limiter) ან ლიმიტი gateway-ზე (nginx, Cloudflare, API Gateway)</div></details></div></article>
+<article class="blk" data-slides="15"><span class="anchor" id="s-15"></span><div class="bh"><h3>შეჯამება · ვინ, რა, რამდენჯერ</h3><a class="chip" href="index.html#/15" data-go="15" title="პრეზენტაციაში გახსნა">სლაიდი 15</a></div>
+<ol>
+<li><strong>rate limiting</strong> — ლიმიტი კლიენტზე დროის ერთეულში; ზედმეტი → <strong>429</strong>.</li>
+<li>ოთხი ალგორითმი: <strong>fixed window</strong> (მარტივი, საზღვარზე ორმაგი), <strong>sliding window</strong> (თანაბარი), <strong>token bucket</strong> (მოკლე აფეთქება + საშუალო — API), <strong>concurrency</strong> (ერთდროულად — ძვირი ოპერაციები).</li>
+<li><strong>partition</strong> — მრიცხველი თითო გასაღებზე: login — IP-ით (მომხმარებელი ჯერ უცნობია), api — მომხმარებლით, როლის მიხედვით სხვადასხვა ლიმიტით.</li>
+<li><code>AddRateLimiter</code> → <code>UseRateLimiter</code> (<strong>Authentication-ის შემდეგ</strong>) → <code>RequireRateLimiting</code> (ჯგუფზე / endpoint-ზე; endpoint-ის ფარავს ჯგუფისას).</li>
+<li><code>OnRejected</code> — <code>Retry-After</code> + ProblemDetails.</li>
+<li>proxy-ის უკან — <code>UseForwardedHeaders</code>; რამდენიმე სერვერზე — საერთო მრიცხველი (Redis) ან gateway.</li>
+</ol>
+<div class="prompt"><div class="ph"><span>🤖 Rate limiting — გასაუბრებისთვის</span><button class="copy" type="button">კოპირება</button></div><div class="pb">ვემზადები .NET Junior გასაუბრებისთვის. დამისვი კითხვები: რა არის rate limiting და რისგან იცავს, fixed vs sliding window vs token bucket vs concurrency, partition key (IP, მომხმარებელი, API key), 429 და Retry-After, middleware-ების რიგი, rate limiting proxy-ის უკან და რამდენიმე სერვერზე, rate limiting vs throttling.
+სათითაოდ დასვი, დაელოდე ჩემს პასუხს, შემიფასე და აუხსენი, რა გამომრჩა. 8 კითხვა. ქართულად.</div></div></article>
+<h2 class="sec" id="sec-8">საშინაო</h2>
+<article class="blk" data-slides="16"><span class="anchor" id="s-16"></span><div class="bh"><h3>საშინაო დავალება: შენი სფერო: ლიმიტები</h3><a class="chip" href="index.html#/16" data-go="16" title="პრეზენტაციაში გახსნა">სლაიდი 16</a></div>
+<p>საშინაო · HW-20 · შენი სფერო</p>
+<h3>მოთხოვნები</h3>
+<ul>
+<li><code>login</code> policy — IP-ით, fixed window, 5 / წუთი</li>
+<li><code>api</code> policy — token bucket მომხმარებლით · შენი „მენეჯერისთვის“ უფრო მაღალი · ანონიმურს — IP-ით, დაბალი</li>
+<li>ყველა endpoint — <code>api</code>-ს ქვეშ ერთ <code>MapGroup</code>-ში · login — საკუთარი</li>
+<li><code>UseRateLimiter</code> — სწორ ადგილას (Authentication-ის შემდეგ)</li>
+<li>429 → ProblemDetails (<code>code: RateLimited</code>) + <code>Retry-After</code></li>
+<li>README: შენს სფეროში <strong>ერთი</strong> endpoint, რომელსაც concurrency limiter სჭირდება, და რატომ</li>
+</ul>
+<h3>✓ მზადაა, როცა</h3>
+<p>PowerShell-ის ციკლით login-ზე მე-6 ცდა → 429 + <code>Retry-After</code> · სხვადასხვა მომხმარებელი ერთმანეთის ლიმიტს არ ხარჯავს · „მენეჯერის“ ლიმიტი უფრო მაღალია</p>
+<h3>⭐ ბონუსი</h3>
+<ul>
+<li>login-ის <strong>ორი</strong> ლიმიტი ერთად: IP-ით (5 / წთ) <strong>და</strong> Email-ით (10 / საათი) — ერთ Email-ზე ბევრი IP-დან (botnet) შეტევის წინააღმდეგ</li>
+</ul></article>
+  </main>
+</div>
+<script>
+const DECK = "ASP.NET · 20 — Rate Limiting";
+if (matchMedia('(min-width:981px)').matches) document.getElementById('tocd').open = true;
+const blocks = [...document.querySelectorAll('.blk')];
+const tocLinks = [...document.querySelectorAll('nav.toc a[href^="#sec-"]')];
+const secOf = b => { let e = b; while (e && !(e.matches && e.matches('h2.sec'))) e = e.previousElementSibling; return e; };
+function mark(b, toc_only) {
+  if (!toc_only) blocks.forEach(x => x.classList.toggle('cur', x === b));
+  const s = b && secOf(b); tocLinks.forEach(a => a.classList.toggle('cur', s && a.getAttribute('href') === '#' + s.id));
+}
+const blockFor = n => blocks.find(b => b.dataset.slides.split(',').includes(String(n)));
+
+// copy buttons (code: one line per .ln)
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.copy'); if (!btn) return;
+  const box = btn.closest('.codebox, .prompt');
+  const text = box.matches('.prompt') ? box.querySelector('.pb').textContent : [...box.querySelectorAll('.ln')].map(l => l.textContent).join('\n');
+  navigator.clipboard.writeText(text).then(() => { btn.textContent = '✓ დაკოპირდა'; btn.classList.add('ok'); setTimeout(() => { btn.textContent = 'კოპირება'; btn.classList.remove('ok'); }, 1600); });
+});
+
+// live mode: opened from the deck with P — follow the projector
+const live = new URLSearchParams(location.search).has('live');
+let follow = true, bc = null;
+const liveBtn = document.getElementById('live');
+if (live) {
+  try { bc = new BroadcastChannel('deck-' + DECK); } catch (e) {}
+  liveBtn.classList.add('on');
+  liveBtn.onclick = () => { follow = !follow; liveBtn.classList.toggle('off', !follow); liveBtn.querySelector('.lt').textContent = follow ? 'მიჰყვება სლაიდებს' : 'თავისუფლად ვკითხულობ'; };
+  if (bc) {
+    bc.onmessage = ({ data }) => {
+      if (data.t !== 'state' || !follow) return;
+      const b = blockFor(data.i + 1); if (!b || b.classList.contains('cur')) return;
+      mark(b); b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    bc.postMessage({ t: 'hello' });
+  }
+  document.addEventListener('click', e => {   // slide chip → move the projector deck
+    const c = e.target.closest('.chip[data-go]'); if (!c || !bc) return;
+    e.preventDefault(); bc.postMessage({ t: 'go', n: +c.dataset.go - 1 });
+  });
+}
+// deep link #s-12
+const h = location.hash.match(/^#s-(\d+)$/);
+if (h) { const b = blockFor(+h[1]); if (b) { mark(b); setTimeout(() => b.scrollIntoView({ block: 'start' }), 50); } }
+// highlight section in the TOC while reading
+const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting && !(live && follow)) mark(x.target, true); }), { rootMargin: '-30% 0px -60% 0px' });
+blocks.forEach(b => io.observe(b));
+</script>
+</body></html>
