@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📖 async / await, NuGet და ელფოსტა — კონსპექტი</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet"><script>(()=>{const d=document.documentElement,K="lectures:theme";try{d.dataset.theme=localStorage.getItem(K)||"light"}catch(e){d.dataset.theme="light"}window.toggleTheme=()=>{const t=d.dataset.theme==="dark"?"light":"dark";d.dataset.theme=t;try{localStorage.setItem(K,t)}catch(e){}};document.addEventListener("click",e=>{const b=e.target.closest(".themebtn");if(b){b.blur();toggleTheme()}});addEventListener("storage",e=>{if(e.key===K)d.dataset.theme=e.newValue||"light"})})()</script>
+<script>/* სტუდენტი (კოდი არ აქვს) → მხოლოდ კონსპექტი: პრეზენტაციის ბმულები იმალება, „უკან“ → /notes/ */try{if(!localStorage.getItem('lectures:code'))document.documentElement.classList.add('student')}catch(e){document.documentElement.classList.add('student')}</script>
+<style>
+:root{--bg:#fbf8f3;--card:#fff;--ink:#1e2132;--ink2:#3b3f54;--muted:#7b8096;--line:#e6dfd2;--accent:#6d28d9;--accent-soft:#f3effe;--teal:#0d9488;
+  --green:#15803d;--amber:#b45309;--mono:"JetBrains Mono",ui-monospace,monospace;--sans:"Noto Sans Georgian",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17.5px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+/* top bar */
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .back{font:600 14px var(--mono);color:var(--muted);text-decoration:none;white-space:nowrap}
+.top .back:hover{color:var(--ink)}
+.top .ttl{flex:1;min-width:0;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .ttl small{font:500 13px var(--mono);color:var(--muted);margin-right:8px}
+.btn{font:700 14px var(--sans);text-decoration:none;border-radius:10px;padding:7px 14px;white-space:nowrap;border:1px solid var(--line);color:var(--ink);background:var(--card);cursor:pointer}
+.btn.play{background:var(--accent);border-color:var(--accent);color:var(--xc-fff,#fff)}
+.live{display:none;align-items:center;gap:8px;font:600 13px var(--mono);color:var(--teal);background:var(--xb-e6f6f4,#e6f6f4);border:1px solid var(--xb-bfe7e2,#bfe7e2);border-radius:999px;padding:5px 12px;cursor:pointer}
+.live.on{display:flex}
+.live .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);animation:pulse 1.6s infinite}
+.live.off{color:var(--muted);background:var(--card);border-color:var(--line)}.live.off .dot{background:var(--muted);animation:none}
+@keyframes pulse{50%{opacity:.3}}
+/* layout */
+.wrap{display:grid;grid-template-columns:230px minmax(0,1000px);gap:44px;justify-content:center;padding:32px 28px 120px}
+nav.toc{position:sticky;top:84px;align-self:start;font-size:14px;line-height:1.45}
+nav.toc .h{font:700 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+nav.toc a{display:block;color:var(--ink2);text-decoration:none;padding:6px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--accent)}
+nav.toc a.cur{color:var(--accent);border-left-color:var(--accent);font-weight:700}
+nav.toc .mats{margin-top:22px;display:flex;flex-direction:column;gap:6px}
+nav.toc .mats a{border:0;padding:2px 0;font:500 13px var(--mono);color:var(--teal);word-break:break-all}
+header.hero{margin-bottom:8px}
+header.hero .k{font:600 14px var(--mono);color:var(--accent)}
+header.hero h1{font-size:38px;line-height:1.2;margin:6px 0 10px;letter-spacing:-.01em}
+header.hero p{color:var(--muted);margin:0;font-size:15.5px}
+header.hero kbd{font:500 12px var(--mono);border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--card)}
+h2.sec{font-size:15px;font:700 13px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:48px 0 6px;padding-top:18px;border-top:1px solid var(--line)}
+/* blocks */
+.blk{position:relative;padding:14px 0 6px 22px;margin-left:-22px;border-left:3px solid transparent;transition:border-color .3s,background .3s;border-radius:0 12px 12px 0}
+.blk.cur{border-left-color:var(--accent);background:linear-gradient(90deg,var(--accent-soft),transparent 70%)}
+.anchor{position:absolute;top:0}
+.bh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.bh h3{font-size:22px;line-height:1.35;margin:4px 0 6px}
+.chip{flex:none;font:600 12px var(--mono);color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--card)}
+.chip:hover{color:var(--accent);border-color:var(--accent)}
+.blk h2{font-size:26px;line-height:1.3;margin:6px 0 10px}
+.blk h3:not(.bh h3){font-size:19px;margin:22px 0 6px}
+.blk h4{font-size:17px;margin:18px 0 4px}
+.blk p{margin:10px 0}
+.blk ul,.blk ol{padding-left:24px;margin:8px 0}
+.blk li{margin:4px 0}
+.blk strong{color:var(--ink)}
+.blk :not(pre)>code{font:600 .86em var(--mono);background:var(--xb-f1ece3,#f1ece3);border-radius:6px;padding:1px 6px;color:var(--xc-5b21b6,#5b21b6)}
+.blk table{border-collapse:collapse;margin:14px 0;font-size:15.5px;width:100%;display:block;overflow-x:auto}
+.blk th,.blk td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+.blk th{background:var(--xb-f6f1e8,#f6f1e8)}
+/* code */
+.codebox{margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--xb-fffdf9,#fffdf9)}
+.codebox .ch,.prompt .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 14px;font:600 12.5px var(--mono);color:var(--muted);background:var(--xb-f6f1e8,#f6f1e8);border-bottom:1px solid var(--line)}
+.copy{font:600 12px var(--mono);border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:7px;padding:3px 10px;cursor:pointer}
+.copy:hover{border-color:var(--ink)}
+.copy.ok{color:var(--green);border-color:var(--green)}
+pre.code{margin:0;padding:12px 0;overflow-x:auto;font:14px/1.65 var(--mono)}
+pre.code .ln{display:block;padding:0 16px;white-space:pre}
+.code .ttl{background:var(--bg2);color:var(--muted)}
+.code .ln.hl{background:rgba(109,40,217,.07);box-shadow:inset 3px 0 0 var(--net)}
+.code .ln.dim{opacity:.42}
+.code .k,.code .kd,.code .kn,.code .kr,.code .kc{color:#7c3aed}
+.code .kt{color:#2563eb}
+.code .s,.code .s1,.code .s2,.code .sa,.code .se,.code .si,.code .sd{color:var(--xc-15803d,#15803d)}
+.code .c,.code .c1,.code .cm,.code .cp,.code .ch{color:#8b8fa3}
+.code .m,.code .mi,.code .mf,.code .mh{color:var(--xc-c2410c,#c2410c)}
+.code .nf,.code .fm{color:#1d4ed8}
+.code .nc,.code .nn,.code .nt,.code .nd{color:var(--xc-b45309,#b45309)}
+.code .na{color:#7c3aed} .code .nb{color:var(--xc-0e7490,#0e7490)}
+.code .o,.code .p{color:var(--xc-64748b,#64748b)}
+.code .nv,.code .nx{color:var(--ink)}
+.code .go{color:var(--xc-64748b,#64748b)}
+/* prompt */
+.prompt{margin:16px 0;border:1px solid var(--xb-ddd2fb,#ddd2fb);border-radius:12px;overflow:hidden;background:var(--accent-soft)}
+.prompt .ph{background:var(--xb-ebe3fd,#ebe3fd);border-color:var(--xb-ddd2fb,#ddd2fb);color:var(--accent)}
+.prompt .pb{padding:12px 16px;white-space:pre-wrap;font-size:15.5px;line-height:1.6;color:var(--ink2)}
+/* self check */
+.selfcheck{margin:16px 0;border:1px solid var(--xb-cfe9d6,#cfe9d6);border-radius:12px;background:var(--xb-f3fbf5,#f3fbf5);padding:12px 16px}
+.selfcheck .sh{font-weight:700;color:var(--green);margin-bottom:6px}
+.selfcheck .sh small{font-weight:400;color:var(--muted);font-size:13.5px;margin-left:6px}
+.selfcheck details{border-top:1px solid var(--xb-dcefe1,#dcefe1);padding:8px 0}
+.selfcheck summary{cursor:pointer;font-weight:600;list-style:none;padding-left:26px;position:relative}
+.selfcheck summary::-webkit-details-marker{display:none}
+.selfcheck summary::before{content:"?";position:absolute;left:0;top:2px;width:18px;height:18px;border-radius:50%;background:var(--green);color:var(--xc-fff,#fff);font:700 12px/18px var(--mono);text-align:center}
+.selfcheck details[open] summary::before{content:"✓"}
+.selfcheck .ans{padding:6px 0 2px 26px;color:var(--ink2)}
+/* terms */
+.terms{margin:16px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 16px}
+.terms .th{font-weight:700;margin-bottom:6px}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0}
+.terms dt{font:600 14.5px var(--mono);color:var(--accent)}
+.terms dd{margin:0;color:var(--ink2)}
+/* callouts */
+.callout{display:flex;gap:12px;margin:14px 0;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.callout .ci{font-size:20px;line-height:1.6}
+.callout>div>p:first-child{margin-top:0}.callout>div>p:last-child{margin-bottom:0}
+.callout.warn{background:var(--xb-fff8eb,#fff8eb);border-color:var(--xb-f6dfb5,#f6dfb5)}
+.callout.note{background:var(--xb-eef5ff,#eef5ff);border-color:var(--xb-cfe0fb,#cfe0fb)}
+@media (max-width:980px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:0;padding:20px 16px 100px}
+  nav.toc{position:static;margin-bottom:12px}
+  nav.toc details{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px}
+  nav.toc details>summary{cursor:pointer;font-weight:700}
+  nav.toc .h{display:none}
+  header.hero h1{font-size:30px}
+  .blk{padding-left:14px;margin-left:-14px}
+  .top .ttl small{display:none}
+  .terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:8px}
+}
+@media (min-width:981px){nav.toc details>summary{display:none}}
+@media print{.top,nav.toc,.copy,.chip,.live{display:none}.wrap{display:block;padding:0}.selfcheck details{display:block}.blk.cur{background:none}}
+/* მუქი თემა — დანარჩენ ფერებს build.py-ის themeify() ცვლის */
+html[data-theme=dark]{color-scheme:dark;--bg:#16181d;--card:#1e2128;--ink:#e6e2da;--ink2:#bebab1;--muted:#8a8e98;--line:#2d313b;
+  --accent:#ab9ff2;--accent-soft:#272439;--teal:#72bfb3;--green:#8fc8a1;--amber:#dfa96e}
+html[data-theme=dark] .codebox{background:#1a1d23}
+.themebtn .d{display:none}html[data-theme=dark] .themebtn .l{display:none}html[data-theme=dark] .themebtn .d{display:inline}
+html.student .for-lecturer,html:not(.student) .for-student,html.student .btn.play,html.student .chip,html.student .live{display:none!important}
+</style><style>html[data-theme=dark]{--xb-bfe7e2:#2d5d57;--xb-cfe0fb:#2d3f5d;--xb-cfe9d6:#2d5d3a;--xb-dcefe1:#2d5d39;--xb-ddd2fb:#3a2d5d;--xb-e6f6f4:#1d3532;--xb-ebe3fd:#241d35;--xb-eef5ff:#1d2735;--xb-f1ece3:#3c414d;--xb-f3fbf5:#1d3523;--xb-f6dfb5:#5d4c2d;--xb-f6f1e8:#1d2027;--xb-fff8eb:#352c1d;--xb-fffdf9:#1e2128;--xc-0e7490:#adddeb;--xc-15803d:#adebc4;--xc-5b21b6:#c5adeb;--xc-64748b:#c4cbd4;--xc-b45309:#ebc8ad;--xc-c2410c:#ebbfad;--xc-fff:#16181d}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" id="back" href="../../">← ლექციები</a>
+  <script>if(document.documentElement.classList.contains('student')){const b=document.getElementById('back');b.href='../../notes/';b.textContent='← კონსპექტები'}</script>
+  <div class="ttl"><small>C# · 25</small>async / await, NuGet და ელფოსტა</div>
+  <button class="live" id="live" type="button" title="ჩართული: ტექსტი პრეზენტაციას მიჰყვება"><span class="dot"></span><span class="lt">მიჰყვება სლაიდებს</span></button>
+  <button class="themebtn btn" type="button" title="ღია / მუქი თემა (T)"><span class="l">🌙</span><span class="d">☀️</span></button>
+  <a class="btn play" href="index.html">▶ პრეზენტაცია</a>
+</div>
+<div class="wrap">
+  <nav class="toc"><details id="tocd"><summary>სარჩევი</summary><div class="h">სარჩევი</div><a href="#sec-1">გამეორება</a><a href="#sec-2">საშინაოს განხილვა</a><a href="#sec-3">დღის თემა</a><a href="#sec-4">1 · async</a><a href="#sec-5">2 · HttpClient</a><a href="#sec-6">3 · NuGet და მეილი</a><a href="#sec-7">პრაქტიკა</a><a href="#sec-8">შეჯამება</a><a href="#sec-9">საშინაო</a><div class="mats"></div></details></nav>
+  <main>
+    <header class="hero">
+      <div class="k">📖 კონსპექტი · C# · ლექცია 25</div>
+      <h1>async / await, NuGet და ელფოსტა</h1>
+      <p class="for-student">წაიკითხე ლექციის შემდეგ ან სახლში. კოდი და AI-ს პრომპტები კოპირდება ერთი დაჭერით.</p>
+      <p class="for-lecturer">წაიკითხე ლექციის შემდეგ, ან პრეზენტაციასთან ერთად: პრეზენტაციაში დააჭირე <kbd>P</kbd> და ეს გვერდი სლაიდებს გაჰყვება. კოდი და AI-ს პრომპტები კოპირდება ერთი დაჭერით.</p>
+    </header>
+    <h2 class="sec" id="sec-1">გამეორება</h2>
+<article class="blk" data-slides="1,2"><span class="anchor" id="s-1"></span><span class="anchor" id="s-2"></span><div class="bh"><h3>გავიხსენოთ წინა ლექცია</h3><a class="chip" href="index.html#/1" data-go="1" title="პრეზენტაციაში გახსნა">სლაიდი 1</a></div>
+<p>ლექცია 24 — <strong>ფაილები და JSON</strong>. ახალ თემამდე ვამოწმებთ, რა დაგვამახსოვრდა. ჯერ თვითონ უპასუხე, მერე გახსენი პასუხი. თუ რომელიმე გაგიჭირდა, <a href="../24-files-json/study.html">წინა ლექციის კონსპექტს</a> გადახედე.</p>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary><code>File.WriteAllText</code> და <code>File.AppendAllText</code> — რა განსხვავებაა?</summary><div class="ans">WriteAllText ფაილს თავიდან წერს (ძველი ქრება). AppendAllText ბოლოში ამატებს</div></details><details><summary><code>using (StreamWriter w = ...) { }</code> — რას გვაძლევს <code>using</code>?</summary><div class="ans">ბლოკის ბოლოს <code>Dispose()</code> თავისით იძახება — ფაილი იხურება, შეცდომის შემთხვევაშიც (როგორც finally)</div></details><details><summary>ჩეკს ციკლში <code>text += ...</code>-ით რატომ არ ვაწყობთ?</summary><div class="ans">string არ იცვლება: ყოველი <code>+=</code> ახალ სტრინგს ქმნის და ძველს აკოპირებს. <code>StringBuilder</code> ერთ ბუფერში ამატებს</div></details><details><summary><code>Serialize</code> და <code>Deserialize</code> — რა რაში გადადის?</summary><div class="ans">Serialize: ობიექტი → JSON ტექსტი. Deserialize<T>: JSON ტექსტი → T ტიპის ობიექტი</div></details><details><summary><code>private set</code> property JSON-იდან რატომ არ იკითხება და რა ვუშველეთ?</summary><div class="ans">JsonSerializer მხოლოდ public setter-ს იყენებს. <code>[JsonInclude]</code> ეუბნება: ეს property ჩაწერე და წაიკითხე, private set-ის მიუხედავად</div></details><details><summary>დაასახელე ორი მიზეზი, რატომ არ კმარა <code>database.json</code> ნამდვილი მაღაზიისთვის</summary><div class="ans">ყოველ ცვლილებაზე მთელი ფაილი გადაიწერება; ძებნისთვის ყველაფერი უნდა ჩაიტვირთოს; ორი პროგრამა ერთდროულად ერთმანეთის ცვლილებებს წაშლის; კავშირებს და წესებს არავინ ამოწმებს</div></details></div></article>
+<h2 class="sec" id="sec-2">საშინაოს განხილვა</h2>
+<article class="blk" data-slides="3"><span class="anchor" id="s-3"></span><div class="bh"><h3>საშინაოს განხილვა</h3><a class="chip" href="index.html#/3" data-go="3" title="პრეზენტაციაში გახსნა">სლაიდი 3</a></div>
+<p>წინა ლექციის საშინაო: <strong>📋 HW-24 · შენი პროექტი ახსოვს ყველაფერს</strong>. ქვემოთ არის ერთ-ერთი სწორი ამოხსნა. შენი კოდი შეიძლება სხვანაირად იყოს დაწერილი — მთავარია, მოთხოვნები სრულდებოდეს.</p>
+<h3>მოთხოვნები</h3>
+<ul>
+<li><strong><code>database.json</code></strong> — მთელი <code>Database</code> ერთ ფაილში: <code>record DatabaseData(...)</code> ყველა სიით; <code>Load()</code> გაშვებისას, <code>Save()</code> ყოველი მოქმედების შემდეგ</li>
+<li><strong><code>[JsonInclude]</code></strong> ყველა <code>private set</code> property-ზე, რომელიც უნდა შეინახოს (<code>Id</code> — <code>Entity</code>-ში); ერთი გამოთვლილი property <code>[JsonIgnore]</code>-ით</li>
+<li><strong>seed მხოლოდ ცარიელ ბაზაზე</strong> — მზა ჩანაწერები და ადმინი ემატება მხოლოდ მაშინ, როცა ფაილი ჯერ არ არსებობს / ცარიელია</li>
+<li><strong>შენი სფეროს დოკუმენტი</strong> (Shop-ში — ჩეკი) <code>StringBuilder</code>-ით, ფაილში (<code>Path.Combine</code>, <code>Directory.CreateDirectory</code>)</li>
+<li><strong>ერთი <code>using</code></strong> — <code>StreamWriter</code>-ით რაიმე ჟურნალი (log)</li>
+</ul>
+<h3>ამოხსნა</h3>
+<p>ერთ-ერთი სფერო, <strong>ბიბლიოთეკა</strong>: ბაზა და გატანის ფურცელი.</p>
+<div class="codebox"><div class="ch"><span>Library/Data/Database.cs · Save / Load</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Save</span><span class="p">(</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">LibraryData</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">LibraryData</span><span class="p">(</span><span class="n">Books</span><span class="p">,</span><span class="w"> </span><span class="n">Loans</span><span class="p">,</span><span class="w"> </span><span class="n">Users</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">File</span><span class="p">.</span><span class="n">WriteAllText</span><span class="p">(</span><span class="n">FilePath</span><span class="p">,</span><span class="w"> </span><span class="n">JsonSerializer</span><span class="p">.</span><span class="n">Serialize</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Load</span><span class="p">(</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">File</span><span class="p">.</span><span class="n">Exists</span><span class="p">(</span><span class="n">FilePath</span><span class="p">)</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="n">LibraryData</span><span class="o">?</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JsonSerializer</span><span class="p">.</span><span class="n">Deserialize</span><span class="o">&lt;</span><span class="n">LibraryData</span><span class="o">&gt;</span><span class="p">(</span><span class="n">File</span><span class="p">.</span><span class="n">ReadAllText</span><span class="p">(</span><span class="n">FilePath</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">data</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="k">null</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="n">Books</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">data</span><span class="p">.</span><span class="n">Books</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">Loans</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">data</span><span class="p">.</span><span class="n">Loans</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">Users</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">data</span><span class="p">.</span><span class="n">Users</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Library/Data/LibraryData.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">internal</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="nf">LibraryData</span><span class="p">(</span><span class="n">List</span><span class="o">&lt;</span><span class="n">Book</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Books</span><span class="p">,</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Loan</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Loans</span><span class="p">,</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Users</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Library/Services/LoanCartService.cs · გატანის ფურცელი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">private</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">WriteSlip</span><span class="p">(</span><span class="n">Loan</span><span class="w"> </span><span class="n">loan</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">StringBuilder</span><span class="w"> </span><span class="n">sb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">StringBuilder</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">sb</span><span class="p">.</span><span class="n">AppendLine</span><span class="p">(</span><span class="s">"📚 ბიბლიოთეკა — გატანის ფურცელი"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">sb</span><span class="p">.</span><span class="n">AppendLine</span><span class="p">(</span><span class="s">$"თარიღი: {loan.CreatedAt:dd.MM.yyyy}"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="n">LoanItem</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">loan</span><span class="p">.</span><span class="n">Items</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="kt">string</span><span class="w"> </span><span class="n">title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Database</span><span class="p">.</span><span class="n">FindBook</span><span class="p">(</span><span class="n">item</span><span class="p">.</span><span class="n">BookId</span><span class="p">)</span><span class="o">?.</span><span class="n">Title</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s">"?"</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="n">sb</span><span class="p">.</span><span class="n">AppendLine</span><span class="p">(</span><span class="s">$"• {title} — დააბრუნე {item.DueDate:dd.MM.yyyy}-მდე"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="n">Directory</span><span class="p">.</span><span class="n">CreateDirectory</span><span class="p">(</span><span class="s">"slips"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">File</span><span class="p">.</span><span class="n">WriteAllText</span><span class="p">(</span><span class="n">Path</span><span class="p">.</span><span class="n">Combine</span><span class="p">(</span><span class="s">"slips"</span><span class="p">,</span><span class="w"> </span><span class="s">$"{loan.Id}.txt"</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="n">sb</span><span class="p">.</span><span class="n">ToString</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span></code></pre></div></article>
+<h2 class="sec" id="sec-3">დღის თემა</h2>
+<article class="blk" data-slides="4"><span class="anchor" id="s-4"></span><div class="bh"><h3>დღის თემა: async / await, NuGet და ელფოსტა</h3><a class="chip" href="index.html#/4" data-go="4" title="პრეზენტაციაში გახსნა">სლაიდი 4</a></div>
+<p>Shop-ს ინტერნეტიდან ორი რამ სჭირდება: დოლარის კურსი ეროვნული ბანკიდან, რომ უცხოელმა ფასი $-შიც დაინახოს, და მეილი მყიდველისთვის შეკვეთის შემდეგ. ორივე <strong>ნელია</strong>: მოთხოვნა სერვერამდე მიდის და პასუხს ელოდება. ჩვეულებრივ კოდში პროგრამა ამ დროს „იყინება“ და არაფერს აკეთებს. დღეს ვისწავლით, როგორ ვუთხრათ C#-ს: „დაიწყე და, სანამ პასუხი მოვა, სხვა საქმეს მიხედე“ — <code>async</code> / <code>await</code>. ASP.NET-ში თითქმის ყველა მეთოდი ასე იწერება. და პირველად დავაყენებთ სხვის დაწერილ ბიბლიოთეკას, NuGet-ით.</p>
+<p><strong>ლექციის ბოლოს შეძლებ:</strong></p>
+<ul>
+<li>synchronous vs asynchronous: რატომ არ უნდა ელოდოს პროგრამა I/O-ს უქმად</li>
+<li><code>Task</code>, <code>Task&lt;T&gt;</code>, <code>async</code> / <code>await</code>; async ფაილები</li>
+<li><code>HttpClient</code> + JSON: ეროვნული ბანკის კურსი</li>
+<li><code>Task.WhenAll</code> — რამდენიმე ოპერაცია ერთად; ტიპური შეცდომები: <code>.Result</code>, <code>async void</code></li>
+<li>NuGet და MailKit: შეკვეთის დადასტურება მეილზე, პარამეტრები კოდის გარეთ</li>
+</ul></article>
+<h2 class="sec" id="sec-4">1 · async</h2>
+<article class="blk" data-slides="5"><span class="anchor" id="s-5"></span><div class="bh"><h3>💥 პრობლემა: ინტერნეტი ნელია — და პროგრამა იყინება</h3><a class="chip" href="index.html#/5" data-go="5" title="პრეზენტაციაში გახსნა">სლაიდი 5</a></div>
+<div class="codebox"><div class="ch"><span>Program.cs · ექსპერიმენტი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">"⏳ კურსს ვითხოვ..."</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">Thread</span><span class="p">.</span><span class="n">Sleep</span><span class="p">(</span><span class="mi">3000</span><span class="p">)</span><span class="p">;</span><span class="w">          </span><span class="c1">// „სერვერი“ 3 წამი პასუხობს</span></span><span class="ln"><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">"💵 2.59"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">"⏳ მეილს ვგზავნი..."</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">Thread</span><span class="p">.</span><span class="n">Sleep</span><span class="p">(</span><span class="mi">2000</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">"📧 გაიგზავნა"</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li>5 წამი პროგრამა არაფერს აკეთებს — უბრალოდ ელოდება.</li>
+<li>ASP.NET-ში ერთი მომხმარებლის ლოდინი სხვებსაც აჩერებს: სერვერს ნაკადები ეწურება.</li>
+<li>ფაილი, ქსელი, ბაზა — <strong>I/O</strong> (input/output). ამ დროს მუშაობს არა პროცესორი, არამედ დისკი ან სხვა სერვერი; პროცესორი უქმად დგას.</li>
+</ul>
+<p>გვინდა: „დაიწყე, და სანამ პასუხი მოვა — ნაკადი სხვა საქმისთვის გაათავისუფლე“.</p></article>
+<article class="blk" data-slides="6"><span class="anchor" id="s-6"></span><div class="bh"><h3>💡 sync vs async: რესტორანი ერთი მიმტანით</h3><a class="chip" href="index.html#/6" data-go="6" title="პრეზენტაციაში გახსნა">სლაიდი 6</a></div>
+<ul>
+<li><strong>Synchronous:</strong> მიმტანი შეკვეთას სამზარეულოში აბარებს და კართან დგას, სანამ კერძი არ მომზადდება. დანარჩენი მაგიდები ელოდებიან.</li>
+<li><strong>Asynchronous:</strong> მიმტანი შეკვეთას აბარებს და სხვა მაგიდებს ემსახურება. კერძი მზადაა — ბრუნდება და მიაქვს.</li>
+</ul>
+<p>მიმტანი — <strong>ნაკადი</strong> (thread); სამზარეულო — I/O (ფაილი, სერვერი, ბაზა); <code>await</code> — „შეკვეთა ჩავაბარე, დავბრუნდები, როცა მზად იქნება“.</p>
+<p>async კოდს უფრო <strong>სწრაფს</strong> არ ხდის — ერთი მოთხოვნა ისევ 3 წამია. ის ნაკადს <strong>ათავისუფლებს</strong> ლოდინის დროს. thread-ები და ThreadPool — ამის „სამზარეულოს“ მხარეა; ჩვენ მათ პირდაპირ არ ვიყენებთ.</p></article>
+<article class="blk" data-slides="7"><span class="anchor" id="s-7"></span><div class="bh"><h3>⌨️ Task, async, await</h3><a class="chip" href="index.html#/7" data-go="7" title="პრეზენტაციაში გახსნა">სლაიდი 7</a></div>
+<div class="codebox"><div class="ch"><span>Data/Database.cs · async</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="w"> </span><span class="nf">SaveAsync</span><span class="p">(</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">DatabaseData</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">DatabaseData</span><span class="p">(</span><span class="n">Products</span><span class="p">,</span><span class="w"> </span><span class="n">Orders</span><span class="p">,</span><span class="w"> </span><span class="n">Users</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="kt">string</span><span class="w"> </span><span class="n">json</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JsonSerializer</span><span class="p">.</span><span class="n">Serialize</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="n">File</span><span class="p">.</span><span class="n">WriteAllTextAsync</span><span class="p">(</span><span class="n">FilePath</span><span class="p">,</span><span class="w"> </span><span class="n">json</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="w"> </span><span class="nf">LoadAsync</span><span class="p">(</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">File</span><span class="p">.</span><span class="n">Exists</span><span class="p">(</span><span class="n">FilePath</span><span class="p">)</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="kt">string</span><span class="w"> </span><span class="n">json</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">File</span><span class="p">.</span><span class="n">ReadAllTextAsync</span><span class="p">(</span><span class="n">FilePath</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">DatabaseData</span><span class="o">?</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JsonSerializer</span><span class="p">.</span><span class="n">Deserialize</span><span class="o">&lt;</span><span class="n">DatabaseData</span><span class="o">&gt;</span><span class="p">(</span><span class="n">json</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="c1">// ...</span></span><span class="ln"><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="c1">// Program.cs</span></span><span class="ln"><span class="k">await</span><span class="w"> </span><span class="n">Database</span><span class="p">.</span><span class="n">LoadAsync</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>რას ნიშნავს</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Task</code></td>
+<td>„სამუშაო, რომელიც დასრულდება“ — <code>void</code>-ის async ვერსია</td>
+</tr>
+<tr>
+<td><code>Task&lt;T&gt;</code></td>
+<td>სამუშაო, რომელიც ბოლოს <code>T</code>-ს დააბრუნებს</td>
+</tr>
+<tr>
+<td><code>async</code></td>
+<td>მეთოდის სათაურში: „შიგნით <code>await</code> არის“</td>
+</tr>
+<tr>
+<td><code>await</code></td>
+<td>დაელოდე დასრულებას (ნაკადის დაბლოკვის გარეშე) და შედეგი ამოიღე: <code>Task&lt;string&gt;</code> → <code>string</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>File.ReadAllTextAsync</code> / <code>WriteAllTextAsync</code> — 24-ე ლექციის მეთოდების async ვერსიები.</li>
+<li>async მეთოდის სახელი ჩვეულებრივ <code>Async</code>-ით მთავრდება.</li>
+<li>top-level <code>Program.cs</code>-ში <code>await</code> პირდაპირ შეიძლება.</li>
+<li>async „ადის“ ზემოთ: ვინც <code>await</code>-ს იყენებს, თვითონ ხდება <code>async Task</code>, და ვინც მას იძახებს — ისიც <code>await</code>-ით.</li>
+</ul>
+<div class="terms"><div class="th">📘 ტერმინები</div><dl><dt>Task</dt><dd>async სამუშაო, რომელიც დასრულდება (Task<T> — შედეგით)</dd><dt>async</dt><dd>მეთოდი, რომელშიც await გამოიყენება</dd><dt>await</dt><dd>დაელოდე Task-ს ნაკადის დაბლოკვის გარეშე და ამოიღე შედეგი</dd></dl></div></article>
+<h2 class="sec" id="sec-5">2 · HttpClient</h2>
+<article class="blk" data-slides="8"><span class="anchor" id="s-8"></span><div class="bh"><h3>⌨️ HttpClient — კურსი ეროვნული ბანკიდან</h3><a class="chip" href="index.html#/8" data-go="8" title="პრეზენტაციაში გახსნა">სლაიდი 8</a></div>
+<p>API-ს პასუხი (შემოკლებით):</p>
+<div class="codebox"><div class="ch"><span>json</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"date"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-01T00:00:00.000Z"</span><span class="p">,</span></span><span class="ln"><span class="w">    </span><span class="nt">"currencies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span></span><span class="ln"><span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"USD"</span><span class="p">,</span><span class="w"> </span><span class="nt">"quantity"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"rate"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.5907</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"აშშ დოლარი"</span><span class="p">,</span><span class="w"> </span><span class="err">.</span><span class="err">.</span><span class="err">.</span><span class="w"> </span><span class="p">},</span></span><span class="ln"><span class="w">      </span><span class="err">.</span><span class="err">.</span><span class="err">.</span></span><span class="ln"><span class="w">    </span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">]</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Services/CurrencyService.cs + Models/NbgRates.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">internal</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="nf">NbgDay</span><span class="p">(</span><span class="n">List</span><span class="o">&lt;</span><span class="n">NbgCurrency</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Currencies</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="k">internal</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="nf">NbgCurrency</span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">Code</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">Quantity</span><span class="p">,</span><span class="w"> </span><span class="kt">decimal</span><span class="w"> </span><span class="n">Rate</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">internal</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">CurrencyService</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">Url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/ka/json"</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">HttpClient</span><span class="w"> </span><span class="n">http</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">HttpClient</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">JsonSerializerOptions</span><span class="w"> </span><span class="n">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">JsonSerializerOptions</span><span class="p">(</span><span class="n">JsonSerializerDefaults</span><span class="p">.</span><span class="n">Web</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="o">&lt;</span><span class="kt">decimal?</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GetRateAsync</span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">code</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="k">try</span></span><span class="ln"><span class="w">        </span><span class="p">{</span></span><span class="ln"><span class="w">            </span><span class="kt">string</span><span class="w"> </span><span class="n">json</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">http</span><span class="p">.</span><span class="n">GetStringAsync</span><span class="p">(</span><span class="n">Url</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">NbgDay</span><span class="o">&gt;</span><span class="o">?</span><span class="w"> </span><span class="n">days</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JsonSerializer</span><span class="p">.</span><span class="n">Deserialize</span><span class="o">&lt;</span><span class="n">List</span><span class="o">&lt;</span><span class="n">NbgDay</span><span class="o">&gt;&gt;</span><span class="p">(</span><span class="n">json</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">            </span><span class="n">NbgCurrency</span><span class="o">?</span><span class="w"> </span><span class="n">currency</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">days</span><span class="o">?.</span><span class="n">FirstOrDefault</span><span class="p">(</span><span class="p">)</span><span class="o">?.</span><span class="n">Currencies</span><span class="p">.</span><span class="n">FirstOrDefault</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">Code</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">code</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">currency</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="k">null</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="k">null</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">currency</span><span class="p">.</span><span class="n">Rate</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">currency</span><span class="p">.</span><span class="n">Quantity</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="p">}</span></span><span class="ln"><span class="w">        </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">HttpRequestException</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="p">{</span></span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="k">null</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="p">}</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<ul>
+<li>record-ებს JSON-ის ფორმით ვწერთ, მხოლოდ საჭირო ველებით — დანარჩენს JsonSerializer გამოტოვებს. პასუხი მასივია (<code>[ … ]</code>), ამიტომ <code>List&lt;NbgDay&gt;</code>.</li>
+<li><code>JsonSerializerDefaults.Web</code> — JSON-ში <code>code</code>, C#-ში <code>Code</code>: დიდ-პატარა ასოს ყურადღებას არ აქცევს.</li>
+<li><code>HttpClient.GetStringAsync(url)</code> — GET მოთხოვნა, Frontend-ის <code>fetch</code>-ის ანალოგი. <code>HttpClient</code> ერთია მთელი პროგრამისთვის (static) — ყოველ ჯერზე ახალს არ ვქმნით.</li>
+<li><code>quantity</code> — ზოგი ვალუტის კურსი 10 ან 100 ერთეულზეა მოცემული, ამიტომ ვყოფთ.</li>
+<li>ინტერნეტი არ არის → <code>HttpRequestException</code> → <code>null</code>. Shop არ ვარდება, $ უბრალოდ არ ჩანს.</li>
+<li><code>decimal?</code> — nullable რიცხვი (15-ის <code>?</code> value ტიპზეც მუშაობს).</li>
+</ul></article>
+<article class="blk" data-slides="9"><span class="anchor" id="s-9"></span><div class="bh"><h3>⌨️ Task.WhenAll: ბაზა და კურსი — ერთდროულად</h3><a class="chip" href="index.html#/9" data-go="9" title="პრეზენტაციაში გახსნა">სლაიდი 9</a></div>
+<div class="codebox"><div class="ch"><span>Program.cs · დასაწყისი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="n">CurrencyService</span><span class="w"> </span><span class="n">currencyService</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CurrencyService</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="n">Task</span><span class="w"> </span><span class="n">loadTask</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Database</span><span class="p">.</span><span class="n">LoadAsync</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">Task</span><span class="o">&lt;</span><span class="kt">decimal?</span><span class="o">&gt;</span><span class="w"> </span><span class="n">rateTask</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">currencyService</span><span class="p">.</span><span class="n">GetRateAsync</span><span class="p">(</span><span class="s">"USD"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="k">await</span><span class="w"> </span><span class="n">Task</span><span class="p">.</span><span class="n">WhenAll</span><span class="p">(</span><span class="n">loadTask</span><span class="p">,</span><span class="w"> </span><span class="n">rateTask</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">ShopSettings</span><span class="p">.</span><span class="n">UsdRate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">rateTask</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="c1">// ProductService.ShowAll:</span></span><span class="ln"><span class="kt">string</span><span class="w"> </span><span class="n">usd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ShopSettings</span><span class="p">.</span><span class="n">UsdRate</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="k">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">""</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">$" · ${p.Price / ShopSettings.UsdRate:0.00}"</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li><code>await</code>-ის გარეშე გამოძახება სამუშაოს <strong>იწყებს</strong> და <code>Task</code>-ს აბრუნებს — ჯერ არავის ველოდებით. ბაზის წაკითხვა და ინტერნეტის მოთხოვნა ერთად მიდის.</li>
+<li><code>Task.WhenAll(a, b)</code> — დაელოდე ორივეს. ჯამური დრო ≈ ყველაზე ნელის დრო, არა ორივეს ჯამი.</li>
+<li><code>await rateTask</code> — Task უკვე დასრულებულია, შედეგი მაშინვე მოდის.</li>
+<li>ორი ცალკე <code>await</code> (ჯერ ბაზა, მერე კურსი) — ერთმანეთის მიყოლებით, უფრო ნელა. WhenAll მხოლოდ მაშინ, როცა ოპერაციები ერთმანეთზე <strong>არ</strong> არის დამოკიდებული.</li>
+<li><code>ShopSettings.UsdRate</code> — <code>static decimal?</code>; კატალოგში ფასი ₾-სთან ერთად $-შიც.</li>
+</ul></article>
+<article class="blk" data-slides="10"><span class="anchor" id="s-10"></span><div class="bh"><h3>💥 ტიპური შეცდომები: .Result და async void</h3><a class="chip" href="index.html#/10" data-go="10" title="პრეზენტაციაში გახსნა">სლაიდი 10</a></div>
+<div class="codebox"><div class="ch"><span>❌ .Result / .Wait()</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="kt">decimal?</span><span class="w"> </span><span class="n">rate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">currencyService</span><span class="p">.</span><span class="n">GetRateAsync</span><span class="p">(</span><span class="s">"USD"</span><span class="p">)</span><span class="p">.</span><span class="n">Result</span><span class="p">;</span></span></code></pre></div>
+<p><code>.Result</code> (ან <code>.Wait()</code>) ნაკადს ბლოკავს, სანამ Task დასრულდება — async-ის მთელი აზრი იკარგება. ზოგ გარემოში (დესკტოპის UI, ძველი ASP.NET) პროგრამა სამუდამოდ იჭედება (deadlock).</p>
+<div class="codebox"><div class="ch"><span>❌ async void</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">async</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">SaveAll</span><span class="p">(</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="n">Database</span><span class="p">.</span><span class="n">SaveAsync</span><span class="p">(</span><span class="p">)</span><span class="p">;</span><span class="w">   </span><span class="c1">// 💥 აქ შეცდომა?</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<p><code>async void</code> Task-ს არ აბრუნებს: მის დასრულებას ვერავინ დაელოდება და მის exception-ს ვერავინ დაიჭერს.</p>
+<p><strong>წესი:</strong> <code>async Task</code> (ან <code>Task&lt;T&gt;</code>) და <code>await</code> — ყოველთვის, ზემოთ ბოლომდე.</p></article>
+<h2 class="sec" id="sec-6">3 · NuGet და მეილი</h2>
+<article class="blk" data-slides="11"><span class="anchor" id="s-11"></span><div class="bh"><h3>💡 NuGet — C#-ის npm</h3><a class="chip" href="index.html#/11" data-go="11" title="პრეზენტაციაში გახსნა">სლაიდი 11</a></div>
+<p><strong>NuGet</strong> — სხვის დაწერილი .NET ბიბლიოთეკების საცავი; Frontend-ში ზუსტად ასეა npm.</p>
+<p><strong>დაყენება Visual Studio-ში:</strong>
+1. Solution Explorer → პროექტზე მარჯვენა ღილაკი.
+2. <strong>Manage NuGet Packages…</strong>
+3. Browse → <code>MailKit</code>.
+4. Install.</p>
+<p>დაყენების შემდეგ <code>Shop.csproj</code>-ში ჩნდება <code>&lt;PackageReference Include="MailKit" Version="…" /&gt;</code> — <code>package.json</code>-ის dependencies-ივით.</p>
+<p><strong>რატომ MailKit:</strong> უფასოა (MIT ლიცენზია) და ყველაზე გავრცელებული. .NET-ის ჩაშენებულ <code>SmtpClient</code>-ს Microsoft ახალ კოდში აღარ გვირჩევს.</p>
+<p>26-ე ლექციაზე იგივე გზით xUnit-ს დავაყენებთ.</p>
+<div class="terms"><div class="th">📘 ტერმინები</div><dl><dt>NuGet</dt><dd>.NET-ის ბიბლიოთეკების საცავი და მენეჯერი</dd><dt>package</dt><dd>დასაყენებელი ბიბლიოთეკა (მაგ. MailKit)</dd></dl></div></article>
+<article class="blk" data-slides="12"><span class="anchor" id="s-12"></span><div class="bh"><h3>⌨️ დადასტურება — MailKit-ით</h3><a class="chip" href="index.html#/12" data-go="12" title="პრეზენტაციაში გახსნა">სლაიდი 12</a></div>
+<p>ამ კოდს ზეპირად არ ვწერთ — ვაკოპირებთ (💻 კოდის გვერდიდან) და ვიცით, რა რას აკეთებს.</p>
+<div class="codebox"><div class="ch"><span>Services/EmailService.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="w"> </span><span class="nf">SendOrderConfirmationAsync</span><span class="p">(</span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="p">,</span><span class="w"> </span><span class="n">Order</span><span class="w"> </span><span class="n">order</span><span class="p">,</span><span class="w"> </span><span class="kt">decimal</span><span class="w"> </span><span class="n">paid</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">settings</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="k">null</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">"📧 მეილი გამორთულია (email.json არ არის)"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="n">MimeMessage</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MimeMessage</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">message</span><span class="p">.</span><span class="n">From</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">MailboxAddress</span><span class="p">(</span><span class="s">"Shop"</span><span class="p">,</span><span class="w"> </span><span class="n">settings</span><span class="p">.</span><span class="n">From</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">message</span><span class="p">.</span><span class="n">To</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">MailboxAddress</span><span class="p">(</span><span class="n">user</span><span class="p">.</span><span class="n">Name</span><span class="p">,</span><span class="w"> </span><span class="n">user</span><span class="p">.</span><span class="n">Email</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">message</span><span class="p">.</span><span class="n">Subject</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"🛒 შეკვეთა მიღებულია"</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">message</span><span class="p">.</span><span class="n">Body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">TextPart</span><span class="p">(</span><span class="s">"plain"</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">Text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">$"გამარჯობა, {user.Name}!\n\nშენი შეკვეთა გაფორმდა: {paid.ToGel()}."</span></span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">using</span><span class="w"> </span><span class="p">(</span><span class="n">SmtpClient</span><span class="w"> </span><span class="n">smtp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SmtpClient</span><span class="p">(</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="n">smtp</span><span class="p">.</span><span class="n">ConnectAsync</span><span class="p">(</span><span class="n">settings</span><span class="p">.</span><span class="n">Host</span><span class="p">,</span><span class="w"> </span><span class="n">settings</span><span class="p">.</span><span class="n">Port</span><span class="p">,</span><span class="w"> </span><span class="n">SecureSocketOptions</span><span class="p">.</span><span class="n">StartTls</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="n">smtp</span><span class="p">.</span><span class="n">AuthenticateAsync</span><span class="p">(</span><span class="n">settings</span><span class="p">.</span><span class="n">From</span><span class="p">,</span><span class="w"> </span><span class="n">settings</span><span class="p">.</span><span class="n">AppPassword</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="n">smtp</span><span class="p">.</span><span class="n">SendAsync</span><span class="p">(</span><span class="n">message</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="n">smtp</span><span class="p">.</span><span class="n">DisconnectAsync</span><span class="p">(</span><span class="k">true</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<ol>
+<li><strong>წერილი</strong> (<code>MimeMessage</code>, MimeKit MailKit-თან ერთად ყენდება): ვისგან, ვის, თემა, ტექსტი.</li>
+<li><strong>ფოსტის სერვერი</strong> (SMTP): დაკავშირება (<code>StartTls</code> — დაშიფრული კავშირი, პორტი 587) → შესვლა → გაგზავნა → გასვლა. ყველა ნაბიჯი async-ია. <code>using</code> — 24-დან: კავშირი ყოველთვის დაიხურება.</li>
+<li><code>CartService.CheckoutAsync</code>-ში გაგზავნა <code>try / catch</code>-შია: მეილი ვერ წავიდა — შეკვეთა მაინც გაფორმებულია, მხოლოდ შეტყობინება ჩნდება.</li>
+</ol></article>
+<article class="blk" data-slides="13"><span class="anchor" id="s-13"></span><div class="bh"><h3>💡 პაროლი კოდის გარეთ: email.json და app password</h3><a class="chip" href="index.html#/13" data-go="13" title="პრეზენტაციაში გახსნა">სლაიდი 13</a></div>
+<div class="codebox"><div class="ch"><span>email.json</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">  </span><span class="nt">"Host"</span><span class="p">:</span><span class="w"> </span><span class="s2">"smtp.gmail.com"</span><span class="p">,</span></span><span class="ln"><span class="w">  </span><span class="nt">"Port"</span><span class="p">:</span><span class="w"> </span><span class="mi">587</span><span class="p">,</span></span><span class="ln"><span class="w">  </span><span class="nt">"From"</span><span class="p">:</span><span class="w"> </span><span class="s2">"my.shop.demo@gmail.com"</span><span class="p">,</span></span><span class="ln"><span class="w">  </span><span class="nt">"AppPassword"</span><span class="p">:</span><span class="w"> </span><span class="s2">"abcd efgh ijkl mnop"</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>EmailService · კონსტრუქტორი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">internal</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="nf">EmailSettings</span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">Host</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">Port</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">From</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">AppPassword</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">public</span><span class="w"> </span><span class="nf">EmailService</span><span class="p">(</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">File</span><span class="p">.</span><span class="n">Exists</span><span class="p">(</span><span class="s">"email.json"</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">settings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JsonSerializer</span><span class="p">.</span><span class="n">Deserialize</span><span class="o">&lt;</span><span class="n">EmailSettings</span><span class="o">&gt;</span><span class="p">(</span><span class="n">File</span><span class="p">.</span><span class="n">ReadAllText</span><span class="p">(</span><span class="s">"email.json"</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<ul>
+<li>პაროლი კოდში → კოდი GitHub-ზე → ყველასთვის ღიაა. ამიტომ პარამეტრები ცალკე ფაილშია.</li>
+<li><strong>app password</strong> — Gmail-ის ცალკე პაროლი მხოლოდ ამ პროგრამისთვის: Google Account → Security → 2-Step Verification (ჩართული) → App passwords. ნამდვილ პაროლს კოდში არასდროს ვწერთ. სატესტოდ ცალკე ანგარიში ჯობია.</li>
+<li><code>email.json</code> → Properties → Copy to Output Directory: <strong>Copy if newer</strong> — რომ <code>bin/Debug/net10.0/</code>-ში მოხვდეს. Git-ის გამოყენებისას — <code>.gitignore</code>-ში.</li>
+<li>ფაილი არ არის → <code>settings == null</code> → მეილი გამორთულია, Shop ჩვეულებრივ მუშაობს.</li>
+<li>ASP.NET-ში ამისთვის მზა სისტემაა: <code>appsettings.json</code> და User Secrets.</li>
+</ul></article>
+<h2 class="sec" id="sec-7">პრაქტიკა</h2>
+<article class="blk" data-slides="14"><span class="anchor" id="s-14"></span><div class="bh"><h3>კლასში დავალება: Shop: ევრო და კურსის განახლება — აირჩიე დონე</h3><a class="chip" href="index.html#/14" data-go="14" title="პრეზენტაციაში გახსნა">სლაიდი 14</a></div>
+<p>ყველაფერი იმავე Shop-ში: იგივე <code>CurrencyService.GetRateAsync</code> — სხვა ვალუტით და სხვა ადგილას</p>
+<h3>ნაბიჯები</h3>
+<ul>
+<li>⭐ <strong>ევროც</strong> — <code>ShopSettings.EurRate</code> და კატალოგში მესამე ფასი: <code>· €...</code>. <code>GetRateAsync("EUR")</code> — მეთოდი უკვე ყველა ვალუტას იღებს</li>
+<li>⭐⭐ <strong>ორი კურსი ერთად</strong> — გაშვებისას USD და EUR <code>Task.WhenAll</code>-ით (ბაზასთან ერთად: სამი Task). შეამოწმე <code>Stopwatch</code>-ით, რამდენი მილიწამი დაიხარჯა WhenAll-ით და ორი ცალკე <code>await</code>-ით</li>
+<li>⭐⭐⭐ <strong>კურსის განახლება</strong> — ადმინის მენიუში <code>13. კურსი</code>: თავიდან ითხოვს კურსს და ბეჭდავს. ამისთვის <code>AdminMenu</code> უნდა გახდეს <code>async Task</code> და ციკლში — <code>await AdminMenu(user)</code></li>
+</ul>
+<h3>✓ მზადაა, როცა</h3>
+<p>კატალოგში სამივე ფასი ჩანს; WhenAll-ით გაშვება შესამჩნევად სწრაფია; ინტერნეტის გამორთვისას „კურსი“ ამბობს „ვერ განახლდა“ და პროგრამა არ ვარდება</p>
+<h3>⭐ ბონუსი</h3>
+<ul>
+<li>📧 <strong>მეილი სტატუსზე</strong> — როცა ადმინი შეკვეთას <code>Shipped</code>-ად ცვლის (18-ის საკლასო), მყიდველს მიდის მეილი „შეკვეთა გზაშია“. <code>EmailService</code>-ს დაუმატე მეორე მეთოდი — პირველის ასლი, სხვა ტექსტით</li>
+</ul>
+<h3>💡 მინიშნება</h3>
+<p><code>Stopwatch sw = Stopwatch.StartNew(); ... sw.ElapsedMilliseconds</code> (<code>using System.Diagnostics;</code>). <code>async</code> ჯაჭვივით „ადის“ ზემოთ: თუ მეთოდში <code>await</code> ჩაწერე, ის <code>async Task</code> ხდება, და ვინც მას იძახებს, მასაც <code>await</code> სჭირდება.</p></article>
+<h2 class="sec" id="sec-8">შეჯამება</h2>
+<article class="blk" data-slides="15"><span class="anchor" id="s-15"></span><div class="bh"><h3>შეამოწმე, რა დაგამახსოვრდა</h3><a class="chip" href="index.html#/15" data-go="15" title="პრეზენტაციაში გახსნა">სლაიდი 15</a></div>
+<p>ეს კითხვები შემდეგი ლექციის დასაწყისშიც დაისმება.</p>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary><code>await</code> რას აკეთებს — აჩერებს თუ არა პროგრამას?</summary><div class="ans">მეთოდს „აჩერებს“ იმ ადგილას, სანამ ოპერაცია დასრულდება, მაგრამ ნაკადს ათავისუფლებს — ამ დროს სხვა სამუშაო შეიძლება შესრულდეს</div></details><details><summary><code>Task</code> და <code>Task&lt;decimal?&gt;</code> — რა განსხვავებაა?</summary><div class="ans"><code>Task</code> — „სამუშაო, რომელიც დასრულდება“ (async void-ის ნაცვლად). <code>Task&lt;T&gt;</code> — სამუშაო, რომელიც ბოლოს T-ს დააბრუნებს: <code>await</code> მას ამოიღებს</div></details><details><summary>მეთოდში <code>await</code> წერია. რა უნდა ეწეროს მის სათაურში?</summary><div class="ans"><code>async</code>, და დასაბრუნებელი ტიპი <code>Task</code> ან <code>Task&lt;T&gt;</code>; სახელს ჩვეულებრივ <code>Async</code> ბოლოსართი აქვს</div></details><details><summary><code>Task.WhenAll(a, b)</code> — რატომ ჯობია ორ ცალკე <code>await</code>-ს?</summary><div class="ans">ორივე ოპერაცია ერთად იწყება და ერთად ელოდება: ჯამური დრო ≈ ყველაზე ნელის დრო, არა ორივეს ჯამი</div></details><details><summary><code>.Result</code> და <code>async void</code> — რატომ ცუდია?</summary><div class="ans"><code>.Result</code> ნაკადს ბლოკავს (async-ის აზრი იკარგება, ზოგჯერ სამუდამოდ იჭედება). <code>async void</code>-ის exception-ს ვერავინ დაიჭერს და დასრულებას ვერავინ დაელოდება</div></details><details><summary>app password-ს კოდში რატომ არ ვწერთ?</summary><div class="ans">კოდი Git-ზე და სხვებთან ხვდება. პარამეტრები ცალკე ფაილშია (<code>email.json</code>), რომელიც Git-ზე არ იტვირთება</div></details></div></article>
+<article class="blk" data-slides="16"><span class="anchor" id="s-16"></span><div class="bh"><h3>შეჯამება · არ ველოდოთ უქმად</h3><a class="chip" href="index.html#/16" data-go="16" title="პრეზენტაციაში გახსნა">სლაიდი 16</a></div>
+<p><strong>დაიმახსოვრე:</strong></p>
+<ol>
+<li>I/O (ფაილი, ქსელი, ბაზა) ნელია; sync კოდი ამ დროს ნაკადს უქმად აჩერებს. async ნაკადს ათავისუფლებს — კოდს არ აჩქარებს.</li>
+<li><code>Task</code> / <code>Task&lt;T&gt;</code> — სამუშაო, რომელიც დასრულდება; <code>async</code> — მეთოდში <code>await</code> არის; <code>await</code> — დაელოდე ბლოკირების გარეშე და ამოიღე შედეგი. სახელი — <code>...Async</code>.</li>
+<li>async „ადის“ ზემოთ: ვინც await-ს იყენებს, თვითონ async Task ხდება.</li>
+<li><code>HttpClient.GetStringAsync</code> + record-ები JSON-ის ფორმით + <code>JsonSerializerDefaults.Web</code>; ინტერნეტის გარეშე — <code>HttpRequestException</code>.</li>
+<li><code>Task.WhenAll</code> — დამოუკიდებელი ოპერაციები ერთად; დრო ≈ ყველაზე ნელის.</li>
+<li><code>.Result</code> / <code>.Wait()</code> და <code>async void</code> — არასდროს.</li>
+<li>NuGet — .NET-ის npm; MailKit — მეილი; პარამეტრები და app password — კოდის გარეთ (<code>email.json</code>, <code>.gitignore</code>).</li>
+</ol>
+<h3>⏭️ შემდეგ</h3>
+<p>🧪 Solution და Unit Testing: Shop სამ პროექტად და ტესტები, რომლებიც წესებს ჩვენს ნაცვლად ამოწმებს.</p></article>
+<h2 class="sec" id="sec-9">საშინაო</h2>
+<article class="blk" data-slides="17"><span class="anchor" id="s-17"></span><div class="bh"><h3>საშინაო დავალება: 📋 HW-25 · შენი პროექტი: async, მეილი და გარე API</h3><a class="chip" href="index.html#/17" data-go="17" title="პრეზენტაციაში გახსნა">სლაიდი 17</a></div>
+<p>იგივე, რაც დღეს Shop-ში. შენი სფეროს მეილი და API „📋 საფინალო პროექტის“ გვერდზე, HW-25-ში</p>
+<h3>მოთხოვნები</h3>
+<ul>
+<li><strong><code>database.json</code> async-ით</strong> — <code>LoadAsync</code> / <code>SaveAsync</code> (<code>File.ReadAllTextAsync</code> / <code>WriteAllTextAsync</code>), <code>Program.cs</code>-ში <code>await</code></li>
+<li><strong>MailKit</strong> — NuGet-ით; <code>Services/EmailService</code> ლექციიდან; შენი სფეროს მეილი (მაგ. დაჯავშნის / გატანის დადასტურება)</li>
+<li><strong>პარამეტრები კოდის გარეთ</strong> — <code>email.json</code> (Host, Port, From, AppPassword), „Copy if newer“; Git-ის გამოყენებისას — <code>.gitignore</code>-ში. ფაილი არ არის → პროგრამა მუშაობს, მეილი უბრალოდ არ იგზავნება</li>
+<li><strong>გარე API <code>HttpClient</code>-ით</strong> — შენი სფეროს API; ინტერნეტის გარეშე პროგრამა არ ვარდება (<code>HttpRequestException</code>)</li>
+<li><strong><code>Task.WhenAll</code></strong> — ერთ ადგილას, სადაც ორი ოპერაცია ერთმანეთზე არ არის დამოკიდებული</li>
+</ul>
+<h3>✓ მზადაა, როცა</h3>
+<p>მეილი ნამდვილად მოდის შენს ფოსტაზე; კოდში არსად წერია პაროლი; ინტერნეტის გამორთვის შემდეგ პროგრამა იწყება და მუშაობს; არცერთი <code>.Result</code> და <code>async void</code></p>
+<h3>⭐ ბონუსი</h3>
+<ul>
+<li>საკლასოს მსგავსად: მეორე ვალუტა / მონაცემი API-დან ან განახლება მენიუდან</li>
+</ul>
+<h3>💡 მინიშნება</h3>
+<p>Gmail-ის app password: Google Account → Security → 2-Step Verification (ჩართული უნდა იყოს) → App passwords. სატესტოდ ცალკე Gmail ანგარიში შექმენი, პირადი არ გამოიყენო. API-ს ჯერ ბრაუზერში გახსენი — ნახე JSON-ის ფორმა, მერე record-ები მის მიხედვით დაწერე.</p></article>
+  </main>
+</div>
+<script>
+const DECK = "C# · 25 — async / await, NuGet და ელფოსტა";
+if (matchMedia('(min-width:981px)').matches) document.getElementById('tocd').open = true;
+const blocks = [...document.querySelectorAll('.blk')];
+const tocLinks = [...document.querySelectorAll('nav.toc a[href^="#sec-"]')];
+const secOf = b => { let e = b; while (e && !(e.matches && e.matches('h2.sec'))) e = e.previousElementSibling; return e; };
+function mark(b, toc_only) {
+  if (!toc_only) blocks.forEach(x => x.classList.toggle('cur', x === b));
+  const s = b && secOf(b); tocLinks.forEach(a => a.classList.toggle('cur', s && a.getAttribute('href') === '#' + s.id));
+}
+const blockFor = n => blocks.find(b => b.dataset.slides.split(',').includes(String(n)));
+
+// copy buttons (code: one line per .ln)
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.copy'); if (!btn) return;
+  const box = btn.closest('.codebox, .prompt');
+  const text = box.matches('.prompt') ? box.querySelector('.pb').textContent : [...box.querySelectorAll('.ln')].map(l => l.textContent).join('\n');
+  navigator.clipboard.writeText(text).then(() => { btn.textContent = '✓ დაკოპირდა'; btn.classList.add('ok'); setTimeout(() => { btn.textContent = 'კოპირება'; btn.classList.remove('ok'); }, 1600); });
+});
+
+// live mode: opened from the deck with P — follow the projector
+const live = new URLSearchParams(location.search).has('live');
+let follow = true, bc = null;
+const liveBtn = document.getElementById('live');
+if (live) {
+  try { bc = new BroadcastChannel('deck-' + DECK); } catch (e) {}
+  liveBtn.classList.add('on');
+  liveBtn.onclick = () => { follow = !follow; liveBtn.classList.toggle('off', !follow); liveBtn.querySelector('.lt').textContent = follow ? 'მიჰყვება სლაიდებს' : 'თავისუფლად ვკითხულობ'; };
+  if (bc) {
+    bc.onmessage = ({ data }) => {
+      if (data.t !== 'state' || !follow) return;
+      const b = blockFor(data.i + 1); if (!b || b.classList.contains('cur')) return;
+      mark(b); b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    bc.postMessage({ t: 'hello' });
+  }
+  document.addEventListener('click', e => {   // slide chip → move the projector deck
+    const c = e.target.closest('.chip[data-go]'); if (!c || !bc) return;
+    e.preventDefault(); bc.postMessage({ t: 'go', n: +c.dataset.go - 1 });
+  });
+}
+// deep link #s-12
+const h = location.hash.match(/^#s-(\d+)$/);
+if (h) { const b = blockFor(+h[1]); if (b) { mark(b); setTimeout(() => b.scrollIntoView({ block: 'start' }), 50); } }
+// highlight section in the TOC while reading
+const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting && !(live && follow)) mark(x.target, true); }), { rootMargin: '-30% 0px -60% 0px' });
+blocks.forEach(b => io.observe(b));
+</script>
+</body></html>
