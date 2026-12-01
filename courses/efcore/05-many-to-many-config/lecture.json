@@ -1,0 +1,37 @@
+{
+  "title": "ურთიერთობები II: N–N და კონფიგურაცია",
+  "why": "დავალებას რამდენიმე თეგი სჭირდება, თეგს — ბევრი დავალება. დავალებაზე სხვებიც მუშაობენ, თავისი როლით და თარიღით, ხოლო შემმოწმებელი ისევ `User`-ია — ერთ ცხრილზე უკვე ორი კავშირი, და კონვენცია ვეღარ ხვდება, რომელი რომელია. ამავდროს ბაზაში `Status = 2` წერია: DBeaver-ში ვერავინ მიხვდება, რას ნიშნავს. დღეს ვაწყობთ N–N-ს ორივე გზით, კონფიგურაციას `OnModelCreating`-იდან ცალკე ფაილებში გადავიტანთ (Fluent API) და enum-ებს ბაზაში წასაკითხ ტექსტად ვაქცევთ — მონაცემის დაკარგვის გარეშე.",
+  "outcomes": [
+    "N–N შუალედური entity-ის გარეშე: ორივე მხარეს სია, `UsingEntity`",
+    "N–N საკუთარი ველებით: შუალედური entity, შედგენილი გასაღები `HasKey`",
+    "ორი FK ერთ ცხრილზე: `HasOne` / `WithMany` / `HasForeignKey`",
+    "attribute-ები vs Fluent API; `IEntityTypeConfiguration<T>`, `ApplyConfigurationsFromAssembly`",
+    "max length, unique, index; enum ტექსტად — `HasConversion<string>()` და მონაცემის მიგრაცია"
+  ],
+  "review": [
+    {
+      "q": "`TodoItem.Tags` და `Tag.TodoItems` — ორივე სიაა. ბაზაში რა ჩნდება?",
+      "a": "შუალედური ცხრილი ორი FK-ით (`TodoItemTags`: TagsId, TodoItemsId) და შედგენილი PK — EF თვითონ ქმნის, C#-ში entity არ გვჭირდება"
+    },
+    {
+      "q": "`Assignment` რატომ არის ცალკე entity და არა უბრალოდ `List<User>`?",
+      "a": "კავშირს საკუთარი მონაცემი აქვს — როლი და თარიღი. სადაც შუალედურ ცხრილს ველები აქვს, ის entity-ა"
+    },
+    {
+      "q": "`TodoItem`-ს ორი navigation აქვს `User`-ზე (User, Reviewer). კონვენცია რატომ ვერ ხვდება?",
+      "a": "User-ს ორი სია აქვს (TodoItems, ReviewTasks) — EF-მა არ იცის, რომელი რომელს შეესაბამება. Fluent API: `HasOne(t => t.Reviewer).WithMany(u => u.ReviewTasks).HasForeignKey(t => t.ReviewerId)`"
+    },
+    {
+      "q": "`[MaxLength(200)]` და `builder.Property(t => t.Title).HasMaxLength(200)` — რომელი და რატომ?",
+      "a": "შედეგი ერთია. Fluent API ყველაფერს ფარავს (კავშირები, ინდექსები, conversion) და entity-ს სუფთად ტოვებს — ჩვენ ყველაფერს Configuration ფაილებში ვწერთ"
+    },
+    {
+      "q": "`HasConversion<string>()`-ის მიგრაცია მხოლოდ `AlterColumn`-ს წერს. რა პრობლემაა?",
+      "a": "PostgreSQL 2-ს '2'-ად აქცევს, 'Done'-ად — არა. ხელით `Sql()`-ით: CASE-ით ციფრები → სახელები; Down-ში — პირიქით"
+    },
+    {
+      "q": "enum ტექსტად შევინახეთ. `OrderBy(t => t.Status)` რატომ აირია?",
+      "a": "ტექსტი ანბანით ლაგდება: Done < InProgress < Todo. დალაგება — პირობით: `OrderBy(t => t.Status == TodoStatus.Done)`"
+    }
+  ]
+}

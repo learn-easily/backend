@@ -1,0 +1,536 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     EF Core · ლექცია 06 — Querying: ლოგში 101 მოთხოვნა → IQueryable და ToQueryString → Include vs projection → N+1 → AsNoTracking → GroupBy → Skip/Take → FromSql / SqlQuery
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">EF Core · ლექცია 06</div>
+    <h1 class="in" style="--d:.15s">Querying —<br><span class="grad">LINQ-დან SQL-მდე</span></h1>
+    <p class="lead in mt" style="--d:.35s">რას აგზავნის EF Core ბაზაში — და როგორ ავიღოთ მხოლოდ ის, რაც გვჭირდება 🔍</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">🔍</div><div class="l">SQL</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">🎯</div><div class="l">Select</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">📄</div><div class="l">Skip/Take</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · რა SQL მიდის">
+  <div class="kicker c-red">💥 პრობლემა · ლოგი სხვას ამბობს</div>
+  <h2>კოდი მუშაობს — <span class="c-red">ბაზა იტანჯება</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:18px;align-items:start;margin-top:8px">
+    <code-block id="bad" lang="csharp" cls="xs" title="„ვინ რამდენს აკეთებს“ — პირველი ვერსია">
+List<User> users = await _db.Users.ToListAsync();          // 1 მოთხოვნა
+
+foreach (User u in users)
+{
+    int open = await _db.TodoItems
+        .CountAsync(t => t.UserId == u.Id && t.Status != TodoStatus.Done);   // + 1 თითოზე
+    Console.WriteLine($"{u.Name}: {open}");
+}
+
+// 04: კატეგორიები — Include, მხოლოდ Count-ისთვის
+List<Category> cats = await _db.Categories.Include(c => c.TodoItems).ToListAsync();
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>LogTo · 100 მომხმარებელი</span></div><div class="body" style="font-size:14px">Executed DbCommand … FROM "Users"<br>Executed DbCommand … count(*) … @u_Id<br>Executed DbCommand … count(*) … @u_Id<br><span class="r">… სულ 101</span></div></div>
+      <div class="problem step" style="display:block;font-size:15px"><b>N+1</b>: 1 სიაზე + N ციკლში. ქსელით, თითო-თითოდ</div>
+      <div class="problem step" style="display:block;font-size:15px"><b>Include</b>: ათასი დავალება ყველა სვეტით — ერთი რიცხვისთვის</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: კოდი მუშაობს — ბაზა იტანჯება
+
+```csharp „ვინ რამდენს აკეთებს“ — პირველი ვერსია
+List<User> users = await _db.Users.ToListAsync();          // 1 მოთხოვნა
+
+foreach (User u in users)
+{
+    int open = await _db.TodoItems
+        .CountAsync(t => t.UserId == u.Id && t.Status != TodoStatus.Done);   // + 1 თითოზე
+    Console.WriteLine($"{u.Name}: {open}");
+}
+
+// 04: კატეგორიები — Include, მხოლოდ Count-ისთვის
+List<Category> cats = await _db.Categories.Include(c => c.TodoItems).ToListAsync();
+```
+
+ორივე სწორ შედეგს აჩვენებს, მაგრამ ლოგი სხვა რამეს ამბობს:
+
+- **N+1** — ერთი მოთხოვნა სიაზე და კიდევ ერთი **თითო** ელემენტზე ციკლში. 100 მომხმარებელზე — 101 მოთხოვნა ქსელით, თითო-თითოდ. ლოკალურად შეუმჩნეველია, სერვერზე — ნელი გვერდი.
+- **Include რაოდენობისთვის** — ყველა დავალება ყველა სვეტით მეხსიერებაში, მხოლოდ `Count`-ის დასათვლელად.
+
+EF Core-ს ბრალი არ აქვს: ის ზუსტად იმას თარგმნის, რაც დავწერეთ. დღეს ვსწავლობთ, როგორ დავინახოთ SQL და როგორ დავწეროთ ისე, რომ ბაზამ დაითვალოს.
+  </aside>
+</section>
+<section class="slide" data-section="1 · რა SQL მიდის">
+  <div class="kicker">💡 ახსნა · IQueryable და ToQueryString</div>
+  <h2>როდის მიდის მოთხოვნა <span class="grad">ბაზაში?</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:18px;align-items:start;margin-top:8px">
+    <code-block id="iq" lang="csharp" cls="sm" title="ReportService">
+DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+
+IQueryable<TodoItem> query = _db.TodoItems
+    .Where(t => t.DueDate < today && t.Status != TodoStatus.Done)
+    .OrderBy(t => t.DueDate);                // ჯერ არაფერი
+
+Console.WriteLine(query.ToQueryString());   // SQL — გაგზავნის გარეშე
+
+List<TodoItem> overdue = await query.ToListAsync();   // ← აქ
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="iq" data-lines="3-5"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>IQueryable</b> — მოთხოვნის „რეცეპტი“. Where / OrderBy / Select მას ამატებენ</div>
+      <i class="codestep" data-for="iq" data-lines="7"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:15px"><b>ToQueryString</b> — SQL ტექსტად, ბაზასთან შეხების გარეშე</div>
+      <i class="codestep" data-for="iq" data-lines="9"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:15px">ბაზაში: <b>ToListAsync, First…, Count…, Any…, foreach</b></div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">ToList-ის <b>შემდეგ</b> — უკვე C# (მეხსიერებაში). ფილტრი ToList-მდე!</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 IQueryable და ToQueryString: როდის მიდის მოთხოვნა ბაზაში?
+
+```csharp ReportService
+DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+
+IQueryable<TodoItem> query = _db.TodoItems
+    .Where(t => t.DueDate < today && t.Status != TodoStatus.Done)
+    .OrderBy(t => t.DueDate);                // ჯერ არაფერი
+
+Console.WriteLine(query.ToQueryString());   // SQL — გაგზავნის გარეშე
+
+List<TodoItem> overdue = await query.ToListAsync();   // ← აქ
+```
+
+- `_db.TodoItems.Where(…)` აბრუნებს **`IQueryable<T>`**-ს — მოთხოვნის „რეცეპტს“. `Where`, `OrderBy`, `Select`, `Include` მას მხოლოდ ავსებენ; ბაზაში ჯერ არაფერი მიდის.
+- მოთხოვნა იგზავნება **შედეგის მოთხოვნისას**: `ToListAsync`, `FirstOrDefaultAsync`, `CountAsync`, `AnyAsync`, `SumAsync`, `foreach`.
+- `ToQueryString()` — SQL ტექსტად, ბაზაში გაგზავნის გარეშე: შეამოწმე, სანამ გაუშვებ.
+- ⚠️ `ToListAsync()`-ის შემდეგ ყველაფერი C#-ში ხდება, მეხსიერებაში. `(await _db.TodoItems.ToListAsync()).Where(…)` — მთელი ცხრილი ჩაიტვირთება და მერე გაიფილტრება. ფილტრი, დალაგება, Count — ყოველთვის `ToList`-მდე.
+  </aside>
+</section>
+<section class="slide" data-section="2 · projection">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · projection</div>
+  <h2><code class="i">Select</code> — <span class="grad">მხოლოდ საჭირო</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:16px;align-items:start;margin-top:4px">
+    <code-block id="proj" lang="csharp" cls="xs" title="Models/Reports.cs · Services/ReportService.cs">
+public record CategorySummary(string Name, int Total, int Open);
+public record UserLoad(string Name, int Open);
+
+public async Task<List<CategorySummary>> CategorySummaryAsync()
+{
+    return await _db.Categories
+        .OrderBy(c => c.Name)
+        .Select(c => new CategorySummary(
+            c.Name,
+            c.TodoItems.Count(),
+            c.TodoItems.Count(t => t.Status != TodoStatus.Done)))
+        .ToListAsync();
+}
+
+public async Task<List<UserLoad>> LoadAsync()
+{
+    return await _db.Users
+        .OrderBy(u => u.Name)
+        .Select(u => new UserLoad(u.Name, u.TodoItems.Count(t => t.Status != TodoStatus.Done)))
+        .ToListAsync();
+}
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="proj" data-lines="1-2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:14px"><b>record</b> — შედეგის ფორმა (C# 21): მხოლოდ ის, რაც ეკრანს სჭირდება</div>
+      <i class="codestep" data-for="proj" data-lines="8-11"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px"><code class="i">c.TodoItems.Count()</code> — Include <b>არ</b> სჭირდება: SQL-ში subquery</div>
+      <i class="codestep" data-for="proj" data-lines="19"></i>
+      <div class="solve step" data-with style="display:block;font-size:14px">N+1 → <b>ერთი</b> მოთხოვნა: 101 → 1</div>
+      <div class="callout step" style="--a:var(--muted);font-size:14px">OrderBy — Select-<b>მდე</b>: record-ის property-ით EF ვეღარ დაალაგებს</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ projection: Select — მხოლოდ საჭირო
+
+```csharp Models/Reports.cs · Services/ReportService.cs
+public record CategorySummary(string Name, int Total, int Open);
+public record UserLoad(string Name, int Open);
+
+public async Task<List<CategorySummary>> CategorySummaryAsync()
+{
+    return await _db.Categories
+        .OrderBy(c => c.Name)
+        .Select(c => new CategorySummary(
+            c.Name,
+            c.TodoItems.Count(),
+            c.TodoItems.Count(t => t.Status != TodoStatus.Done)))
+        .ToListAsync();
+}
+
+public async Task<List<UserLoad>> LoadAsync()
+{
+    return await _db.Users
+        .OrderBy(u => u.Name)
+        .Select(u => new UserLoad(u.Name, u.TodoItems.Count(t => t.Status != TodoStatus.Done)))
+        .ToListAsync();
+}
+```
+
+- **projection** — `Select`-ით მხოლოდ საჭირო მონაცემი, `record`-ში (C# 21). entity-ს ნაცვლად — ზუსტად ის, რაც ეკრანს ან ანგარიშს სჭირდება.
+- `c.TodoItems.Count(…)` `Select`-ის შიგნით SQL-ად ითარგმნება — subquery `SELECT count(*) …` თითო კატეგორიაზე, **ერთ** მოთხოვნაში. `Include` აღარ სჭირდება: navigation-ზე `Select`-ში EF თვითონ აწყობს JOIN-ს / subquery-ს.
+- N+1 → 1: ციკლი და თითო `CountAsync` ერთმა მოთხოვნამ შეცვალა.
+- **რიგი:** `OrderBy` — `Select`-მდე. ბოლოს record-ის კონსტრუქტორით აწყობილ ობიექტზე (`x => x.Open`) EF SQL-ს ვეღარ დაწერს.
+
+| | Include | projection (Select) |
+|---|---|---|
+| რა მოდის | მთელი entity-ები, ყველა სვეტი | მხოლოდ არჩეული სვეტები / რიცხვები |
+| როდის | ობიექტს შეცვლი და შეინახავ | ჩვენება, ანგარიში |
+  </aside>
+</section>
+<section class="slide" data-section="2 · projection">
+  <div class="kicker">💡 ახსნა · AsNoTracking და ThenInclude</div>
+  <h2>tracking — <span class="grad">მხოლოდ საჭიროებისას</span></h2>
+  <div class="grid2" style="gap:18px;align-items:start;margin-top:8px">
+    <code-block id="nt" lang="csharp" cls="xs" title="Services/TodoService.cs">
+// ჩვენებისთვის: tracking არ გვჭირდება
+return await _db.TodoItems
+    .AsNoTracking()
+    .Where(t => t.UserId == userId)
+    .Include(t => t.Category)
+    .ToListAsync();
+
+// 05: navigation-ის navigation — ThenInclude
+return await _db.Assignments
+    .Where(a => a.UserId == userId)
+    .Include(a => a.TodoItem)
+        .ThenInclude(t => t.User)
+    .ToListAsync();
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:15px"><b>tracking</b> (02): DataContext იმახსოვრებს ყოველ ობიექტს და მის ასლს — SaveChanges-ისთვის</div>
+      <div class="callout step" style="--a:var(--asp);font-size:15px"><b>AsNoTracking</b> — მხოლოდ საჩვენებლად: სწრაფი, ნაკლები მეხსიერება</div>
+      <div class="problem step" style="display:block;font-size:15px">AsNoTracking-იანს შეცვლი + SaveChanges → <b>არაფერი</b>: EF მას „არ იცნობს“</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:15px">projection-ს (record) tracking საერთოდ <b>არ</b> აქვს</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 AsNoTracking და ThenInclude
+
+```csharp Services/TodoService.cs
+// ჩვენებისთვის: tracking არ გვჭირდება
+return await _db.TodoItems
+    .AsNoTracking()
+    .Where(t => t.UserId == userId)
+    .Include(t => t.Category)
+    .ToListAsync();
+
+// 05: navigation-ის navigation — ThenInclude
+return await _db.Assignments
+    .Where(a => a.UserId == userId)
+    .Include(a => a.TodoItem)
+        .ThenInclude(t => t.User)
+    .ToListAsync();
+```
+
+- **tracking** (02): `DataContext` ყოველ ჩატვირთულ entity-ს იმახსოვრებს თავდაპირველ მნიშვნელობებთან ერთად — რომ `SaveChanges`-მა ცვლილება დაინახოს. ეს ფასიანია: მეხსიერება და დრო.
+- **`AsNoTracking()`** — ობიექტები არ იმახსოვრება: სწრაფია და ნაკლებ მეხსიერებას ხარჯავს. მხოლოდ **ჩვენებისთვის**: ასეთი ობიექტის შეცვლა + `SaveChanges` არაფერს შეინახავს — EF მას „არ იცნობს“.
+- projection-ის შედეგს (record) tracking საერთოდ არ აქვს — ის entity არ არის.
+- **`ThenInclude`** — navigation-ის navigation: დაკისრება → დავალება → მისი მფლობელი.
+  </aside>
+</section>
+<section class="slide" data-section="3 · ანგარიშები">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ანგარიშები ბაზაში</div>
+  <h2>GroupBy · <span class="grad">ვადაგადაცილებული</span> · ყველაზე დატვირთული</h2>
+  <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:16px;align-items:start;margin-top:2px">
+    <code-block id="rep" lang="csharp" cls="xs" title="Services/ReportService.cs">
+public async Task<List<CategoryCount>> ByCategoryAsync()
+{
+    return await _db.TodoItems
+        .GroupBy(t => t.Category!.Name)
+        .OrderByDescending(g => g.Count())
+        .Select(g => new CategoryCount(g.Key ?? "კატეგორიის გარეშე", g.Count()))
+        .ToListAsync();
+}
+
+public async Task<List<OverdueItem>> OverdueAsync()
+{
+    DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+    return await _db.TodoItems
+        .Where(t => t.DueDate < today && t.Status != TodoStatus.Done)
+        .OrderBy(t => t.DueDate)
+        .Select(t => new OverdueItem(t.Title, t.User.Name, t.DueDate))
+        .ToListAsync();
+}
+
+public async Task<UserLoad?> BusiestUserAsync()
+{
+    return await _db.Users
+        .OrderByDescending(u => u.TodoItems.Count(t => t.Status != TodoStatus.Done))
+        .Select(u => new UserLoad(u.Name, u.TodoItems.Count(t => t.Status != TodoStatus.Done)))
+        .FirstOrDefaultAsync();
+}
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="rep" data-lines="4-6"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:14px"><b>GroupBy</b> → <code class="i">LEFT JOIN … GROUP BY … count(*)</code>; NULL → <code class="i">COALESCE</code> (SQL 06)</div>
+      <i class="codestep" data-for="rep" data-lines="12-16"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px"><code class="i">t.User.Name</code> Select-ში → <b>JOIN</b> თავისით</div>
+      <i class="codestep" data-for="rep" data-lines="22-25"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">FirstOrDefault → <b>LIMIT 1</b>: ბაზა ალაგებს, ერთი სტრიქონი ბრუნდება</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ანგარიშები ბაზაში
+
+```csharp Services/ReportService.cs
+public async Task<List<CategoryCount>> ByCategoryAsync()
+{
+    return await _db.TodoItems
+        .GroupBy(t => t.Category!.Name)
+        .OrderByDescending(g => g.Count())
+        .Select(g => new CategoryCount(g.Key ?? "კატეგორიის გარეშე", g.Count()))
+        .ToListAsync();
+}
+
+public async Task<List<OverdueItem>> OverdueAsync()
+{
+    DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+    return await _db.TodoItems
+        .Where(t => t.DueDate < today && t.Status != TodoStatus.Done)
+        .OrderBy(t => t.DueDate)
+        .Select(t => new OverdueItem(t.Title, t.User.Name, t.DueDate))
+        .ToListAsync();
+}
+
+public async Task<UserLoad?> BusiestUserAsync()
+{
+    return await _db.Users
+        .OrderByDescending(u => u.TodoItems.Count(t => t.Status != TodoStatus.Done))
+        .Select(u => new UserLoad(u.Name, u.TodoItems.Count(t => t.Status != TodoStatus.Done)))
+        .FirstOrDefaultAsync();
+}
+```
+
+- **GroupBy** ბაზაში: `LEFT JOIN "Categories" … GROUP BY c."Name"` + `count(*)` — SQL 06-ის ნაცნობი. კატეგორიის გარეშე დავალებები `NULL` ჯგუფში ხვდება → `g.Key ?? "…"` SQL-ში `COALESCE`-ად ითარგმნება. ბრუნდება რამდენიმე სტრიქონი, არა ყველა დავალება.
+- **ვადაგადაცილებული** — `t.User.Name` `Select`-ში: JOIN-ს EF თვითონ ამატებს, `Include` არ სჭირდება. `DueDate < today` NULL-ზე false-ია — ვადის გარეშე დავალებები არ ჩანს.
+- **ყველაზე დატვირთული** — ჯერ დალაგება, მერე projection, `FirstOrDefaultAsync` → `LIMIT 1`. ბაზა ალაგებს და ერთ სტრიქონს აბრუნებს.
+- ⚠️ ყველაფერი, რაც `Select` / `Where`-შია, SQL-ად უნდა ითარგმნოს. საკუთარი C# მეთოდი შიგნით → *could not be translated* exception. მაშინ — ჯერ საჭირო მონაცემი ბაზიდან, მერე გამოთვლა C#-ში.
+  </aside>
+</section>
+<section class="slide" data-section="3 · ანგარიშები">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · გვერდები</div>
+  <h2><code class="i">Skip</code> / <code class="i">Take</code> — <span class="grad">LIMIT / OFFSET</span></h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:16px;align-items:start;margin-top:4px">
+    <code-block id="page" lang="csharp" cls="xs" title="Services/TodoService.cs">
+public async Task<int> CountAsync(Guid userId)
+{
+    return await _db.TodoItems.CountAsync(t => t.UserId == userId);
+}
+
+public async Task<List<TodoItem>> GetPageAsync(Guid userId, int page, int size)
+{
+    return await _db.TodoItems
+        .AsNoTracking()
+        .Where(t => t.UserId == userId)
+        .Include(t => t.Category)
+        .Include(t => t.Tags)
+        .OrderBy(t => t.Status == TodoStatus.Done)
+        .ThenBy(t => t.Priority == Priority.High ? 0 : t.Priority == Priority.Medium ? 1 : 2)
+        .ThenBy(t => t.CreatedAt)
+        .Skip((page - 1) * size)
+        .Take(size)
+        .ToListAsync();
+}
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="page" data-lines="1-4"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:14px">სულ რამდენია — „გვერდი 2 / 7“-ისთვის</div>
+      <i class="codestep" data-for="page" data-lines="13-15"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">დალაგება <b>სავალდებულოა</b> — თორემ ერთი დავალება ორ გვერდზე (SQL 02). ბოლო — უნიკალურის მსგავსი (CreatedAt)</div>
+      <i class="codestep" data-for="page" data-lines="16-17"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">→ <code class="i">LIMIT @p OFFSET @p</code>: ბაზიდან მხოლოდ 5 სტრიქონი</div>
+      <div class="callout step" style="--a:var(--muted);font-size:14px">მენიუში: <b>n</b> — შემდეგი, <b>p</b> — წინა (LMS / 06)</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ გვერდები: Skip / Take
+
+```csharp Services/TodoService.cs
+public async Task<int> CountAsync(Guid userId)
+{
+    return await _db.TodoItems.CountAsync(t => t.UserId == userId);
+}
+
+public async Task<List<TodoItem>> GetPageAsync(Guid userId, int page, int size)
+{
+    return await _db.TodoItems
+        .AsNoTracking()
+        .Where(t => t.UserId == userId)
+        .Include(t => t.Category)
+        .Include(t => t.Tags)
+        .OrderBy(t => t.Status == TodoStatus.Done)
+        .ThenBy(t => t.Priority == Priority.High ? 0 : t.Priority == Priority.Medium ? 1 : 2)
+        .ThenBy(t => t.CreatedAt)
+        .Skip((page - 1) * size)
+        .Take(size)
+        .ToListAsync();
+}
+```
+
+- `Skip((page - 1) * size).Take(size)` → SQL-ში `LIMIT … OFFSET …` (SQL 02): ბაზიდან მხოლოდ ერთი გვერდის სტრიქონები მოდის.
+- დალაგება **სავალდებულოა** — მის გარეშე რიგი არ არის გარანტირებული და ერთი დავალება ორ გვერდზე შეიძლება გამოჩნდეს. ბოლო კრიტერიუმი — თითქმის უნიკალური (`CreatedAt`), რომ რიგი სტაბილური იყოს.
+- `CountAsync` — სულ რამდენია: გვერდების რაოდენობა `(total + size - 1) / size`.
+- `Include` კოლექციით (`Tags`) + `Take`: EF იცის, რომ ჯერ დავალებები უნდა შეზღუდოს და მერე თეგები მიაბას — შედეგი სწორია.
+- მენიუში `ShowPages`: „გვერდი 1 / 3“, `n` / `p` (LMS / 06).
+  </aside>
+</section>
+<section class="slide" data-section="3 · ანგარიშები">
+  <div class="kicker c-mvc">⌨️ ერთად · როცა LINQ არ კმარა</div>
+  <h2><code class="i">SqlQuery</code> / <code class="i">FromSql</code> — <span class="grad">SQL პირდაპირ</span></h2>
+  <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:16px;align-items:start;margin-top:4px">
+    <code-block id="raw" lang="csharp" cls="xs" title="Services/ReportService.cs">
+public async Task<List<UserRank>> RankingAsync()
+{
+    string done = TodoStatus.Done.ToString();
+    return await _db.Database.SqlQuery<UserRank>($"""
+        SELECT u."Name",
+               count(t."Id")::int AS "Open",
+               RANK() OVER (ORDER BY count(t."Id") DESC)::int AS "Place"
+        FROM "Users" u
+        LEFT JOIN "TodoItems" t ON t."UserId" = u."Id" AND t."Status" <> {done}
+        GROUP BY u."Id", u."Name"
+        ORDER BY "Place"
+        """).ToListAsync();
+}
+
+// entity-ები SQL-ით — და LINQ-ით გაგრძელება
+string pattern = $"%{text}%";
+return await _db.TodoItems
+    .FromSql($"""SELECT * FROM "TodoItems" WHERE "Title" ILIKE {pattern}""")
+    .Include(t => t.Category)
+    .ToListAsync();
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="raw" data-lines="4-12"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:14px"><b>SqlQuery&lt;T&gt;</b> — ნებისმიერი SQL → შენი კლასი (სვეტის სახელი = property). <b>RANK</b> — SQL 07</div>
+      <i class="codestep" data-for="raw" data-lines="9"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px"><b>{done}</b> → <code class="i">@p0</code> — პარამეტრი, <b>არა</b> ტექსტი: injection შეუძლებელია</div>
+      <i class="codestep" data-for="raw" data-lines="17-19"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px"><b>FromSql</b> — entity-ები; შემდეგ Include, OrderBy — ჩვეულებრივ</div>
+      <div class="problem step" style="display:block;font-size:14px"><b>FromSqlRaw</b> + <code class="i">"…" + text</code> — SQL injection. არასდროს</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ როცა LINQ არ კმარა: SqlQuery და FromSql
+
+```csharp Services/ReportService.cs
+public async Task<List<UserRank>> RankingAsync()
+{
+    string done = TodoStatus.Done.ToString();
+    return await _db.Database.SqlQuery<UserRank>($"""
+        SELECT u."Name",
+               count(t."Id")::int AS "Open",
+               RANK() OVER (ORDER BY count(t."Id") DESC)::int AS "Place"
+        FROM "Users" u
+        LEFT JOIN "TodoItems" t ON t."UserId" = u."Id" AND t."Status" <> {done}
+        GROUP BY u."Id", u."Name"
+        ORDER BY "Place"
+        """).ToListAsync();
+}
+
+// entity-ები SQL-ით — და LINQ-ით გაგრძელება
+string pattern = $"%{text}%";
+return await _db.TodoItems
+    .FromSql($"""SELECT * FROM "TodoItems" WHERE "Title" ILIKE {pattern}""")
+    .Include(t => t.Category)
+    .ToListAsync();
+```
+
+- **`Database.SqlQuery<T>`** — ნებისმიერი SQL, შედეგი — შენს კლასში (`UserRank`: `Name`, `Open`, `Place` — სვეტების სახელები ემთხვევა property-ებს). window function `RANK()` (SQL 07) LINQ-ით ძნელი დასაწერია — SQL-ით ერთი ხაზია. `::int` — `count` / `RANK` `bigint`-ს აბრუნებს.
+- **`FromSql`** — SQL, რომელიც **entity-ებს** აბრუნებს (`SELECT *` — ყველა სვეტი); შემდეგ `Include`, `OrderBy`, `Where` ჩვეულებრივ გრძელდება.
+- `{done}`, `{pattern}` interpolated string-ში **პარამეტრად** მიდის (`@p0`), არა ტექსტად — SQL injection შეუძლებელია.
+- ⚠️ `FromSqlRaw("… '" + text + "'")` — მომხმარებლის ტექსტი SQL-ში ჩაიწერება: `'; DROP TABLE "TodoItems"; --` და ცხრილი აღარ არის. ასე არასდროს.
+- წესი: ჯერ LINQ; SQL — მაშინ, როცა LINQ ვერ აღწერს ან ნელია. ლოგი ორივე შემთხვევაში გეტყვის, რა მოხდა.
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">ბაზა ითვლის —<br><span class="grad">C# იღებს შედეგს</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>IQueryable — რეცეპტი; ბაზაში ToList / Count / First-ზე; ToQueryString</li><li>N+1 → ერთი მოთხოვნა projection-ით</li><li>Include — შესაცვლელად, Select — საჩვენებლად; AsNoTracking</li><li>GroupBy · Skip/Take (+ OrderBy) · SqlQuery / FromSql პარამეტრებით</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🔄 <b>Change Tracking და ტრანზაქციები</b>: მომხმარებლის წაშლა დავალებების გადაცემით — ან ორივე, ან არცერთი</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🔍</div>
+  <aside class="study">
+## შეჯამება · ბაზა ითვლის — C# იღებს შედეგს
+
+**დაიმახსოვრე:**
+
+1. `IQueryable` — მოთხოვნის რეცეპტი; ბაზაში მიდის `ToListAsync` / `CountAsync` / `FirstOrDefaultAsync` / `foreach`-ზე. `ToQueryString()` — SQL გაგზავნამდე. ფილტრი — `ToList`-მდე.
+2. **N+1** — ციკლი, რომელიც თითოზე ბაზას მიმართავს. გამოსავალი — ერთი მოთხოვნა projection-ით.
+3. **projection** (`Select` → record) — მხოლოდ საჭირო სვეტები და რიცხვები; `Include` — როცა entity-ს შეცვლი. `OrderBy` — `Select`-მდე.
+4. `AsNoTracking` — მხოლოდ ჩვენებისთვის; `ThenInclude` — navigation-ის navigation.
+5. `GroupBy` + `Count` → `GROUP BY`; `Skip` / `Take` → `LIMIT` / `OFFSET` (დალაგებით!).
+6. `Database.SqlQuery<T>` / `FromSql` — SQL პირდაპირ, interpolated string-ით (პარამეტრები). `FromSqlRaw` + ტექსტის ჩაწებება — არასდროს.
+
+### ⏭️ შემდეგ
+
+🔄 Change Tracking და ტრანზაქციები: მომხმარებლის წაშლა დავალებების გადაცემით — ან ორივე, ან არცერთი.
+  </aside>
+</section>
+<lecture-homework/>

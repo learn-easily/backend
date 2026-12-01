@@ -1,0 +1,493 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     EF Core · ლექცია 05 — N–N და კონფიგურაცია: თეგები/დაკისრება/შემმოწმებელი → N–N skip → join entity → ორი FK → attributes vs Fluent → IEntityTypeConfiguration → enum ტექსტად + მიგრაცია → დალაგების მახე
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">EF Core · ლექცია 05</div>
+    <h1 class="in" style="--d:.15s">ურთიერთობები II —<br><span class="grad">N–N და კონფიგურაცია</span></h1>
+    <p class="lead in mt" style="--d:.35s">თეგები, დაკისრება, ორი კავშირი ერთ ცხრილზე — და Fluent API, როცა კონვენცია აღარ კმარა 🕸</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">🏷</div><div class="l">Tags</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">👥</div><div class="l">Assignment</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">⚙️</div><div class="l">Fluent API</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · N–N">
+  <div class="kicker c-red">💥 პრობლემა · სამი ახალი კავშირი</div>
+  <h2>თეგები, დამხმარეები, შემმოწმებელი — <span class="c-red">1–N აღარ კმარა</span></h2>
+  <div class="grid3" style="gap:16px;margin-top:16px">
+    <div class="card accent step" style="--a:var(--net)"><h3>🏷 თეგები</h3><p class="small">დავალებას — ბევრი თეგი, თეგს — ბევრი დავალება. <b>N–N</b></p></div>
+    <div class="card accent step" style="--a:var(--asp)"><h3>👥 დაკისრება</h3><p class="small">დავალებაზე სხვებიც მუშაობენ — <b>როლით</b> და <b>თარიღით</b>. N–N, საკუთარი ველებით</p></div>
+    <div class="card accent step" style="--a:var(--mvc)"><h3>🔍 შემმოწმებელი</h3><p class="small">ისევ <b>User</b> — ერთ ცხრილზე უკვე <b>ორი</b> კავშირი</p></div>
+  </div>
+  <div class="callout step mt" style="--a:var(--muted);font-size:17px">SQL 03: N–N = შუალედური ცხრილი (<code class="i">match_lineups</code>); ორი FK ერთ ცხრილზე (<code class="i">home_club_id</code>, <code class="i">away_club_id</code>). დღეს — EF-ში</div>
+  <aside class="study">
+### 💥 პრობლემა: სამი ახალი კავშირი
+
+- 🏷 **თეგები** — დავალებას ბევრი თეგი აქვს (`#სასწრაფო`, `#ef`), თეგს — ბევრი დავალება: **N–N**.
+- 👥 **დაკისრება** — დავალებაზე სხვებიც მუშაობენ, თავისი **როლით** (დამხმარე / დამკვირვებელი) და **თარიღით**: N–N, ოღონდ კავშირს საკუთარი მონაცემი აქვს.
+- 🔍 **შემმოწმებელი** — ისევ `User`: `TodoItems` ცხრილს `Users`-ზე უკვე **ორი** FK ექნება.
+
+SQL 03-ზე ორივე ვნახეთ: N–N = შუალედური ცხრილი (`match_lineups`), ორი FK ერთ ცხრილზე — `home_club_id` და `away_club_id`. დღეს ვნახავთ, როგორ იწერება ეს EF-ში — და სად წყვეტს კონვენცია მუშაობას.
+  </aside>
+</section>
+<section class="slide" data-section="1 · N–N">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · N–N ორი გზით</div>
+  <h2>სია ორივე მხარეს · <span class="grad">შუალედური entity</span></h2>
+  <div class="grid2" style="gap:16px;align-items:start;margin-top:4px">
+    <code-block id="tag" lang="csharp" cls="xs" title="Models/Tag.cs · TodoItem">
+public class Tag
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+
+    public List<TodoItem> TodoItems { get; set; } = new List<TodoItem>();
+}
+
+// TodoItem:
+public List<Tag> Tags { get; set; } = new List<Tag>();
+    </code-block>
+    <code-block id="asg" lang="csharp" cls="xs" title="Models/Assignment.cs">
+public class Assignment
+{
+    public Guid TodoItemId { get; set; }
+    public TodoItem TodoItem { get; set; } = null!;
+
+    public Guid UserId { get; set; }
+    public User User { get; set; } = null!;
+
+    public AssignmentRole Role { get; set; }
+    public DateTime AssignedAt { get; set; }
+}
+    </code-block>
+  </div>
+  <div class="grid2 mt" style="gap:14px">
+    <i class="codestep" data-for="tag" data-lines="6"></i>
+    <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>ორივე მხარეს სია</b> → EF თვითონ ქმნის შუალედურ ცხრილს (2 FK + შედგენილი PK). C#-ში entity არ არის</div>
+    <i class="codestep" data-for="asg" data-lines="9-10"></i>
+    <div class="callout step" data-with style="--a:var(--asp);font-size:15px">კავშირს <b>საკუთარი ველები</b> აქვს → შუალედური ცხრილი <b>entity</b>-ა: ორი 1–N</div>
+  </div>
+  <aside class="study">
+### ⌨️ N–N ორი გზით
+
+```csharp Models/Tag.cs · TodoItem
+public class Tag
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+
+    public List<TodoItem> TodoItems { get; set; } = new List<TodoItem>();
+}
+
+// TodoItem:
+public List<Tag> Tags { get; set; } = new List<Tag>();
+```
+
+```csharp Models/Assignment.cs
+public class Assignment
+{
+    public Guid TodoItemId { get; set; }
+    public TodoItem TodoItem { get; set; } = null!;
+
+    public Guid UserId { get; set; }
+    public User User { get; set; } = null!;
+
+    public AssignmentRole Role { get; set; }
+    public DateTime AssignedAt { get; set; }
+}
+```
+
+| | როდის | C#-ში | ბაზაში |
+|---|---|---|---|
+| **სია ორივე მხარეს** (skip navigation) | კავშირს მონაცემი არ აქვს | `Tag.TodoItems`, `TodoItem.Tags` | შუალედურ ცხრილს EF თვითონ ქმნის: 2 FK + შედგენილი PK |
+| **შუალედური entity** | კავშირს საკუთარი ველები აქვს (როლი, თარიღი) | `Assignment` + `TodoItem.Assignments`, `User.Assignments` | ჩვენი ცხრილი `Assignments` |
+
+- თეგის დამატება — უბრალოდ სიაში: `item.Tags.Add(tag); await _db.SaveChangesAsync();` → INSERT შუალედურ ცხრილში (და თეგიც, თუ ახალია).
+- `Assignment` — სინამდვილეში ორი 1–N (`TodoItem → Assignments`, `User → Assignments`). გასაღები — ორი სვეტი ერთად: ეს კონვენციით არ ხდება, კონფიგურაცია სჭირდება (ქვემოთ).
+  </aside>
+</section>
+<section class="slide" data-section="1 · N–N">
+  <div class="kicker c-red">💥 პრობლემა · ორი კავშირი ერთ ცხრილზე</div>
+  <h2>Reviewer — <span class="c-red">EF დაიბნა</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.15fr;gap:18px;align-items:start;margin-top:8px">
+    <code-block id="rev" lang="csharp" cls="xs" title="TodoItem · User">
+// TodoItem:
+public Guid UserId { get; set; }
+public User User { get; set; } = null!;
+
+public Guid? ReviewerId { get; set; }
+public User? Reviewer { get; set; }
+
+// User:
+public List<TodoItem> TodoItems { get; set; } = new List<TodoItem>();
+public List<TodoItem> ReviewTasks { get; set; } = new List<TodoItem>();
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="term in"><div class="bar"><i></i><i></i><i></i><span>PM&gt; Add-Migration AddTagsAndAssignments</span></div><div class="body" style="font-size:13px"><span class="r">Unable to determine the relationship represented by navigation 'TodoItem.User' of type 'User'. Either manually configure the relationship, or ignore this property…</span></div></div>
+      <div class="callout step" style="--a:var(--net);font-size:16px">User-ს <b>ორი</b> სია აქვს — რომელი შეესაბამება User-ს და რომელი Reviewer-ს? კონვენციამ <b>არ</b> იცის</div>
+      <div class="solve step" style="display:block;font-size:16px">ცხადად ვეუბნებით — <b>Fluent API</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: ორი კავშირი ერთ ცხრილზე
+
+```csharp TodoItem · User
+// TodoItem:
+public Guid UserId { get; set; }
+public User User { get; set; } = null!;
+
+public Guid? ReviewerId { get; set; }
+public User? Reviewer { get; set; }
+
+// User:
+public List<TodoItem> TodoItems { get; set; } = new List<TodoItem>();
+public List<TodoItem> ReviewTasks { get; set; } = new List<TodoItem>();
+```
+
+```text Package Manager Console
+Unable to determine the relationship represented by navigation 'TodoItem.User' of type 'User'.
+Either manually configure the relationship, or ignore this property using the '[NotMapped]' attribute
+or by using 'EntityTypeBuilder.Ignore' in 'OnModelCreating'.
+```
+
+`TodoItem`-ს `User`-ზე ორი navigation აქვს, `User`-ს კი ორი სია. რომელი სია რომელ navigation-ს შეესაბამება — `TodoItems` მფლობელს თუ შემმოწმებელს? კონვენცია ამას სახელებიდან ვერ ხვდება და მიგრაციას აღარ წერს. ცხადად უნდა ვუთხრათ — **Fluent API**-ით.
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · კონფიგურაცია">
+  <div class="kicker">💡 ახსნა · attribute vs Fluent API</div>
+  <h2>მოდელის აღწერის <span class="grad">ორი გზა</span></h2>
+  <div class="grid2" style="gap:16px;align-items:start;margin-top:8px">
+    <code-block id="attr" lang="csharp" cls="xs" title="attribute-ები — entity-ში">
+public class User
+{
+    public Guid Id { get; set; }
+
+    [MaxLength(100)]
+    public string Name { get; set; } = string.Empty;
+
+    [MaxLength(200)]
+    public string Email { get; set; } = string.Empty;
+}
+    </code-block>
+    <code-block id="flu" lang="csharp" cls="xs" title="Fluent API — ცალკე">
+builder.Property(u => u.Name).HasMaxLength(100);
+builder.Property(u => u.Email).HasMaxLength(200);
+builder.HasIndex(u => u.Email).IsUnique();
+
+builder.HasOne(t => t.Reviewer)
+    .WithMany(u => u.ReviewTasks)
+    .HasForeignKey(t => t.ReviewerId);
+    </code-block>
+  </div>
+  <div class="grid3 mt" style="gap:12px">
+    <div class="callout step" style="--a:var(--net);font-size:15px"><b>attribute</b> — მარტივი წესები, entity-სთან ერთად. მაგრამ ყველაფერს <b>ვერ</b> აღწერს</div>
+    <div class="callout step" style="--a:var(--asp);font-size:15px"><b>Fluent API</b> — <b>ყველაფერი</b>: კავშირები, გასაღები, ინდექსი, conversion</div>
+    <div class="callout step" style="--a:var(--mvc);font-size:15px">ჩვენი წესი: <b>მხოლოდ Fluent</b>, ცალკე ფაილებში — entity სუფთაა, ბაზის დეტალი ერთ ადგილას</div>
+  </div>
+  <aside class="study">
+### 💡 attribute vs Fluent API
+
+```csharp attribute-ები — entity-ში
+public class User
+{
+    public Guid Id { get; set; }
+
+    [MaxLength(100)]
+    public string Name { get; set; } = string.Empty;
+
+    [MaxLength(200)]
+    public string Email { get; set; } = string.Empty;
+}
+```
+
+```csharp Fluent API — ცალკე
+builder.Property(u => u.Name).HasMaxLength(100);
+builder.Property(u => u.Email).HasMaxLength(200);
+builder.HasIndex(u => u.Email).IsUnique();
+
+builder.HasOne(t => t.Reviewer)
+    .WithMany(u => u.ReviewTasks)
+    .HasForeignKey(t => t.ReviewerId);
+```
+
+| | attribute-ები | Fluent API |
+|---|---|---|
+| სად | entity-ში, property-სთან | `OnModelCreating` / Configuration კლასი |
+| რა შეუძლია | მარტივი: `[MaxLength]`, `[Required]`, `[Key]`, `[Index]` | ყველაფერი: კავშირები, შედგენილი გასაღები, წაშლის ქცევა, conversion, seed |
+| entity | ბაზის დეტალებით „დაბინძურებული“ | სუფთა C# კლასი |
+
+შედეგი ორივე გზით ერთია (⭐⭐⭐ საკლასოში შეამოწმებ). ჩვენი წესი: **მხოლოდ Fluent API**, ცალკე ფაილებში — ყველა ბაზის წესი ერთ ადგილასაა და entity ბაზაზე არაფერს „იცის“. Scaffold-ი (Database First, 09) Fluent-საც წერს.
+  </aside>
+</section>
+<section class="slide" data-section="2 · კონფიგურაცია">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · IEntityTypeConfiguration</div>
+  <h2>TodoItemConfiguration — <span class="grad">ყველა წესი ერთ ფაილში</span></h2>
+  <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:16px;align-items:start;margin-top:4px">
+    <code-block id="cfg" lang="csharp" cls="xs" title="Data/Configurations/TodoItemConfiguration.cs">
+public class TodoItemConfiguration : IEntityTypeConfiguration<TodoItem>
+{
+    public void Configure(EntityTypeBuilder<TodoItem> builder)
+    {
+        builder.Property(t => t.Title).HasMaxLength(200);
+        builder.HasIndex(t => t.DueDate);
+
+        builder.HasOne(t => t.User)
+            .WithMany(u => u.TodoItems)
+            .HasForeignKey(t => t.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(t => t.Reviewer)
+            .WithMany(u => u.ReviewTasks)
+            .HasForeignKey(t => t.ReviewerId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasMany(t => t.Tags)
+            .WithMany(g => g.TodoItems)
+            .UsingEntity(j => j.ToTable("TodoItemTags"));
+    }
+}
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="cfg" data-lines="5-6"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:14px"><b>varchar(200)</b> და index — SQL 01, 07</div>
+      <i class="codestep" data-for="cfg" data-lines="8-16"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">ორი კავშირი — <b>წყვილებით</b>: User ↔ TodoItems, Reviewer ↔ ReviewTasks</div>
+      <i class="codestep" data-for="cfg" data-lines="18-20"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">N–N — <b>ჩვენი</b> ცხრილის სახელი</div>
+      <code-block id="dc" lang="csharp" cls="xs" title="DataContext.OnModelCreating">
+modelBuilder.ApplyConfigurationsFromAssembly(typeof(DataContext).Assembly);
+      </code-block>
+      <div class="callout step" style="--a:var(--pink);font-size:14px">ყველა Configuration — <b>ერთი ხაზით</b>. Assignment: <code class="i">HasKey(a =&gt; new { a.TodoItemId, a.UserId })</code></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ IEntityTypeConfiguration: ყველა წესი ერთ ფაილში
+
+```csharp Data/Configurations/TodoItemConfiguration.cs
+public class TodoItemConfiguration : IEntityTypeConfiguration<TodoItem>
+{
+    public void Configure(EntityTypeBuilder<TodoItem> builder)
+    {
+        builder.Property(t => t.Title).HasMaxLength(200);
+        builder.HasIndex(t => t.DueDate);
+
+        builder.HasOne(t => t.User)
+            .WithMany(u => u.TodoItems)
+            .HasForeignKey(t => t.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(t => t.Reviewer)
+            .WithMany(u => u.ReviewTasks)
+            .HasForeignKey(t => t.ReviewerId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasMany(t => t.Tags)
+            .WithMany(g => g.TodoItems)
+            .UsingEntity(j => j.ToTable("TodoItemTags"));
+    }
+}
+```
+
+```csharp Data/DataContext.cs · OnModelCreating
+modelBuilder.ApplyConfigurationsFromAssembly(typeof(DataContext).Assembly);
+```
+
+- `IEntityTypeConfiguration<T>` — ერთი entity-ის ყველა წესი ერთ კლასში. `Data/Configurations` საქაღალდეში: `TodoItemConfiguration`, `UserConfiguration` (Email unique, seed ადმინი), `CategoryConfiguration` (seed), `TagConfiguration` (Name unique), `AssignmentConfiguration`.
+- `HasOne(…).WithMany(…).HasForeignKey(…)` — კავშირის ორივე მხარე და FK ცხადად: ასე EF აღარ იბნევა. 04-ის `OnModelCreating`-ის ხაზი (კატეგორიის SetNull) აქ გადმოვიდა.
+- `UsingEntity(j => j.ToTable("TodoItemTags"))` — N–N-ის შუალედური ცხრილის სახელი (ნაგულისხმევი იქნებოდა `TagTodoItem`).
+- `AssignmentConfiguration`: `HasKey(a => new { a.TodoItemId, a.UserId })` — შედგენილი PK (SQL 03-ის `PRIMARY KEY (match_id, player_id)`) + ორი კავშირი Cascade-ით.
+- `ApplyConfigurationsFromAssembly` — პროექტის ყველა Configuration კლასს თვითონ პოულობს. `OnModelCreating` ერთი ხაზი რჩება.
+- `Add-Migration AddTagsAndAssignments` — დაგენერირებული, შესწორება არ სჭირდება (ახალი ცხრილები, ახალი nullable სვეტი).
+  </aside>
+</section>
+<section class="slide" data-section="3 · enum ტექსტად">
+  <div class="kicker c-mvc">⌨️ ერთად · HasConversion</div>
+  <h2><code class="i">Status = 2</code> → <span class="grad">'Done'</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.25fr;gap:16px;align-items:start;margin-top:4px">
+    <div class="col" style="gap:10px">
+      <code-block id="conv" lang="csharp" cls="xs" title="TodoItemConfiguration">
+builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
+builder.Property(t => t.Priority).HasConversion<string>().HasMaxLength(20);
+      </code-block>
+      <div class="callout step" style="--a:var(--net);font-size:15px">DBeaver-ში <b>2</b> — რა არის? <b>'Done'</b> — ყველასთვის გასაგები. enum-ის თანმიმდევრობის შეცვლაც აღარ არღვევს მონაცემს</div>
+      <div class="problem step" style="display:block;font-size:15px">მიგრაცია: მხოლოდ <b>AlterColumn</b> integer → varchar. PostgreSQL: 2 → <b>'2'</b>, 'Done' — არა</div>
+    </div>
+    <code-block id="mig5" lang="csharp" cls="xs" title="Migrations/…_EnumsAsStrings.cs · Up (ნაწილი)">
+migrationBuilder.AlterColumn<string>(
+    name: "Status", table: "TodoItems",
+    type: "character varying(20)", maxLength: 20, nullable: false,
+    oldClrType: typeof(int), oldType: "integer");
+// … იგივე Priority
+
+migrationBuilder.Sql("""
+    UPDATE "TodoItems" SET
+        "Status"   = CASE "Status"   WHEN '0' THEN 'Todo' WHEN '1' THEN 'InProgress' ELSE 'Done' END,
+        "Priority" = CASE "Priority" WHEN '1' THEN 'Low'  WHEN '3' THEN 'High'       ELSE 'Medium' END;
+    """);
+    </code-block>
+  </div>
+  <aside class="study">
+### ⌨️ HasConversion: enum ტექსტად
+
+```csharp TodoItemConfiguration
+builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
+builder.Property(t => t.Priority).HasConversion<string>().HasMaxLength(20);
+```
+
+- enum ნაგულისხმევად რიცხვად ინახება. DBeaver-ში `Status = 2` — ვინ მიხვდება, რას ნიშნავს? და თუ enum-ში ახალ მნიშვნელობას შუაში ჩასვამ, ძველი რიცხვები სხვა მნიშვნელობაზე „გადაიწევს“.
+- `HasConversion<string>()` — ბაზაში enum-ის **სახელი**: `'Todo'`, `'Done'`. C#-ში არაფერი იცვლება.
+
+```csharp Migrations/…_EnumsAsStrings.cs · Up
+migrationBuilder.AlterColumn<string>(
+    name: "Status", table: "TodoItems",
+    type: "character varying(20)", maxLength: 20, nullable: false,
+    oldClrType: typeof(int), oldType: "integer");
+// … იგივე Priority
+
+migrationBuilder.Sql("""
+    UPDATE "TodoItems" SET
+        "Status"   = CASE "Status"   WHEN '0' THEN 'Todo' WHEN '1' THEN 'InProgress' ELSE 'Done' END,
+        "Priority" = CASE "Priority" WHEN '1' THEN 'Low'  WHEN '3' THEN 'High'       ELSE 'Medium' END;
+    """);
+```
+
+EF-ის მიგრაცია მხოლოდ სვეტის ტიპს ცვლის: PostgreSQL რიცხვს 2 ტექსტად `'2'`-ად აქცევს, `'Done'`-ად — არა. C# ასეთ მნიშვნელობას ვეღარ წაიკითხავდა. ამიტომ ხელით ვამატებთ `Sql()`-ს `CASE`-ით (SQL 06): ციფრები → სახელები. `"""…"""` — C#-ის raw string: ბრჭყალების ეკრანირება აღარ სჭირდება. `Down` — პირიქით: სახელები → ციფრები და `ALTER COLUMN … TYPE integer USING "Status"::integer` (LMS / 05).
+  </aside>
+</section>
+<section class="slide" data-section="3 · enum ტექსტად">
+  <div class="kicker c-red">💥 მახე · ტექსტი ანბანით ლაგდება</div>
+  <h2><code class="i">OrderBy(t =&gt; t.Status)</code> — <span class="c-red">შესრულებული ზემოთ</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.2fr;gap:18px;align-items:start;margin-top:10px">
+    <div class="col" style="gap:12px">
+      <table class="data in" style="font-size:16px"><tr><th>რიცხვით</th><th>ტექსტით</th></tr><tr><td>0 Todo</td><td class="bad">Done</td></tr><tr><td>1 InProgress</td><td>InProgress</td></tr><tr><td>2 Done</td><td class="bad">Todo</td></tr></table>
+      <div class="callout step" style="--a:var(--net);font-size:15px">Priority: <b>High &lt; Low &lt; Medium</b> — იგივე</div>
+    </div>
+    <code-block id="ord" lang="csharp" cls="xs" title="TodoService.GetAllAsync">
+return await _db.TodoItems
+    .Where(t => t.UserId == userId)
+    .Include(t => t.Category)
+    .Include(t => t.Tags)
+    .OrderBy(t => t.Status == TodoStatus.Done)
+    .ThenBy(t => t.Priority == Priority.High ? 0 : t.Priority == Priority.Medium ? 1 : 2)
+    .ThenBy(t => t.DueDate)
+    .ToListAsync();
+    </code-block>
+  </div>
+  <div class="solve step mt" style="display:block;font-size:16px">პირობით დალაგება → SQL-ში <b>CASE</b>. ყველა გადაწყვეტილებას ფასი აქვს — და ლოგში ჩანს</div>
+  <aside class="study">
+### 💥 მახე: ტექსტი ანბანით ლაგდება
+
+| რიცხვით | ტექსტით |
+|---|---|
+| 0 Todo | Done |
+| 1 InProgress | InProgress |
+| 2 Done | Todo |
+
+enum ტექსტად შევინახეთ — და `OrderBy(t => t.Status)` ახლა **ანბანით** ალაგებს: შესრულებული ზემოთ ამოვიდა. `Priority`-ც: `High < Low < Medium`.
+
+```csharp TodoService.GetAllAsync
+return await _db.TodoItems
+    .Where(t => t.UserId == userId)
+    .Include(t => t.Category)
+    .Include(t => t.Tags)
+    .OrderBy(t => t.Status == TodoStatus.Done)
+    .ThenBy(t => t.Priority == Priority.High ? 0 : t.Priority == Priority.Medium ? 1 : 2)
+    .ThenBy(t => t.DueDate)
+    .ToListAsync();
+```
+
+- `OrderBy(t => t.Status == TodoStatus.Done)` — `false` (შეუსრულებელი) პირველი.
+- პრიორიტეტი — პირობით: ternary SQL-ში `CASE WHEN … THEN 0 …`-ად ითარგმნება.
+- `Include(t => t.Tags)` — სიაში თეგებიც ჩანს (`#ef #სასწრაფო`).
+
+ყოველ გადაწყვეტილებას ფასი აქვს: ტექსტი წასაკითხია, მაგრამ დალაგება უკვე ცხადად უნდა დაწერო. ლოგში ყოველთვის ჩანს, რა მოხდა.
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">კონვენცია —<br><span class="grad">სადამდეც კმარა</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>N–N: სია ორივე მხარეს · ველებით — შუალედური entity + HasKey</li><li>ორი FK ერთ ცხრილზე → HasOne/WithMany/HasForeignKey</li><li>Fluent API ცალკე ფაილებში + ApplyConfigurationsFromAssembly</li><li>HasConversion&lt;string&gt; + Sql()-ით მონაცემის გადაყვანა</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🔍 <b>Querying</b>: რა SQL მიდის, N+1, projection, AsNoTracking, ანგარიშები ბაზაში</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🕸</div>
+  <aside class="study">
+## შეჯამება · კონვენცია — სადამდეც კმარა
+
+**დაიმახსოვრე:**
+
+1. N–N მონაცემის გარეშე — სია ორივე მხარეს (`Tags` / `TodoItems`), შუალედურ ცხრილს EF ქმნის; სახელი — `UsingEntity(j => j.ToTable(…))`.
+2. N–N საკუთარი ველებით — შუალედური entity (`Assignment`), შედგენილი გასაღები `HasKey(a => new { … })`.
+3. ორი კავშირი ერთ ცხრილზე — კონვენცია იბნევა: `HasOne(…).WithMany(…).HasForeignKey(…)` თითოეულზე.
+4. attribute-ები — მარტივისთვის; Fluent API — ყველაფრისთვის. ჩვენთან: `IEntityTypeConfiguration<T>` ცალკე ფაილებში + `ApplyConfigurationsFromAssembly`.
+5. `HasMaxLength`, `HasIndex(…).IsUnique()`, `HasConversion<string>()`. ტიპის შეცვლის მიგრაციას მონაცემის გადაყვანა ხელით სჭირდება (`Sql()`).
+6. ტექსტად შენახული enum ანბანით ლაგდება — დალაგება პირობით.
+
+### ⏭️ შემდეგ
+
+🔍 Querying: რა SQL მიდის, N+1, projection, AsNoTracking, ანგარიშები ბაზაში.
+  </aside>
+</section>
+<lecture-homework/>

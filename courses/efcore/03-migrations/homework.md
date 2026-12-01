@@ -31,7 +31,6 @@ protected override void Up(MigrationBuilder migrationBuilder)
     migrationBuilder.AddColumn<int>(
         name: "Status", table: "Books", type: "integer",
         nullable: false, defaultValue: 0);
-
     migrationBuilder.Sql("UPDATE \"Books\" SET \"Status\" = 1 WHERE \"AvailableCopies\" = 0;");
 
     migrationBuilder.DropColumn(name: "AvailableCopies", table: "Books");

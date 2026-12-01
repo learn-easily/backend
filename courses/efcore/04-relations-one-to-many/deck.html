@@ -1,0 +1,482 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     EF Core · ლექცია 04 — 1–N და 1–1: ვისია დავალება? → navigation + FK → 1–N სავალდებულო/არასავალდებულო → 1–1 → მიგრაცია seed-ით → Include → წაშლის ქცევა
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">EF Core · ლექცია 04</div>
+    <h1 class="in" style="--d:.15s">ურთიერთობები I —<br><span class="grad">1–N და 1–1</span></h1>
+    <p class="lead in mt" style="--d:.35s">FK ბაზაში, navigation C#-ში — და Include, რომ ორივე ერთად ჩაიტვირთოს 🔗</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">👤</div><div class="l">User</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">📝</div><div class="l">TodoItems</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">⚙️</div><div class="l">Settings</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · navigation">
+  <div class="kicker c-red">💥 პრობლემა</div>
+  <h2>ვისია დავალება? <span class="c-red">რომელ კატეგორიაშია?</span></h2>
+  <div class="grid2" style="gap:22px;align-items:start;margin-top:14px">
+    <div class="col" style="gap:12px">
+      <div class="card accent step" style="--a:var(--red);padding:12px 16px"><h3 style="font-size:19px">👥 ერთი სია ყველასთვის</h3><p class="small">ნინოც და გიორგიც ერთმანეთის დავალებებს ხედავენ, შლიან</p></div>
+      <div class="card accent step" style="--a:var(--asp);padding:12px 16px"><h3 style="font-size:19px">📁 კატეგორიები — უსაქმოდ</h3><p class="small">03-ის seed ცხრილი არის, დავალებას კი მასთან კავშირი არ აქვს</p></div>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px">SQL 03: <code class="i">club_id uuid REFERENCES clubs(id)</code></div>
+      <div class="callout step" style="--a:var(--mvc);font-size:17px">C# 17: <code class="i">Order.UserId</code> — და ხელით ვეძებდით მომხმარებელს</div>
+      <div class="solve step" style="display:block;font-size:17px">EF Core: <b>ორივე</b> ერთად — FK ბაზაში და ობიექტი C#-ში: <code class="i">todo.User.Name</code></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: ვისია დავალება?
+
+- 👥 სია ყველასთვის ერთია — ნებისმიერი მომხმარებელი ყველა დავალებას ხედავს და შლის.
+- 📁 03-ის კატეგორიები ცალკე ცხრილში დევს, დავალებას მასთან კავშირი არ აქვს.
+
+SQL-ის კურსზე ამას foreign key-ით ვაგვარებდით (`club_id uuid REFERENCES clubs(id)`, SQL 03). C#-ის Shop-ში `Order.UserId` ვინახავდით და მომხმარებელს ხელით ვეძებდით (C# 17). EF Core ორივეს აერთიანებს: FK ბაზაში და დაკავშირებული **ობიექტი** C#-ში — `todo.User.Name`.
+  </aside>
+</section>
+<section class="slide" data-section="1 · navigation">
+  <div class="kicker">💡 ახსნა · FK და navigation</div>
+  <h2>კავშირი — <span class="grad">ორჯერ</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:20px;align-items:start;margin-top:8px">
+    <code-block id="nav" lang="csharp" cls="sm" title="Models/TodoItem.cs · User.cs">
+public class TodoItem
+{
+    // …
+    public Guid UserId { get; set; }            // FK — სვეტი
+    public User User { get; set; } = null!;     // navigation — ობიექტი
+}
+
+public class User
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+
+    public List<TodoItem> TodoItems { get; set; } = new List<TodoItem>();
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="nav" data-lines="4"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>FK property</b> — <code class="i">UserId</code>: ბაზის სვეტი</div>
+      <i class="codestep" data-for="nav" data-lines="5"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>navigation</b> — <code class="i">User</code>: ობიექტი, სვეტად <b>არ</b> ინახება. <code class="i">null!</code> — „EF შეავსებს“</div>
+      <i class="codestep" data-for="nav" data-lines="13"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px"><b>კოლექცია</b> — მეორე მხარე: მომხმარებლის ყველა დავალება</div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">კონვენცია: <b>User</b> + <b>UserId</b> → EF თვითონ ხვდება, რომ ეს ერთი კავშირია</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 FK და navigation: კავშირი ორჯერ
+
+```csharp Models/TodoItem.cs · User.cs
+public class TodoItem
+{
+    // …
+    public Guid UserId { get; set; }            // FK — სვეტი
+    public User User { get; set; } = null!;     // navigation — ობიექტი
+}
+
+public class User
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+
+    public List<TodoItem> TodoItems { get; set; } = new List<TodoItem>();
+}
+```
+
+| | რა არის | ბაზაში |
+|---|---|---|
+| **FK property** `UserId` | id, როგორც SQL-ში | სვეტი `"UserId"` + FK |
+| **reference navigation** `User` | დაკავშირებული ობიექტი | — |
+| **collection navigation** `TodoItems` | ყველა დაკავშირებული ობიექტი | — |
+
+- **კონვენცია:** navigation `User` + property `UserId` (ან `Id` სახელით `User`-ის PK-თან) → EF თვითონ ხვდება, რომ ეს ერთი 1–N კავშირია. კონფიგურაცია არ სჭირდება.
+- `= null!` — „ახლა null-ია, მაგრამ EF შეავსებს“: კომპილატორის გაფრთხილებას აჩუმებს. სავალდებულო კავშირზე `User`, არასავალდებულოზე — `Category?`.
+- კოლექცია ყოველთვის ინიციალიზებულია (`new List<TodoItem>()`) — ცარიელი, არა null.
+  </aside>
+</section>
+<section class="slide" data-section="1 · navigation">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · სამი კავშირი</div>
+  <h2>სავალდებულო · <span class="grad">არასავალდებულო</span> · 1–1</h2>
+  <div class="grid2" style="gap:16px;align-items:start;margin-top:4px">
+    <code-block id="rel" lang="csharp" cls="xs" title="Models/TodoItem.cs · Category.cs">
+public class TodoItem
+{
+    // … Title, Status, Priority, DueDate, CreatedAt
+
+    public Guid UserId { get; set; }
+    public User User { get; set; } = null!;
+
+    public Guid? CategoryId { get; set; }
+    public Category? Category { get; set; }
+}
+
+public class Category
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+
+    public List<TodoItem> TodoItems { get; set; } = new List<TodoItem>();
+}
+    </code-block>
+    <code-block id="one" lang="csharp" cls="xs" title="Models/UserSettings.cs · User.cs">
+public class UserSettings
+{
+    public Guid Id { get; set; }
+    public string Theme { get; set; } = "light";
+    public bool EmailReminders { get; set; }
+
+    public Guid UserId { get; set; }
+    public User User { get; set; } = null!;
+}
+
+// User:
+public UserSettings? Settings { get; set; }
+    </code-block>
+  </div>
+  <div class="grid3 mt" style="gap:12px">
+    <i class="codestep" data-for="rel" data-lines="5"></i>
+    <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>Guid</b> → NOT NULL: დავალება მფლობელის <b>გარეშე</b> არ არსებობს</div>
+    <i class="codestep" data-for="rel" data-lines="8"></i>
+    <div class="callout step" data-with style="--a:var(--asp);font-size:15px"><b>Guid?</b> → NULL: კატეგორია — <b>არასავალდებულო</b></div>
+    <i class="codestep" data-for="one" data-lines="7-8"></i>
+    <div class="callout step" data-with style="--a:var(--mvc);font-size:15px"><b>1–1</b>: ორივე მხარეს ერთი ობიექტი; FK — UserSettings-ში → <b>unique</b> index</div>
+  </div>
+  <aside class="study">
+### ⌨️ სამი კავშირი: სავალდებულო, არასავალდებულო, 1–1
+
+```csharp Models/TodoItem.cs · Category.cs
+public class TodoItem
+{
+    // … Title, Status, Priority, DueDate, CreatedAt
+
+    public Guid UserId { get; set; }
+    public User User { get; set; } = null!;
+
+    public Guid? CategoryId { get; set; }
+    public Category? Category { get; set; }
+}
+
+public class Category
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+
+    public List<TodoItem> TodoItems { get; set; } = new List<TodoItem>();
+}
+```
+
+```csharp Models/UserSettings.cs · User.cs
+public class UserSettings
+{
+    public Guid Id { get; set; }
+    public string Theme { get; set; } = "light";
+    public bool EmailReminders { get; set; }
+
+    public Guid UserId { get; set; }
+    public User User { get; set; } = null!;
+}
+
+// User:
+public UserSettings? Settings { get; set; }
+```
+
+| კავშირი | FK | ბაზაში | წაშლისას (ნაგულისხმევი) |
+|---|---|---|---|
+| User → TodoItems (1–N, სავალდებულო) | `Guid UserId` | `uuid NOT NULL` | Cascade — დავალებებიც იშლება |
+| Category → TodoItems (1–N, არასავალდებულო) | `Guid? CategoryId` | `uuid NULL` | ClientSetNull — ჩვენ SetNull-ს ვირჩევთ (ქვემოთ) |
+| User ↔ UserSettings (1–1) | `UserSettings.UserId` | `uuid NOT NULL` + unique index | Cascade |
+
+- 1–1-ში FK **დამოკიდებულ** მხარესაა — პარამეტრები მომხმარებლის გარეშე არ არსებობს, ამიტომ `UserSettings.UserId`. EF მასზე **unique** index-ს ქმნის (SQL 03-ის FK + UNIQUE).
+- ყოველ FK-ზე EF ინდექსსაც ქმნის (`IX_TodoItems_UserId`) — PostgreSQL ამას თვითონ არ აკეთებს (SQL 07).
+  </aside>
+</section>
+<section class="slide" data-section="2 · მიგრაცია">
+  <div class="kicker c-red">💥 პრობლემა · სავალდებულო FK არსებულ მონაცემზე</div>
+  <h2>ძველ დავალებებს <span class="c-red">მფლობელი არ ჰყავს</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:18px;align-items:start;margin-top:6px">
+    <code-block id="m4" lang="csharp" cls="xs" title="Add-Migration AddUsersAndRelations (ნაწილი)">
+migrationBuilder.InsertData(
+    table: "Users",
+    columns: new[] { "Id", "Email", "Name" },
+    values: new object[] { new Guid("0193a000-0000-7000-8000-0000000000a1"), "admin@todo.ge", "ადმინი" });
+
+migrationBuilder.AddColumn<Guid>(
+    name: "UserId",
+    table: "TodoItems",
+    type: "uuid",
+    nullable: false,
+    defaultValue: new Guid("0193a000-0000-7000-8000-0000000000a1"));   // ✏️ EF: Guid.Empty
+
+// … CreateTable UserSettings, CreateIndex …, AddForeignKey …
+    </code-block>
+    <div class="col" style="gap:11px">
+      <div class="problem step" style="display:block;font-size:15px">EF: <code class="i">defaultValue: 00000000-…</code> → FK: ასეთი მომხმარებელი <b>არ არის</b> → <b>violates foreign key constraint</b></div>
+      <i class="codestep" data-for="m4" data-lines="1-4"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>seed</b> „ადმინი“ (03-ის HasData) — InsertData <b>FK-მდე</b></div>
+      <i class="codestep" data-for="m4" data-lines="11"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:15px">✏️ ხელით: ძველ დავალებებს — <b>ადმინის</b> id</div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">03-ის წესი: ჯერ <b>წაიკითხე</b>, მერე Update-Database</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 სავალდებულო FK არსებულ მონაცემზე
+
+`TodoItems`-ში უკვე დავალებებია, ახლა კი თითოეულს სავალდებულო `UserId` სჭირდება. EF მიგრაციაში წერს `defaultValue: new Guid("00000000-0000-0000-0000-000000000000")` — და FK ჩავარდება: ასეთი მომხმარებელი არ არსებობს.
+
+```csharp Add-Migration AddUsersAndRelations (ნაწილი)
+migrationBuilder.InsertData(
+    table: "Users",
+    columns: new[] { "Id", "Email", "Name" },
+    values: new object[] { new Guid("0193a000-0000-7000-8000-0000000000a1"), "admin@todo.ge", "ადმინი" });
+
+migrationBuilder.AddColumn<Guid>(
+    name: "UserId",
+    table: "TodoItems",
+    type: "uuid",
+    nullable: false,
+    defaultValue: new Guid("0193a000-0000-7000-8000-0000000000a1"));   // ✏️ EF: Guid.Empty
+
+// … CreateTable UserSettings, CreateIndex …, AddForeignKey …
+```
+
+1. `OnModelCreating`-ში seed: `modelBuilder.Entity<User>().HasData(new User { Id = AdminId, Name = "ადმინი", Email = "admin@todo.ge" })` — id მუდმივია (`DataContext.AdminId`).
+2. მიგრაციაში: `InsertData` (ადმინი) — `AddForeignKey`-მდე; `UserId`-ის `defaultValue` — ადმინის id.
+3. `Update-Database` → ძველი დავალებები ადმინს ეკუთვნის.
+
+სრული მიგრაცია (Up და Down) — LMS / 04.
+  </aside>
+</section>
+<section class="slide" data-section="2 · მიგრაცია">
+  <div class="kicker c-mvc">⌨️ ერთად · წაშლის ქცევა</div>
+  <h2>SQL 03-ის <span class="grad">ON DELETE</span> — EF-ში</h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:18px;align-items:start;margin-top:8px">
+    <code-block id="del" lang="csharp" cls="sm" title="Data/DataContext.cs · OnModelCreating">
+modelBuilder.Entity<TodoItem>()
+    .HasOne(t => t.Category)
+    .WithMany(c => c.TodoItems)
+    .OnDelete(DeleteBehavior.SetNull);
+    </code-block>
+    <table class="data step" style="font-size:15px">
+      <tr><th>კავშირი</th><th>ნაგულისხმევი</th><th>ბაზაში</th></tr>
+      <tr><td>სავალდებულო</td><td class="new">Cascade</td><td class="mono">ON DELETE CASCADE</td></tr>
+      <tr><td>არასავალდებულო</td><td>ClientSetNull</td><td>წაშლას ბლოკავს</td></tr>
+      <tr><td>ჩვენი არჩევანი</td><td class="new">SetNull</td><td class="mono">ON DELETE SET NULL</td></tr>
+    </table>
+  </div>
+  <div class="grid2 mt" style="gap:14px">
+    <div class="callout step" style="--a:var(--net);font-size:15px"><b>ClientSetNull</b>: NULL-ს მხოლოდ <b>ჩატვირთულ</b> დავალებებს უწერს EF; დანარჩენზე ბაზა წაშლას დაბლოკავს</div>
+    <div class="callout step" style="--a:var(--asp);font-size:15px"><b>SetNull</b> — ბაზა თვითონ: DBeaver-იდან წაშლაც სწორად მუშაობს. Fluent API — 05-ზე დეტალურად</div>
+  </div>
+  <aside class="study">
+### ⌨️ წაშლის ქცევა: SQL 03-ის ON DELETE — EF-ში
+
+```csharp Data/DataContext.cs · OnModelCreating
+modelBuilder.Entity<TodoItem>()
+    .HasOne(t => t.Category)
+    .WithMany(c => c.TodoItems)
+    .OnDelete(DeleteBehavior.SetNull);
+```
+
+| კავშირი | EF-ის ნაგულისხმევი | ბაზაში |
+|---|---|---|
+| სავალდებულო (`Guid UserId`) | `Cascade` | `ON DELETE CASCADE` — მომხმარებელი წაიშალა → დავალებებიც |
+| არასავალდებულო (`Guid? CategoryId`) | `ClientSetNull` | FK ქცევის გარეშე — ბაზა წაშლას ბლოკავს |
+| ჩვენი არჩევანი კატეგორიაზე | `SetNull` | `ON DELETE SET NULL` |
+
+- **ClientSetNull** — NULL-ს მხოლოდ იმ დავალებებს უწერს EF, რომლებიც ამ მომენტში **ჩატვირთულია**; დანარჩენი ბაზაში ძველ კატეგორიაზე რჩება და ბაზა წაშლას დაბლოკავს. DBeaver-იდან წაშლა საერთოდ არ იმუშავებს.
+- **SetNull** — ბაზა თვითონ აკეთებს (`ON DELETE SET NULL`), ვინც და საიდანაც არ უნდა წაშალოს.
+- სხვა ვარიანტები: `Restrict` (ბლოკავს — მაგ. გატანების მქონე წიგნი, საშინაოში), `NoAction`.
+- `HasOne … WithMany … OnDelete` — **Fluent API**. დღეს ერთი ხაზი; 05-ზე კონფიგურაციას ცალკე ფაილებში გადავიტანთ.
+  </aside>
+</section>
+
+<section class="slide" data-section="3 · Include">
+  <div class="kicker c-red">💥 პრობლემა · navigation = null</div>
+  <h2>CategoryId ბაზაშია — <span class="c-red">Category კი null</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:18px;align-items:start;margin-top:8px">
+    <code-block id="noinc" lang="csharp" cls="sm" title="TodoService.GetAllAsync — Include-ის გარეშე">
+return await _db.TodoItems
+    .Where(t => t.UserId == userId)
+    .ToListAsync();
+
+// Print:
+string category = t.Category?.Name ?? "—";   // ყოველთვის „—“
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>სია</span></div><div class="body" style="font-size:15px">1. ⬜ 🔴 ლექციის მომზადება · 📁 —<br>2. ⬜ 🟡 სარეცხი · 📁 —</div></div>
+      <div class="callout step" style="--a:var(--net);font-size:16px">EF <b>მხოლოდ</b> TodoItems-ს კითხულობს: <code class="i">SELECT … FROM "TodoItems"</code>. კატეგორიის ცხრილს არ ეხება</div>
+      <div class="callout step" style="--a:var(--asp);font-size:16px">რატომ? დაკავშირებული ყველაფრის ავტომატური ჩატვირთვა = <b>მთელი ბაზა</b> ყოველ მოთხოვნაზე</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: navigation = null
+
+```csharp TodoService.GetAllAsync — Include-ის გარეშე
+return await _db.TodoItems
+    .Where(t => t.UserId == userId)
+    .ToListAsync();
+
+// Print:
+string category = t.Category?.Name ?? "—";   // ყოველთვის „—“
+```
+
+ბაზაში `CategoryId` წერია, მაგრამ `t.Category` ყოველთვის `null`-ია. EF მხოლოდ იმას კითხულობს, რაც ვთხოვეთ: `SELECT … FROM "TodoItems"` — `Categories`-ს არ ეხება.
+
+და კარგია, რომ ასეა: ყველა დაკავშირებული მონაცემის ავტომატური ჩატვირთვა ყოველ მოთხოვნაზე ბაზის ნახევარს წამოიღებდა (დავალება → მომხმარებელი → მისი ყველა დავალება → …). რა გვჭირდება, ცხადად ვეუბნებით.
+  </aside>
+</section>
+<section class="slide" data-section="3 · Include">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Include</div>
+  <h2><code class="i">Include</code> — <span class="grad">JOIN და navigation</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:18px;align-items:start;margin-top:6px">
+    <code-block id="inc" lang="csharp" cls="xs" title="Services/TodoService.cs · UserService.cs">
+public async Task<List<TodoItem>> GetAllAsync(Guid userId)
+{
+    return await _db.TodoItems
+        .Where(t => t.UserId == userId)
+        .Include(t => t.Category)
+        .OrderBy(t => t.Status)
+        .ThenByDescending(t => t.Priority)
+        .ThenBy(t => t.DueDate)
+        .ToListAsync();
+}
+
+public async Task<List<User>> GetAllAsync()
+{
+    return await _db.Users
+        .Include(u => u.Settings)
+        .OrderBy(u => u.Name)
+        .ToListAsync();
+}
+    </code-block>
+    <div class="col" style="gap:11px">
+      <i class="codestep" data-for="inc" data-lines="4-5"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>Where</b> — მხოლოდ ჩემი; <b>Include</b> → <code class="i">LEFT JOIN "Categories"</code> (არასავალდებულო → LEFT)</div>
+      <i class="codestep" data-for="inc" data-lines="15"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:15px">1–1 — იგივე Include</div>
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>სია</span></div><div class="body" style="font-size:14px">1. ⬜ 🔴 ლექციის მომზადება · 📁 სამსახური<br>2. ⬜ 🟡 სარეცხი · 📁 სახლი</div></div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">კოლექციაც: <code class="i">Include(c =&gt; c.TodoItems)</code> — ყველა სვეტი, ყველა სტრიქონი. რაოდენობისთვის — 06</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Include: JOIN და navigation
+
+```csharp Services/TodoService.cs · UserService.cs
+public async Task<List<TodoItem>> GetAllAsync(Guid userId)
+{
+    return await _db.TodoItems
+        .Where(t => t.UserId == userId)
+        .Include(t => t.Category)
+        .OrderBy(t => t.Status)
+        .ThenByDescending(t => t.Priority)
+        .ThenBy(t => t.DueDate)
+        .ToListAsync();
+}
+
+public async Task<List<User>> GetAllAsync()
+{
+    return await _db.Users
+        .Include(u => u.Settings)
+        .OrderBy(u => u.Name)
+        .ToListAsync();
+}
+```
+
+- `Include(t => t.Category)` → SQL-ში `LEFT JOIN "Categories"` (კავშირი არასავალდებულოა — LEFT, რომ კატეგორიის გარეშე დავალებებიც დარჩეს; სავალდებულოზე — INNER JOIN). შედეგში `t.Category` შევსებულია.
+- `Where(t => t.UserId == userId)` — მხოლოდ ამ მომხმარებლის დავალებები; პროგრამის დასაწყისში ვირჩევთ, ვინ ვართ (LMS / 04).
+- 1–1 — იგივე `Include(u => u.Settings)`.
+- კოლექციაც ჩაიტვირთება: `_db.Categories.Include(c => c.TodoItems)` — მაგრამ ყველა დავალება, ყველა სვეტით, მხოლოდ რაოდენობის დასათვლელად ზედმეტია. 06-ზე ამას projection-ით გავასწორებთ.
+- დაკავშირებულის დამატება navigation-ით: `new User { …, Settings = new UserSettings() }` — ერთი `SaveChanges`, ორი INSERT, `UserId`-ს EF თვითონ წერს.
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">FK ბაზაში —<br><span class="grad">ობიექტი C#-ში</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>FK property + navigation; კონვენცია User + UserId</li><li>Guid → სავალდებულო (Cascade), Guid? → არასავალდებულო</li><li>1–1: FK დამოკიდებულში, unique index</li><li>Include → JOIN; მის გარეშე navigation = null</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🕸 <b>N–N და კონფიგურაცია</b>: თეგები, დაკისრება, ორი კავშირი ერთ ცხრილზე, Fluent API, enum ტექსტად</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🔗</div>
+  <aside class="study">
+## შეჯამება · FK ბაზაში — ობიექტი C#-ში
+
+**დაიმახსოვრე:**
+
+1. კავშირი ორჯერ იწერება: **FK property** (`UserId` — სვეტი) და **navigation** (`User` — ობიექტი, `TodoItems` — სია). კონვენცია `User` + `UserId` — კონფიგურაცია არ სჭირდება.
+2. `Guid UserId` — სავალდებულო (NOT NULL, Cascade); `Guid? CategoryId` — არასავალდებულო (NULL).
+3. 1–1: FK დამოკიდებულ მხარეს (`UserSettings.UserId`), EF მასზე unique index-ს ქმნის.
+4. სავალდებულო FK არსებულ მონაცემზე: seed (`HasData`) + მიგრაციაში `defaultValue`, `InsertData` — FK-მდე.
+5. წაშლის ქცევა: `HasOne … WithMany … OnDelete(DeleteBehavior.SetNull)`; ClientSetNull ბაზაში არაფერს აკეთებს.
+6. `Include` — JOIN და navigation-ის შევსება; მის გარეშე navigation `null`-ია.
+
+### ⏭️ შემდეგ
+
+🕸 N–N და კონფიგურაცია: თეგები, დაკისრება, ორი კავშირი ერთ ცხრილზე, Fluent API, enum ტექსტად.
+  </aside>
+</section>
+<lecture-homework/>

@@ -1,0 +1,33 @@
+{
+  "title": "ურთიერთობები I: 1–N და 1–1",
+  "why": "დავალებების სია ყველასთვის ერთია: არ ვიცით, ვისია დავალება, და 03-ის კატეგორიები ცალკე ცხრილში უსაქმოდ დევს. SQL-ის კურსზე ამას foreign key-ით ვაგვარებდით. EF Core-ში კავშირი **ორჯერ** იწერება: ბაზაში — FK სვეტით, C#-ში — navigation property-ით (`todo.User`, `user.TodoItems`). დღეს ვაწყობთ 1–N და 1–1 კავშირებს, ვიგებთ, რატომაა navigation `null`, სანამ `Include`-ს არ დავწერთ, და ვირჩევთ, რა მოხდეს წაშლისას — ზუსტად SQL 03-ის `ON DELETE`.",
+  "outcomes": [
+    "navigation property და FK property; კონვენციები",
+    "1–N: სავალდებულო (`Guid UserId`) და არასავალდებულო (`Guid? CategoryId`)",
+    "1–1: `User` ↔ `UserSettings`, FK დამოკიდებულ მხარეს + unique index",
+    "მიგრაცია სავალდებულო FK-ით არსებულ მონაცემზე — seed და `defaultValue`",
+    "`Include` — დაკავშირებული მონაცემის ჩატვირთვა; წაშლის ქცევა: Cascade, SetNull"
+  ],
+  "review": [
+    {
+      "q": "`TodoItem`-ს აქვს `Guid UserId` და `User User`. რომელი რისთვისაა?",
+      "a": "UserId — FK property, ბაზის სვეტი. User — navigation property: C#-ში დაკავშირებული ობიექტი (`todo.User.Name`). ბაზაში სვეტად არ ინახება"
+    },
+    {
+      "q": "`todo.Category` `null`-ია, თუმცა ბაზაში CategoryId წერია. რატომ?",
+      "a": "EF დაკავშირებულ მონაცემს თავისით არ ტვირთავს. `Include(t => t.Category)` — JOIN და navigation-ის შევსება"
+    },
+    {
+      "q": "`Guid UserId` და `Guid? CategoryId` — რა განსხვავებაა კავშირში?",
+      "a": "UserId სავალდებულოა (NOT NULL, ნაგულისხმევად Cascade). CategoryId — არასავალდებულო (NULL შეიძლება) — კატეგორიის წაშლისას SetNull ავირჩიეთ"
+    },
+    {
+      "q": "1–1-ში FK რომელ ცხრილშია და რატომ ქმნის EF მასზე unique index-ს?",
+      "a": "დამოკიდებულში — UserSettings.UserId. unique — ერთ მომხმარებელს ერთზე მეტი პარამეტრების სტრიქონი რომ არ ჰქონდეს (SQL 03-ის FK + UNIQUE)"
+    },
+    {
+      "q": "ცხრილში უკვე დავალებებია, ვამატებთ სავალდებულო `UserId`-ს. EF `defaultValue: Guid.Empty`-ს წერს — რა მოხდება და როგორ გავასწორეთ?",
+      "a": "FK ჩავარდება — 000…0 id-ით მომხმარებელი არ არსებობს. seed-ით შევქმენით „ადმინი“ და defaultValue მის id-ზე შევცვალეთ; InsertData — FK-მდე"
+    }
+  ]
+}
