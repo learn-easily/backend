@@ -1,0 +1,513 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     SQL · ლექცია 05 — JOIN და UNION: id-ები ეკრანზე → JOIN/ON/alias → INNER → INNER vs LEFT vs RIGHT vs FULL → LEFT + IS NULL → ON vs WHERE მახე → RIGHT/FULL → ბევრი ცხრილი → ერთი ცხრილი ორჯერ → UNION
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">SQL · ლექცია 05</div>
+    <h1 class="in" style="--d:.15s">JOIN და UNION —<br><span class="grad">ცხრილები ერთად</span></h1>
+    <p class="lead in mt" style="--d:.35s">ნორმალიზაციამ მონაცემი დაყო — JOIN-ით ისევ ერთ შედეგად ვაწყობთ 🔀</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">🔀</div><div class="l">JOIN</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">⬅️</div><div class="l">LEFT</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">➕</div><div class="l">UNION</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · INNER JOIN">
+  <div class="kicker c-red">💥 პრობლემა · id-ები ეკრანზე</div>
+  <h2><code class="i">SELECT * FROM goals</code> — <span class="c-red">ვინ? სად?</span></h2>
+  <div class="grid2" style="gap:22px;align-items:start;margin-top:14px">
+    <table class="data in" style="font-size:15px">
+      <tr><th>match_id</th><th>player_id</th><th>minute</th></tr>
+      <tr><td class="bad">01936f2a…</td><td class="bad">01936c81…</td><td>23</td></tr>
+      <tr><td class="bad">01936f2a…</td><td class="bad">01936c84…</td><td>67</td></tr>
+      <tr><td class="bad">01936f2a…</td><td class="bad">01936c88…</td><td>80</td></tr>
+    </table>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px">ნორმალიზაცია ✅ — ყოველი ფაქტი ერთხელ. მაგრამ ეკრანს სჭირდება:</div>
+      <div class="solve step" style="display:block;font-size:18px">„Saba Lobjanidze · Dinamo Tbilisi · 23′“</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">სახელი — <code class="i">players</code>-ში, კლუბი — <code class="i">clubs</code>-ში, წუთი — <code class="i">goals</code>-ში. <b>სამი</b> ცხრილი, <b>ერთი</b> სტრიქონი</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: id-ები ეკრანზე
+
+| match_id | player_id | minute |
+|---|---|---|
+| 01936f2a… | 01936c81… | 23 |
+| 01936f2a… | 01936c84… | 67 |
+
+04-ის შემდეგ ყოველი ფაქტი თავის ცხრილშია — ზუსტად ის, რაც გვინდოდა. მაგრამ `SELECT * FROM goals` მხოლოდ id-ებს აჩვენებს. ეკრანს კი სჭირდება „Saba Lobjanidze · Dinamo Tbilisi · 23′“: სახელი `players`-შია, კლუბი `clubs`-ში, წუთი `goals`-ში. სამი ცხრილი → ერთი სტრიქონი. ამისთვის არის **JOIN**.
+  </aside>
+</section>
+<section class="slide" data-section="1 · INNER JOIN">
+  <div class="kicker">💡 ახსნა · JOIN … ON</div>
+  <h2>JOIN — <span class="grad">წყვილი id-ით</span></h2>
+  <div class="grid2" style="gap:20px;align-items:start;margin-top:8px">
+    <code-block id="j1" lang="sql" cls="sm" title="SQL">
+SELECT p.last_name, c.name
+FROM players p
+JOIN clubs c ON c.id = p.club_id;
+    </code-block>
+    <code-block id="j1cs" lang="csharp" cls="sm" title="LINQ (C# 21)">
+players.Join(clubs,
+    p => p.ClubId,
+    c => c.Id,
+    (p, c) => new { p.LastName, c.Name });
+    </code-block>
+  </div>
+  <div class="grid3 mt" style="gap:12px">
+    <div class="callout step" style="--a:var(--net);font-size:16px"><b>FROM players p</b> — <code class="i">p</code> არის alias, მოკლე სახელი</div>
+    <div class="callout step" style="--a:var(--asp);font-size:16px"><b>ON</b> — პირობა: რომელი სტრიქონები წყვილდება. ჩვეულებრივ FK = PK</div>
+    <div class="callout step" style="--a:var(--mvc);font-size:16px">ყოველი წყვილი → <b>ერთი</b> სტრიქონი, ორივე ცხრილის სვეტებით</div>
+  </div>
+  <aside class="study">
+### 💡 JOIN … ON
+
+```sql SQL
+SELECT p.last_name, c.name
+FROM players p
+JOIN clubs c ON c.id = p.club_id;
+```
+
+```csharp იგივე LINQ-ით
+players.Join(clubs,
+    p => p.ClubId,
+    c => c.Id,
+    (p, c) => new { p.LastName, c.Name });
+```
+
+- `FROM players p` — `p` **alias**-ია, ცხრილის მოკლე სახელი. სვეტს მივმართავთ `p.last_name`; სავალდებულოა, როცა ორ ცხრილს ერთნაირი სვეტი აქვს (`id`, `name`).
+- `JOIN clubs c ON c.id = p.club_id` — `ON` პირობა ამბობს, რომელი სტრიქონები წყვილდება. თითქმის ყოველთვის: FK = PK.
+- ყოველი წყვილი შედეგში ერთ სტრიქონად ჩნდება, ორივე ცხრილის სვეტებით.
+- `JOIN` და `INNER JOIN` ერთი და იგივეა.
+  </aside>
+</section>
+<section class="slide" data-section="1 · INNER JOIN">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · INNER JOIN</div>
+  <h2>მოთამაშე + <span class="grad">კლუბი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:20px;align-items:start;margin-top:8px">
+    <code-block id="inner" lang="sql" cls="sm" title="league/05-inner-left.sql">
+INSERT INTO clubs (name, city, founded_year) VALUES ('Kolkheti Poti', 'Poti', 1913);
+INSERT INTO players (first_name, last_name, position, birth_date, salary)
+VALUES ('Mate', 'Tsintsadze', 'DF', '2005-03-03', 1200);
+
+SELECT p.first_name, p.last_name, c.name AS club, c.city
+FROM players p
+JOIN clubs c ON c.id = p.club_id
+ORDER BY c.name, p.last_name;
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="inner" data-lines="1-3"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px">ჩვენებისთვის: კლუბი <b>მოთამაშეების გარეშე</b> და მოთამაშე <b>კლუბის გარეშე</b></div>
+      <i class="codestep" data-for="inner" data-lines="5-8"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>13</b> სტრიქონი. <code class="i">AS club</code> — სვეტის სახელი შედეგში</div>
+      <div class="problem step" style="display:block;font-size:16px">Mate და Kolkheti Poti — <b>არ</b> ჩანან: წყვილი არ აქვთ</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ INNER JOIN: მოთამაშე + კლუბი
+
+```sql league/05-inner-left.sql
+INSERT INTO clubs (name, city, founded_year) VALUES ('Kolkheti Poti', 'Poti', 1913);
+INSERT INTO players (first_name, last_name, position, birth_date, salary)
+VALUES ('Mate', 'Tsintsadze', 'DF', '2005-03-03', 1200);
+
+SELECT p.first_name, p.last_name, c.name AS club, c.city
+FROM players p
+JOIN clubs c ON c.id = p.club_id
+ORDER BY c.name, p.last_name;
+```
+
+- ჯერ ჩვენებისთვის ორი სტრიქონი: კლუბი, რომელსაც მოთამაშე არ ჰყავს (Kolkheti Poti), და მოთამაშე, რომელსაც კლუბი არ აქვს (Mate Tsintsadze, `club_id = NULL`).
+- `AS club` — სვეტის სახელი შედეგში (`c.name` სხვაგვარად უბრალოდ `name` იქნებოდა).
+- შედეგი: 13 სტრიქონი. Mate და Kolkheti Poti არ ჩანან — **INNER JOIN მხოლოდ წყვილებს აბრუნებს**: ვისაც მეორე მხარეს წყვილი არ აქვს, შედეგიდან ქრება.
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · LEFT · RIGHT · FULL">
+  <div class="kicker">💡 ახსნა · JOIN-ის ოთხი სახე</div>
+  <h2>ვინ <span class="grad">რჩება</span> წყვილის გარეშე?</h2>
+  <table class="data" style="font-size:17px;margin-top:14px">
+    <tr><th>JOIN</th><th>შედეგში</th><th>players ⟷ clubs</th></tr>
+    <tr class="step"><td class="new">INNER</td><td>მხოლოდ წყვილები</td><td>13 — Mate ❌ Kolkheti ❌</td></tr>
+    <tr class="step"><td class="new">LEFT</td><td>მარცხენა <b>ყველა</b> + წყვილი, თუ აქვს (თუ არა — NULL)</td><td>14 — Mate ✅ (club = NULL)</td></tr>
+    <tr class="step"><td class="new">RIGHT</td><td>მარჯვენა <b>ყველა</b></td><td>14 — Kolkheti ✅ (player = NULL)</td></tr>
+    <tr class="step"><td class="new">FULL</td><td>ორივე მხრიდან ყველა</td><td>15 — ორივე ✅</td></tr>
+  </table>
+  <div class="callout step mt" style="--a:var(--muted);font-size:17px">პრაქტიკაში: <b>INNER</b> და <b>LEFT</b> — 95%. RIGHT = LEFT, ცხრილები გაცვლილი</div>
+  <aside class="study">
+### 💡 JOIN-ის ოთხი სახე
+
+`players p ... JOIN clubs c ON c.id = p.club_id` — `players` მარცხენაა, `clubs` მარჯვენა.
+
+| JOIN | შედეგში | players ⟷ clubs |
+|---|---|---|
+| `INNER` | მხოლოდ წყვილები | 13 — Mate და Kolkheti Poti არ ჩანან |
+| `LEFT` | მარცხენა ცხრილის **ყველა** სტრიქონი + წყვილი, თუ აქვს; თუ არა — მარჯვენა სვეტები NULL | 14 — Mate ჩანს, `club` = NULL |
+| `RIGHT` | მარჯვენა ცხრილის ყველა სტრიქონი | 14 — Kolkheti Poti ჩანს, მოთამაშის სვეტები NULL |
+| `FULL` | ორივე მხრიდან ყველა | 15 — ორივე ჩანს |
+
+- პრაქტიკაში თითქმის ყოველთვის `INNER` ან `LEFT`. `RIGHT` იგივე `LEFT`-ია, ცხრილები გაცვლილი — მარცხნიდან კითხვა უფრო ბუნებრივია.
+- `LEFT JOIN` = `LEFT OUTER JOIN` (OUTER არასავალდებულოა).
+  </aside>
+</section>
+<section class="slide" data-section="2 · LEFT · RIGHT · FULL">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · LEFT JOIN</div>
+  <h2>„ყველა“ და <span class="grad">„ვისაც არ აქვს“</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="left" lang="sql" cls="xs" title="league/05-inner-left.sql">
+SELECT c.name, s.name AS stadium, s.capacity
+FROM clubs c
+LEFT JOIN stadiums s ON s.club_id = c.id
+ORDER BY c.name;
+
+SELECT c.name
+FROM clubs c
+LEFT JOIN stadiums s ON s.club_id = c.id
+WHERE s.id IS NULL;
+
+SELECT p.first_name, p.last_name
+FROM players p
+LEFT JOIN goals g ON g.player_id = p.id
+WHERE g.id IS NULL
+ORDER BY p.last_name;
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="left" data-lines="1-4"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px">5 კლუბი — Iberia და Kolkheti: stadium = <b>NULL</b></div>
+      <i class="codestep" data-for="left" data-lines="6-9"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>LEFT + IS NULL</b> = „ვისაც არ აქვს“ → Iberia 1999, Kolkheti Poti</div>
+      <i class="codestep" data-for="left" data-lines="11-15"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px">გოლის გარეშე → Beridze, Japaridze, Kiladze, Tsintsadze</div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">IS NULL — მარჯვენა ცხრილის <b>PK</b>-ზე: ის NULL მხოლოდ მაშინაა, როცა წყვილი არ არის</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ LEFT JOIN: „ყველა“ და „ვისაც არ აქვს“
+
+```sql league/05-inner-left.sql
+SELECT c.name, s.name AS stadium, s.capacity
+FROM clubs c
+LEFT JOIN stadiums s ON s.club_id = c.id
+ORDER BY c.name;
+
+SELECT c.name
+FROM clubs c
+LEFT JOIN stadiums s ON s.club_id = c.id
+WHERE s.id IS NULL;
+
+SELECT p.first_name, p.last_name
+FROM players p
+LEFT JOIN goals g ON g.player_id = p.id
+WHERE g.id IS NULL
+ORDER BY p.last_name;
+```
+
+- პირველი: ყველა კლუბი (5), სტადიონით — თუ აქვს. Iberia 1999-ს და Kolkheti Poti-ს `stadium` და `capacity` NULL აქვთ.
+- **LEFT JOIN + `WHERE მარჯვენა.id IS NULL`** — კლასიკური ნიმუში „ვისაც არ აქვს“: კლუბები სტადიონის გარეშე → Iberia 1999, Kolkheti Poti.
+- მოთამაშეები გოლის გარეშე → Beridze, Japaridze, Kiladze, Tsintsadze. (ვისაც 3 გოლი აქვს, LEFT JOIN-ში 3 სტრიქონად ჩანს — მაგრამ IS NULL მათ მაინც ფილტრავს.)
+- `IS NULL` მარჯვენა ცხრილის **PK**-ზე ვამოწმებთ: PK არასდროს არის NULL ნამდვილ სტრიქონში, ამიტომ NULL მხოლოდ იმას ნიშნავს, რომ წყვილი არ მოიძებნა.
+  </aside>
+</section>
+<section class="slide" data-section="2 · LEFT · RIGHT · FULL">
+  <div class="kicker c-red">💥 მახე · ON თუ WHERE?</div>
+  <h2>LEFT JOIN, რომელიც <span class="c-red">INNER გახდა</span></h2>
+  <div class="grid2" style="gap:20px;align-items:start;margin-top:10px">
+    <code-block id="trap" lang="sql" cls="sm" title="❌ WHERE-ში">
+SELECT p.last_name, g.minute
+FROM players p
+LEFT JOIN goals g ON g.player_id = p.id
+WHERE g.minute > 45;
+    </code-block>
+    <code-block id="trap2" lang="sql" cls="sm" title="✅ ON-ში">
+SELECT p.last_name, g.minute
+FROM players p
+LEFT JOIN goals g ON g.player_id = p.id
+                 AND g.minute > 45;
+    </code-block>
+  </div>
+  <div class="grid2 mt" style="gap:16px">
+    <div class="problem step" style="display:block;font-size:16px">გოლის გარეშე მოთამაშეს <code class="i">minute = NULL</code> → <code class="i">NULL &gt; 45</code> არ არის true → WHERE <b>შლის</b>. „ყველა მოთამაშე“ აღარ არის</div>
+    <div class="solve step" style="display:block;font-size:16px">პირობა <b>მარჯვენა</b> ცხრილზე → <b>ON</b>-ში: ყველა მოთამაშე რჩება, გოლი — მხოლოდ მეორე ტაიმის</div>
+  </div>
+  <aside class="study">
+### 💥 მახე: ON თუ WHERE?
+
+```sql ❌ WHERE-ში
+SELECT p.last_name, g.minute
+FROM players p
+LEFT JOIN goals g ON g.player_id = p.id
+WHERE g.minute > 45;
+```
+
+```sql ✅ ON-ში
+SELECT p.last_name, g.minute
+FROM players p
+LEFT JOIN goals g ON g.player_id = p.id
+                 AND g.minute > 45;
+```
+
+- მიზანი: ყველა მოთამაშე და, თუ აქვს, მეორე ტაიმის გოლები.
+- ❌ `WHERE g.minute > 45`: გოლის გარეშე მოთამაშეს `minute` NULL აქვს, `NULL > 45` true არ არის — `WHERE` ამ სტრიქონს შლის. LEFT JOIN პრაქტიკულად INNER-ად იქცევა.
+- ✅ პირობა მარჯვენა ცხრილზე `ON`-ში: ის მხოლოდ იმას წყვეტს, რომელი გოლი დაწყვილდეს. მოთამაშე, რომელსაც მეორე ტაიმის გოლი არ აქვს, მაინც რჩება — `minute = NULL`-ით.
+- წესი: LEFT JOIN-ში **მარჯვენა** ცხრილის პირობა — `ON`-ში; **მარცხენა** ცხრილის პირობა — `WHERE`-ში. გამონაკლისი — `IS NULL` ნიმუში „ვისაც არ აქვს“.
+  </aside>
+</section>
+<section class="slide" data-section="2 · LEFT · RIGHT · FULL">
+  <div class="kicker c-mvc">⌨️ ერთად · RIGHT და FULL</div>
+  <h2>მარჯვნიდან და <span class="grad">ორივე მხრიდან</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:20px;align-items:start;margin-top:10px">
+    <code-block id="rf" lang="sql" cls="sm" title="league/05-right-full.sql">
+SELECT c.name, s.name AS stadium
+FROM stadiums s
+RIGHT JOIN clubs c ON c.id = s.club_id;
+
+SELECT c.name AS club, p.last_name
+FROM clubs c
+FULL JOIN players p ON p.club_id = c.id
+WHERE c.id IS NULL OR p.id IS NULL;
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="rf" data-lines="1-3"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px">იგივე შედეგი, რაც <b>clubs LEFT JOIN stadiums</b> — უბრალოდ რიგი გაცვლილი</div>
+      <i class="codestep" data-for="rf" data-lines="5-8"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>FULL</b> + ორივე IS NULL — „ობლები“ ორივე მხრიდან: Kolkheti (მოთამაშის გარეშე) და Tsintsadze (კლუბის გარეშე)</div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">FULL იშვიათია: მონაცემის <b>შემოწმებისთვის</b>, ორი სიის შედარებისთვის</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ RIGHT და FULL JOIN
+
+```sql league/05-right-full.sql
+SELECT c.name, s.name AS stadium
+FROM stadiums s
+RIGHT JOIN clubs c ON c.id = s.club_id;
+
+SELECT c.name AS club, p.last_name
+FROM clubs c
+FULL JOIN players p ON p.club_id = c.id
+WHERE c.id IS NULL OR p.id IS NULL;
+```
+
+- `RIGHT JOIN` — მარჯვენა ცხრილის ყველა სტრიქონი. `stadiums s RIGHT JOIN clubs c` = `clubs c LEFT JOIN stadiums s` — შედეგი იგივეა.
+- `FULL JOIN` — ორივე მხრიდან ყველა. `WHERE c.id IS NULL OR p.id IS NULL` — მხოლოდ „ობლები“: Kolkheti Poti (მოთამაშეები არ ჰყავს) და Mate Tsintsadze (კლუბი არ აქვს).
+- FULL იშვიათია — ძირითადად მონაცემის შემოწმებისთვის და ორი სიის შედარებისთვის.
+  </aside>
+</section>
+
+<section class="slide" data-section="3 · ბევრი ცხრილი">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ოთხი ცხრილი</div>
+  <h2>გოლი — <span class="grad">სრულად</span></h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:20px;align-items:start;margin-top:10px">
+    <code-block id="many" lang="sql" cls="sm" title="league/05-many.sql">
+SELECT m.played_at, p.first_name, p.last_name, c.name AS club, g.minute
+FROM goals g
+JOIN players p ON p.id = g.player_id
+JOIN clubs   c ON c.id = p.club_id
+JOIN matches m ON m.id = g.match_id
+ORDER BY m.played_at, g.minute;
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="many" data-lines="2-3"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px">ვიწყებთ <b>goals</b>-იდან — ის, რის სიასაც ვაჩვენებთ</div>
+      <i class="codestep" data-for="many" data-lines="4"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px">JOIN-ს წინა JOIN-ის ცხრილთან: goals → players → <b>clubs</b></div>
+      <i class="codestep" data-for="many" data-lines="5"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px">და ისევ goals → matches. ყოველი JOIN — ერთი ისარი ER დიაგრამაზე</div>
+      <div class="solve step" style="display:block;font-size:16px">16 სტრიქონი: „Saba Lobjanidze · Dinamo Tbilisi · 23“ ✅</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ოთხი ცხრილი ერთ მოთხოვნაში
+
+```sql league/05-many.sql
+SELECT m.played_at, p.first_name, p.last_name, c.name AS club, g.minute
+FROM goals g
+JOIN players p ON p.id = g.player_id
+JOIN clubs   c ON c.id = p.club_id
+JOIN matches m ON m.id = g.match_id
+ORDER BY m.played_at, g.minute;
+```
+
+- დაიწყე იმ ცხრილიდან, რის სიასაც აჩვენებ — აქ `goals` (თითო სტრიქონი თითო გოლზე).
+- ყოველი შემდეგი JOIN უკავშირდება უკვე დამატებულ ნებისმიერ ცხრილს: `goals → players → clubs`, `goals → matches`.
+- ყოველი JOIN ER დიაგრამის ერთი ისარია — დიაგრამაზე გზას მიჰყვები.
+- შედეგი — 16 სტრიქონი, პირველი: 2026-03-07, Saba Lobjanidze, Dinamo Tbilisi, 23. ⚠️ კლუბი აქ მოთამაშის **ახლანდელი** კლუბია, არა გოლის დროინდელი — ტრანსფერის შემდეგ შეიცვლება.
+  </aside>
+</section>
+<section class="slide" data-section="3 · ბევრი ცხრილი">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ერთი ცხრილი ორჯერ</div>
+  <h2>მასპინძელი და <span class="grad">სტუმარი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:20px;align-items:start;margin-top:10px">
+    <code-block id="twice" lang="sql" cls="sm" title="league/05-many.sql">
+SELECT m.played_at, h.name AS home, m.home_goals, m.away_goals, a.name AS away
+FROM matches m
+JOIN clubs h ON h.id = m.home_club_id
+JOIN clubs a ON a.id = m.away_club_id
+ORDER BY m.played_at;
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="twice" data-lines="3-4"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>clubs</b> ორჯერ — ორი alias: <code class="i">h</code> (home), <code class="i">a</code> (away). აქ alias <b>სავალდებულოა</b></div>
+      <i class="codestep" data-for="twice" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><code class="i">h.name AS home</code>, <code class="i">a.name AS away</code> — ორი „name“ სხვადასხვა სახელით</div>
+      <table class="data step" style="font-size:14px"><tr><th>home</th><th></th><th>away</th></tr><tr><td>Dinamo Tbilisi</td><td>2:1</td><td>Torpedo Kutaisi</td></tr><tr><td>Dila Gori</td><td>0:0</td><td>Iberia 1999</td></tr></table>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ერთი ცხრილი ორჯერ
+
+```sql league/05-many.sql
+SELECT m.played_at, h.name AS home, m.home_goals, m.away_goals, a.name AS away
+FROM matches m
+JOIN clubs h ON h.id = m.home_club_id
+JOIN clubs a ON a.id = m.away_club_id
+ORDER BY m.played_at;
+```
+
+- `matches`-ს ორი FK აქვს ერთსა და იმავე `clubs`-ზე. ამიტომ `clubs` ორჯერ შეგვყავს, ორი სხვადასხვა alias-ით: `h` — მასპინძელი, `a` — სტუმარი. აქ alias სავალდებულოა — თორემ ბაზამ არ იცის, რომელ „clubs“-ს გულისხმობ.
+- `h.name AS home`, `a.name AS away` — შედეგში ორი სვეტი ორი სხვადასხვა სახელით.
+- შედეგი — 7 მატჩი; ბოლოს (03-28) ანგარიში NULL-ია: ჯერ არ თამაშდება.
+  </aside>
+</section>
+<section class="slide" data-section="3 · ბევრი ცხრილი">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · UNION</div>
+  <h2>ორი შედეგი — <span class="grad">ერთმანეთის ქვეშ</span></h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="un" lang="sql" cls="xs" title="league/05-union.sql">
+SELECT h.name FROM matches m JOIN clubs h ON h.id = m.home_club_id
+UNION
+SELECT a.name FROM matches m JOIN clubs a ON a.id = m.away_club_id
+ORDER BY 1;
+
+SELECT h.name FROM matches m JOIN clubs h ON h.id = m.home_club_id
+UNION ALL
+SELECT a.name FROM matches m JOIN clubs a ON a.id = m.away_club_id;
+
+SELECT name AS found, 'club' AS kind FROM clubs WHERE name ILIKE '%ia%'
+UNION ALL
+SELECT first_name || ' ' || last_name, 'player' FROM players WHERE last_name ILIKE '%ia%';
+    </code-block>
+    <div class="col" style="gap:11px">
+      <i class="codestep" data-for="un" data-lines="1-4"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>UNION</b> — გამეორებების გარეშე: 4 კლუბი (Kolkheti არ უთამაშია)</div>
+      <i class="codestep" data-for="un" data-lines="6-8"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>UNION ALL</b> — ყველა: 7 × 2 = 14. უფრო სწრაფია — არაფერს ადარებს</div>
+      <i class="codestep" data-for="un" data-lines="10-12"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px">ძებნა „ყველგან“: სვეტების <b>რაოდენობა</b> და <b>ტიპები</b> ემთხვევა, სახელები — პირველიდან</div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">JOIN — სვეტებს ამატებს <b>გვერდით</b>; UNION — სტრიქონებს <b>ქვემოთ</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ UNION და UNION ALL
+
+```sql league/05-union.sql
+SELECT h.name FROM matches m JOIN clubs h ON h.id = m.home_club_id
+UNION
+SELECT a.name FROM matches m JOIN clubs a ON a.id = m.away_club_id
+ORDER BY 1;
+
+SELECT h.name FROM matches m JOIN clubs h ON h.id = m.home_club_id
+UNION ALL
+SELECT a.name FROM matches m JOIN clubs a ON a.id = m.away_club_id;
+
+SELECT name AS found, 'club' AS kind FROM clubs WHERE name ILIKE '%ia%'
+UNION ALL
+SELECT first_name || ' ' || last_name, 'player' FROM players WHERE last_name ILIKE '%ia%';
+```
+
+- **JOIN** სვეტებს ამატებს გვერდით; **UNION** ორი მოთხოვნის სტრიქონებს აწყობს ერთმანეთის ქვეშ.
+- `UNION` გამეორებებს შლის → 4 კლუბი, რომლებმაც ითამაშეს (Kolkheti Poti — არა). `UNION ALL` ყველაფერს ტოვებს → 14 (7 მატჩი × 2) და უფრო სწრაფია, რადგან სტრიქონებს არ ადარებს.
+- პირობა: ორივე მოთხოვნას სვეტების ერთნაირი **რაოდენობა** და თავსებადი **ტიპები** აქვს. სვეტების სახელები პირველი მოთხოვნიდან მოდის (`found`, `kind`).
+- `ORDER BY` — ერთხელ, ბოლოს, მთელ შედეგზე. `ORDER BY 1` — პირველი სვეტით.
+- `||` — ტექსტების შეერთება; `'club' AS kind` — მუდმივი მნიშვნელობა ყოველ სტრიქონში.
+- ძებნა „ia“ → Iberia 1999 (club), Levan Shengelia, Sandro Kvaratskhelia (player).
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">დაყავი შენახვისას —<br><span class="grad">შეაერთე კითხვისას</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><code class="i">JOIN t x ON x.id = y.t_id</code> + alias</li><li>INNER — წყვილები · LEFT — მარცხენა ყველა</li><li>LEFT + <code class="i">IS NULL</code> = „ვისაც არ აქვს“; მარჯვენას პირობა — ON-ში</li><li>ერთი ცხრილი ორჯერ — ორი alias · UNION / UNION ALL</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">📊 <b>აგრეგაცია</b>: COUNT, SUM, GROUP BY — და ტურნირის ცხრილი: ქულები, გოლების სხვაობა</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🔀</div>
+  <aside class="study">
+## შეჯამება · დაყავი შენახვისას — შეაერთე კითხვისას
+
+**დაიმახსოვრე:**
+
+1. `FROM a x JOIN b y ON y.id = x.b_id` — `ON` ამბობს, რომელი სტრიქონები წყვილდება (ჩვეულებრივ FK = PK); alias-ები `x`, `y`.
+2. **INNER** — მხოლოდ წყვილები. **LEFT** — მარცხენა ყველა, წყვილის გარეშე მარჯვენა სვეტები NULL. **RIGHT** — პირიქით. **FULL** — ორივე მხრიდან.
+3. „ვისაც არ აქვს“ — `LEFT JOIN … WHERE მარჯვენა.id IS NULL`.
+4. LEFT JOIN-ში მარჯვენა ცხრილის პირობა `ON`-ში წერე, არა `WHERE`-ში — თორემ INNER-ად იქცევა.
+5. ბევრი ცხრილი — JOIN-ების ჯაჭვი ER დიაგრამის ისრებით; ერთი ცხრილი ორჯერ — ორი alias (`h`, `a`).
+6. `UNION` (გამეორების გარეშე) / `UNION ALL` (ყველა, უფრო სწრაფი): სვეტების ერთნაირი რაოდენობა და ტიპები.
+
+### ⏭️ შემდეგ
+
+📊 აგრეგაცია: COUNT, SUM, GROUP BY — და ტურნირის ცხრილი: ქულები, გოლების სხვაობა.
+  </aside>
+</section>
+<lecture-homework/>

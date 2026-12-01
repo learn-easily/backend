@@ -1,0 +1,476 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     SQL · ლექცია 04 — ნორმალიზაცია: ერთი დიდი ცხრილი → ანომალიები → 1NF/2NF/3NF → შეგნებული დენორმალიზაცია → enum → ცხრილი → positions/seasons/transfers → C# კლასები → ცხრილები
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">SQL · ლექცია 04</div>
+    <h1 class="in" style="--d:.15s">ნორმალიზაცია —<br><span class="grad">ყოველი ფაქტი ერთხელ</span></h1>
+    <p class="lead in mt" style="--d:.35s">ცხრილი შეიძლება მუშაობდეს და მაინც ცუდი იყოს — სამი წესი, რომ თავის თავს არ ეწინააღმდეგებოდეს 🧹</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">1️⃣</div><div class="l">1NF</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">2️⃣</div><div class="l">2NF</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">3️⃣</div><div class="l">3NF</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · ანომალიები">
+  <div class="kicker c-red">💥 პრობლემა · ერთი დიდი ცხრილი</div>
+  <h2><code class="i">match_report</code> — <span class="c-red">ყველაფერი ერთად</span></h2>
+  <table class="data in" style="font-size:15px;margin-top:14px">
+    <tr><th>match_date</th><th>home_club</th><th>home_city</th><th>away_club</th><th>away_city</th><th>score</th><th>scorers</th></tr>
+    <tr><td>2026-03-07</td><td>Dinamo Tbilisi</td><td class="bad">Tbilisi</td><td>Torpedo Kutaisi</td><td>Kutaisi</td><td>2:1</td><td class="bad">Lobjanidze 23, Gelashvili 67, Shengelia 80</td></tr>
+    <tr><td>2026-03-15</td><td>Iberia 1999</td><td>Tbilisi</td><td>Dinamo Tbilisi</td><td class="bad">Tbilisi</td><td>1:2</td><td class="bad">Abashidze 30, Lobjanidze 50, Lobjanidze 88</td></tr>
+  </table>
+  <div class="grid2 mt" style="gap:16px">
+    <div class="callout step" style="--a:var(--net);font-size:17px">Excel-ში ასე ჩაწერდი — და <b>მუშაობს</b>: ერთი SELECT და ყველაფერი ჩანს</div>
+    <div class="problem step" style="display:block;font-size:17px">Dinamo-ს ქალაქი <b>ორ</b> ადგილას · „რამდენი გოლი აქვს Lobjanidze-ს?“ — <b>ტექსტში</b> ძებნა</div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: ერთი დიდი ცხრილი
+
+```sql league/04-bad-table.sql
+CREATE TABLE match_report (
+    match_date date,
+    home_club  varchar(100),
+    home_city  varchar(100),
+    away_club  varchar(100),
+    away_city  varchar(100),
+    score      varchar(5),
+    scorers    text
+);
+```
+
+| match_date | home_club | home_city | away_club | away_city | score | scorers |
+|---|---|---|---|---|---|---|
+| 2026-03-07 | Dinamo Tbilisi | Tbilisi | Torpedo Kutaisi | Kutaisi | 2:1 | Lobjanidze 23, Gelashvili 67, Shengelia 80 |
+| 2026-03-15 | Iberia 1999 | Tbilisi | Dinamo Tbilisi | Tbilisi | 1:2 | Abashidze 30, Lobjanidze 50, Lobjanidze 88 |
+
+ასე ჩაწერდი Excel-ში — და ერთი შეხედვით მუშაობს. მაგრამ Dinamo-ს ქალაქი ორ ადგილას წერია, ხოლო „რამდენი გოლი გაიტანა Lobjanidze-მ?“ — ტექსტში ძებნა და ხელით დათვლაა.
+  </aside>
+</section>
+<section class="slide" data-section="1 · ანომალიები">
+  <div class="kicker">💡 ახსნა · სამი ანომალია</div>
+  <h2>ცხრილი <span class="grad">თავის თავს ეწინააღმდეგება</span></h2>
+  <div class="grid3" style="gap:16px;margin-top:14px">
+    <div class="card accent step" style="--a:var(--red)"><h3>✏️ განახლების</h3><p class="small">Dinamo გადავიდა Rustavi-ში → შეცვალე <b>ყველა</b> სტრიქონში, ორივე სვეტში. ერთი გამოგრჩა — ორი ქალაქი</p></div>
+    <div class="card accent step" style="--a:var(--asp)"><h3>➕ ჩასმის</h3><p class="small">ახალი კლუბი, ჯერ მატჩის გარეშე — <b>ვერ</b> ჩაწერ: მატჩის სტრიქონი არ არსებობს</p></div>
+    <div class="card accent step" style="--a:var(--mvc)"><h3>🗑️ წაშლის</h3><p class="small">წაშალე Iberia-ს ერთადერთი მატჩი — <b>Iberia-ს ქალაქიც</b> დაიკარგა</p></div>
+  </div>
+  <code-block id="anom" lang="sql" cls="sm" title="league/04-bad-table.sql">
+UPDATE match_report SET home_city = 'Rustavi' WHERE home_club = 'Dinamo Tbilisi';
+SELECT home_club, home_city, away_club, away_city FROM match_report;   -- Rustavi და Tbilisi ერთდროულად
+  </code-block>
+  <aside class="study">
+### 💡 სამი ანომალია
+
+| ანომალია | მაგალითი |
+|---|---|
+| ✏️ **განახლების** | Dinamo გადავიდა Rustavi-ში — ქალაქი ყველა სტრიქონში, `home_city`-შიც და `away_city`-შიც უნდა შეიცვალოს. ერთი გამოგრჩა — ბაზაში Dinamo ორ ქალაქშია |
+| ➕ **ჩასმის** | ახალი კლუბი, რომელსაც ჯერ მატჩი არ უთამაშია — ვერ ჩაიწერება: კლუბი მხოლოდ მატჩის სტრიქონში არსებობს |
+| 🗑️ **წაშლის** | Iberia 1999-ს ერთადერთი მატჩის წაშლა მის ქალაქსაც „წაშლის“ — სხვაგან არსად წერია |
+
+```sql league/04-bad-table.sql
+UPDATE match_report SET home_city = 'Rustavi' WHERE home_club = 'Dinamo Tbilisi';
+SELECT home_club, home_city, away_club, away_city FROM match_report;   -- Rustavi და Tbilisi ერთდროულად
+```
+
+სამივეს ერთი მიზეზი აქვს: **ერთი ფაქტი რამდენიმე ადგილას წერია** ან **ორი სხვადასხვა ფაქტი ერთ სტრიქონშია** მიბმული. ნორმალიზაცია ამას ასწორებს.
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · 1NF · 2NF · 3NF">
+  <div class="kicker">💡 ახსნა · 1NF</div>
+  <h2>1NF — უჯრაში <span class="grad">ერთი მნიშვნელობა</span></h2>
+  <div class="grid2" style="gap:22px;align-items:start;margin-top:12px">
+    <div class="col" style="gap:10px">
+      <div class="mono b c-red">❌ scorers</div>
+      <table class="data in" style="font-size:16px"><tr><th>match</th><th>scorers</th></tr><tr><td>03-07</td><td class="bad">Lobjanidze 23, Gelashvili 67, Shengelia 80</td></tr></table>
+      <div class="mono b" style="color:var(--mvc)">✅ goals</div>
+      <table class="data in" style="font-size:16px"><tr><th>match_id</th><th>player_id</th><th>minute</th></tr><tr><td>03-07</td><td>Lobjanidze</td><td>23</td></tr><tr><td>03-07</td><td>Gelashvili</td><td>67</td></tr><tr><td>03-07</td><td>Shengelia</td><td>80</td></tr></table>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px"><b>წესი:</b> ყოველ უჯრაში — ერთი მნიშვნელობა. არც სია, არც „player1, player2“ სვეტები</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px"><b>გასწორება:</b> სია → ცალკე ცხრილი, თითო ელემენტი თითო სტრიქონი + FK</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:17px">C#: <code class="i">List&lt;Goal&gt;</code> ობიექტში → ბაზაში <b>ცხრილი</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 1NF — უჯრაში ერთი მნიშვნელობა
+
+**წესი:** ცხრილის ყოველ უჯრაში ერთი მნიშვნელობაა. არა სია (`'Lobjanidze 23, Gelashvili 67'`), არა გამეორებული სვეტები (`scorer1`, `scorer2`, `scorer3`).
+
+**დარღვევა:** `match_report.scorers` — ერთ უჯრაში მთელი სია. „რამდენი გოლი აქვს Lobjanidze-ს“ — ტექსტის დაჭრა და დათვლა; გოლის წუთის შეცვლა — ტექსტის რედაქტირება.
+
+**გასწორება:** სია → ცალკე ცხრილი, თითო ელემენტი თითო სტრიქონი, FK მშობელზე. ჩვენ ეს 03-ზე უკვე გავაკეთეთ: `goals (match_id, player_id, minute)`.
+
+C#-ში ობიექტს სია შეუძლია ჰქონდეს (`List<Goal>`); ბაზაში ყოველი სია ცალკე ცხრილია.
+  </aside>
+</section>
+<section class="slide" data-section="2 · 1NF · 2NF · 3NF">
+  <div class="kicker">💡 ახსნა · 2NF</div>
+  <h2>2NF — <span class="grad">მთელ</span> გასაღებზე</h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:22px;align-items:start;margin-top:12px">
+    <table class="data in" style="font-size:15px">
+      <tr><th>match_id 🔑</th><th>player_id 🔑</th><th>is_starter</th><th>played_at</th><th>last_name</th></tr>
+      <tr><td>M1</td><td>P4</td><td>true</td><td class="bad">03-07 18:00</td><td class="bad">Lobjanidze</td></tr>
+      <tr><td>M1</td><td>P5</td><td>true</td><td class="bad">03-07 18:00</td><td>Shengelia</td></tr>
+      <tr><td>M4</td><td>P4</td><td>false</td><td>03-15 16:00</td><td class="bad">Lobjanidze</td></tr>
+    </table>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px"><b>წესი:</b> შედგენილი გასაღებისას ყოველი სვეტი <b>მთელ</b> გასაღებზეა დამოკიდებული</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px"><code class="i">is_starter</code> — წყვილის ✅ · <code class="i">played_at</code> — მხოლოდ <b>მატჩის</b> ❌ · <code class="i">last_name</code> — მხოლოდ <b>მოთამაშის</b> ❌</div>
+      <div class="solve step" style="display:block;font-size:17px">გასწორება: <code class="i">match_lineups</code> + <code class="i">matches</code> + <code class="i">players</code> — 03-ის სქემა</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 2NF — მთელ გასაღებზე
+
+**წესი (1NF-ის შემდეგ):** თუ primary key შედგენილია (რამდენიმე სვეტი), ყოველი სხვა სვეტი **მთელ** გასაღებზეა დამოკიდებული — არა მის ნაწილზე.
+
+| match_id 🔑 | player_id 🔑 | is_starter | played_at | last_name |
+|---|---|---|---|---|
+| M1 | P4 | true | 03-07 18:00 | Lobjanidze |
+| M1 | P5 | true | 03-07 18:00 | Shengelia |
+| M4 | P4 | false | 03-15 16:00 | Lobjanidze |
+
+- `is_starter` — წყვილის ფაქტია („ეს მოთამაშე ამ მატჩში ძირითადში იყო“) ✅
+- `played_at` — მხოლოდ **მატჩის** ფაქტია: მატჩის ყველა მოთამაშესთან მეორდება ❌
+- `last_name` — მხოლოდ **მოთამაშის** ფაქტია: მის ყველა მატჩთან მეორდება ❌
+
+**გასწორება:** გასაღების ნაწილზე დამოკიდებული სვეტები თავის ცხრილში გადადის: `played_at` → `matches`, `last_name` → `players`, შუალედურში რჩება მხოლოდ `match_lineups (match_id, player_id, is_starter)` — ზუსტად 03-ის სქემა.
+
+ერთსვეტიანი PK-ის (uuid id) ცხრილი 1NF-ში თუ არის, 2NF-შიც ავტომატურად არის — ნაწილი, რომელზეც დამოკიდებული იქნებოდა, არ აქვს.
+  </aside>
+</section>
+<section class="slide" data-section="2 · 1NF · 2NF · 3NF">
+  <div class="kicker">💡 ახსნა · 3NF</div>
+  <h2>3NF — <span class="grad">მხოლოდ</span> გასაღებზე</h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:22px;align-items:start;margin-top:12px">
+    <div class="col" style="gap:10px">
+      <table class="data in" style="font-size:16px">
+        <tr><th>id 🔑</th><th>last_name</th><th>club_id</th><th>club_city</th></tr>
+        <tr><td>P1</td><td>Beridze</td><td>Dinamo</td><td class="bad">Tbilisi</td></tr>
+        <tr><td>P2</td><td>Kapanadze</td><td>Dinamo</td><td class="bad">Tbilisi</td></tr>
+        <tr><td>P5</td><td>Shengelia</td><td>Torpedo</td><td>Kutaisi</td></tr>
+      </table>
+      <div class="mono step" style="font-size:18px;text-align:center">id → club_id → <span class="c-red">club_city</span></div>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px"><b>წესი:</b> სვეტი არ არის დამოკიდებული <b>სხვა არაგასაღებ</b> სვეტზე</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px"><code class="i">club_city</code> მოთამაშის ფაქტი კი არა — <b>კლუბის</b>ია</div>
+      <div class="solve step" style="display:block;font-size:17px">გასწორება: ქალაქი → <code class="i">clubs.city</code>. ერთხელ</div>
+      <div class="callout step" style="--a:var(--muted);font-size:16px">მოკლედ სამივე: <b>გასაღებზე, მთელ გასაღებზე და მხოლოდ გასაღებზე</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 3NF — მხოლოდ გასაღებზე
+
+**წესი (2NF-ის შემდეგ):** არც ერთი სვეტი არ არის დამოკიდებული სხვა **არაგასაღებ** სვეტზე.
+
+| id 🔑 | last_name | club_id | club_city |
+|---|---|---|---|
+| P1 | Beridze | Dinamo | Tbilisi |
+| P2 | Kapanadze | Dinamo | Tbilisi |
+| P5 | Shengelia | Torpedo | Kutaisi |
+
+`club_city` მოთამაშეზე კი არა, `club_id`-ზეა დამოკიდებული: id → club_id → club_city. ეს კლუბის ფაქტია და Dinamo-ს ყველა მოთამაშესთან მეორდება.
+
+**გასწორება:** ქალაქი თავის ცხრილში — `clubs.city`, ერთხელ.
+
+**სამივე ერთად, მოკლედ:** ყოველი სვეტი დამოკიდებულია **გასაღებზე** (1NF), **მთელ გასაღებზე** (2NF) და **მხოლოდ გასაღებზე** (3NF). პრაქტიკული კითხვა ყოველ სვეტზე: „ეს ფაქტი ამ ცხრილის id-ს ეკუთვნის, თუ სხვა რამეს?“
+  </aside>
+</section>
+<section class="slide" data-section="2 · 1NF · 2NF · 3NF">
+  <div class="kicker">💡 ახსნა · შეგნებული დენორმალიზაცია</div>
+  <h2>როდის <span class="grad">ვიმეორებთ</span> შეგნებულად</h2>
+  <div class="grid2" style="gap:18px;margin-top:14px;align-items:start">
+    <div class="card accent step" style="--a:var(--net)"><h3>📸 ფასის „ფოტო“</h3><p class="small mono">order_items.unit_price</p><p class="small">პროდუქტის ფასი ხვალ შეიცვლება — <b>გუშინდელი</b> შეკვეთის თანხა არა. ეს სხვა ფაქტია: „რა ფასად იყიდა“. Shop-ში <code class="i">OrderItem.UnitPrice</code> სწორედ ამიტომ იყო</p></div>
+    <div class="card accent step" style="--a:var(--asp)"><h3>⚡ შენახული ანგარიში</h3><p class="small mono">matches.home_goals / away_goals</p><p class="small">გოლებიდანაც დაითვლება — მაგრამ ტურნირის ცხრილი ყოველ ჯერზე ათასობით გოლს ითვლიდა. ფასი: გოლის დამატებისას ანგარიშიც <b>უნდა</b> განახლდეს</p></div>
+  </div>
+  <div class="callout step mt" style="--a:var(--muted);font-size:17px">წესი: ჯერ <b>ნორმალიზება</b>. გამეორება — მხოლოდ კონკრეტული მიზეზით და კომენტარით</div>
+  <aside class="study">
+### 💡 შეგნებული დენორმალიზაცია
+
+ზოგჯერ ფაქტს განზრახ ვიმეორებთ:
+
+- 📸 **ფასის „ფოტო“** — `order_items.unit_price`. პროდუქტის ფასი ხვალ შეიცვლება, გუშინდელი შეკვეთის თანხა კი არ უნდა შეიცვალოს. სინამდვილეში ეს გამეორებაც არ არის — სხვა ფაქტია: „რა ფასად იყიდა იმ დღეს“. Shop-ის `OrderItem.UnitPrice` სწორედ ამიტომ არსებობდა.
+- ⚡ **შენახული ანგარიში** — `matches.home_goals`, `away_goals`. ის `goals`-იდანაც დაითვლება, მაგრამ ტურნირის ცხრილი ყოველ გახსნაზე ყველა გოლს გადაითვლიდა. ფასი: გოლის დამატება / წაშლისას ანგარიშიც უნდა განახლდეს, თორემ ორი წყარო ერთმანეთს არ დაემთხვევა.
+
+**წესი:** ჯერ ნორმალიზება. გამეორება — მხოლოდ კონკრეტული მიზეზით (სიჩქარე, ისტორია) და კომენტარით, რომ შემდეგმა დეველოპერმა იცოდეს, რატომ.
+  </aside>
+</section>
+
+<section class="slide" data-section="3 · enum → ცხრილი">
+  <div class="kicker">💡 ახსნა · enum → ცხრილი</div>
+  <h2>enum — <span class="grad">ცხრილი თუ მნიშვნელობა?</span></h2>
+  <table class="data" style="font-size:17px;margin-top:14px">
+    <tr><th>C# enum</th><th>ბაზაში</th><th>რატომ</th></tr>
+    <tr class="step"><td class="mono">Category</td><td class="new">categories ცხრილი</td><td>ადმინი ახალ კატეგორიას <b>თვითონ</b> ამატებს — პროგრამისტის გარეშე</td></tr>
+    <tr class="step"><td class="mono">OrderStatus</td><td class="new">varchar + CHECK</td><td>კოდი <b>იქცევა</b> სტატუსის მიხედვით (Paid → მეილი). ახალი სტატუსი ისედაც ახალ კოდს ითხოვს</td></tr>
+    <tr class="step"><td class="mono">Role</td><td class="new">varchar + CHECK</td><td>Admin-ს და Customer-ს <b>სხვადასხვა</b> მენიუ — კოდში</td></tr>
+    <tr class="step"><td class="mono">Position</td><td class="new">positions ცხრილი</td><td>ლიგა ახალ პოზიციას (Wing-back) ამატებს; სახელიც სჭირდება</td></tr>
+  </table>
+  <div class="callout step mt" style="--a:var(--muted);font-size:17px">კითხვა: <b>ვინ ამატებს</b> ახალ მნიშვნელობას — მომხმარებელი (→ ცხრილი) თუ პროგრამისტი (→ მნიშვნელობა)?</div>
+  <aside class="study">
+### 💡 enum → ცხრილი თუ მნიშვნელობა?
+
+C#-ში ყველა ჩამონათვალი enum იყო. ბაზაში ორი გზაა: სვეტი `CHECK`-ით ან ცალკე ცხრილი FK-ით.
+
+| C# enum | ბაზაში | რატომ |
+|---|---|---|
+| `Category` | ცხრილი `categories` | ადმინი ახალ კატეგორიას თვითონ ამატებს — პროგრამისტის და ახალი ვერსიის გარეშე |
+| `OrderStatus` | `varchar` + `CHECK` | კოდი სტატუსის მიხედვით იქცევა (Paid → მეილი). ახალი სტატუსი ისედაც ახალ კოდს ითხოვს |
+| `Role` | `varchar` + `CHECK` | Admin-ს და Customer-ს სხვადასხვა მენიუ და უფლებები — კოდში |
+| `Position` | ცხრილი `positions` | ლიგა ახალ პოზიციას ამატებს (Wing-back); სრული სახელიც სჭირდება |
+
+**მთავარი კითხვა:** ვინ ამატებს ახალ მნიშვნელობას?
+
+- მომხმარებელი / ადმინი, აპლიკაციიდან → **ცხრილი**.
+- პროგრამისტი, რადგან კოდი მასზე `if` / `switch`-ით იქცევა → **მნიშვნელობა** `CHECK`-ით.
+  </aside>
+</section>
+<section class="slide" data-section="3 · enum → ცხრილი">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · positions</div>
+  <h2>CHECK → <span class="grad">ცხრილი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="pos" lang="sql" cls="xs" title="league/04-positions.sql">
+CREATE TABLE positions (
+    code varchar(2)  PRIMARY KEY,
+    name varchar(30) NOT NULL UNIQUE
+);
+
+INSERT INTO positions (code, name)
+VALUES ('GK', 'Goalkeeper'),
+       ('DF', 'Defender'),
+       ('MF', 'Midfielder'),
+       ('FW', 'Forward');
+
+ALTER TABLE players DROP CONSTRAINT players_position_check;
+ALTER TABLE players ADD FOREIGN KEY (position) REFERENCES positions(code) ON DELETE RESTRICT;
+
+INSERT INTO positions (code, name) VALUES ('WB', 'Wing-back');
+    </code-block>
+    <div class="col" style="gap:11px">
+      <i class="codestep" data-for="pos" data-lines="2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px">PK — თვითონ <b>კოდი</b> ('GK'): მოკლე, არასდროს იცვლება, players-ში უკვე წერია</div>
+      <i class="codestep" data-for="pos" data-lines="12"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px">ძველი CHECK-ი: სახელი ბაზამ თვითონ დაარქვა — <b>ცხრილი_სვეტი_check</b> (DBeaver → Constraints)</div>
+      <i class="codestep" data-for="pos" data-lines="13"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px">FK არსებულ სვეტზე — ყველა მნიშვნელობა უკვე positions-შია</div>
+      <i class="codestep" data-for="pos" data-lines="15"></i>
+      <div class="solve step" data-with style="display:block;font-size:16px">ახალი პოზიცია — ერთი <b>INSERT</b>, სქემა არ იცვლება</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ positions: CHECK → ცხრილი
+
+```sql league/04-positions.sql
+CREATE TABLE positions (
+    code varchar(2)  PRIMARY KEY,
+    name varchar(30) NOT NULL UNIQUE
+);
+
+INSERT INTO positions (code, name)
+VALUES ('GK', 'Goalkeeper'),
+       ('DF', 'Defender'),
+       ('MF', 'Midfielder'),
+       ('FW', 'Forward');
+
+ALTER TABLE players DROP CONSTRAINT players_position_check;
+ALTER TABLE players ADD FOREIGN KEY (position) REFERENCES positions(code) ON DELETE RESTRICT;
+
+INSERT INTO positions (code, name) VALUES ('WB', 'Wing-back');
+```
+
+- PK აქ uuid არ არის — თვითონ კოდია (`'GK'`): მოკლეა, არასდროს იცვლება და `players.position`-ში უკვე ზუსტად ეს წერია. ასეთ გასაღებს **ბუნებრივი** (natural key) ჰქვია; uuid id — **ხელოვნური** (surrogate key).
+- ძველი `CHECK`-ის წასაშლელად მისი სახელი გვჭირდება. ჩვენ სახელი არ დაგვირქმევია — PostgreSQL-მა თვითონ დაარქვა `ცხრილი_სვეტი_check` → `players_position_check`. DBeaver-ში: ცხრილი → Constraints.
+- `ADD FOREIGN KEY (position) REFERENCES positions(code)` — FK არსებულ სვეტზე. მუშაობს, რადგან `players`-ის ყველა პოზიცია უკვე `positions`-შია; თუ არ იქნებოდა, ბაზა FK-ს არ დაამატებდა.
+- ახლა ახალი პოზიცია ერთი `INSERT`-ია — სქემა და C#-ის კოდი არ იცვლება.
+  </aside>
+</section>
+<section class="slide" data-section="3 · enum → ცხრილი">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · სეზონები და ტრანსფერები</div>
+  <h2>ლიგა <span class="grad">იზრდება</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="st" lang="sql" cls="xs" title="league/04-seasons-transfers.sql">
+CREATE TABLE seasons (
+    id        uuid        PRIMARY KEY DEFAULT uuidv7(),
+    name      varchar(20) NOT NULL UNIQUE,
+    starts_on date        NOT NULL,
+    ends_on   date        NOT NULL,
+    CHECK (ends_on > starts_on)
+);
+
+ALTER TABLE matches ADD COLUMN season_id uuid REFERENCES seasons(id) ON DELETE RESTRICT;
+UPDATE matches SET season_id = (SELECT id FROM seasons WHERE name = '2026');
+ALTER TABLE matches ALTER COLUMN season_id SET NOT NULL;
+
+CREATE TABLE transfers (
+    id            uuid          PRIMARY KEY DEFAULT uuidv7(),
+    player_id     uuid          NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    from_club_id  uuid          REFERENCES clubs(id) ON DELETE SET NULL,
+    to_club_id    uuid          NOT NULL REFERENCES clubs(id) ON DELETE RESTRICT,
+    fee           numeric(12,2) NOT NULL DEFAULT 0 CHECK (fee >= 0),
+    transfer_date date          NOT NULL,
+    CHECK (from_club_id <> to_club_id)
+);
+    </code-block>
+    <div class="col" style="gap:11px">
+      <i class="codestep" data-for="st" data-lines="9-11"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px">სავალდებულო სვეტი არსებულ ცხრილში: დაამატე → შეავსე → <b>SET NOT NULL</b></div>
+      <i class="codestep" data-for="st" data-lines="16"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>from_club_id</b> NULL = თავისუფალი აგენტი</div>
+      <i class="codestep" data-for="st" data-lines="17-18"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px">თანხა — <b>ტრანსფერის</b> ფაქტი, თარიღი — მისი. 3NF ✅</div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">players.club_id — <b>ახლანდელი</b> კლუბი, transfers — <b>ისტორია</b>. 07-ზე ორივეს ერთად ვცვლით</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ სეზონები და ტრანსფერები
+
+```sql league/04-seasons-transfers.sql
+CREATE TABLE seasons (
+    id        uuid        PRIMARY KEY DEFAULT uuidv7(),
+    name      varchar(20) NOT NULL UNIQUE,
+    starts_on date        NOT NULL,
+    ends_on   date        NOT NULL,
+    CHECK (ends_on > starts_on)
+);
+
+ALTER TABLE matches ADD COLUMN season_id uuid REFERENCES seasons(id) ON DELETE RESTRICT;
+UPDATE matches SET season_id = (SELECT id FROM seasons WHERE name = '2026');
+ALTER TABLE matches ALTER COLUMN season_id SET NOT NULL;
+
+CREATE TABLE transfers (
+    id            uuid          PRIMARY KEY DEFAULT uuidv7(),
+    player_id     uuid          NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    from_club_id  uuid          REFERENCES clubs(id) ON DELETE SET NULL,
+    to_club_id    uuid          NOT NULL REFERENCES clubs(id) ON DELETE RESTRICT,
+    fee           numeric(12,2) NOT NULL DEFAULT 0 CHECK (fee >= 0),
+    transfer_date date          NOT NULL,
+    CHECK (from_club_id <> to_club_id)
+);
+```
+
+- სეზონები ჩაიწერება `INSERT`-ით ('2025', '2026' — LMS / 04).
+- სავალდებულო სვეტის დამატება ცხრილში, სადაც მონაცემი უკვე არის: დაამატე (NULL-ით) → შეავსე `UPDATE`-ით → `SET NOT NULL`. პირდაპირ `NOT NULL` ვერ დაემატება — ძველ სტრიქონებს მნიშვნელობა არ ექნებოდა.
+- `from_club_id` NULL-ს იღებს — თავისუფალი აგენტი. `CHECK (from_club_id <> to_club_id)` NULL-ზე არ ფეილდება (NULL-თან შედარება true არ არის, მაგრამ არც false — CHECK ასეთ სტრიქონს უშვებს).
+- `players.club_id` — **ახლანდელი** კლუბი, `transfers` — **ისტორია**. ეს ორი სხვადასხვა ფაქტია. 07-ზე ტრანსფერს ტრანზაქციით ჩავწერთ: ისტორიაც და ახლანდელი კლუბიც ერთად.
+  </aside>
+</section>
+<section class="slide" data-section="3 · enum → ცხრილი">
+  <div class="kicker">💡 ახსნა · C# კლასები → ცხრილები</div>
+  <h2>Shop — <span class="grad">ბაზაში</span></h2>
+  <table class="data" style="font-size:16px;margin-top:12px">
+    <tr><th>C# (Shop)</th><th>ბაზაში</th></tr>
+    <tr class="step"><td class="mono">Entity.Id (Guid)</td><td class="mono">id uuid PRIMARY KEY DEFAULT uuidv7()</td></tr>
+    <tr class="step"><td class="mono">Product.Category (enum)</td><td class="mono">categories + products.category_id FK</td></tr>
+    <tr class="step"><td class="mono">User.Role · Order.Status</td><td class="mono">varchar + CHECK</td></tr>
+    <tr class="step"><td class="mono">Order.UserId</td><td class="mono">orders.user_id REFERENCES users</td></tr>
+    <tr class="step"><td class="mono">List&lt;OrderItem&gt; Items</td><td class="mono">order_items (order_id FK, product_id FK, quantity, unit_price)</td></tr>
+    <tr class="step"><td class="mono">Cart: Dictionary&lt;Guid,int&gt;</td><td class="mono">cart_items (user_id, product_id, quantity) · PK (user_id, product_id)</td></tr>
+  </table>
+  <aside class="study">
+### 💡 C#-ის კლასები → ცხრილები
+
+| C# (Shop) | ბაზაში |
+|---|---|
+| `Entity.Id` (`Guid`) | `id uuid PRIMARY KEY DEFAULT uuidv7()` — ყველა ცხრილში |
+| `Product.Category` (enum) | ცხრილი `categories` + `products.category_id` FK |
+| `User.Role`, `Order.Status` (enum) | `varchar` + `CHECK` |
+| `Order.UserId` | `orders.user_id REFERENCES users(id)` |
+| `List<OrderItem> Items` | `order_items (order_id FK, product_id FK, quantity, unit_price)` |
+| კალათა `Dictionary<Guid, int>` | `cart_items (user_id, product_id, quantity)`, `PRIMARY KEY (user_id, product_id)` |
+
+- კლასი → ცხრილი, property → სვეტი (snake_case), `Guid Id` → `uuid`.
+- ობიექტში სია → ცალკე ცხრილი FK-ით მშობელზე (1NF).
+- `Dictionary<Guid, int>` — გასაღები უნიკალურია → შედგენილი PK; მნიშვნელობა — სვეტი.
+- ეს შენი საშინაოა: შენი C#-ის პროექტის სფეროს სრული სქემა.
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">ყოველი ფაქტი —<br><span class="grad">ერთ ადგილას</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>ანომალიები: განახლების, ჩასმის, წაშლის</li><li>1NF · 2NF · 3NF: გასაღებზე, მთელზე, მხოლოდ მასზე</li><li>დენორმალიზაცია — მიზეზით და კომენტარით</li><li>ვინ ამატებს? მომხმარებელი → ცხრილი, პროგრამისტი → CHECK</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🔀 <b>JOIN</b>: მონაცემი ბევრ ცხრილშია — როგორ ავაწყოთ ისევ ერთ შედეგად</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🧹</div>
+  <aside class="study">
+## შეჯამება · ყოველი ფაქტი — ერთ ადგილას
+
+**დაიმახსოვრე:**
+
+1. ერთი ფაქტი რამდენიმე ადგილას → **ანომალიები**: განახლების (ერთგან შეცვალე, სხვაგან ძველი), ჩასმის (ვერ ჩაწერ დამოუკიდებლად), წაშლის (სხვა ფაქტიც იკარგება).
+2. **1NF** — უჯრაში ერთი მნიშვნელობა, სია → ცხრილი. **2NF** — სვეტი მთელ შედგენილ გასაღებზეა დამოკიდებული. **3NF** — სვეტი არ არის დამოკიდებული სხვა არაგასაღებ სვეტზე.
+3. დენორმალიზაცია — შეგნებულად, მიზეზით: ფასის „ფოტო“, შენახული ანგარიში.
+4. enum: ახალს მომხმარებელი ამატებს → **ცხრილი**; კოდი მასზე იქცევა → `varchar` + `CHECK`.
+5. სქემის ცვლა მონაცემით: ახალი სვეტი → `UPDATE` → `SET NOT NULL`; CHECK → FK: `DROP CONSTRAINT` + `ADD FOREIGN KEY`.
+6. C# → ბაზა: სია → ცხრილი FK-ით, `Dictionary` → შუალედური ცხრილი შედგენილი PK-ით.
+
+### ⏭️ შემდეგ
+
+🔀 JOIN: მონაცემი ბევრ ცხრილშია — როგორ ავაწყოთ ისევ ერთ შედეგად.
+  </aside>
+</section>
+<lecture-homework/>

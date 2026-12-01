@@ -1,0 +1,507 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     SQL · ლექცია 03 — რელაციები: club ტექსტად → FK → ტექსტიდან FK-ზე → 1–1 / 1–N / N–N → stadiums, matches, goals, lineups → ON DELETE → ER დიაგრამა
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">SQL · ლექცია 03</div>
+    <h1 class="in" style="--d:.15s">რელაციები —<br><span class="grad">Foreign Key</span></h1>
+    <p class="lead in mt" style="--d:.35s">ცხრილები ერთმანეთს id-ით უკავშირდება — და ბაზა ამოწმებს, რომ ეს id ნამდვილად არსებობს 🔗</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">🏟️</div><div class="l">clubs</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">👟</div><div class="l">players</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">⚽</div><div class="l">goals</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · Foreign Key">
+  <div class="kicker c-red">💥 პრობლემა · კლუბი ტექსტად</div>
+  <h2><code class="i">players.club</code> — <span class="c-red">სამი ბაგი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:22px;align-items:start;margin-top:12px">
+    <table class="data in" style="font-size:16px">
+      <tr><th>first_name</th><th>last_name</th><th>club</th></tr>
+      <tr><td>Giorgi</td><td>Beridze</td><td>Dinamo Tbilisi</td></tr>
+      <tr><td>Luka</td><td>Kapanadze</td><td>Dinamo Tbilisi</td></tr>
+      <tr><td>Nika</td><td>Gelashvili</td><td class="bad">Dinamo Tbilsi</td></tr>
+      <tr><td>Saba</td><td>Lobjanidze</td><td class="bad">Dinamo Tbilisi FC ?</td></tr>
+    </table>
+    <div class="col" style="gap:12px">
+      <div class="card accent step" style="--a:var(--red);padding:12px 16px"><h3 style="font-size:19px">✏️ სახელი შეიცვალა</h3><p class="small">კლუბი გახდა „Dinamo Tbilisi FC“ → ყველა მოთამაშე <b>ხელით</b> გასასწორებელია</p></div>
+      <div class="card accent step" style="--a:var(--asp);padding:12px 16px"><h3 style="font-size:19px">🔤 ერთი ასო</h3><p class="small">„Tbilsi“ — ბაზა <b>იღებს</b>: ასეთი კლუბი არ არსებობს</p></div>
+      <div class="card accent step" style="--a:var(--mvc);padding:12px 16px"><h3 style="font-size:19px">🗑️ კლუბი წაიშალა</h3><p class="small">მოთამაშეები „არარსებულ“ კლუბში რჩებიან</p></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: კლუბი ტექსტად — სამი ბაგი
+
+02-ზე `players.club`-ში კლუბის **სახელი** ჩავწერეთ. ეს სამ პრობლემას ქმნის:
+
+- ✏️ **სახელი შეიცვალა** — კლუბი გახდა „Dinamo Tbilisi FC“: ყველა მისი მოთამაშის სტრიქონი ხელით გასასწორებელია. ერთი გამოგრჩება — და მოთამაშე „სხვა“ კლუბშია.
+- 🔤 **ერთი ასო** — „Dinamo Tbilsi“: ბაზა ჩაწერს, ასეთი კლუბი კი არ არსებობს.
+- 🗑️ **კლუბი წაიშალა** — მისი მოთამაშეები არარსებულ კლუბზე „მიუთითებენ“.
+
+C#-ში `Order` სწორედ ამიტომ ინახავდა `UserId`-ს და არა მომხმარებლის სახელს. ბაზაში იგივე იდეაა — ოღონდ ბაზა თვითონ შეამოწმებს, რომ ეს id არსებობს.
+  </aside>
+</section>
+<section class="slide" data-section="1 · Foreign Key">
+  <div class="kicker">💡 ახსნა · Foreign Key</div>
+  <h2>id — და ბაზა <span class="grad">ამოწმებს</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:24px;align-items:start;margin-top:12px">
+    <div class="col" style="gap:10px">
+      <div class="mono b" style="color:var(--asp)">players (შვილი)</div>
+      <table class="data in" style="font-size:16px"><tr><th>last_name</th><th>club_id</th></tr><tr><td>Beridze</td><td class="new">01936b…</td></tr><tr><td>Shengelia</td><td class="new">01936c…</td></tr></table>
+      <div style="font-size:30px;text-align:center">⬇️ REFERENCES</div>
+      <div class="mono b" style="color:var(--net)">clubs (მშობელი)</div>
+      <table class="data in" style="font-size:16px"><tr><th>id</th><th>name</th></tr><tr><td class="new">01936b…</td><td>Dinamo Tbilisi</td></tr><tr><td class="new">01936c…</td><td>Torpedo Kutaisi</td></tr></table>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px"><b>Foreign key</b> — სვეტი, რომლის მნიშვნელობა <b>სხვა ცხრილის PK</b>-ში უნდა არსებობდეს (ან NULL)</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">სახელი <b>ერთ ადგილას</b> წერია — clubs-ში. შეცვალე ერთხელ — ყველასთვის შეიცვალა</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:17px">არარსებული id → <b>violates foreign key constraint</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 Foreign Key
+
+**Foreign key (FK)** — სვეტი, რომლის მნიშვნელობა სხვა ცხრილის primary key-ში უნდა არსებობდეს (ან NULL იყოს).
+
+- `players.club_id` → `clubs.id`. `players` — **შვილი** (მასში წერია FK), `clubs` — **მშობელი**.
+- კლუბის სახელი ახლა მხოლოდ ერთ ადგილას წერია — `clubs`-ში. შეცვალე ერთხელ — ყველა მოთამაშისთვის შეიცვალა.
+- არარსებული id-ის ჩაწერისას ბაზა შეცდომას აბრუნებს: `violates foreign key constraint`.
+- ეს არის **მონაცემის მთლიანობა** (referential integrity): ბაზაში ვერ იარსებებს „ობოლი“ კავშირი.
+
+```terms
+foreign key (FK) — სვეტი, რომელიც სხვა ცხრილის PK-ზე მიუთითებს
+მშობელი ცხრილი — რომლის PK-ზეც მიუთითებენ (clubs)
+შვილი ცხრილი — რომელშიც FK წერია (players)
+```
+  </aside>
+</section>
+<section class="slide" data-section="1 · Foreign Key">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ტექსტიდან FK-ზე</div>
+  <h2>club → <span class="grad">club_id</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="mig" lang="sql" cls="sm" title="league/03-club-id.sql">
+ALTER TABLE players
+    ADD COLUMN club_id uuid REFERENCES clubs(id) ON DELETE SET NULL;
+
+UPDATE players p
+SET club_id = c.id
+FROM clubs c
+WHERE c.name = p.club;
+
+SELECT first_name, last_name, club, club_id FROM players;
+ALTER TABLE players DROP COLUMN club;
+    </code-block>
+    <div class="col" style="gap:11px">
+      <i class="codestep" data-for="mig" data-lines="1-2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>REFERENCES clubs(id)</b> — FK; ჯერ NULL-ია ყველასთვის</div>
+      <i class="codestep" data-for="mig" data-lines="4-7"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>UPDATE … FROM</b>: თითოეულ მოთამაშეს ვუძებნით კლუბს სახელით და ვწერთ მის id-ს. <code class="i">p</code>, <code class="i">c</code> — მოკლე სახელები (alias)</div>
+      <i class="codestep" data-for="mig" data-lines="9-10"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px">ჯერ <b>შეამოწმე</b> — მერე ძველი სვეტი წაშალე</div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">ასე იცვლება სქემა ცოცხალ ბაზაზე: ახალი → გადატანა → ძველის წაშლა</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ტექსტიდან FK-ზე
+
+```sql league/03-club-id.sql
+ALTER TABLE players
+    ADD COLUMN club_id uuid REFERENCES clubs(id) ON DELETE SET NULL;
+
+UPDATE players p
+SET club_id = c.id
+FROM clubs c
+WHERE c.name = p.club;
+
+SELECT first_name, last_name, club, club_id FROM players;
+ALTER TABLE players DROP COLUMN club;
+```
+
+1. `ADD COLUMN club_id uuid REFERENCES clubs(id)` — ახალი FK სვეტი. არსებულ სტრიქონებში ჯერ NULL-ია. `ON DELETE SET NULL` — ქვემოთ ავხსნით.
+2. `UPDATE … FROM clubs c WHERE c.name = p.club` — თითოეულ მოთამაშეს ვუძებნით კლუბს სახელით და ვწერთ მის id-ს. `p` და `c` — ცხრილების მოკლე სახელები (alias). ორი ცხრილის „შეერთება“ დეტალურად 05-ზე (JOIN).
+3. ჯერ `SELECT`-ით შეამოწმე, რომ ყველას club_id აქვს — მერე `DROP COLUMN club`.
+
+ასე იცვლება სქემა ბაზაში, სადაც მონაცემი უკვე არის: ახალი სვეტი → მონაცემის გადატანა → ძველის წაშლა.
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · კავშირის ტიპები">
+  <div class="kicker">💡 ახსნა · 1–1 · 1–N · N–N</div>
+  <h2>სამი ტიპის <span class="grad">კავშირი</span></h2>
+  <div class="grid3" style="gap:16px;margin-top:16px">
+    <div class="card accent step" style="--a:var(--net)"><h3>1–1</h3><p class="small">კლუბი ↔ სტადიონი</p><p class="small mono">stadiums.club_id<br><b>UNIQUE</b> REFERENCES clubs</p></div>
+    <div class="card accent step" style="--a:var(--asp)"><h3>1–N</h3><p class="small">კლუბი → ბევრი მოთამაშე</p><p class="small mono">players.club_id<br>REFERENCES clubs</p><p class="small">FK — <b>„ბევრის“</b> მხარეს</p></div>
+    <div class="card accent step" style="--a:var(--mvc)"><h3>N–N</h3><p class="small">მატჩი ↔ მოთამაშე</p><p class="small mono">match_lineups<br>(match_id, player_id)</p><p class="small"><b>შუალედური</b> ცხრილი</p></div>
+  </div>
+  <div class="callout step mt" style="--a:var(--muted);font-size:17px">C#: <code class="i">Club.Stadium</code> · <code class="i">List&lt;Player&gt; Players</code> · მატჩს — სია მოთამაშეების, მოთამაშეს — სია მატჩების</div>
+  <aside class="study">
+### 💡 სამი ტიპის კავშირი
+
+| ტიპი | მაგალითი | როგორ აიწყობა |
+|---|---|---|
+| **1–1** | კლუბი ↔ სტადიონი | FK + `UNIQUE`: `stadiums.club_id UNIQUE REFERENCES clubs(id)` |
+| **1–N** | კლუბი → ბევრი მოთამაშე | FK „ბევრის“ მხარეს: `players.club_id REFERENCES clubs(id)` |
+| **N–N** | მატჩი ↔ მოთამაშე | შუალედური ცხრილი ორი FK-ით: `match_lineups (match_id, player_id)` |
+
+- 1–N-ში FK ყოველთვის „ბევრის“ მხარეს წერია: მოთამაშეს ერთი კლუბი აქვს — ერთი სვეტი საკმარისია. კლუბში მოთამაშეების სიას ცხრილი ვერ შეინახავს.
+- 1–1 — იგივე FK, ოღონდ `UNIQUE`: ერთ კლუბზე მხოლოდ ერთი სტადიონი მიუთითებს.
+- N–N ორ ცხრილში პირდაპირ ვერ ჩაიწერება — საჭიროა მესამე, შუალედური ცხრილი, სადაც თითოეული სტრიქონი ერთი წყვილია.
+- C#-ში: `Club.Stadium` (1–1), `List<Player> Players` (1–N), მატჩს — მოთამაშეების სია და მოთამაშეს — მატჩების სია (N–N).
+  </aside>
+</section>
+<section class="slide" data-section="2 · კავშირის ტიპები">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · 1–1 და ორი FK</div>
+  <h2>სტადიონი და <span class="grad">მატჩი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="sm" lang="sql" cls="xs" title="league/03-tables.sql">
+CREATE TABLE stadiums (
+    id       uuid         PRIMARY KEY DEFAULT uuidv7(),
+    name     varchar(100) NOT NULL,
+    capacity integer      NOT NULL CHECK (capacity > 0),
+    club_id  uuid         NOT NULL UNIQUE REFERENCES clubs(id) ON DELETE CASCADE
+);
+
+CREATE TABLE matches (
+    id           uuid        PRIMARY KEY DEFAULT uuidv7(),
+    home_club_id uuid        NOT NULL REFERENCES clubs(id) ON DELETE RESTRICT,
+    away_club_id uuid        NOT NULL REFERENCES clubs(id) ON DELETE RESTRICT,
+    played_at    timestamptz NOT NULL,
+    home_goals   integer     CHECK (home_goals >= 0),   -- NULL = ჯერ არ თამაშდება
+    away_goals   integer     CHECK (away_goals >= 0),
+    CHECK (home_club_id <> away_club_id)
+);
+    </code-block>
+    <div class="col" style="gap:11px">
+      <i class="codestep" data-for="sm" data-lines="5"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>UNIQUE</b> FK = 1–1. NOT NULL: სტადიონი კლუბის გარეშე არ არსებობს</div>
+      <i class="codestep" data-for="sm" data-lines="10-11"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>ორი FK ერთ ცხრილზე</b> — მასპინძელი და სტუმარი. სახელი როლს ამბობს</div>
+      <i class="codestep" data-for="sm" data-lines="13-14"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px">NULL ანგარიში = მატჩი ჯერ <b>არ</b> თამაშდება</div>
+      <i class="codestep" data-for="sm" data-lines="15"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:16px">CHECK <b>ორ სვეტზე</b> — ცხრილის ბოლოს: გუნდი თავის თავს არ ეთამაშება</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ სტადიონი (1–1) და მატჩი (ორი FK)
+
+```sql league/03-tables.sql
+CREATE TABLE stadiums (
+    id       uuid         PRIMARY KEY DEFAULT uuidv7(),
+    name     varchar(100) NOT NULL,
+    capacity integer      NOT NULL CHECK (capacity > 0),
+    club_id  uuid         NOT NULL UNIQUE REFERENCES clubs(id) ON DELETE CASCADE
+);
+
+CREATE TABLE matches (
+    id           uuid        PRIMARY KEY DEFAULT uuidv7(),
+    home_club_id uuid        NOT NULL REFERENCES clubs(id) ON DELETE RESTRICT,
+    away_club_id uuid        NOT NULL REFERENCES clubs(id) ON DELETE RESTRICT,
+    played_at    timestamptz NOT NULL,
+    home_goals   integer     CHECK (home_goals >= 0),   -- NULL = ჯერ არ თამაშდება
+    away_goals   integer     CHECK (away_goals >= 0),
+    CHECK (home_club_id <> away_club_id)
+);
+```
+
+- `stadiums.club_id` — `NOT NULL UNIQUE REFERENCES`: ყოველ სტადიონს კლუბი აქვს და ერთ კლუბს მხოლოდ ერთი სტადიონი → 1–1.
+- `matches`-ში ორი FK ერთსა და იმავე `clubs`-ზე: მასპინძელი და სტუმარი. სვეტის სახელი ამბობს როლს — `home_club_id`, `away_club_id`.
+- `home_goals` / `away_goals` NULL-ია, სანამ მატჩი არ ჩატარებულა.
+- `CHECK` ორ სვეტზე სვეტის გვერდით ვერ დაიწერება — ის ცხრილის ბოლოს წერია: გუნდი თავის თავს ვერ ეთამაშება.
+  </aside>
+</section>
+<section class="slide" data-section="2 · კავშირის ტიპები">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · გოლები და N–N</div>
+  <h2>გოლი და <span class="grad">შემადგენლობა</span></h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="gl" lang="sql" cls="xs" title="league/03-tables.sql">
+CREATE TABLE goals (
+    id        uuid    PRIMARY KEY DEFAULT uuidv7(),
+    match_id  uuid    NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    player_id uuid    NOT NULL REFERENCES players(id) ON DELETE RESTRICT,
+    minute    integer NOT NULL CHECK (minute BETWEEN 1 AND 120)
+);
+
+CREATE TABLE match_lineups (
+    match_id   uuid    NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    player_id  uuid    NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    is_starter boolean NOT NULL DEFAULT true,
+    PRIMARY KEY (match_id, player_id)
+);
+    </code-block>
+    <div class="col" style="gap:11px">
+      <i class="codestep" data-for="gl" data-lines="3-4"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px">გოლი მატჩსაც უკავშირდება და მოთამაშესაც. საკუთარი <b>id</b> — ერთმა შეიძლება <b>ჰეტ-ტრიკი</b> გააკეთოს</div>
+      <i class="codestep" data-for="gl" data-lines="8-10"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>შუალედური</b> ცხრილი: სტრიქონი = ერთი წყვილი (მატჩი, მოთამაშე) + მისი მონაცემი</div>
+      <i class="codestep" data-for="gl" data-lines="12"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px"><b>შედგენილი PK</b> — ორი სვეტი ერთად: ერთი მოთამაშე ერთ მატჩში ორჯერ ვერ ჩაიწერება</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ გოლები და შემადგენლობა (N–N)
+
+```sql league/03-tables.sql
+CREATE TABLE goals (
+    id        uuid    PRIMARY KEY DEFAULT uuidv7(),
+    match_id  uuid    NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    player_id uuid    NOT NULL REFERENCES players(id) ON DELETE RESTRICT,
+    minute    integer NOT NULL CHECK (minute BETWEEN 1 AND 120)
+);
+
+CREATE TABLE match_lineups (
+    match_id   uuid    NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    player_id  uuid    NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    is_starter boolean NOT NULL DEFAULT true,
+    PRIMARY KEY (match_id, player_id)
+);
+```
+
+- `goals` — მატჩსაც უკავშირდება და მოთამაშესაც. მას საკუთარი `id` აქვს, რადგან ერთმა მოთამაშემ ერთ მატჩში რამდენიმე გოლი შეიძლება გაიტანოს — წყვილი (მატჩი, მოთამაშე) აქ უნიკალური არ არის.
+- `match_lineups` — კლასიკური N–N: ყოველი სტრიქონი ერთი წყვილია „ეს მოთამაშე ამ მატჩში იყო“. შუალედურ ცხრილს თავისი მონაცემიც შეიძლება ჰქონდეს (`is_starter`).
+- `PRIMARY KEY (match_id, player_id)` — **შედგენილი** primary key: ორი სვეტის კომბინაცია უნიკალურია. ორ სვეტზე PK, CHECK-ის მსგავსად, ცხრილის ბოლოს იწერება.
+  </aside>
+</section>
+<section class="slide" data-section="2 · კავშირის ტიპები">
+  <div class="kicker c-mvc">⌨️ ერთად · მონაცემი FK-ებით</div>
+  <h2>id ხელით? — <span class="grad">ფრჩხილებში SELECT</span></h2>
+  <code-block id="dt" lang="sql" cls="xs" title="league/03-data.sql (ნაწილი — სრული: LMS / 03)">
+INSERT INTO stadiums (name, capacity, club_id)
+VALUES ('Boris Paichadze Dinamo Arena', 54549, (SELECT id FROM clubs WHERE name = 'Dinamo Tbilisi'));
+
+INSERT INTO matches (home_club_id, away_club_id, played_at, home_goals, away_goals)
+VALUES ((SELECT id FROM clubs WHERE name = 'Dinamo Tbilisi'),
+        (SELECT id FROM clubs WHERE name = 'Torpedo Kutaisi'), '2026-03-07 18:00+04', 2, 1);
+
+INSERT INTO goals (match_id, player_id, minute)
+VALUES ((SELECT id FROM matches WHERE played_at = '2026-03-07 18:00+04'),
+        (SELECT id FROM players WHERE last_name = 'Lobjanidze'), 23);
+  </code-block>
+  <div class="grid3 mt" style="gap:12px">
+    <i class="codestep" data-for="dt" data-lines="2"></i>
+    <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>(SELECT id …)</b> — ფრჩხილებში SELECT ერთ მნიშვნელობას აბრუნებს</div>
+    <i class="codestep" data-for="dt" data-lines="6"></i>
+    <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><code class="i">+04</code> — თბილისის საათობრივი ზონა</div>
+    <i class="codestep" data-for="dt" data-lines="9-10"></i>
+    <div class="callout step" data-with style="--a:var(--mvc);font-size:16px">7 მატჩი, 16 გოლი, 3 სტადიონი — LMS-იდან გაუშვი</div>
+  </div>
+  <aside class="study">
+### ⌨️ მონაცემი FK-ებით
+
+```sql league/03-data.sql (ნაწილი)
+INSERT INTO stadiums (name, capacity, club_id)
+VALUES ('Boris Paichadze Dinamo Arena', 54549, (SELECT id FROM clubs WHERE name = 'Dinamo Tbilisi'));
+
+INSERT INTO matches (home_club_id, away_club_id, played_at, home_goals, away_goals)
+VALUES ((SELECT id FROM clubs WHERE name = 'Dinamo Tbilisi'),
+        (SELECT id FROM clubs WHERE name = 'Torpedo Kutaisi'), '2026-03-07 18:00+04', 2, 1);
+
+INSERT INTO goals (match_id, player_id, minute)
+VALUES ((SELECT id FROM matches WHERE played_at = '2026-03-07 18:00+04'),
+        (SELECT id FROM players WHERE last_name = 'Lobjanidze'), 23);
+```
+
+- uuid-ის ხელით კოპირება მოუხერხებელია. `(SELECT id FROM clubs WHERE name = '…')` — ფრჩხილებში SELECT ერთ მნიშვნელობას აბრუნებს და ის პირდაპირ VALUES-ში ჯდება. ასეთ მოთხოვნებს (subquery) 06-ზე დეტალურად ვნახავთ.
+- `'2026-03-07 18:00+04'` — თარიღი, დრო და საათობრივი ზონა (თბილისი, UTC+4).
+- სრული სკრიპტი LMS / 03-შია: 3 სტადიონი (Iberia 1999-ს ჯერ არ აქვს), 7 მატჩი (ბოლო — ჯერ არ თამაშდება), 16 გოლი.
+  </aside>
+</section>
+
+<section class="slide" data-section="3 · წაშლა">
+  <div class="kicker">💡 ახსნა · ON DELETE</div>
+  <h2>მშობელი იშლება — <span class="grad">შვილს რა ემართება?</span></h2>
+  <table class="data" style="font-size:17px;margin-top:16px">
+    <tr><th>ქცევა</th><th>რა ხდება</th><th>როდის</th><th>ლიგაში</th></tr>
+    <tr class="step"><td class="new">CASCADE</td><td>შვილებიც იშლება</td><td>შვილი მშობლის გარეშე აზრს კარგავს</td><td>მატჩი → გოლები · კლუბი → სტადიონი</td></tr>
+    <tr class="step"><td class="new">RESTRICT</td><td>წაშლა <b>იბლოკება</b></td><td>შვილი ისტორიაა — არ უნდა დაიკარგოს</td><td>კლუბი → მატჩები · მოთამაშე → გოლები</td></tr>
+    <tr class="step"><td class="new">SET NULL</td><td>შვილის FK → NULL</td><td>შვილი რჩება, კავშირი წყდება</td><td>კლუბი → მოთამაშეები</td></tr>
+  </table>
+  <div class="callout step mt" style="--a:var(--muted);font-size:16px">თუ არაფერს წერ — ნაგულისხმევია <b>NO ACTION</b>: პრაქტიკულად RESTRICT-ის მსგავსი. ჯობს, ყოველთვის <b>შეგნებულად</b> აირჩიო</div>
+  <aside class="study">
+### 💡 ON DELETE: მშობელი იშლება — შვილს რა ემართება?
+
+| ქცევა | რა ხდება | როდის | ლიგაში |
+|---|---|---|---|
+| `CASCADE` | შვილებიც იშლება | შვილი მშობლის გარეშე აზრს კარგავს | მატჩი → გოლები, კლუბი → სტადიონი |
+| `RESTRICT` | წაშლა იბლოკება შეცდომით | შვილი ისტორიაა, არ უნდა დაიკარგოს | კლუბი → მატჩები, მოთამაშე → გოლები |
+| `SET NULL` | შვილის FK ხდება NULL | შვილი რჩება, კავშირი წყდება | კლუბი → მოთამაშეები |
+
+- `SET NULL` მუშაობს მხოლოდ მაშინ, როცა FK სვეტი NULL-ს იღებს (არ არის `NOT NULL`).
+- თუ ქცევას არ მიუთითებ, ნაგულისხმევია `NO ACTION` — პრაქტიკულად `RESTRICT`-ის მსგავსი (წაშლა იბლოკება). მაინც ჯობს, ყოველ FK-ზე შეგნებულად აირჩიო და დაწერო.
+- ⚠️ `CASCADE` ძლიერი იარაღია: ერთი `DELETE` ბევრ ცხრილში ბევრ სტრიქონს წაშლის. გამოიყენე მხოლოდ მაშინ, როცა შვილი მართლა მშობლის ნაწილია.
+  </aside>
+</section>
+<section class="slide" data-section="3 · წაშლა">
+  <div class="kicker c-mvc">⌨️ ერთად ვამოწმებთ · ON DELETE</div>
+  <h2>სამივე — <span class="grad">მოქმედებაში</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="od" lang="sql" cls="xs" title="league/03-on-delete.sql">
+DELETE FROM clubs WHERE name = 'Iberia 1999';            -- ❌ RESTRICT
+
+INSERT INTO clubs (name, city, founded_year) VALUES ('Test FC', 'Tbilisi', 2020);
+INSERT INTO players (first_name, last_name, position, birth_date, club_id)
+VALUES ('Test', 'Player', 'MF', '2000-01-01', (SELECT id FROM clubs WHERE name = 'Test FC'));
+DELETE FROM clubs WHERE name = 'Test FC';
+SELECT first_name, club_id FROM players WHERE last_name = 'Player';   -- NULL
+
+INSERT INTO matches (home_club_id, away_club_id, played_at, home_goals, away_goals)
+VALUES ((SELECT id FROM clubs WHERE name = 'Dila Gori'),
+        (SELECT id FROM clubs WHERE name = 'Dinamo Tbilisi'), '2026-01-10 15:00+04', 1, 0);
+INSERT INTO goals (match_id, player_id, minute)
+VALUES ((SELECT id FROM matches WHERE played_at = '2026-01-10 15:00+04'),
+        (SELECT id FROM players WHERE last_name = 'Chikovani'), 5);
+DELETE FROM matches WHERE played_at = '2026-01-10 15:00+04';
+SELECT count(*) FROM goals;                                -- ისევ 16
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="od" data-lines="1"></i>
+      <div class="problem step" data-with style="display:block;font-size:16px"><b>RESTRICT</b>: Iberia-ს მატჩები აქვს → <code class="i">violates foreign key constraint</code></div>
+      <i class="codestep" data-for="od" data-lines="3-7"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>SET NULL</b>: კლუბი წაიშალა, მოთამაშე დარჩა — club_id = NULL</div>
+      <i class="codestep" data-for="od" data-lines="9-16"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px"><b>CASCADE</b>: სატესტო მატჩი წაიშალა — მისი გოლიც. 17 → 16</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ON DELETE მოქმედებაში
+
+```sql league/03-on-delete.sql
+DELETE FROM clubs WHERE name = 'Iberia 1999';            -- ❌ RESTRICT
+
+INSERT INTO clubs (name, city, founded_year) VALUES ('Test FC', 'Tbilisi', 2020);
+INSERT INTO players (first_name, last_name, position, birth_date, club_id)
+VALUES ('Test', 'Player', 'MF', '2000-01-01', (SELECT id FROM clubs WHERE name = 'Test FC'));
+DELETE FROM clubs WHERE name = 'Test FC';
+SELECT first_name, club_id FROM players WHERE last_name = 'Player';   -- NULL
+
+INSERT INTO matches (home_club_id, away_club_id, played_at, home_goals, away_goals)
+VALUES ((SELECT id FROM clubs WHERE name = 'Dila Gori'),
+        (SELECT id FROM clubs WHERE name = 'Dinamo Tbilisi'), '2026-01-10 15:00+04', 1, 0);
+INSERT INTO goals (match_id, player_id, minute)
+VALUES ((SELECT id FROM matches WHERE played_at = '2026-01-10 15:00+04'),
+        (SELECT id FROM players WHERE last_name = 'Chikovani'), 5);
+DELETE FROM matches WHERE played_at = '2026-01-10 15:00+04';
+SELECT count(*) FROM goals;                                -- ისევ 16
+```
+
+- **RESTRICT** — Iberia 1999-ს მატჩები აქვს, ამიტომ წაშლა იბლოკება: `violates foreign key constraint "matches_home_club_id_fkey"`. შეცდომა ზუსტად ამბობს, რომელი FK.
+- **SET NULL** — სატესტო კლუბი წაიშალა, მოთამაშე დარჩა `club_id = NULL`-ით. (ბოლოს სატესტო მოთამაშესაც ვშლით — LMS / 03.)
+- **CASCADE** — სატესტო მატჩი წაიშალა და მისი გოლიც თავისით წაიშალა: გოლები ისევ 16-ია.
+  </aside>
+</section>
+<section class="slide" data-section="3 · წაშლა">
+  <div class="kicker c-mvc">⌨️ ერთად · ER დიაგრამა</div>
+  <h2>სქემა — <span class="grad">ერთ სურათზე</span></h2>
+  <div class="grid2" style="gap:24px;align-items:start;margin-top:14px">
+    <div class="mock in"><div class="mh">🦫 DBeaver → league → მარჯვენა ღილაკი → View Diagram</div><div class="mb" style="font:16px/2 var(--mono)">clubs ◄── players<br>clubs ◄── stadiums (1–1)<br>clubs ◄══ matches (home, away)<br>matches ◄── goals ──► players<br>matches ◄── match_lineups ──► players</div></div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px"><b>ER</b> (Entity–Relationship) დიაგრამა: ყუთი = ცხრილი, ისარი = FK</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">ისარი <b>შვილიდან</b> მშობლისკენ: players → clubs</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:17px">ახალი პროექტის დასაწყისში — ჯერ <b>დიაგრამა</b> (ქაღალდზეც), მერე CREATE TABLE</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ER დიაგრამა
+
+DBeaver → ბაზა `league` → მარჯვენა ღილაკი → **View Diagram** (ან ცხრილზე → ჩანართი **ER Diagram**).
+
+```text league-ის სქემა
+clubs ◄── players
+clubs ◄── stadiums         (1–1)
+clubs ◄══ matches          (home_club_id, away_club_id)
+matches ◄── goals ──► players
+matches ◄── match_lineups ──► players   (N–N)
+```
+
+- **ER დიაგრამა** (Entity–Relationship): ყუთი — ცხრილი, ისარი — foreign key, შვილიდან მშობლისკენ.
+- ახალ პროექტს ჯერ დიაგრამით იწყებენ (თუნდაც ქაღალდზე): რა ცხრილებია, რა კავშირი აქვთ, რა ტიპის. მერე იწერება `CREATE TABLE`.
+- საშინაოს დიაგრამა DBeaver-იდან სურათად შეგიძლია შეინახო: დიაგრამაზე მარჯვენა ღილაკი → Export diagram.
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">კავშირი —<br><span class="grad">id-ით, შემოწმებით</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><code class="i">REFERENCES</code> — ბაზა ამოწმებს id-ს</li><li>1–1: FK + UNIQUE · 1–N: FK „ბევრში“ · N–N: შუალედური ცხრილი</li><li>CASCADE · RESTRICT · SET NULL — შეგნებულად</li><li>ER დიაგრამა — ჯერ სქემა, მერე SQL</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🧹 <b>ნორმალიზაცია</b>: როგორ დავყოთ ცხრილები სწორად — და როდის რჩება enum მნიშვნელობად, როდის ხდება ცხრილი</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🔗</div>
+  <aside class="study">
+## შეჯამება · კავშირი id-ით, შემოწმებით
+
+**დაიმახსოვრე:**
+
+1. ტექსტი სხვა ცხრილის ნაცვლად → სახელის შეცვლა, ბეჭდვის შეცდომა და „ობოლი“ სტრიქონები. გამოსავალი — **foreign key**: `club_id uuid REFERENCES clubs(id)`.
+2. სქემის ცვლა მონაცემით: ახალი სვეტი → `UPDATE … FROM` → შემოწმება → ძველის `DROP`.
+3. **1–1**: FK + `UNIQUE`. **1–N**: FK „ბევრის“ მხარეს. **N–N**: შუალედური ცხრილი, `PRIMARY KEY (a_id, b_id)`.
+4. ერთ ცხრილზე რამდენიმე FK შეიძლება (`home_club_id`, `away_club_id`); ორ სვეტზე CHECK — ცხრილის ბოლოს.
+5. `ON DELETE`: `CASCADE` — შვილი ნაწილია; `RESTRICT` — ისტორია, არ დაიკარგოს; `SET NULL` — შვილი რჩება.
+6. ER დიაგრამა — DBeaver → View Diagram.
+
+### ⏭️ შემდეგ
+
+🧹 ნორმალიზაცია: როგორ დავყოთ ცხრილები სწორად — და როდის რჩება enum მნიშვნელობად, როდის ხდება ცხრილი.
+  </aside>
+</section>
+<lecture-homework/>
