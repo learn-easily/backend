@@ -1,0 +1,473 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     SQL · ლექცია 02 — CRUD: ცარიელი ცხრილები → INSERT/RETURNING → SELECT/WHERE/ORDER BY → LIMIT/OFFSET → IN/BETWEEN/LIKE/IS NULL → UPDATE/DELETE (+WHERE საფრთხე) → წესების შეცდომები
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">SQL · ლექცია 02</div>
+    <h1 class="in" style="--d:.15s">CRUD —<br><span class="grad">ლიგა ივსება</span></h1>
+    <p class="lead in mt" style="--d:.35s">INSERT, SELECT, UPDATE, DELETE — ოთხი მოქმედება, რომლითაც ყველა აპლიკაცია მუშაობს ✍️</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">✍️</div><div class="l">INSERT</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">🔎</div><div class="l">SELECT</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">🗑️</div><div class="l">DELETE</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · INSERT">
+  <div class="kicker c-red">💥 პრობლემა</div>
+  <h2>ცხრილები მზადაა — <span class="c-red">მაგრამ ცარიელია</span></h2>
+  <div class="grid2" style="gap:22px;margin-top:16px;align-items:start">
+    <div class="col" style="gap:10px">
+      <div class="mono b" style="color:var(--net)">SELECT * FROM players;</div>
+      <table class="data in" style="font-size:16px"><tr><th>id</th><th>first_name</th><th>last_name</th><th>position</th></tr><tr><td colspan="4" class="muted" style="text-align:center">(0 rows)</td></tr></table>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px">Shop-ში: <code class="i">Add</code> · <code class="i">Where</code> · <code class="i">RemoveStock</code> · <code class="i">Remove</code></div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">SQL-ში: <b>C</b>reate · <b>R</b>ead · <b>U</b>pdate · <b>D</b>elete = <code class="i">INSERT</code> · <code class="i">SELECT</code> · <code class="i">UPDATE</code> · <code class="i">DELETE</code></div>
+      <div class="solve step" style="display:block;font-size:18px">ოთხივე — DML. დღეს ლიგას ვავსებთ და ვკითხულობთ</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: ცხრილები მზადაა, მაგრამ ცარიელია
+
+01-ზე `clubs` და `players` შევქმენით, მაგრამ `SELECT * FROM players;` → 0 სტრიქონი.
+
+Shop-ში მონაცემთან ოთხი მოქმედება გვქონდა: `Add`, `Where`, `RemoveStock`, `Remove`. ბაზაში ესენია **CRUD**:
+
+| CRUD | SQL | Shop-ში |
+|---|---|---|
+| **C**reate | `INSERT` | `Add` |
+| **R**ead | `SELECT` | `Where`, `First` |
+| **U**pdate | `UPDATE` | `RemoveStock` |
+| **D**elete | `DELETE` | `Remove` |
+
+ოთხივე DML-ია (01: DDL — სტრუქტურა, DML — მონაცემი).
+  </aside>
+</section>
+<section class="slide" data-section="1 · INSERT">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · INSERT</div>
+  <h2>ჩაწერა — <span class="grad">რამდენიმე სტრიქონი ერთად</span></h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="ins" lang="sql" cls="xs" title="league/02-insert.sql">
+INSERT INTO clubs (name, city, founded_year)
+VALUES ('Dinamo Tbilisi',  'Tbilisi', 1925),
+       ('Torpedo Kutaisi', 'Kutaisi', 1946),
+       ('Dila Gori',       'Gori',    1949),
+       ('Iberia 1999',     'Tbilisi', 1999)
+RETURNING id, name;
+
+INSERT INTO players (first_name, last_name, position, birth_date, shirt_number, salary, club)
+VALUES ('Giorgi', 'Beridze',   'GK', '1996-03-14',  1, 4500, 'Dinamo Tbilisi'),
+       ('Saba',   'Lobjanidze','FW', '2003-01-09',  9, 5200, 'Dinamo Tbilisi'),
+       ('Levan',  'Shengelia', 'FW', '1994-05-30', 11, 6100, 'Torpedo Kutaisi'),
+       -- … სრული სია: LMS / 02
+       ('Mate',   'Tsintsadze','DF', '2005-03-03', NULL, 1200, NULL);
+    </code-block>
+    <div class="col" style="gap:11px">
+      <i class="codestep" data-for="ins" data-lines="1-2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px">სვეტების სია → <b>VALUES</b> იმავე რიგით. ტექსტი და თარიღი — <b>'ერთმაგ'</b> ბრჭყალებში</div>
+      <i class="codestep" data-for="ins" data-lines="3-5"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px">მძიმით — <b>ბევრი</b> სტრიქონი ერთი ბრძანებით</div>
+      <i class="codestep" data-for="ins" data-lines="6"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px"><b>RETURNING</b> — დააბრუნე, რაც ჩაიწერა: id-ებს <code class="i">uuidv7()</code> თვითონ ქმნის</div>
+      <i class="codestep" data-for="ins" data-lines="13"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:16px"><b>NULL</b> — „არ არის“: ჯერ ნომერი და კლუბი არ აქვს. id, is_injured — DEFAULT-იდან</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ INSERT — ჩაწერა
+
+```sql league/02-insert.sql
+INSERT INTO clubs (name, city, founded_year)
+VALUES ('Dinamo Tbilisi',  'Tbilisi', 1925),
+       ('Torpedo Kutaisi', 'Kutaisi', 1946),
+       ('Dila Gori',       'Gori',    1949),
+       ('Iberia 1999',     'Tbilisi', 1999)
+RETURNING id, name;
+
+INSERT INTO players (first_name, last_name, position, birth_date, shirt_number, salary, club)
+VALUES ('Giorgi', 'Beridze',   'GK', '1996-03-14',  1, 4500, 'Dinamo Tbilisi'),
+       ('Saba',   'Lobjanidze','FW', '2003-01-09',  9, 5200, 'Dinamo Tbilisi'),
+       ('Levan',  'Shengelia', 'FW', '1994-05-30', 11, 6100, 'Torpedo Kutaisi'),
+       -- … სრული სია (14 მოთამაშე): LMS / 02
+       ('Mate',   'Tsintsadze','DF', '2005-03-03', NULL, 1200, NULL);
+```
+
+- `INSERT INTO ცხრილი (სვეტები) VALUES (...)` — მნიშვნელობები იმავე რიგით, რა რიგითაც სვეტებია ჩამოთვლილი.
+- ტექსტი და თარიღი — ერთმაგ ბრჭყალებში (`'Tbilisi'`, `'1996-03-14'`). ორმაგი ბრჭყალი SQL-ში სახელებისთვისაა, არა ტექსტისთვის.
+- რამდენიმე სტრიქონი ერთი ბრძანებით — `VALUES (...), (...), (...)`.
+- სვეტი, რომელიც არ ჩამოვთვალეთ (`id`, `is_injured`, `created_at`), `DEFAULT`-ს იღებს.
+- `NULL` — „მნიშვნელობა არ არის“: Mate-ს ჯერ ნომერი და კლუბი არ აქვს.
+- `RETURNING` — PostgreSQL-ის შესაძლებლობა: ბრძანება აბრუნებს ჩაწერილ სტრიქონებს. ასე ვიგებთ ახლად შექმნილ id-ს ცალკე SELECT-ის გარეშე.
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · SELECT">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · SELECT</div>
+  <h2>წაკითხვა — <span class="grad">LINQ-ის ნაცნობი იდეა</span></h2>
+  <div class="grid2" style="gap:18px;align-items:start;margin-top:6px">
+    <code-block id="sel" lang="sql" cls="sm" title="league/02-select.sql">
+SELECT * FROM clubs;
+SELECT first_name, last_name, position FROM players;
+
+SELECT first_name, last_name, salary
+FROM players
+WHERE salary > 3000 AND position <> 'GK'
+ORDER BY salary DESC;
+    </code-block>
+    <code-block id="selcs" lang="csharp" cls="sm" title="იგივე LINQ-ით (C# 20)">
+players.Select(p => new { p.FirstName, p.LastName, p.Position });
+
+players
+    .Where(p => p.Salary > 3000 && p.Position != "GK")
+    .OrderByDescending(p => p.Salary)
+    .Select(p => new { p.FirstName, p.LastName, p.Salary });
+    </code-block>
+  </div>
+  <div class="grid3 mt" style="gap:12px">
+    <i class="codestep" data-for="sel" data-lines="1-2"></i>
+    <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>*</b> — ყველა სვეტი; ან ჩამოთვალე მხოლოდ საჭირო</div>
+    <i class="codestep" data-for="sel" data-lines="6"></i>
+    <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>WHERE</b>: <code class="i">=</code> <code class="i">&lt;&gt;</code> <code class="i">&gt;</code> · <b>AND</b> / <b>OR</b> / <b>NOT</b> (C#: <code class="i">==</code> <code class="i">!=</code> <code class="i">&amp;&amp;</code>)</div>
+    <i class="codestep" data-for="sel" data-lines="7"></i>
+    <div class="callout step" data-with style="--a:var(--mvc);font-size:16px"><b>ORDER BY</b> … <b>ASC</b> (ნაგულისხმევი) / <b>DESC</b></div>
+  </div>
+  <aside class="study">
+### ⌨️ SELECT — წაკითხვა
+
+```sql league/02-select.sql
+SELECT * FROM clubs;
+SELECT first_name, last_name, position FROM players;
+
+SELECT first_name, last_name, salary
+FROM players
+WHERE salary > 3000 AND position <> 'GK'
+ORDER BY salary DESC;
+```
+
+```csharp იგივე LINQ-ით (C# 20)
+players.Select(p => new { p.FirstName, p.LastName, p.Position });
+
+players
+    .Where(p => p.Salary > 3000 && p.Position != "GK")
+    .OrderByDescending(p => p.Salary)
+    .Select(p => new { p.FirstName, p.LastName, p.Salary });
+```
+
+| SQL | LINQ |
+|---|---|
+| `SELECT სვეტები` | `Select` |
+| `WHERE` | `Where` |
+| `ORDER BY ... DESC` | `OrderByDescending` |
+| `=`, `<>`, `AND`, `NOT` | `==`, `!=`, `&&`, `!` |
+
+- `*` — ყველა სვეტი. რეალურ კოდში სჯობს მხოლოდ საჭირო სვეტების ჩამოთვლა.
+- SQL-ში ტოლობა ერთი `=`-ია, უტოლობა — `<>` (`!=`-იც მუშაობს).
+- `ORDER BY` ნაგულისხმევად `ASC`-ია (ზრდადობით); `DESC` — კლებადობით. რამდენიმე სვეტით: `ORDER BY city, name`.
+- `ORDER BY`-ის გარეშე რიგი **არ არის გარანტირებული** — ბაზა ნებისმიერი რიგით დააბრუნებს.
+  </aside>
+</section>
+<section class="slide" data-section="2 · SELECT">
+  <div class="kicker c-mvc">⌨️ ერთად · თარიღი და გვერდები</div>
+  <h2>25 წლამდე · <span class="grad">LIMIT / OFFSET</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:20px;align-items:start;margin-top:8px">
+    <code-block id="page" lang="sql" cls="sm" title="league/02-select.sql">
+SELECT first_name, last_name, birth_date
+FROM players
+WHERE position = 'FW'
+  AND birth_date > CURRENT_DATE - INTERVAL '25 years'
+ORDER BY birth_date DESC;
+
+SELECT first_name, last_name
+FROM players
+ORDER BY last_name
+LIMIT 5 OFFSET 5;
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="page" data-lines="4"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:17px"><code class="i">CURRENT_DATE</code> — დღეს; <code class="i">INTERVAL '25 years'</code> — 25 წელი უკან. → 3 თავდამსხმელი</div>
+      <i class="codestep" data-for="page" data-lines="10"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px"><b>LIMIT 5</b> = <code class="i">Take(5)</code>, <b>OFFSET 5</b> = <code class="i">Skip(5)</code> → მე-2 გვერდი</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:16px">გვერდი N: <code class="i">OFFSET (N-1) * size</code>. გვერდებზე — ყოველთვის <b>ORDER BY</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ თარიღი და გვერდები: LIMIT / OFFSET
+
+```sql league/02-select.sql
+SELECT first_name, last_name, birth_date
+FROM players
+WHERE position = 'FW'
+  AND birth_date > CURRENT_DATE - INTERVAL '25 years'
+ORDER BY birth_date DESC;
+
+SELECT first_name, last_name
+FROM players
+ORDER BY last_name
+LIMIT 5 OFFSET 5;
+```
+
+- `CURRENT_DATE` — დღევანდელი თარიღი; `INTERVAL '25 years'` — დროის მონაკვეთი. `CURRENT_DATE - INTERVAL '25 years'` — თარიღი 25 წლის წინ. ვინც მის შემდეგ დაიბადა, 25-ზე ახალგაზრდაა → 3 თავდამსხმელი.
+- `LIMIT 5` — მაქსიმუმ 5 სტრიქონი (`Take(5)`); `OFFSET 5` — პირველი 5 გამოტოვე (`Skip(5)`).
+- გვერდი N, ზომა S: `LIMIT S OFFSET (N - 1) * S`.
+- გვერდებზე `ORDER BY` სავალდებულოა: მის გარეშე რიგი გარანტირებული არ არის და ერთი სტრიქონი ორ გვერდზე შეიძლება გამოჩნდეს.
+  </aside>
+</section>
+<section class="slide" data-section="2 · SELECT">
+  <div class="kicker c-mvc">⌨️ ერთად · ფილტრის ოპერატორები</div>
+  <h2>IN · BETWEEN · LIKE · <span class="grad">IS NULL</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:20px;align-items:start;margin-top:8px">
+    <code-block id="ops" lang="sql" cls="sm" title="league/02-select.sql">
+SELECT * FROM players WHERE position IN ('DF', 'MF');
+SELECT * FROM players WHERE shirt_number BETWEEN 1 AND 10;
+SELECT * FROM players WHERE last_name LIKE 'K%';
+SELECT * FROM players WHERE first_name ILIKE '%ka%';
+SELECT * FROM players WHERE club IS NULL;
+
+SELECT * FROM players WHERE club = NULL;   -- ❌ 0 სტრიქონი
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="ops" data-lines="1-2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>IN</b> — სიიდან ერთ-ერთი; <b>BETWEEN</b> — საზღვრების <b>ჩათვლით</b></div>
+      <i class="codestep" data-for="ops" data-lines="3-4"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>%</b> — ნებისმიერი ტექსტი, <b>_</b> — ერთი სიმბოლო. <b>ILIKE</b> — ასოს ზომას არ არჩევს</div>
+      <i class="codestep" data-for="ops" data-lines="5"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px"><b>IS NULL</b> / <b>IS NOT NULL</b></div>
+      <i class="codestep" data-for="ops" data-lines="7"></i>
+      <div class="problem step" data-with style="display:block;font-size:16px"><code class="i">= NULL</code> — <b>არასდროს</b> true: NULL „უცნობია“, უცნობს ვერაფერს შეადარებ</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ IN, BETWEEN, LIKE, IS NULL
+
+```sql league/02-select.sql
+SELECT * FROM players WHERE position IN ('DF', 'MF');
+SELECT * FROM players WHERE shirt_number BETWEEN 1 AND 10;
+SELECT * FROM players WHERE last_name LIKE 'K%';
+SELECT * FROM players WHERE first_name ILIKE '%ka%';
+SELECT * FROM players WHERE club IS NULL;
+
+SELECT * FROM players WHERE club = NULL;   -- ❌ 0 სტრიქონი
+```
+
+| ოპერატორი | რას ნიშნავს | C# |
+|---|---|---|
+| `IN ('DF','MF')` | სიიდან ერთ-ერთი | `new[]{"DF","MF"}.Contains(p.Position)` |
+| `BETWEEN 1 AND 10` | 1-დან 10-მდე, **ორივე ჩათვლით** | `>= 1 && <= 10` |
+| `LIKE 'K%'` | იწყება K-ით (ასოს ზომა მნიშვნელოვანია) | `StartsWith("K")` |
+| `ILIKE '%ka%'` | შეიცავს „ka“-ს, ასოს ზომის მიუხედავად | `Contains("ka", OrdinalIgnoreCase)` |
+| `IS NULL` | მნიშვნელობა არ არის | `== null` |
+
+- `%` — ნებისმიერი რაოდენობის ნებისმიერი სიმბოლო (ნულიც); `_` — ზუსტად ერთი სიმბოლო.
+- `ILIKE` — PostgreSQL-ის: იგივე `LIKE`, ოღონდ დიდ-პატარა ასოს არ არჩევს.
+- ⚠️ `= NULL` არასდროს მუშაობს: NULL „უცნობს“ ნიშნავს, ხოლო „უცნობი = უცნობი“ — უცნობია, არა true. NULL-ის შესამოწმებლად მხოლოდ `IS NULL` / `IS NOT NULL`.
+  </aside>
+</section>
+
+<section class="slide" data-section="3 · UPDATE და DELETE">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · UPDATE და DELETE</div>
+  <h2>შეცვლა და წაშლა — <span class="grad">WHERE-ით</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:20px;align-items:start;margin-top:8px">
+    <code-block id="upd" lang="sql" cls="sm" title="league/02-update-delete.sql">
+UPDATE players
+SET shirt_number = 10
+WHERE first_name = 'Saba' AND last_name = 'Lobjanidze'
+RETURNING first_name, last_name, shirt_number;
+
+UPDATE players
+SET salary = salary * 1.10
+WHERE club = 'Dinamo Tbilisi';
+
+DELETE FROM players
+WHERE club IS NULL;
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="upd" data-lines="1-3"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:17px"><b>SET</b> — ახალი მნიშვნელობა, <b>WHERE</b> — რომელ სტრიქონებს → <code class="i">UPDATE 1</code></div>
+      <i class="codestep" data-for="upd" data-lines="7"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px">ძველი მნიშვნელობიდან: +10% დინამოს ყველა მოთამაშეს</div>
+      <i class="codestep" data-for="upd" data-lines="10-11"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:17px"><b>DELETE FROM</b> … <b>WHERE</b> — მხოლოდ კლუბის გარეშე</div>
+      <div class="callout step" style="--a:var(--muted);font-size:16px">წესი: ჯერ <b>SELECT</b> იგივე WHERE-ით → ნახე, ვის შეცვლი → მერე UPDATE</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ UPDATE და DELETE
+
+```sql league/02-update-delete.sql
+UPDATE players
+SET shirt_number = 10
+WHERE first_name = 'Saba' AND last_name = 'Lobjanidze'
+RETURNING first_name, last_name, shirt_number;
+
+UPDATE players
+SET salary = salary * 1.10
+WHERE club = 'Dinamo Tbilisi';
+
+DELETE FROM players
+WHERE club IS NULL;
+```
+
+- `UPDATE ცხრილი SET სვეტი = მნიშვნელობა WHERE პირობა` — DBeaver წერს, რამდენი სტრიქონი შეიცვალა (`UPDATE 1`).
+- `SET` ძველ მნიშვნელობასაც იყენებს: `salary = salary * 1.10` — +10%. რამდენიმე სვეტი მძიმით: `SET a = 1, b = 2`.
+- `RETURNING` აქაც მუშაობს — აბრუნებს შეცვლილ სტრიქონებს.
+- `DELETE FROM ცხრილი WHERE პირობა` — წაშლა.
+- 💡 კარგი ჩვევა: UPDATE / DELETE-მდე იგივე `WHERE` ჯერ `SELECT`-ით გაუშვი — ნახავ, ზუსტად რომელ სტრიქონებს შეეხება.
+  </aside>
+</section>
+<section class="slide" data-section="3 · UPDATE და DELETE">
+  <div class="kicker c-red">💥 საფრთხე</div>
+  <h2>WHERE-ის გარეშე — <span class="c-red">ყველა სტრიქონი</span></h2>
+  <div class="grid2" style="gap:22px;margin-top:16px;align-items:start">
+    <code-block id="danger" lang="sql" title="⚠️ არ გაუშვა">
+UPDATE players SET salary = 0;
+DELETE FROM players;
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="problem step" style="display:block;font-size:18px">14 მოთამაშე — ხელფასი <b>0</b>. ან 14 მოთამაშე — <b>წაშლილი</b>. Ctrl+Z არ არსებობს</div>
+      <div class="callout step" style="--a:var(--net);font-size:17px">DBeaver ასეთ ბრძანებაზე <b>გაფრთხილებას</b> აჩვენებს — ყურადღებით წაიკითხე</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">C#-ში: <code class="i">foreach (var p in players) p.Salary = 0;</code> — იგივე ბრალი, ოღონდ ბაზაში <b>სამუდამოდ</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 საფრთხე: WHERE-ის გარეშე — ყველა სტრიქონი
+
+```sql ⚠️ არ გაუშვა
+UPDATE players SET salary = 0;
+DELETE FROM players;
+```
+
+`WHERE`-ის გარეშე `UPDATE` და `DELETE` **ცხრილის ყველა სტრიქონზე** მოქმედებს: 14 მოთამაშეს ხელფასი 0 გაუხდება, ან 14-ივე წაიშლება. Ctrl+Z არ არსებობს — ცვლილება მაშინვე ინახება.
+
+- DBeaver `WHERE`-ის გარეშე UPDATE / DELETE-ზე გაფრთხილებას აჩვენებს — წაიკითხე, სანამ „დიახ“-ს დააჭერ.
+- ეს ყველაზე გავრცელებული და ყველაზე ძვირი შეცდომაა რეალურ სამუშაოში. ამიტომ: ჯერ `SELECT` იგივე `WHERE`-ით.
+  </aside>
+</section>
+<section class="slide" data-section="3 · UPDATE და DELETE">
+  <div class="kicker c-mvc">⌨️ ერთად · ბაზა იცავს წესებს</div>
+  <h2>01-ის წესები — <span class="grad">მოქმედებაში</span></h2>
+  <code-block id="err" lang="sql" cls="sm" title="league/02-errors.sql">
+INSERT INTO players (first_name, last_name, position, birth_date)
+VALUES ('Test', 'Player', 'ST', '2000-01-01');          -- ❌ CHECK: position
+
+INSERT INTO clubs (name, city) VALUES ('Dinamo Tbilisi', 'Tbilisi');   -- ❌ UNIQUE: name
+
+INSERT INTO players (first_name, position, birth_date)
+VALUES ('NoName', 'MF', '2000-01-01');                   -- ❌ NOT NULL: last_name
+  </code-block>
+  <div class="grid3 mt" style="gap:12px">
+    <i class="codestep" data-for="err" data-lines="1-2"></i>
+    <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>violates check constraint</b> — 'ST' სიაში არ არის</div>
+    <i class="codestep" data-for="err" data-lines="4"></i>
+    <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>duplicate key value violates unique constraint</b></div>
+    <i class="codestep" data-for="err" data-lines="6-7"></i>
+    <div class="callout step" data-with style="--a:var(--mvc);font-size:16px"><b>null value in column "last_name" violates not-null constraint</b></div>
+  </div>
+  <div class="solve step mt" style="display:block;font-size:18px">ცუდი მონაცემი ბაზაში <b>ვერ</b> შედის — რომელი პროგრამაც არ უნდა ცდილობდეს</div>
+  <aside class="study">
+### ⌨️ ბაზა იცავს წესებს
+
+```sql league/02-errors.sql
+INSERT INTO players (first_name, last_name, position, birth_date)
+VALUES ('Test', 'Player', 'ST', '2000-01-01');          -- ❌ CHECK: position
+
+INSERT INTO clubs (name, city) VALUES ('Dinamo Tbilisi', 'Tbilisi');   -- ❌ UNIQUE: name
+
+INSERT INTO players (first_name, position, birth_date)
+VALUES ('NoName', 'MF', '2000-01-01');                   -- ❌ NOT NULL: last_name
+```
+
+| ბრძანება | შეცდომა | რატომ |
+|---|---|---|
+| position = 'ST' | `violates check constraint` | `CHECK (position IN ('GK','DF','MF','FW'))` |
+| იგივე კლუბის სახელი | `duplicate key value violates unique constraint` | `name ... UNIQUE` |
+| last_name არ არის | `null value in column "last_name" violates not-null constraint` | `last_name ... NOT NULL` |
+
+01-ზე დაწერილი წესები ახლა მუშაობს: ცუდი მონაცემი ბაზაში ვერ შედის, რომელი პროგრამაც არ უნდა ცდილობდეს. შეცდომის ტექსტი ზუსტად ამბობს, რომელი წესი დაირღვა — წაიკითხე, სანამ კოდს შეცვლი.
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">CRUD —<br><span class="grad">ოთხი ბრძანება</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><code class="i">INSERT … VALUES (…), (…) RETURNING</code></li><li><code class="i">SELECT … WHERE … ORDER BY … LIMIT … OFFSET</code></li><li><code class="i">IN</code>, <code class="i">BETWEEN</code>, <code class="i">LIKE</code>/<code class="i">ILIKE</code>, <code class="i">IS NULL</code></li><li>UPDATE / DELETE — <b>მხოლოდ WHERE-ით</b></li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🔗 <b>კავშირები</b>: <code class="i">club</code> ტექსტად — რატომ ცუდია და როგორ აკავშირებს <b>FOREIGN KEY</b> ცხრილებს</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">✍️</div>
+  <aside class="study">
+## შეჯამება · CRUD — ოთხი ბრძანება
+
+**დაიმახსოვრე:**
+
+1. `INSERT INTO t (სვეტები) VALUES (...), (...)` — ბევრი სტრიქონი ერთად; `RETURNING` აბრუნებს ჩაწერილს (მაგ. id-ს).
+2. `SELECT სვეტები FROM t WHERE ... ORDER BY ... LIMIT n OFFSET m` — LINQ-ის `Where` / `OrderBy` / `Skip` / `Take`.
+3. `IN`, `BETWEEN` (ჩათვლით), `LIKE` / `ILIKE` (`%`, `_`), `IS NULL` — და არასდროს `= NULL`.
+4. `UPDATE t SET ... WHERE ...`, `DELETE FROM t WHERE ...` — WHERE-ის გარეშე ყველა სტრიქონზე მოქმედებს. ჯერ SELECT.
+5. `CHECK`, `UNIQUE`, `NOT NULL` ცუდ მონაცემს არ უშვებს — შეცდომის ტექსტი ამბობს, რომელი წესი დაირღვა.
+
+### ⏭️ შემდეგ
+
+🔗 კავშირები: `club` ტექსტად — რატომ ცუდია და როგორ აკავშირებს FOREIGN KEY ცხრილებს.
+  </aside>
+</section>
+<lecture-homework/>
