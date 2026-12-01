@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📖 Middleware, Pipeline და Logging — კონსპექტი</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet"><script>(()=>{const d=document.documentElement,K="lectures:theme";try{d.dataset.theme=localStorage.getItem(K)||"light"}catch(e){d.dataset.theme="light"}window.toggleTheme=()=>{const t=d.dataset.theme==="dark"?"light":"dark";d.dataset.theme=t;try{localStorage.setItem(K,t)}catch(e){}};document.addEventListener("click",e=>{const b=e.target.closest(".themebtn");if(b){b.blur();toggleTheme()}});addEventListener("storage",e=>{if(e.key===K)d.dataset.theme=e.newValue||"light"})})()</script>
+<script>/* სტუდენტი (კოდი არ აქვს) → მხოლოდ კონსპექტი: პრეზენტაციის ბმულები იმალება, „უკან“ → /notes/ */try{if(!localStorage.getItem('lectures:code'))document.documentElement.classList.add('student')}catch(e){document.documentElement.classList.add('student')}</script>
+<style>
+:root{--bg:#fbf8f3;--card:#fff;--ink:#1e2132;--ink2:#3b3f54;--muted:#7b8096;--line:#e6dfd2;--accent:#6d28d9;--accent-soft:#f3effe;--teal:#0d9488;
+  --green:#15803d;--amber:#b45309;--mono:"JetBrains Mono",ui-monospace,monospace;--sans:"Noto Sans Georgian",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17.5px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+/* top bar */
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .back{font:600 14px var(--mono);color:var(--muted);text-decoration:none;white-space:nowrap}
+.top .back:hover{color:var(--ink)}
+.top .ttl{flex:1;min-width:0;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .ttl small{font:500 13px var(--mono);color:var(--muted);margin-right:8px}
+.btn{font:700 14px var(--sans);text-decoration:none;border-radius:10px;padding:7px 14px;white-space:nowrap;border:1px solid var(--line);color:var(--ink);background:var(--card);cursor:pointer}
+.btn.play{background:var(--accent);border-color:var(--accent);color:var(--xc-fff,#fff)}
+.live{display:none;align-items:center;gap:8px;font:600 13px var(--mono);color:var(--teal);background:var(--xb-e6f6f4,#e6f6f4);border:1px solid var(--xb-bfe7e2,#bfe7e2);border-radius:999px;padding:5px 12px;cursor:pointer}
+.live.on{display:flex}
+.live .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);animation:pulse 1.6s infinite}
+.live.off{color:var(--muted);background:var(--card);border-color:var(--line)}.live.off .dot{background:var(--muted);animation:none}
+@keyframes pulse{50%{opacity:.3}}
+/* layout */
+.wrap{display:grid;grid-template-columns:230px minmax(0,1000px);gap:44px;justify-content:center;padding:32px 28px 120px}
+nav.toc{position:sticky;top:84px;align-self:start;font-size:14px;line-height:1.45}
+nav.toc .h{font:700 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+nav.toc a{display:block;color:var(--ink2);text-decoration:none;padding:6px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--accent)}
+nav.toc a.cur{color:var(--accent);border-left-color:var(--accent);font-weight:700}
+nav.toc .mats{margin-top:22px;display:flex;flex-direction:column;gap:6px}
+nav.toc .mats a{border:0;padding:2px 0;font:500 13px var(--mono);color:var(--teal);word-break:break-all}
+header.hero{margin-bottom:8px}
+header.hero .k{font:600 14px var(--mono);color:var(--accent)}
+header.hero h1{font-size:38px;line-height:1.2;margin:6px 0 10px;letter-spacing:-.01em}
+header.hero p{color:var(--muted);margin:0;font-size:15.5px}
+header.hero kbd{font:500 12px var(--mono);border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--card)}
+h2.sec{font-size:15px;font:700 13px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:48px 0 6px;padding-top:18px;border-top:1px solid var(--line)}
+/* blocks */
+.blk{position:relative;padding:14px 0 6px 22px;margin-left:-22px;border-left:3px solid transparent;transition:border-color .3s,background .3s;border-radius:0 12px 12px 0}
+.blk.cur{border-left-color:var(--accent);background:linear-gradient(90deg,var(--accent-soft),transparent 70%)}
+.anchor{position:absolute;top:0}
+.bh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.bh h3{font-size:22px;line-height:1.35;margin:4px 0 6px}
+.chip{flex:none;font:600 12px var(--mono);color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--card)}
+.chip:hover{color:var(--accent);border-color:var(--accent)}
+.blk h2{font-size:26px;line-height:1.3;margin:6px 0 10px}
+.blk h3:not(.bh h3){font-size:19px;margin:22px 0 6px}
+.blk h4{font-size:17px;margin:18px 0 4px}
+.blk p{margin:10px 0}
+.blk ul,.blk ol{padding-left:24px;margin:8px 0}
+.blk li{margin:4px 0}
+.blk strong{color:var(--ink)}
+.blk :not(pre)>code{font:600 .86em var(--mono);background:var(--xb-f1ece3,#f1ece3);border-radius:6px;padding:1px 6px;color:var(--xc-5b21b6,#5b21b6)}
+.blk table{border-collapse:collapse;margin:14px 0;font-size:15.5px;width:100%;display:block;overflow-x:auto}
+.blk th,.blk td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+.blk th{background:var(--xb-f6f1e8,#f6f1e8)}
+/* code */
+.codebox{margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--xb-fffdf9,#fffdf9)}
+.codebox .ch,.prompt .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 14px;font:600 12.5px var(--mono);color:var(--muted);background:var(--xb-f6f1e8,#f6f1e8);border-bottom:1px solid var(--line)}
+.copy{font:600 12px var(--mono);border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:7px;padding:3px 10px;cursor:pointer}
+.copy:hover{border-color:var(--ink)}
+.copy.ok{color:var(--green);border-color:var(--green)}
+pre.code{margin:0;padding:12px 0;overflow-x:auto;font:14px/1.65 var(--mono)}
+pre.code .ln{display:block;padding:0 16px;white-space:pre}
+.code .ttl{background:var(--bg2);color:var(--muted)}
+.code .ln.hl{background:rgba(109,40,217,.07);box-shadow:inset 3px 0 0 var(--net)}
+.code .ln.dim{opacity:.42}
+.code .k,.code .kd,.code .kn,.code .kr,.code .kc{color:#7c3aed}
+.code .kt{color:#2563eb}
+.code .s,.code .s1,.code .s2,.code .sa,.code .se,.code .si,.code .sd{color:var(--xc-15803d,#15803d)}
+.code .c,.code .c1,.code .cm,.code .cp,.code .ch{color:#8b8fa3}
+.code .m,.code .mi,.code .mf,.code .mh{color:var(--xc-c2410c,#c2410c)}
+.code .nf,.code .fm{color:#1d4ed8}
+.code .nc,.code .nn,.code .nt,.code .nd{color:var(--xc-b45309,#b45309)}
+.code .na{color:#7c3aed} .code .nb{color:var(--xc-0e7490,#0e7490)}
+.code .o,.code .p{color:var(--xc-64748b,#64748b)}
+.code .nv,.code .nx{color:var(--ink)}
+.code .go{color:var(--xc-64748b,#64748b)}
+/* prompt */
+.prompt{margin:16px 0;border:1px solid var(--xb-ddd2fb,#ddd2fb);border-radius:12px;overflow:hidden;background:var(--accent-soft)}
+.prompt .ph{background:var(--xb-ebe3fd,#ebe3fd);border-color:var(--xb-ddd2fb,#ddd2fb);color:var(--accent)}
+.prompt .pb{padding:12px 16px;white-space:pre-wrap;font-size:15.5px;line-height:1.6;color:var(--ink2)}
+/* self check */
+.selfcheck{margin:16px 0;border:1px solid var(--xb-cfe9d6,#cfe9d6);border-radius:12px;background:var(--xb-f3fbf5,#f3fbf5);padding:12px 16px}
+.selfcheck .sh{font-weight:700;color:var(--green);margin-bottom:6px}
+.selfcheck .sh small{font-weight:400;color:var(--muted);font-size:13.5px;margin-left:6px}
+.selfcheck details{border-top:1px solid var(--xb-dcefe1,#dcefe1);padding:8px 0}
+.selfcheck summary{cursor:pointer;font-weight:600;list-style:none;padding-left:26px;position:relative}
+.selfcheck summary::-webkit-details-marker{display:none}
+.selfcheck summary::before{content:"?";position:absolute;left:0;top:2px;width:18px;height:18px;border-radius:50%;background:var(--green);color:var(--xc-fff,#fff);font:700 12px/18px var(--mono);text-align:center}
+.selfcheck details[open] summary::before{content:"✓"}
+.selfcheck .ans{padding:6px 0 2px 26px;color:var(--ink2)}
+/* terms */
+.terms{margin:16px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 16px}
+.terms .th{font-weight:700;margin-bottom:6px}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0}
+.terms dt{font:600 14.5px var(--mono);color:var(--accent)}
+.terms dd{margin:0;color:var(--ink2)}
+/* callouts */
+.callout{display:flex;gap:12px;margin:14px 0;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.callout .ci{font-size:20px;line-height:1.6}
+.callout>div>p:first-child{margin-top:0}.callout>div>p:last-child{margin-bottom:0}
+.callout.warn{background:var(--xb-fff8eb,#fff8eb);border-color:var(--xb-f6dfb5,#f6dfb5)}
+.callout.note{background:var(--xb-eef5ff,#eef5ff);border-color:var(--xb-cfe0fb,#cfe0fb)}
+@media (max-width:980px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:0;padding:20px 16px 100px}
+  nav.toc{position:static;margin-bottom:12px}
+  nav.toc details{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px}
+  nav.toc details>summary{cursor:pointer;font-weight:700}
+  nav.toc .h{display:none}
+  header.hero h1{font-size:30px}
+  .blk{padding-left:14px;margin-left:-14px}
+  .top .ttl small{display:none}
+  .terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:8px}
+}
+@media (min-width:981px){nav.toc details>summary{display:none}}
+@media print{.top,nav.toc,.copy,.chip,.live{display:none}.wrap{display:block;padding:0}.selfcheck details{display:block}.blk.cur{background:none}}
+/* მუქი თემა — დანარჩენ ფერებს build.py-ის themeify() ცვლის */
+html[data-theme=dark]{color-scheme:dark;--bg:#16181d;--card:#1e2128;--ink:#e6e2da;--ink2:#bebab1;--muted:#8a8e98;--line:#2d313b;
+  --accent:#ab9ff2;--accent-soft:#272439;--teal:#72bfb3;--green:#8fc8a1;--amber:#dfa96e}
+html[data-theme=dark] .codebox{background:#1a1d23}
+.themebtn .d{display:none}html[data-theme=dark] .themebtn .l{display:none}html[data-theme=dark] .themebtn .d{display:inline}
+html.student .for-lecturer,html:not(.student) .for-student,html.student .btn.play,html.student .chip,html.student .live{display:none!important}
+</style><style>html[data-theme=dark]{--xb-bfe7e2:#2d5d57;--xb-cfe0fb:#2d3f5d;--xb-cfe9d6:#2d5d3a;--xb-dcefe1:#2d5d39;--xb-ddd2fb:#3a2d5d;--xb-e6f6f4:#1d3532;--xb-ebe3fd:#241d35;--xb-eef5ff:#1d2735;--xb-f1ece3:#3c414d;--xb-f3fbf5:#1d3523;--xb-f6dfb5:#5d4c2d;--xb-f6f1e8:#1d2027;--xb-fff8eb:#352c1d;--xb-fffdf9:#1e2128;--xc-0e7490:#adddeb;--xc-15803d:#adebc4;--xc-5b21b6:#c5adeb;--xc-64748b:#c4cbd4;--xc-b45309:#ebc8ad;--xc-c2410c:#ebbfad;--xc-fff:#16181d}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" id="back" href="../../">← ლექციები</a>
+  <script>if(document.documentElement.classList.contains('student')){const b=document.getElementById('back');b.href='../../notes/';b.textContent='← კონსპექტები'}</script>
+  <div class="ttl"><small>ASP.NET · 12</small>Middleware, Pipeline და Logging</div>
+  <button class="live" id="live" type="button" title="ჩართული: ტექსტი პრეზენტაციას მიჰყვება"><span class="dot"></span><span class="lt">მიჰყვება სლაიდებს</span></button>
+  <button class="themebtn btn" type="button" title="ღია / მუქი თემა (T)"><span class="l">🌙</span><span class="d">☀️</span></button>
+  <a class="btn play" href="index.html">▶ პრეზენტაცია</a>
+</div>
+<div class="wrap">
+  <nav class="toc"><details id="tocd"><summary>სარჩევი</summary><div class="h">სარჩევი</div><a href="#sec-1">გამეორება</a><a href="#sec-2">საშინაოს განხილვა</a><a href="#sec-3">დღის თემა</a><a href="#sec-4">1 · Pipeline</a><a href="#sec-5">2 · Logging</a><a href="#sec-6">საშინაოსთვის</a><a href="#sec-7">შეჯამება</a><a href="#sec-8">საშინაო</a><div class="mats"></div></details></nav>
+  <main>
+    <header class="hero">
+      <div class="k">📖 კონსპექტი · ASP.NET · ლექცია 12</div>
+      <h1>Middleware, Pipeline და Logging</h1>
+      <p class="for-student">წაიკითხე ლექციის შემდეგ ან სახლში. კოდი და AI-ს პრომპტები კოპირდება ერთი დაჭერით.</p>
+      <p class="for-lecturer">წაიკითხე ლექციის შემდეგ, ან პრეზენტაციასთან ერთად: პრეზენტაციაში დააჭირე <kbd>P</kbd> და ეს გვერდი სლაიდებს გაჰყვება. კოდი და AI-ს პრომპტები კოპირდება ერთი დაჭერით.</p>
+    </header>
+    <h2 class="sec" id="sec-1">გამეორება</h2>
+<article class="blk" data-slides="1,2"><span class="anchor" id="s-1"></span><span class="anchor" id="s-2"></span><div class="bh"><h3>გავიხსენოთ წინა ლექცია</h3><a class="chip" href="index.html#/1" data-go="1" title="პრეზენტაციაში გახსნა">სლაიდი 1</a></div>
+<p>ლექცია 11 — <strong>Aggregate და Concurrency: ჩარიცხვა ჯგუფში</strong>. ახალ თემამდე ვამოწმებთ, რა დაგვამახსოვრდა. ჯერ თვითონ უპასუხე, მერე გახსენი პასუხი. თუ რომელიმე გაგიჭირდა, <a href="../11-aggregate-concurrency/study.html">წინა ლექციის კონსპექტს</a> გადახედე.</p>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary>რა არის Aggregate და Aggregate Root?</summary><div class="ans">ობიექტების ჯგუფი, რომელიც ერთად იცვლება და ერთად იცავს წესს (Group + მისი Enrollment-ები) · Root (Group) ერთადერთი კარია: გარედან მხოლოდ მას მივმართავთ და შვილებს მხოლოდ მისი მეთოდებით ვცვლით</div></details><details><summary>რატომ არ აქვს DataContext-ს <code>DbSet&lt;Enrollment&gt;</code>?</summary><div class="ans">რომ ჩარიცხვა ჯგუფის გვერდის ავლით ვერავინ დაამატოს (<code>_db.Enrollments.Add(...)</code>) · Enrollment ბაზაში მაინც ინახება: EF მას <code>Group.Enrollments</code>-ით პოულობს</div></details><details><summary>რა პრობლემას ხსნის Repository DDD-ში და რატომ არ ვწერთ მას ყველა entity-ზე?</summary><div class="ans">aggregate-ს ყოველთვის მთლიანად ტვირთავს: <code>Include</code> ერთხელ იწერება და ვეღარ დაგავიწყდება · იწერება მხოლოდ aggregate root-ზე · მარტივ entity-ებს DataContext (DbSet) ჰყოფნის · generic <code>IRepository&lt;T&gt;</code> ცუდი პრაქტიკაა</div></details><details><summary>„ჯგუფი სავსეა“ რატომ 409 და „ადგილები 25“ რატომ 400?</summary><div class="ans">400: მოთხოვნა თავისთავად არასწორია (ნებისმიერ დროს) · 409: მოთხოვნა სწორია, მაგრამ ეწინააღმდეგება მიმდინარე მდგომარეობას (ჯგუფი ახლა სავსეა)</div></details><details><summary>როგორ მოხვდა 20-ადგილიან ჯგუფში 21 სტუდენტი, თუმცა <code>Enroll</code> ამოწმებს ადგილს?</summary><div class="ans">ორმა მოთხოვნამ ერთდროულად წაიკითხა ჯგუფი 19 სტუდენტით · ორივეს შემოწმება გავიდა · ორივემ შეინახა · ეს race condition-ია: შემოწმება და ჩაწერა ერთი ნაბიჯი არ არის</div></details><details><summary>როგორ მუშაობს <code>xmin</code> (<code>IsRowVersion</code>) და რატომ გვჭირდება <code>EnrolledCount</code>?</summary><div class="ans">PostgreSQL ყოველ UPDATE-ზე ცვლის რიგის <code>xmin</code>-ს · EF წერს <code>UPDATE … WHERE "Id" = @id AND xmin = @old</code> · თუ სხვამ უკვე შეცვალა, 0 რიგი იცვლება → <code>DbUpdateConcurrencyException</code> · Enrollment-ის დამატება Group-ის რიგს არ ცვლის, ამიტომ root-ს <code>EnrolledCount</code>-ით „ვეხებით“</div></details><details><summary>optimistic vs pessimistic concurrency?</summary><div class="ans">pessimistic: ჩაკეტე წაკითხვისას, სხვები ელოდებიან (ნელი, deadlock-ის რისკი) · optimistic: არ ჩაკეტო, შენახვისას შეამოწმე, შეცვალა თუ არა სხვამ (კონფლიქტი იშვიათია — ვებში ეს სტანდარტია)</div></details></div></article>
+<h2 class="sec" id="sec-2">საშინაოს განხილვა</h2>
+<article class="blk" data-slides="3"><span class="anchor" id="s-3"></span><div class="bh"><h3>საშინაოს განხილვა</h3><a class="chip" href="index.html#/3" data-go="3" title="პრეზენტაციაში გახსნა">სლაიდი 3</a></div>
+<p>წინა ლექციის საშინაო: <strong>შენი სფერო: „ჩარიცხვა“ „ჯგუფის“ გავლით</strong>. ქვემოთ არის ერთ-ერთი სწორი ამოხსნა. შენი კოდი შეიძლება სხვანაირად იყოს დაწერილი — მთავარია, მოთხოვნები სრულდებოდეს.</p>
+<h3>მოთხოვნები</h3>
+<ul>
+<li>შენი „ჩარიცხვის“ entity <a href="../07-lms-discovery/materials/domains.html">სფეროს ცხრილიდან</a> — შენი „ჯგუფის“ <strong>შიგნით</strong>: <code>private List</code>, <code>IReadOnlyCollection</code>, <code>internal</code> constructor · <code>DbSet</code> <strong>არ არის</strong></li>
+<li>„ჯგუფის“ მეთოდი (<code>Enroll</code>-ის ანალოგი) — შენი სფეროს R3-ის <strong>ყველა</strong> ნაწილი, თითოს თავისი <code>Error</code></li>
+<li>slice: <code>POST /api/&lt;ჯგუფები&gt;/{id}/&lt;ჩარიცხვები&gt;</code> · არ არსებობს → <strong>404</strong> · R3 დაირღვა → <strong>409</strong></li>
+<li><code>uint Version</code> + <code>IsRowVersion()</code> (PostgreSQL-ის <code>xmin</code>) · root-ის ველი, რომელიც ყოველ ჩარიცხვაზე იცვლება · <code>DbUpdateConcurrencyException</code> → <strong>409</strong></li>
+<li>unique index <code>(&lt;ჯგუფის&gt;Id, &lt;ადამიანის&gt;Id)</code> · მიგრაცია</li>
+<li>„ჯგუფი“ → კატალოგი და ლექტორი: <strong>Restrict</strong> · კატალოგის Delete, თუ „ჯგუფები“ აქვს → <strong>409</strong></li>
+</ul>
+<h3>ამოხსნა</h3>
+<p>ლექტორის LMS-ში (ნიმუში): გარიცხვა და ჯგუფის სტუდენტები. შენს სფეროში იგივე ფორმა იქნება, შენი სახელებით.</p>
+<div class="codebox"><div class="ch"><span>Entities/Group.cs · Unenroll</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="n">Result</span><span class="w"> </span><span class="nf">Unenroll</span><span class="p">(</span><span class="n">Guid</span><span class="w"> </span><span class="n">studentId</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">enrollment</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_enrollments</span><span class="p">.</span><span class="n">FirstOrDefault</span><span class="p">(</span><span class="n">e</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">StudentId</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">studentId</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">enrollment</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="k">null</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Result</span><span class="p">.</span><span class="n">Failure</span><span class="p">(</span><span class="n">GroupErrors</span><span class="p">.</span><span class="n">NotEnrolled</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="n">_enrollments</span><span class="p">.</span><span class="n">Remove</span><span class="p">(</span><span class="n">enrollment</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">EnrolledCount</span><span class="o">--</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Result</span><span class="p">.</span><span class="n">Success</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Features/Groups/UnenrollStudent/UnenrollStudentHandler.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="o">&lt;</span><span class="n">IResult</span><span class="o">&gt;</span><span class="w"> </span><span class="n">HandleAsync</span><span class="p">(</span><span class="n">Guid</span><span class="w"> </span><span class="n">groupId</span><span class="p">,</span><span class="w"> </span><span class="n">Guid</span><span class="w"> </span><span class="n">studentId</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="k">group</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">_db</span><span class="p">.</span><span class="n">Groups</span></span><span class="ln"><span class="w">        </span><span class="p">.</span><span class="n">Include</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">Enrollments</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="p">.</span><span class="n">FirstOrDefaultAsync</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">Id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">groupId</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">group</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="k">null</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Results</span><span class="p">.</span><span class="n">NotFound</span><span class="p">(</span><span class="n">GroupErrors</span><span class="p">.</span><span class="n">NotFound</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">group</span><span class="p">.</span><span class="n">Unenroll</span><span class="p">(</span><span class="n">studentId</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="n">IsFailure</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Results</span><span class="p">.</span><span class="n">Conflict</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="n">Error</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">try</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="n">_db</span><span class="p">.</span><span class="n">SaveChangesAsync</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="w">    </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">DbUpdateConcurrencyException</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Results</span><span class="p">.</span><span class="n">Conflict</span><span class="p">(</span><span class="n">GroupErrors</span><span class="p">.</span><span class="n">ConcurrentChange</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Results</span><span class="p">.</span><span class="n">NoContent</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Features/Groups/GetGroupStudents/GetGroupStudentsHandler.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="o">&lt;</span><span class="n">IResult</span><span class="o">&gt;</span><span class="w"> </span><span class="n">HandleAsync</span><span class="p">(</span><span class="n">Guid</span><span class="w"> </span><span class="n">groupId</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="k">await</span><span class="w"> </span><span class="n">_db</span><span class="p">.</span><span class="n">Groups</span><span class="p">.</span><span class="n">AnyAsync</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">Id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">groupId</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Results</span><span class="p">.</span><span class="n">NotFound</span><span class="p">(</span><span class="n">GroupErrors</span><span class="p">.</span><span class="n">NotFound</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">_db</span><span class="p">.</span><span class="n">Groups</span></span><span class="ln"><span class="w">        </span><span class="p">.</span><span class="n">Where</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">Id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">groupId</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="p">.</span><span class="n">SelectMany</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">Enrollments</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="p">.</span><span class="n">Join</span><span class="p">(</span><span class="n">_db</span><span class="p">.</span><span class="n">Students</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">StudentId</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">Id</span><span class="p">,</span></span><span class="ln"><span class="w">            </span><span class="p">(</span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">GroupStudentItem</span><span class="p">(</span><span class="n">s</span><span class="p">.</span><span class="n">Id</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">FirstName</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">LastName</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">EnrolledAt</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="p">.</span><span class="n">OrderBy</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">LastName</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="p">.</span><span class="n">ToListAsync</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Results</span><span class="p">.</span><span class="n">Ok</span><span class="p">(</span><span class="n">students</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary><code>Unenroll</code>-ში <code>_enrollments.Remove(...)</code> ბაზიდან ჩანაწერს შლის?</summary><div class="ans">კი. EF ხედავს, რომ Enrollment root-ის სიიდან ამოვარდა, და რადგან ის აუცილებელი ურთიერთობაა (GroupId), შენახვისას DELETE-ს წერს. <code>EnrolledCount--</code> კი root-ის რიგს ცვლის, ამიტომ ვერსიაც იცვლება</div></details><details><summary>GetGroupStudents-ში რატომ ვიყენებთ <code>Join</code>-ს და არა <code>e.Student.FirstName</code>-ს?</summary><div class="ans">Enrollment-ს Student-ზე navigation არ აქვს: სტუდენტი სხვა aggregate-ია და ჯგუფი მას მხოლოდ Id-ით იცნობს. წაკითხვისას კი შეგვიძლია ორი ცხრილი SQL-ში დავაკავშიროთ — ეს წაკითხვაა და aggregate-ის წესებს არ არღვევს</div></details></div></article>
+<h2 class="sec" id="sec-3">დღის თემა</h2>
+<article class="blk" data-slides="4"><span class="anchor" id="s-4"></span><div class="bh"><h3>დღის თემა: Middleware, Pipeline და Logging</h3><a class="chip" href="index.html#/4" data-go="4" title="პრეზენტაციაში გახსნა">სლაიდი 4</a></div>
+<p>მენეჯერები წუხან: „ხანდახან ნელა მუშაობს“. რომელი endpoint? რამდენი ms? ჯერ არ ვიცით, რადგან API არაფერს წერს. Stopwatch-ის ჩადება ყველა handler-ში 20 ასლი იქნება და ახალ slice-ში დაგავიწყდება: რაც ყველა მოთხოვნას ეხება, handler-ის საქმე არ არის. დღეს ვნახავთ, რა გზას გადის მოთხოვნა ASP.NET Core-ში: middleware-ების ჯაჭვს. დავწერთ საკუთარ middleware-ს, რომელიც ყოველ მოთხოვნას ზომავს, და მეორეს, რომელიც ტექნიკური სამუშაოების დროს API-ს კეტავს. ბოლოს ILogger-ს ვისწავლით ისე, რომ ლოგი ძებნადი იყოს და არა მხოლოდ ტექსტი.</p>
+<p><strong>ლექციის ბოლოს შეძლებ:</strong></p>
+<ul>
+<li>მოთხოვნის გზა: middleware-ების ჯაჭვი, წინ და უკან · <code>Program.cs</code>-ის <code>Use…</code> ხაზები middleware-ებია</li>
+<li><code>app.Use(…, next)</code>: კოდი <code>next</code>-მდე და მის შემდეგ · რიგი მნიშვნელოვანია · short-circuit (503)</li>
+<li>საკუთარი middleware class-ად: <code>RequestDelegate</code>, <code>InvokeAsync</code>, <code>UseMiddleware</code> · Scoped სერვისი — <code>InvokeAsync</code>-ში, არა constructor-ში</li>
+<li><code>ILogger&lt;T&gt;</code>, დონეები, ფილტრი <code>appsettings</code>-ში</li>
+<li>structured logging: message template vs <code>$"…"</code> · JSON console</li>
+</ul></article>
+<article class="blk" data-slides="5"><span class="anchor" id="s-5"></span><div class="bh"><h3>პრობლემა: Stopwatch ყველა handler-ში</h3><a class="chip" href="index.html#/5" data-go="5" title="პრეზენტაციაში გახსნა">სლაიდი 5</a></div>
+<p>მენეჯერები წუხან: „ხანდახან ნელა მუშაობს“. რომელი endpoint? რამდენი ms? პირველი აზრი — Stopwatch handler-ში:</p>
+<div class="codebox"><div class="ch"><span>CreateCourseHandler.cs — ასე არა</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="o">&lt;</span><span class="n">IResult</span><span class="o">&gt;</span><span class="w"> </span><span class="n">HandleAsync</span><span class="p">(</span><span class="n">CreateCourseRequest</span><span class="w"> </span><span class="n">request</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">stopwatch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Stopwatch</span><span class="p">.</span><span class="n">StartNew</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Course</span><span class="p">.</span><span class="n">Create</span><span class="p">(</span><span class="n">request</span><span class="p">.</span><span class="n">Title</span><span class="p">,</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="n">Description</span><span class="p">,</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="n">DurationWeeks</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="n">IsFailure</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Results</span><span class="p">.</span><span class="n">BadRequest</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="n">Error</span><span class="p">)</span><span class="p">;</span><span class="w">   </span><span class="c1">// ← დრო არ დაილოგა</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="c1">// …</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"CreateCourse: {stopwatch.ElapsedMilliseconds} ms"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Results</span><span class="p">.</span><span class="n">Created</span><span class="p">(</span><span class="s">$"/api/courses/{course.Id}"</span><span class="p">,</span><span class="w"> </span><span class="n">course</span><span class="p">.</span><span class="n">ToResponse</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<ul>
+<li><strong>20 slice → 20 ასლი.</strong> ახალ slice-ში დაგავიწყდება.</li>
+<li><strong>ყოველი <code>return</code> ცალკე გასასვლელია</strong> — 400-ის დრო არ ჩანს, თუ ყველგან არ ჩაწერე.</li>
+<li><strong>რაც handler-მდე ვერ მივიდა, არ ჩანს</strong> — არარსებული მისამართი (404), არასწორი JSON (400).</li>
+</ul>
+<p>რაც <strong>ყველა</strong> მოთხოვნას ეხება (დრო, ლოგი, ავტორიზაცია, შეცდომები), handler-ის საქმე არ არის. მას ერთი ადგილი სჭირდება, handler-მდე. ASP.NET Core-ში ეს ადგილი <strong>middleware</strong>-ია.</p></article>
+<h2 class="sec" id="sec-4">1 · Pipeline</h2>
+<article class="blk" data-slides="6"><span class="anchor" id="s-6"></span><div class="bh"><h3>ნაწილი 1 · Middleware და Pipeline</h3><a class="chip" href="index.html#/6" data-go="6" title="პრეზენტაციაში გახსნა">სლაიდი 6</a></div>
+<p>ვნახავთ, რა გზას გადის მოთხოვნა, სანამ ჩვენს endpoint-მდე მივა, და როგორ ჩავდგათ ამ გზაზე საკუთარი კოდი.</p></article>
+<article class="blk" data-slides="7"><span class="anchor" id="s-7"></span><div class="bh"><h3>Pipeline: middleware-ების ჯაჭვი</h3><a class="chip" href="index.html#/7" data-go="7" title="პრეზენტაციაში გახსნა">სლაიდი 7</a></div>
+<p>მოთხოვნა endpoint-მდე პირდაპირ არ მიდის. ის გადის <strong>middleware-ების ჯაჭვს</strong> — ამ ჯაჭვს <strong>pipeline</strong> ჰქვია:</p>
+<div class="codebox"><div class="ch"><span>plain</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln">📨 მოთხოვნა</span><span class="ln">   ↓  RequestTiming      (ჩვენი, დღეს)</span><span class="ln">   ↓  Maintenance        (ჩვენი, დღეს)</span><span class="ln">   ↓  HttpsRedirection   (ჩაშენებული)</span><span class="ln">   ↓  Routing            (რომელი endpoint?)</span><span class="ln">   🎯 endpoint → handler</span><span class="ln">   ↑  … პასუხი უკან, იგივე გზით, უკუღმა</span><span class="ln">📤 პასუხი</span></code></pre></div>
+<ul>
+<li><strong>Middleware</strong> — კოდის ნაწილი, რომელიც <strong>ყოველ</strong> მოთხოვნას ხედავს. შეუძლია რამე გააკეთოს, მოთხოვნა შემდეგს (<code>next</code>) გადასცეს და, როცა პასუხი უკან ბრუნდება, ისევ რამე გააკეთოს.</li>
+<li><code>Program.cs</code>-ის <code>app.UseHttpsRedirection()</code>, <code>app.UseAuthentication()</code> და მსგავსი ხაზები <strong>middleware-ების რეგისტრაციაა</strong>. რიგი = გზა: ზემოთ დარეგისტრირებული გარეთაა.</li>
+<li>handler ჯაჭვის <strong>ბოლო</strong> რგოლია და მხოლოდ თავის მისამართს ხედავს. middleware — ყველას.</li>
+</ul></article>
+<article class="blk" data-slides="8"><span class="anchor" id="s-8"></span><div class="bh"><h3>app.Use: next-მდე და next-ის შემდეგ</h3><a class="chip" href="index.html#/8" data-go="8" title="პრეზენტაციაში გახსნა">სლაიდი 8</a></div>
+<p>უმარტივესი middleware პირდაპირ <code>Program.cs</code>-ში იწერება:</p>
+<div class="codebox"><div class="ch"><span>Program.cs · ცდა</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="n">app</span><span class="p">.</span><span class="n">Use</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="n">context</span><span class="p">,</span><span class="w"> </span><span class="n">next</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"A → {context.Request.Path}"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">next</span><span class="p">(</span><span class="n">context</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"A ← {context.Response.StatusCode}"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="n">app</span><span class="p">.</span><span class="n">Use</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="n">context</span><span class="p">,</span><span class="w"> </span><span class="n">next</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">"  B →"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">next</span><span class="p">(</span><span class="n">context</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">"  B ←"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<p>კონსოლში:</p>
+<div class="codebox"><div class="ch"><span>plain</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln">A → /api/courses</span><span class="ln">  B →</span><span class="ln">  B ←</span><span class="ln">A ← 200</span></code></pre></div>
+<ul>
+<li><code>next</code>-მდე დაწერილი კოდი მოთხოვნის გზაზე სრულდება, <code>next</code>-ის შემდეგ — პასუხის გზაზე.</li>
+<li><code>await next(context)</code> — აქ მუშაობს <strong>ყველა</strong> შემდეგი middleware და endpoint. როცა ის დასრულდება, პასუხი უკვე მზადაა და სტატუსი ცნობილია.</li>
+<li>A გარეთაა, B — შიგნით: A პირველი იწყებს და ბოლო ამთავრებს. ეს არის „რიგი მნიშვნელოვანია“.</li>
+</ul>
+<p>ცდის შემდეგ ორივე <code>app.Use</code> წაშალე — მათ ახლა class-ებად დავწერთ.</p></article>
+<article class="blk" data-slides="9"><span class="anchor" id="s-9"></span><div class="bh"><h3>middleware class-ად</h3><a class="chip" href="index.html#/9" data-go="9" title="პრეზენტაციაში გახსნა">სლაიდი 9</a></div>
+<div class="codebox"><div class="ch"><span>Common/Middleware/RequestTimingMiddleware.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">System.Diagnostics</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">namespace</span><span class="w"> </span><span class="nn">Lms.Api.Common.Middleware</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">RequestTimingMiddleware</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="n">RequestDelegate</span><span class="w"> </span><span class="n">_next</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="n">ILogger</span><span class="o">&lt;</span><span class="n">RequestTimingMiddleware</span><span class="o">&gt;</span><span class="w"> </span><span class="n">_logger</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="nf">RequestTimingMiddleware</span><span class="p">(</span><span class="n">RequestDelegate</span><span class="w"> </span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="n">ILogger</span><span class="o">&lt;</span><span class="n">RequestTimingMiddleware</span><span class="o">&gt;</span><span class="w"> </span><span class="n">logger</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">_next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="n">_logger</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">logger</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="w"> </span><span class="nf">InvokeAsync</span><span class="p">(</span><span class="n">HttpContext</span><span class="w"> </span><span class="n">context</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Stopwatch</span><span class="p">.</span><span class="n">GetTimestamp</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="nf">_next</span><span class="p">(</span><span class="n">context</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">elapsedMs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Stopwatch</span><span class="p">.</span><span class="n">GetElapsedTime</span><span class="p">(</span><span class="n">start</span><span class="p">)</span><span class="p">.</span><span class="n">TotalMilliseconds</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="n">_logger</span><span class="p">.</span><span class="n">LogInformation</span><span class="p">(</span><span class="s">"{Method} {Path} → {StatusCode} ({ElapsedMs:0.0} ms)"</span><span class="p">,</span></span><span class="ln"><span class="w">            </span><span class="n">context</span><span class="p">.</span><span class="n">Request</span><span class="p">.</span><span class="n">Method</span><span class="p">,</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="n">Request</span><span class="p">.</span><span class="n">Path</span><span class="p">,</span></span><span class="ln"><span class="w">            </span><span class="n">context</span><span class="p">.</span><span class="n">Response</span><span class="p">.</span><span class="n">StatusCode</span><span class="p">,</span><span class="w"> </span><span class="n">elapsedMs</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Program.cs · builder.Build()-ის შემდეგ, პირველი ხაზი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="n">app</span><span class="p">.</span><span class="n">UseMiddleware</span><span class="o">&lt;</span><span class="n">RequestTimingMiddleware</span><span class="o">&gt;</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li><strong><code>RequestDelegate _next</code></strong> — ჯაჭვის შემდეგი რგოლი. ASP.NET მას constructor-ში თვითონ გადმოსცემს.</li>
+<li><strong><code>InvokeAsync(HttpContext context)</code></strong> — ინტერფეისი არ არის, ეს <strong>შეთანხმებაა</strong>: ASP.NET ეძებს public მეთოდს <code>Invoke</code> ან <code>InvokeAsync</code> სახელით, რომლის პირველი პარამეტრი <code>HttpContext</code>-ია. ყოველ მოთხოვნაზე იძახება.</li>
+<li><code>Stopwatch.GetTimestamp()</code> + <code>GetElapsedTime</code> — ობიექტს არ ქმნის (<code>Stopwatch.StartNew()</code>-ისგან განსხვავებით).</li>
+<li>ერთი შესასვლელი, ერთი გასასვლელი: <strong>ყველა</strong> სტატუსი ჩანს — 400, 409, არარსებული მისამართის 404-იც.</li>
+<li><code>UseMiddleware&lt;T&gt;()</code> <strong>პირველი</strong> ხაზია <code>Build()</code>-ის შემდეგ: ყველაზე გარეთ, რომ ყველა სხვა middleware-ის დროც დაითვალოს.</li>
+</ul></article>
+<article class="blk" data-slides="10"><span class="anchor" id="s-10"></span><div class="bh"><h3>short-circuit: ტექნიკური სამუშაოები</h3><a class="chip" href="index.html#/10" data-go="10" title="პრეზენტაციაში გახსნა">სლაიდი 10</a></div>
+<p>ბაზის მიგრაციისას API უნდა „დაიკეტოს“: ყველა მოთხოვნაზე 503, ისე, რომ endpoint-მდე არაფერი მივიდეს.</p>
+<div class="codebox"><div class="ch"><span>Common/Middleware/MaintenanceMiddleware.cs · InvokeAsync</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="w"> </span><span class="nf">InvokeAsync</span><span class="p">(</span><span class="n">HttpContext</span><span class="w"> </span><span class="n">context</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">_configuration</span><span class="p">.</span><span class="n">GetValue</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"Maintenance:Enabled"</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">context</span><span class="p">.</span><span class="n">Response</span><span class="p">.</span><span class="n">StatusCode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StatusCodes</span><span class="p">.</span><span class="n">Status503ServiceUnavailable</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="n">context</span><span class="p">.</span><span class="n">Response</span><span class="p">.</span><span class="n">Headers</span><span class="p">.</span><span class="n">RetryAfter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"600"</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="n">Response</span><span class="p">.</span><span class="n">WriteAsJsonAsync</span><span class="p">(</span><span class="k">new</span></span><span class="ln"><span class="w">        </span><span class="p">{</span></span><span class="ln"><span class="w">            </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"მიმდინარეობს ტექნიკური სამუშაოები. სცადე 10 წუთში"</span></span><span class="ln"><span class="w">        </span><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">_next</span><span class="p">(</span><span class="n">context</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>appsettings.json · ნაწილი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="nt">"Maintenance"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span></span><span class="ln"><span class="w">  </span><span class="nt">"Enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<ul>
+<li><strong>short-circuit:</strong> middleware <code>_next</code>-ს <strong>არ იძახებს</strong> და პასუხს თვითონ წერს. შემდეგი middleware-ები და endpoint საერთოდ არ სრულდება.</li>
+<li><code>IConfiguration</code> constructor-ში მოდის (Singleton-ია), მნიშვნელობა კი <strong>ყოველ მოთხოვნაზე</strong> იკითხება. <code>appsettings.json</code> ფაილის ცვლილებას ASP.NET თვითონ ამჩნევს (<code>reloadOnChange</code>) — პროექტის გადატვირთვა არ სჭირდება.</li>
+<li><code>Retry-After: 600</code> — სტანდარტული header: კლიენტს ეუბნება, როდის სცადოს თავიდან (წამებში).</li>
+<li><strong>რიგი:</strong> Timing გარეთაა, Maintenance — შიგნით. ამიტომ ლოგში ჩანს <code>GET /api/courses → 503 (0.4 ms)</code>. პირიქით რომ ყოფილიყო, 503-იანი მოთხოვნები ლოგში საერთოდ არ გამოჩნდებოდა.</li>
+<li>Maintenance ყველაფერს კეტავს, Scalar-ის ჩათვლით. ეს სწორია: ტექნიკური სამუშაოები ყველასთვისაა.</li>
+</ul></article>
+<article class="blk" data-slides="11,12"><span class="anchor" id="s-11"></span><span class="anchor" id="s-12"></span><div class="bh"><h3>DI ხაფანგი: Scoped სერვისი middleware-ში</h3><a class="chip" href="index.html#/11" data-go="11" title="პრეზენტაციაში გახსნა">სლაიდი 11</a></div>
+<div class="codebox"><div class="ch"><span>ასე არა</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="nf">AuditMiddleware</span><span class="p">(</span><span class="n">RequestDelegate</span><span class="w"> </span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="n">DataContext</span><span class="w"> </span><span class="n">db</span><span class="p">)</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>plain</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln">InvalidOperationException: Cannot resolve scoped service 'Lms.Api.Data.DataContext' from root provider.</span></code></pre></div>
+<ul>
+<li>middleware <strong>ერთხელ</strong> იქმნება აპლიკაციის სიცოცხლეში — ფაქტობრივად Singleton-ია.</li>
+<li><code>DataContext</code> <strong>Scoped</strong>-ია (04): ერთი მოთხოვნა — ერთი ობიექტი. constructor-ში რომ მიგვეღო, პირველი მოთხოვნის DataContext სამუდამოდ დარჩებოდა: ყველა მომდევნო მოთხოვნა მას გაიზიარებდა (და DataContext thread-safe არ არის). ASP.NET ამას არ უშვებს და ამიტომ exception-ს ისვრის.</li>
+</ul>
+<div class="codebox"><div class="ch"><span>ასე</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="w"> </span><span class="nf">InvokeAsync</span><span class="p">(</span><span class="n">HttpContext</span><span class="w"> </span><span class="n">context</span><span class="p">,</span><span class="w"> </span><span class="n">DataContext</span><span class="w"> </span><span class="n">db</span><span class="p">)</span></span></code></pre></div>
+<p><code>InvokeAsync</code>-ის დამატებითი პარამეტრები DI-დან <strong>ყოველ მოთხოვნაზე</strong> მოდის — Scoped სერვისი ყოველთვის ამ მოთხოვნისაა.</p>
+<table>
+<thead>
+<tr>
+<th>სად</th>
+<th>რა შეიძლება</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>constructor</td>
+<td>Singleton: <code>ILogger&lt;T&gt;</code>, <code>IConfiguration</code></td>
+</tr>
+<tr>
+<td><code>InvokeAsync(…)</code></td>
+<td>Scoped: <code>DataContext</code>, handler-ები</td>
+</tr>
+</tbody>
+</table></article>
+<h2 class="sec" id="sec-5">2 · Logging</h2>
+<article class="blk" data-slides="13"><span class="anchor" id="s-13"></span><div class="bh"><h3>ნაწილი 2 · Logging</h3><a class="chip" href="index.html#/13" data-go="13" title="პრეზენტაციაში გახსნა">სლაიდი 13</a></div>
+<p><code>Console.WriteLine</code> ტექსტს წერს და მეტი არაფერი: არც დონე აქვს, არც ფილტრი, არც ველები. production-ში ლოგები ფაილში, Seq-ში ან Grafana-ში მიდის და იქ ძებნა გვინდა. ASP.NET Core-ს ამისთვის ჩაშენებული <code>ILogger</code> აქვს.</p></article>
+<article class="blk" data-slides="14"><span class="anchor" id="s-14"></span><div class="bh"><h3>ILogger&lt;T&gt; და დონეები</h3><a class="chip" href="index.html#/14" data-go="14" title="პრეზენტაციაში გახსნა">სლაიდი 14</a></div>
+<p><code>ILogger&lt;T&gt;</code> DI-ში უკვე დარეგისტრირებულია — constructor-ში ვიღებთ. <strong>T</strong> ლოგის <strong>კატეგორიაა</strong>: <code>Lms.Api.Features.Groups.EnrollStudent.EnrollStudentHandler</code>.</p>
+<table>
+<thead>
+<tr>
+<th>დონე</th>
+<th>როდის</th>
+<th>LMS-ში</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Debug</strong></td>
+<td>დეველოპერისთვის, დეტალები</td>
+<td>„ჯგუფი ჩაიტვირთა, 18 ჩარიცხვა“</td>
+</tr>
+<tr>
+<td><strong>Information</strong></td>
+<td>ჩვეულებრივი, მოსალოდნელი მოვლენა</td>
+<td>ჩარიცხვა მოხერხდა · მოთხოვნის დრო</td>
+</tr>
+<tr>
+<td><strong>Warning</strong></td>
+<td>მოსალოდნელი, მაგრამ „არა ბედნიერი“ გზა</td>
+<td>ჯგუფი სავსეა · concurrency</td>
+</tr>
+<tr>
+<td><strong>Error</strong></td>
+<td>ის, რაც არ უნდა მომხდარიყო — ვიღაცამ უნდა გამოიკვლიოს</td>
+<td>ბაზა გაითიშა · ბაგი</td>
+</tr>
+</tbody>
+</table>
+<p>(არის კიდევ <code>Trace</code> — Debug-ზე ქვემოთ — და <code>Critical</code> — Error-ზე ზემოთ.)</p>
+<p><strong>ფილტრი</strong> <code>appsettings.json</code>-ში:</p>
+<div class="codebox"><div class="ch"><span>appsettings.json · ნაწილი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="nt">"Logging"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span></span><span class="ln"><span class="w">  </span><span class="nt">"LogLevel"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="nt">"Default"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Information"</span><span class="p">,</span></span><span class="ln"><span class="w">    </span><span class="nt">"Microsoft.AspNetCore"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Warning"</span><span class="p">,</span></span><span class="ln"><span class="w">    </span><span class="nt">"Microsoft.EntityFrameworkCore.Database.Command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Warning"</span></span><span class="ln"><span class="w">  </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<ul>
+<li>ყოველი ხაზი — კატეგორიის დასაწყისი და მინიმალური დონე. <strong>უფრო ზუსტი ხაზი იმარჯვებს</strong>: <code>Microsoft.AspNetCore.*</code> მხოლოდ Warning-იდან, დანარჩენი — Information-იდან.</li>
+<li><code>Microsoft.EntityFrameworkCore.Database.Command</code> — EF-ის SQL ლოგი (EF 02-ის <code>LogTo</code>-ს მსგავსი). Information-ზე ყოველ მოთხოვნაზე SQL-ით ავსებს კონსოლს; Warning — როცა არ გვჭირდება.</li>
+<li><code>appsettings.Development.json</code>-ში <code>"Lms.Api": "Debug"</code> — ჩვენი Debug ლოგები მხოლოდ ლოკალურად.</li>
+<li>დონე ფილტრზე ქვემოთაა → ჩანაწერი <strong>არ იწერება</strong>. დონის შეცვლა კოდს არ ეხება.</li>
+</ul></article>
+<article class="blk" data-slides="15"><span class="anchor" id="s-15"></span><div class="bh"><h3>Structured logging: message template</h3><a class="chip" href="index.html#/15" data-go="15" title="პრეზენტაციაში გახსნა">სლაიდი 15</a></div>
+<div class="codebox"><div class="ch"><span>❌ ტექსტი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="n">_logger</span><span class="p">.</span><span class="n">LogInformation</span><span class="p">(</span><span class="s">$"ჯგუფი {groupId}: {count}/{capacity}"</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>✅ შაბლონი + ველები</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="n">_logger</span><span class="p">.</span><span class="n">LogInformation</span><span class="p">(</span><span class="s">"ჯგუფი {GroupId}: {EnrolledCount}/{Capacity}"</span><span class="p">,</span></span><span class="ln"><span class="w">    </span><span class="n">groupId</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="n">capacity</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<p>ეკრანზე ორივე ერთნაირად გამოიყურება, მაგრამ:</p>
+<ul>
+<li><code>$"…"</code> — <strong>უბრალო ტექსტი</strong>: მნიშვნელობები ტექსტში „ჩაწებებულია“. Seq-ში / Grafana-ში „ყველა ლოგი ჯგუფზე X“ ვერ მოიძებნება, „Warning-ები კოდის მიხედვით“ ვერ დაჯგუფდება. სტრიქონი იქმნება მაშინაც, როცა დონე გამორთულია.</li>
+<li><strong>message template</strong> — <code>{GroupId}</code> არა C#-ის ინტერპოლაციაა, არამედ <strong>ველის სახელი</strong>. შაბლონი ყველა ჩანაწერზე ერთია, მნიშვნელობები ცალკე ველებად ინახება. ველების რიგი = არგუმენტების რიგი (სახელით არ ემთხვევა!).</li>
+<li><code>{ElapsedMs:0.0}</code> — ფორმატიც შეიძლება.</li>
+</ul>
+<p><strong>JSON console</strong> — ველები თვალითაც ჩანს:</p>
+<div class="codebox"><div class="ch"><span>appsettings.Development.json</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">  </span><span class="nt">"Logging"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="nt">"LogLevel"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"Lms.Api"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Debug"</span><span class="w"> </span><span class="p">},</span></span><span class="ln"><span class="w">    </span><span class="nt">"Console"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span></span><span class="ln"><span class="w">      </span><span class="nt">"FormatterName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"json"</span><span class="p">,</span></span><span class="ln"><span class="w">      </span><span class="nt">"FormatterOptions"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="nt">"IncludeScopes"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="nt">"JsonWriterOptions"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"Indented"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span></span><span class="ln"><span class="w">      </span><span class="p">}</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="w">  </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<p>ჩანაწერში <code>State</code>-ში ცალკეა <code>GroupId</code>, <code>EnrolledCount</code>, <code>Capacity</code> და <code>{OriginalFormat}</code> (შაბლონი). <code>IncludeScopes</code> — ASP.NET ყოველ მოთხოვნას scope-ს უხსნის <code>TraceId</code>-ით და <code>RequestPath</code>-ით: ერთი მოთხოვნის ყველა ლოგი ერთი <code>TraceId</code>-ით მოიძებნება. 13-ში ეს <code>TraceId</code> შეცდომის პასუხშიც ჩაჯდება.</p>
+<div class="callout note"><span class="ci">💡</span><div><p>production-ში ლოგები კონსოლში არ რჩება: ჩვეულებრივ Serilog / OpenTelemetry აგზავნის Seq-ში, Grafana Loki-ში, Elastic-ში. კოდი იგივე <code>ILogger</code>-ია — იცვლება მხოლოდ, სად მიდის.</p></div></div></article>
+<article class="blk" data-slides="16"><span class="anchor" id="s-16"></span><div class="bh"><h3>ლოგები ჩარიცხვის handler-ში</h3><a class="chip" href="index.html#/16" data-go="16" title="პრეზენტაციაში გახსნა">სლაიდი 16</a></div>
+<div class="codebox"><div class="ch"><span>Features/Groups/EnrollStudent/EnrollStudentHandler.cs · ნაწილი (სრული — LMS / 12)</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">private</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="n">ILogger</span><span class="o">&lt;</span><span class="n">EnrollStudentHandler</span><span class="o">&gt;</span><span class="w"> </span><span class="n">_logger</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="c1">// …</span></span><span class="ln"> </span><span class="ln"><span class="kt">var</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">group</span><span class="p">.</span><span class="n">Enroll</span><span class="p">(</span><span class="n">request</span><span class="p">.</span><span class="n">StudentId</span><span class="p">,</span><span class="w"> </span><span class="n">DateOnly</span><span class="p">.</span><span class="n">FromDateTime</span><span class="p">(</span><span class="n">now</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="n">now</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="n">IsFailure</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">_logger</span><span class="p">.</span><span class="n">LogWarning</span><span class="p">(</span><span class="s">"ჩარიცხვა უარყოფილია: {ErrorCode} · ჯგუფი {GroupId}, სტუდენტი {StudentId}"</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="n">result</span><span class="p">.</span><span class="n">Error</span><span class="p">.</span><span class="n">Code</span><span class="p">,</span><span class="w"> </span><span class="n">groupId</span><span class="p">,</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="n">StudentId</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Results</span><span class="p">.</span><span class="n">Conflict</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="n">Error</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="c1">// … SaveChangesAsync, catch (DbUpdateConcurrencyException) → LogWarning</span></span><span class="ln"> </span><span class="ln"><span class="n">_logger</span><span class="p">.</span><span class="n">LogInformation</span><span class="p">(</span><span class="s">"სტუდენტი {StudentId} ჩაირიცხა ჯგუფში {GroupId} ({EnrolledCount}/{Capacity})"</span><span class="p">,</span></span><span class="ln"><span class="w">    </span><span class="n">request</span><span class="p">.</span><span class="n">StudentId</span><span class="p">,</span><span class="w"> </span><span class="n">groupId</span><span class="p">,</span><span class="w"> </span><span class="k">group</span><span class="p">.</span><span class="n">EnrolledCount</span><span class="p">,</span><span class="w"> </span><span class="k">group</span><span class="p">.</span><span class="n">Capacity</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li><code>ILogger&lt;EnrollStudentHandler&gt;</code> — constructor-ში, <code>DataContext</code>-ის გვერდით (handler Scoped-ია, ორივე შეიძლება).</li>
+<li>წესი დაირღვა → <strong>Warning</strong> <code>ErrorCode</code>-ით. ახლა შეგვიძლია ვიკითხოთ: „რამდენჯერ იყო <code>Group.Full</code> ამ კვირაში?“ — ეს მენეჯერებისთვის ნიშანია, რომ ჯგუფები პატარაა.</li>
+<li>წარმატება → <strong>Information</strong> — ბიზნეს-მოვლენა: ვინ, სად, რამდენი ადგილი დარჩა.</li>
+<li>მოთხოვნის დრო და სტატუსი აქ <strong>არ</strong> იწერება — ეს middleware-ის საქმეა. handler მხოლოდ იმას წერს, რაც <strong>მხოლოდ მან</strong> იცის.</li>
+<li>პერსონალური მონაცემი (Email, სახელი, პაროლი) ლოგში არ იწერება — მხოლოდ Id-ები.</li>
+</ul></article>
+<h2 class="sec" id="sec-6">საშინაოსთვის</h2>
+<article class="blk" data-slides="17"><span class="anchor" id="s-17"></span><div class="bh"><h3>ხშირი შეცდომები</h3><a class="chip" href="index.html#/17" data-go="17" title="პრეზენტაციაში გახსნა">სლაიდი 17</a></div>
+<table>
+<thead>
+<tr>
+<th>რას ხედავ</th>
+<th>მიზეზი და გამოსწორება</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Cannot resolve scoped service … from root provider</code></td>
+<td>Scoped სერვისი middleware-ის constructor-ში → <code>InvokeAsync(HttpContext context, DataContext db)</code></td>
+</tr>
+<tr>
+<td>503 ლოგში არ ჩანს</td>
+<td>Maintenance Timing-ზე ზემოთაა → Timing პირველი <code>Use…</code> უნდა იყოს</td>
+</tr>
+<tr>
+<td>ყველა მოთხოვნა იკიდება, პასუხი არ მოდის</td>
+<td><code>await _next(context)</code> დაგავიწყდა → ან <code>_next</code>, ან პასუხი + <code>return</code></td>
+</tr>
+<tr>
+<td>ჩემი Information ლოგი არ ჩანს</td>
+<td>ფილტრში კატეგორია Warning-ზეა → <code>appsettings*.json</code> → <code>LogLevel</code></td>
+</tr>
+<tr>
+<td>JSON-ში <code>State</code>-ში ველები არ არის</td>
+<td><code>$"…"</code> შაბლონის ნაცვლად → <code>"… {GroupId}", groupId</code></td>
+</tr>
+</tbody>
+</table>
+<div class="prompt"><div class="ph"><span>🤖 ჩემი middleware და ლოგები — შეამოწმე</span><button class="copy" type="button">კოპირება</button></div><div class="pb">ვსწავლობ ASP.NET Core Web API-ს (.NET 10). დავწერე middleware class-ები (RequestDelegate, InvokeAsync, UseMiddleware) და ILogger-ით ლოგები handler-ში.
+აი ჩემი კოდი: [ჩასვი middleware-ები, Program.cs-ის Use… ხაზები, handler-ის ლოგები, appsettings-ის Logging ნაწილი]
+შეამოწმე: სწორია თუ არა middleware-ების რიგი? არის თუ არა Scoped სერვისი constructor-ში? ლოგები message template-ითაა თუ $&quot;…&quot;-ით? სწორ დონეებს ვიყენებ? ლოგში ხომ არ ვწერ პერსონალურ მონაცემებს? მზა კოდი ნუ დამიწერე, მიმითითე და ამიხსენი რატომ. ქართულად.</div></div></article>
+<h2 class="sec" id="sec-7">შეჯამება</h2>
+<article class="blk" data-slides="18"><span class="anchor" id="s-18"></span><div class="bh"><h3>შეამოწმე, რა დაგამახსოვრდა</h3><a class="chip" href="index.html#/18" data-go="18" title="პრეზენტაციაში გახსნა">სლაიდი 18</a></div>
+<p>ეს კითხვები შემდეგი ლექციის დასაწყისშიც დაისმება.</p>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary>რა არის middleware და რა არის pipeline?</summary><div class="ans">middleware — კოდის ნაწილი, რომელიც ყოველ მოთხოვნას ხედავს: შეუძლია რამე გააკეთოს, შემდეგს (<code>next</code>) გადასცეს და პასუხზე უკან დაბრუნებისას კიდევ რამე გააკეთოს · pipeline — middleware-ების ჯაჭვი, რომლის ბოლოს endpoint-ია</div></details><details><summary>რატომ არის middleware-ების რიგი მნიშვნელოვანი?</summary><div class="ans">მოთხოვნა მათ რეგისტრაციის რიგით გადის, პასუხი — უკუღმა · დროის middleware ყველაზე გარეთ უნდა იყოს, რომ სხვების დროც დაითვალოს და 503-იც დაინახოს · Authentication უნდა იყოს Authorization-მდე და ა.შ.</div></details><details><summary>რა არის short-circuit?</summary><div class="ans">middleware <code>next</code>-ს არ იძახებს და პასუხს თვითონ წერს (მაგ. 503 ტექნიკური სამუშაოებისას) · შემდეგი middleware-ები და endpoint-ი საერთოდ არ სრულდება</div></details><details><summary>რატომ არ შეიძლება <code>DataContext</code>-ის middleware-ის constructor-ში მიღება?</summary><div class="ans">middleware ერთხელ იქმნება აპლიკაციის სიცოცხლეში (ფაქტობრივად Singleton) · Scoped სერვისი ერთ მოთხოვნას ეკუთვნის · constructor-ში აიღებდა პირველი მოთხოვნისას და სამუდამოდ შეინახავდა · სწორი გზა: <code>InvokeAsync(HttpContext context, DataContext db)</code> — ყოველ მოთხოვნაზე ახალი</div></details><details><summary>რა განსხვავებაა <code>_logger.LogInformation("ჯგუფი {GroupId}", id)</code>-სა და <code>_logger.LogInformation($"ჯგუფი {id}")</code>-ს შორის?</summary><div class="ans">პირველი — message template: <code>GroupId</code> ცალკე ველად ინახება და ლოგებში ძებნადია (<code>GroupId = …</code>), შაბლონი ერთია ყველა ჩანაწერზე · მეორე — უბრალო ტექსტი: მნიშვნელობა ტექსტშია „ჩაწებებული“, ძებნა/დაჯგუფება შეუძლებელია და სტრიქონი იქმნება მაშინაც, როცა დონე გამორთულია</div></details><details><summary>რომელ დონეს ირჩევ: ჩარიცხვა მოხერხდა / ჯგუფი სავსეა / ბაზასთან კავშირი ვერ დამყარდა?</summary><div class="ans">Information — მოსალოდნელი, ჩვეულებრივი მოვლენა · Warning — მოსალოდნელი, მაგრამ „არა ბედნიერი“ გზა (წესი დაირღვა) · Error — ის, რაც არ უნდა მომხდარიყო და ვიღაცამ უნდა გამოიკვლიოს</div></details></div></article>
+<article class="blk" data-slides="19"><span class="anchor" id="s-19"></span><div class="bh"><h3>შეჯამება · ერთი ადგილი, ყველა მოთხოვნა</h3><a class="chip" href="index.html#/19" data-go="19" title="პრეზენტაციაში გახსნა">სლაიდი 19</a></div>
+<ol>
+<li>მოთხოვნა endpoint-მდე <strong>middleware-ების ჯაჭვს</strong> (pipeline) გადის და პასუხი იმავე გზით, უკუღმა ბრუნდება. <code>Program.cs</code>-ის <code>app.Use…()</code> ხაზები middleware-ებია.</li>
+<li><code>next</code>-მდე დაწერილი კოდი მოთხოვნის გზაზე სრულდება, <code>next</code>-ის შემდეგ — პასუხის გზაზე. <strong>რიგი მნიშვნელოვანია</strong>: ზემოთ = გარეთ.</li>
+<li><strong>short-circuit:</strong> middleware <code>next</code>-ს არ იძახებს და პასუხს თვითონ წერს (503).</li>
+<li>middleware class-ად: <code>RequestDelegate</code> constructor-ში, <code>InvokeAsync(HttpContext)</code>, <code>app.UseMiddleware&lt;T&gt;()</code>.</li>
+<li>middleware ერთხელ იქმნება: Singleton სერვისები constructor-ში, <strong>Scoped — <code>InvokeAsync</code>-ის პარამეტრად</strong>.</li>
+<li><code>ILogger&lt;T&gt;</code>: დონეები (Debug, Information, Warning, Error), ფილტრი <code>appsettings</code>-ში კატეგორიის მიხედვით.</li>
+<li><strong>structured logging:</strong> message template (<code>{GroupId}</code>) — ველები ცალკე ინახება და ძებნადია. <code>$"…"</code> — არა.</li>
+</ol>
+<div class="prompt"><div class="ph"><span>🤖 Middleware და logging — გასაუბრებისთვის</span><button class="copy" type="button">კოპირება</button></div><div class="pb">ვემზადები .NET Junior გასაუბრებისთვის. დამისვი კითხვები: რა არის middleware და pipeline ASP.NET Core-ში, რატომ არის რიგი მნიშვნელოვანი, short-circuit, app.Use vs app.Run vs UseMiddleware, middleware-ის სიცოცხლის ხანგრძლივობა და Scoped სერვისები, ILogger-ის დონეები, structured logging და message template, middleware vs filter.
+სათითაოდ დასვი, დაელოდე ჩემს პასუხს, შემიფასე და აუხსენი, რა გამომრჩა. 8 კითხვა. ქართულად.</div></div></article>
+<h2 class="sec" id="sec-8">საშინაო</h2>
+<article class="blk" data-slides="20"><span class="anchor" id="s-20"></span><div class="bh"><h3>საშინაო დავალება: შენი სფერო: pipeline და ლოგები</h3><a class="chip" href="index.html#/20" data-go="20" title="პრეზენტაციაში გახსნა">სლაიდი 20</a></div>
+<p>საშინაო · HW-12 · შენი სფერო</p>
+<h3>მოთხოვნები</h3>
+<ul>
+<li><code>Common/Middleware/RequestTimingMiddleware.cs</code> — class-ად: ყოველი მოთხოვნის მეთოდი, მისამართი, სტატუსი და დრო (ms) <strong>ერთი</strong> message template-ით</li>
+<li><code>MaintenanceMiddleware</code> — <code>appsettings.json</code>-ის <code>Maintenance:Enabled</code> → <strong>503</strong> + <code>Retry-After</code>, <code>next</code> არ გამოიძახება</li>
+<li>რიგი <code>Program.cs</code>-ში: დრო ყველაზე გარეთ (503-იც უნდა გამოჩნდეს ლოგში)</li>
+<li>შენი „ჩარიცხვის“ handler-ში (HW-11): წარმატება → <strong>Information</strong>, წესი დაირღვა → <strong>Warning</strong> (<code>code</code>-ით), concurrency → <strong>Warning</strong></li>
+<li>ყველა ლოგი — message template (<code>{GroupId}</code>), <strong>არცერთი</strong> <code>$"…"</code></li>
+<li><code>appsettings.Development.json</code>: JSON console · EF-ის SQL-ის ლოგი (<code>Microsoft.EntityFrameworkCore.Database.Command</code>) — Warning</li>
+</ul>
+<h3>✓ მზადაა, როცა</h3>
+<p>კონსოლში ყოველ მოთხოვნაზე ერთი JSON ჩანაწერია, სადაც <code>Method</code>, <code>Path</code>, <code>StatusCode</code>, <code>ElapsedMs</code> ცალკე ველებია · <code>Enabled: true</code> (გადატვირთვის გარეშე) → 503 და ლოგშიც <code>→ 503</code> · სავსე „ჯგუფი“ → <code>warn</code></p>
+<h3>⭐ ბონუსი</h3>
+<ul>
+<li>ნელი მოთხოვნა: 500 ms-ზე მეტი → იგივე ჩანაწერი <strong>Warning</strong> დონით (ზღვარი <code>appsettings</code>-ში)</li>
+<li><code>X-Request-Id</code> header: middleware ყოველ პასუხს უმატებს <code>context.TraceIdentifier</code>-ს</li>
+</ul></article>
+  </main>
+</div>
+<script>
+const DECK = "ASP.NET · 12 — Middleware, Pipeline და Logging";
+if (matchMedia('(min-width:981px)').matches) document.getElementById('tocd').open = true;
+const blocks = [...document.querySelectorAll('.blk')];
+const tocLinks = [...document.querySelectorAll('nav.toc a[href^="#sec-"]')];
+const secOf = b => { let e = b; while (e && !(e.matches && e.matches('h2.sec'))) e = e.previousElementSibling; return e; };
+function mark(b, toc_only) {
+  if (!toc_only) blocks.forEach(x => x.classList.toggle('cur', x === b));
+  const s = b && secOf(b); tocLinks.forEach(a => a.classList.toggle('cur', s && a.getAttribute('href') === '#' + s.id));
+}
+const blockFor = n => blocks.find(b => b.dataset.slides.split(',').includes(String(n)));
+
+// copy buttons (code: one line per .ln)
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.copy'); if (!btn) return;
+  const box = btn.closest('.codebox, .prompt');
+  const text = box.matches('.prompt') ? box.querySelector('.pb').textContent : [...box.querySelectorAll('.ln')].map(l => l.textContent).join('\n');
+  navigator.clipboard.writeText(text).then(() => { btn.textContent = '✓ დაკოპირდა'; btn.classList.add('ok'); setTimeout(() => { btn.textContent = 'კოპირება'; btn.classList.remove('ok'); }, 1600); });
+});
+
+// live mode: opened from the deck with P — follow the projector
+const live = new URLSearchParams(location.search).has('live');
+let follow = true, bc = null;
+const liveBtn = document.getElementById('live');
+if (live) {
+  try { bc = new BroadcastChannel('deck-' + DECK); } catch (e) {}
+  liveBtn.classList.add('on');
+  liveBtn.onclick = () => { follow = !follow; liveBtn.classList.toggle('off', !follow); liveBtn.querySelector('.lt').textContent = follow ? 'მიჰყვება სლაიდებს' : 'თავისუფლად ვკითხულობ'; };
+  if (bc) {
+    bc.onmessage = ({ data }) => {
+      if (data.t !== 'state' || !follow) return;
+      const b = blockFor(data.i + 1); if (!b || b.classList.contains('cur')) return;
+      mark(b); b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    bc.postMessage({ t: 'hello' });
+  }
+  document.addEventListener('click', e => {   // slide chip → move the projector deck
+    const c = e.target.closest('.chip[data-go]'); if (!c || !bc) return;
+    e.preventDefault(); bc.postMessage({ t: 'go', n: +c.dataset.go - 1 });
+  });
+}
+// deep link #s-12
+const h = location.hash.match(/^#s-(\d+)$/);
+if (h) { const b = blockFor(+h[1]); if (b) { mark(b); setTimeout(() => b.scrollIntoView({ block: 'start' }), 50); } }
+// highlight section in the TOC while reading
+const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting && !(live && follow)) mark(x.target, true); }), { rootMargin: '-30% 0px -60% 0px' });
+blocks.forEach(b => io.observe(b));
+</script>
+</body></html>

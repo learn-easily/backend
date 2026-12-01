@@ -300,7 +300,7 @@ SOLID — კოდის დიზაინის ხუთი პრინც�
 public class CreateCourseHandler
 {
     private readonly DataContext _db = new DataContext(
-        "Server=(localdb)\\MSSQLLocalDB;Database=LmsDb;…");
+        "Host=localhost;Port=5432;Database=lms;…");
 }
       </code-block>
       <code-block lang="csharp" cls="sm" title="✅ ითხოვს">
@@ -317,8 +317,8 @@ public class CreateCourseHandler
     </div>
     <div class="col" style="gap:12px">
       <div class="opt step" style="--a:var(--net)"><span class="n">1</span><div><h3>ითხოვს — არ ქმნის</h3><p>DataContext-ს Container აძლევს (04) · handler-მა არ იცის, <b>როგორ</b> იქმნება</p></div></div>
-      <div class="opt step" style="--a:var(--core)"><span class="n">2</span><div><h3>აბსტრაქციაზე მუშაობს</h3><p><code class="i">_db.Courses.AnyAsync(…)</code> — SQL Server-ის შესახებ <b>არაფერი</b></p></div></div>
-      <div class="solve step" style="font-size:18px">ბაზა PostgreSQL-ით შეიცვალა? → <b>მხოლოდ Program.cs</b>: <code class="i">UseSqlServer</code> → <code class="i">UseNpgsql</code>. handler-ები არ იცვლება</div>
+      <div class="opt step" style="--a:var(--core)"><span class="n">2</span><div><h3>აბსტრაქციაზე მუშაობს</h3><p><code class="i">_db.Courses.AnyAsync(…)</code> — PostgreSQL-ის შესახებ <b>არაფერი</b></p></div></div>
+      <div class="solve step" style="font-size:18px">ბაზა SQL Server-ით შეიცვალა? → <b>მხოლოდ Program.cs</b>: <code class="i">UseNpgsql</code> → <code class="i">UseSqlServer</code>. handler-ები არ იცვლება</div>
     </div>
   </div>
   <aside class="study">
@@ -333,7 +333,7 @@ public class CreateCourseHandler
 public class CreateCourseHandler
 {
     private readonly DataContext _db = new DataContext(
-        "Server=(localdb)\\MSSQLLocalDB;Database=LmsDb;…");
+        "Host=localhost;Port=5432;Database=lms;…");
 }
 ```
 
@@ -349,9 +349,9 @@ public class CreateCourseHandler
 }
 ```
 
-მეორე ვერსიაში handler-მა არ იცის, როგორ იქმნება DataContext. მან ისიც არ იცის, რომ ბაზა SQL Server-ია: `_db.Courses.AnyAsync(…)` ნებისმიერ ბაზაზე იმუშავებს, რომელსაც EF Core იცნობს. თუ აკადემია PostgreSQL-ზე გადავა, შეიცვლება **მხოლოდ Program.cs** (`UseSqlServer` → `UseNpgsql`). ერთი handler-იც არ შეიცვლება.
+მეორე ვერსიაში handler-მა არ იცის, როგორ იქმნება DataContext. მან ისიც არ იცის, რომ ბაზა PostgreSQL-ია: `_db.Courses.AnyAsync(…)` ნებისმიერ ბაზაზე იმუშავებს, რომელსაც EF Core იცნობს. თუ აკადემია SQL Server-ზე გადავა, შეიცვლება **მხოლოდ Program.cs** (`UseNpgsql` → `UseSqlServer`). ერთი handler-იც არ შეიცვლება.
 
-DataContext აქ **აბსტრაქციაა**: ის SQL Server-ის დეტალებს მალავს. სხვა შემთხვევაში აბსტრაქციად `interface` გამოიყენება, მაგალითად email-ის გაგზავნისთვის, სადაც ნამდვილი სერვისი და სატესტო ვერსია უნდა შევცვალოთ. interface-ს მაშინ შემოვიტანთ, როცა ასეთი საჭიროება მართლა გაჩნდება.
+DataContext აქ **აბსტრაქციაა**: ის PostgreSQL-ის დეტალებს მალავს. სხვა შემთხვევაში აბსტრაქციად `interface` გამოიყენება, მაგალითად email-ის გაგზავნისთვის, სადაც ნამდვილი სერვისი და სატესტო ვერსია უნდა შევცვალოთ. interface-ს მაშინ შემოვიტანთ, როცა ასეთი საჭიროება მართლა გაჩნდება.
 
 ```terms
 DIP (Dependency Inversion Principle) — კლასი დამოკიდებულებებს ითხოვს და აბსტრაქციაზე მუშაობს, არა კონკრეტულ დეტალზე
@@ -1010,7 +1010,7 @@ app.MapCourseEndpoints();
 
 1. **Layers** (Controller → Service → Data) კოდს **ტექნიკური როლით** ყოფს. ის მოწესრიგებულია, მაგრამ ერთი feature ყველა ფენაში ხვდება, Service-ები კი იზრდება.
 2. **SRP:** კლასს შეცვლის ერთი მიზეზი უნდა ჰქონდეს. CoursesController-ს ხუთი ჰქონდა.
-3. **DIP:** კლასი დამოკიდებულებებს ითხოვს და აბსტრაქციაზე მუშაობს. handler-მა არ იცის, რომ ბაზა SQL Server-ია.
+3. **DIP:** კლასი დამოკიდებულებებს ითხოვს და აბსტრაქციაზე მუშაობს. handler-მა არ იცის, რომ ბაზა PostgreSQL-ია.
 4. **Vertical Slice Architecture** კოდს **feature-ით** ყოფს: რაც ერთად იცვლება, ერთად დევს. Entities და DataContext საერთოა.
 5. **Slice = Request + Handler + Endpoint.** Handler ჩვეულებრივი class-ია, Scoped-ად რეგისტრირებული. Endpoint Minimal API-ა `MapGroup`-ის შიგნით. ყველაფერი ხელით ჩანს: MediatR არ არის.
 6. Minimal API პარამეტრებს თვითონ ავსებს: body-დან (Request), DI-დან (Handler) და მისამართიდან (`Guid id`).

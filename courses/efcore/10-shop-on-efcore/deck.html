@@ -1,0 +1,526 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     EF Core · ლექცია 10 — Shop EF Core-ზე: database.json-ის ზღვარი → Code First → DataContext Core-ში → მოდელები EF-ის თვალით → მიგრაცია → სერვისები → გაფორმება ერთ ტრანზაქციაში → ანგარიშები ბაზაში → იმპორტი → რა შეიცვალა
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">EF Core · ლექცია 10</div>
+    <h1 class="in" style="--d:.15s">Shop —<br><span class="grad">EF Core-ზე</span></h1>
+    <p class="lead in mt" style="--d:.35s">database.json-ს ვემშვიდობებით — და ვხედავთ, რომ კარგად დაყოფილ პროექტში მხოლოდ მონაცემის ფენა იცვლება 🛒</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">🛒</div><div class="l">Shop</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">📄</div><div class="l">json ❌</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">🐘</div><div class="l">PostgreSQL</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · გეგმა">
+  <div class="kicker c-red">💥 პრობლემა · database.json</div>
+  <h2>C# 24-ის ზღვარი — <span class="c-red">ჯერ ისევ აქ არის</span></h2>
+  <div class="grid2" style="gap:16px;margin-top:14px;align-items:start">
+    <div class="col" style="gap:12px">
+      <div class="card accent step" style="--a:var(--red);padding:12px 16px"><h3 style="font-size:18px">🐢 ყოველ ცვლილებაზე — მთელი ფაილი</h3><p class="small"><code class="i">await Database.SaveAsync()</code> მენიუს ყოველ ნაბიჯზე</p></div>
+      <div class="card accent step" style="--a:var(--asp);padding:12px 16px"><h3 style="font-size:18px">🔎 ანგარიში — ყველაფერი მეხსიერებაში</h3><p class="small">ყველა შეკვეთა ჩაიტვირთება ერთი „ტოპ-5“-ისთვის</p></div>
+      <div class="card accent step" style="--a:var(--mvc);padding:12px 16px"><h3 style="font-size:18px">💥 გაფორმება შუაში გაწყდა</h3><p class="small">მარაგი შემცირდა, შეკვეთა — არ ჩაიწერა</p></div>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px">ახლა გვაქვს: PostgreSQL (SQL 01–07), EF Core (01–09)</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px"><b>Code First</b> თუ <b>Database First</b>? კლასები <b>უკვე არის</b>, ბაზა — არა → <b>Code First</b></div>
+      <div class="solve step" style="display:block;font-size:17px">26-ზე Shop დავყავით: Core / App / Tests. იცვლება <b>მხოლოდ</b> მონაცემის ფენა</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: database.json ჯერ ისევ აქ არის
+
+C# 24-ზე ვნახეთ, სად მთავრდება ფაილი:
+
+- 🐢 ყოველ ცვლილებაზე მთელი ფაილი იწერება (`await Database.SaveAsync()` მენიუს ყოველ ნაბიჯზე);
+- 🔎 ყოველი ანგარიში ყველა შეკვეთას მეხსიერებაში ტვირთავს;
+- 💥 გაფორმება შუაში თუ გაწყდა — მარაგი შემცირდა, შეკვეთა კი არ ჩაიწერა.
+
+ახლა გვაქვს PostgreSQL (SQL 01–07) და EF Core (01–09). რომელი გზა? Shop-ის კლასები **უკვე არსებობს**, ბაზა — არა → **Code First** (08). Database First შენი SQL-ის საფინალო ბაზისთვის ჯობდა — იქ ბაზა უკვე არის.
+
+26-ზე Shop სამ პროექტად დავყავით: `Shop.Core` (მოდელები, წესები, Cart, Discounts), `Shop.App` (მენიუ, სერვისები), `Shop.Tests`. დღეს ვნახავთ, რას გვაძლევს ეს: იცვლება მხოლოდ **მონაცემის ფენა**.
+  </aside>
+</section>
+<section class="slide" data-section="1 · გეგმა">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · DataContext</div>
+  <h2><code class="i">Database</code> → <span class="grad">DataContext</span> Shop.Core-ში</h2>
+  <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:14px;align-items:start;margin-top:2px">
+    <code-block id="dc" lang="csharp" cls="xs" title="Shop.Core/Data/DataContext.cs (ნაწილი)">
+public class DataContext : DbContext
+{
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<User> Users => Set<User>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Product>(product =>
+        {
+            product.Property(p => p.Price).HasPrecision(12, 2);
+            product.Property(p => p.Category).HasConversion<string>().HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<User>(user =>
+        {
+            user.HasIndex(u => u.Email).IsUnique();
+            user.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<Order>(order =>
+        {
+            order.Property(o => o.Status).HasConversion<string>().HasMaxLength(20);
+            order.HasOne<User>().WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Restrict);
+
+            order.OwnsMany(o => o.Items, item =>
+            {
+                item.ToTable("OrderItems");
+                item.WithOwner().HasForeignKey("OrderId");
+                item.HasKey("OrderId", nameof(OrderItem.ProductId));
+                item.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId);
+            });
+        });
+    }
+}
+    </code-block>
+    <div class="col" style="gap:9px">
+      <i class="codestep" data-for="dc" data-lines="3-5"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:13px">სამი static სია → სამი <b>DbSet</b></div>
+      <i class="codestep" data-for="dc" data-lines="11-12"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:13px">ფული — numeric(12,2), enum — ტექსტად (05)</div>
+      <i class="codestep" data-for="dc" data-lines="24"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:13px">Order-ს navigation <b>არ</b> აქვს — FK მაინც: <code class="i">HasOne&lt;User&gt;()</code></div>
+      <i class="codestep" data-for="dc" data-lines="26-32"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:13px"><b>OwnsMany</b> — ხაზები შეკვეთის ნაწილია: DbSet-ის გარეშე, შეკვეთასთან ერთად</div>
+      <div class="callout step" style="--a:var(--muted);font-size:13px">Shop.Core → Npgsql · Shop.App → Design + Tools</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Database → DataContext
+
+```csharp Shop.Core/Data/DataContext.cs (ნაწილი — სრული: LMS / 10)
+public class DataContext : DbContext
+{
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<User> Users => Set<User>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Product>(product =>
+        {
+            product.Property(p => p.Price).HasPrecision(12, 2);
+            product.Property(p => p.Category).HasConversion<string>().HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<User>(user =>
+        {
+            user.HasIndex(u => u.Email).IsUnique();
+            user.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<Order>(order =>
+        {
+            order.Property(o => o.Status).HasConversion<string>().HasMaxLength(20);
+            order.HasOne<User>().WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Restrict);
+
+            order.OwnsMany(o => o.Items, item =>
+            {
+                item.ToTable("OrderItems");
+                item.WithOwner().HasForeignKey("OrderId");
+                item.HasKey("OrderId", nameof(OrderItem.ProductId));
+                item.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId);
+            });
+        });
+    }
+}
+```
+
+- `DataContext` — `Shop.Core/Data`-ში, იქ, სადაც `Database` იყო: მონაცემის ფენა Core-ის ნაწილია (Console-ს არ საჭიროებს). `OnConfiguring` — `UseNpgsql(…)`, ბაზა `shop`.
+- სამი static სია → სამი `DbSet`.
+- `Order`-ს `User`-ზე navigation არ აქვს (C#-ში მხოლოდ `UserId` იყო) — FK მაინც შეიძლება: `HasOne<User>().WithMany()`. მოდელს არ ვცვლით.
+- **`OwnsMany`** — `OrderItem` შეკვეთის **ნაწილია** (aggregate): საკუთარი `DbSet` არ აქვს, შეკვეთასთან ერთად იტვირთება და ინახება, ცხრილი `OrderItems`, გასაღები `OrderId + ProductId` (`OrderId` — shadow property: ბაზაშია, C#-ში — არა).
+- **Package-ები:** `Shop.Core` → `Npgsql.EntityFrameworkCore.PostgreSQL`; `Shop.App` → `Microsoft.EntityFrameworkCore.Design`, `.Tools`. Package Manager Console-ში **Default project — Shop.Core** (მიგრაციები იქ ჩაიწერება), **Startup project — Shop.App**.
+  </aside>
+</section>
+<section class="slide" data-section="1 · გეგმა">
+  <div class="kicker">💡 ახსნა · ჩვენი კლასები EF-ის თვალით</div>
+  <h2>მოდელები — <span class="grad">თითქმის უცვლელი</span></h2>
+  <table class="data" style="font-size:15px;margin-top:12px">
+    <tr><th>C# 14–26-ში</th><th>EF Core-ს სჭირდება?</th><th>რა ვქენით</th></tr>
+    <tr class="step"><td class="mono">Entity.Id { get; private set; } = Guid.NewGuid()</td><td>გასაღები — <b>Id</b> ✅</td><td>არაფერი</td></tr>
+    <tr class="step"><td class="mono">new Product(name, price, stock, category)</td><td>კონსტრუქტორი — სახელები ემთხვევა ✅</td><td>არაფერი</td></tr>
+    <tr class="step"><td class="mono">Stock { get; private set; }</td><td>private setter-ით წერს ✅</td><td>არაფერი — RemoveStock-ის წესი დაცულია</td></tr>
+    <tr class="step"><td class="mono">List&lt;OrderItem&gt; Items</td><td>OrderItem-ს Id არ აქვს</td><td><b>OwnsMany</b> — შეკვეთის ნაწილი</td></tr>
+    <tr class="step"><td class="mono">AddedAt = DateTime.Now</td><td class="bad">timestamptz — მხოლოდ UTC ❌</td><td><b>UtcNow</b>, ეკრანზე ToLocalTime()</td></tr>
+  </table>
+  <div class="solve step mt" style="display:block;font-size:16px">C#-ის კურსზე სწორად დაწერილი მოდელები (Id, კონსტრუქტორი, private set) — EF-ს <b>პირდაპირ</b> ერგება</div>
+  <aside class="study">
+### 💡 ჩვენი კლასები EF-ის თვალით
+
+| C# 14–26-ში | EF Core-ს სჭირდება? | რა ვქენით |
+|---|---|---|
+| `Entity.Id { get; private set; } = Guid.NewGuid()` | გასაღები `Id` — ✅ | არაფერი |
+| `new Product(name, price, stock, category)` | EF კონსტრუქტორს იძახებს, თუ პარამეტრები property-ების სახელებს ემთხვევა (`name` → `Name`) — ✅ | არაფერი |
+| `Stock { get; private set; }` | private setter-ით წერს — ✅ | არაფერი: `RemoveStock`-ის წესი დაცული რჩება |
+| `List<OrderItem> Items` | `OrderItem`-ს `Id` არ აქვს | `OwnsMany` — შეკვეთის ნაწილი |
+| `AddedAt = DateTime.Now` | `timestamptz` — მხოლოდ UTC (EF 01) ❌ | `DateTime.UtcNow`; ეკრანზე `ToLocalTime()` |
+| enum-ები | — | `HasConversion<string>()` (EF 05) |
+
+C#-ის კურსზე „სწორად“ დაწერილი მოდელები — `Id`, კონსტრუქტორი, `private set`, წესი ობიექტის შიგნით — EF-ს პირდაპირ ერგება. EF ჩვენს წესებს არ არღვევს: `Stock`-ს გარედან ისევ ვერავინ შეცვლის, მხოლოდ `RemoveStock`-ით.
+
+მიგრაცია: `Add-Migration InitialCreate` → `Update-Database` → ცხრილები `Products`, `Users`, `Orders`, `OrderItems`.
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · სერვისები">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · სერვისები</div>
+  <h2><code class="i">Database.Products</code> → <span class="grad">_db.Products</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:14px;align-items:start;margin-top:4px">
+    <code-block id="ps" lang="csharp" cls="xs" title="Shop.App/Services/ProductService.cs">
+private readonly DataContext _db;
+
+public ProductService(DataContext db)
+{
+    _db = db;
+}
+
+public void Sell()
+{
+    List<Product> products = _db.Products.OrderBy(p => p.Name).ToList();
+    Product? product = ConsoleHelper.Pick(products, "პროდუქტის");
+    // … რაოდენობა — იგივე
+    product.RemoveStock(quantity);   // წესი — Product-ში, იგივე
+    _db.SaveChanges();               // UPDATE "Products" SET "Stock" = …
+}
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="ps" data-lines="1-6"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:14px">DataContext <b>კონსტრუქტორით</b> (EF 02) — Program.cs ერთს ქმნის, ყველა სერვისს აძლევს</div>
+      <i class="codestep" data-for="ps" data-lines="13"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">წესი <b>არ</b> შეცვლილა — OutOfStockException ისევ Product-იდან</div>
+      <i class="codestep" data-for="ps" data-lines="14"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px"><b>SaveChanges</b> — change tracking: მხოლოდ Stock. <code class="i">Database.SaveAsync()</code> ციკლში აღარ არის</div>
+      <div class="callout step" style="--a:var(--muted);font-size:14px">AuthService: <code class="i">_db.Users.FirstOrDefault(u =&gt; u.Email == email)</code> + unique index</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ სერვისები: Database.Products → _db.Products
+
+```csharp Shop.App/Services/ProductService.cs
+private readonly DataContext _db;
+
+public ProductService(DataContext db)
+{
+    _db = db;
+}
+
+public void Sell()
+{
+    List<Product> products = _db.Products.OrderBy(p => p.Name).ToList();
+    Product? product = ConsoleHelper.Pick(products, "პროდუქტის");
+    // … რაოდენობა — იგივე
+    product.RemoveStock(quantity);   // წესი — Product-ში, იგივე
+    _db.SaveChanges();               // UPDATE "Products" SET "Stock" = …
+}
+```
+
+```csharp Shop.App/Program.cs · დასაწყისი
+using DataContext db = new DataContext();
+JsonImport.ImportIfEmpty(db);
+
+AuthService authService = new AuthService(db);
+ProductService productService = new ProductService(db);
+CartService cartService = new CartService(db);
+OrderService orderService = new OrderService(db);
+ReportService reportService = new ReportService(db);
+```
+
+- ყოველი სერვისი `DataContext`-ს კონსტრუქტორით იღებს (EF 02); `Program.cs` ერთს ქმნის და ყველას აძლევს.
+- `Database.Products` → `_db.Products…ToList()`, `Database.Products.Add(p)` → `_db.Products.Add(p); _db.SaveChanges();`, `Database.FindUserByEmail` → `_db.Users.FirstOrDefault(…)`.
+- `Sell`: წესი (`RemoveStock`) ისევ `Product`-შია — არაფერი შეცვლილა. `SaveChanges` change tracking-ით მხოლოდ `Stock`-ს ანახლებს.
+- მთავარ ციკლში `await Database.SaveAsync()` აღარ არის: ყოველი ოპერაცია თავის ცვლილებას თვითონ ინახავს — და მხოლოდ მას, არა მთელ ფაილს.
+- `AuthService`: `Email`-ზე unique index — ორი ერთნაირი email-ით რეგისტრაციას ბაზაც აღარ უშვებს.
+  </aside>
+</section>
+<section class="slide" data-section="2 · სერვისები">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · გაფორმება</div>
+  <h2>შეკვეთა + ხაზები + მარაგი — <span class="grad">ერთი SaveChanges</span></h2>
+  <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:14px;align-items:start;margin-top:4px">
+    <code-block id="co" lang="csharp" cls="xs" title="Shop.App/Services/CartService.cs · CheckoutAsync">
+List<Guid> ids = cart.Items.Keys.ToList();
+List<Product> products = _db.Products.Where(p => ids.Contains(p.Id)).ToList();
+Order order = new Order(user.Id);
+
+foreach (KeyValuePair<Guid, int> line in cart.Items)
+{
+    Product product = products.First(p => p.Id == line.Key);
+    product.RemoveStock(line.Value);
+    order.AddItem(product.Id, line.Value, product.Price);
+}
+
+_db.Orders.Add(order);
+await _db.SaveChangesAsync();
+cart.Clear();
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="co" data-lines="1-2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:14px">მხოლოდ კალათის პროდუქტები — <b>ერთი</b> SELECT (<code class="i">= ANY(@ids)</code>)</div>
+      <i class="codestep" data-for="co" data-lines="8-9"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">წესი და ფასის „ფოტო“ — <b>უცვლელი</b> (C# 17, SQL 04)</div>
+      <i class="codestep" data-for="co" data-lines="12-13"></i>
+      <div class="solve step" data-with style="display:block;font-size:14px">INSERT Orders + INSERT OrderItems + UPDATE Products — <b>ერთ ტრანზაქციაში</b>. OutOfStock შუაში → არაფერი</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ გაფორმება: ერთი SaveChanges
+
+```csharp Shop.App/Services/CartService.cs · CheckoutAsync
+List<Guid> ids = cart.Items.Keys.ToList();
+List<Product> products = _db.Products.Where(p => ids.Contains(p.Id)).ToList();
+Order order = new Order(user.Id);
+
+foreach (KeyValuePair<Guid, int> line in cart.Items)
+{
+    Product product = products.First(p => p.Id == line.Key);
+    product.RemoveStock(line.Value);
+    order.AddItem(product.Id, line.Value, product.Price);
+}
+
+_db.Orders.Add(order);
+await _db.SaveChangesAsync();
+cart.Clear();
+```
+
+- კალათის პროდუქტები — ერთი მოთხოვნით: `ids.Contains(p.Id)` → `WHERE "Id" = ANY(@ids)` (არა თითო `Find` თითო ხაზზე — N+1, EF 06).
+- `RemoveStock` და `AddItem` (ფასის „ფოტო“ — SQL 04) — C#-ის კურსის კოდია, უცვლელი.
+- `SaveChangesAsync` — ერთი ტრანზაქცია (EF 07): `INSERT "Orders"`, `INSERT "OrderItems"` (owned — თავისით), `UPDATE "Products"` თითო პროდუქტზე. თუ მეორე პროდუქტზე `OutOfStockException` მოხდა, `SaveChanges`-მდე ვერც მივედით — ბაზაში არაფერი შეცვლილა. ფაილით ეს გარანტია არ გვქონდა.
+- `Cart` (Core) — არ შეცვლილა; `cart.Total(products)` — იგივე.
+  </aside>
+</section>
+<section class="slide" data-section="2 · სერვისები">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ანგარიშები ბაზაში</div>
+  <h2>C# 22-ის ანგარიშები — <span class="grad">SQL-ად</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:14px;align-items:start;margin-top:4px">
+    <code-block id="rep" lang="csharp" cls="xs" title="Shop.App/Services/ReportService.cs · ShowBestCustomer">
+// C# 22: Database.Orders.GroupBy(o => o.UserId)
+//          .Select(g => … g.Sum(o => o.Total()))   ← ყველა შეკვეთა მეხსიერებაში
+
+var best = _db.Users
+    .Select(u => new
+    {
+        u.Name,
+        Spent = _db.Orders
+            .Where(o => o.UserId == u.Id)
+            .SelectMany(o => o.Items)
+            .Sum(i => i.Quantity * i.UnitPrice)
+    })
+    .Where(x => x.Spent > 0)
+    .OrderByDescending(x => x.Spent)
+    .FirstOrDefault();
+    </code-block>
+    <div class="col" style="gap:10px">
+      <div class="problem step" style="display:block;font-size:14px"><code class="i">o.Total()</code> — <b>C#-ის მეთოდი</b>: EF მას SQL-ად ვერ თარგმნის → exception</div>
+      <i class="codestep" data-for="rep" data-lines="11"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:14px">ჯამი <b>სვეტებით</b>: Quantity × UnitPrice → <code class="i">sum(…)</code></div>
+      <i class="codestep" data-for="rep" data-lines="14-15"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">ბაზა ალაგებს, <b>ერთი</b> სტრიქონი ბრუნდება (EF 06)</div>
+      <div class="callout step" style="--a:var(--muted);font-size:14px">ტოპ-5, მარაგი იწურება, უყიდველი მომხმარებლები — LMS / 10</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ანგარიშები ბაზაში
+
+```csharp Shop.App/Services/ReportService.cs · ShowBestCustomer
+// C# 22: Database.Orders.GroupBy(o => o.UserId)
+//          .Select(g => … g.Sum(o => o.Total()))   ← ყველა შეკვეთა მეხსიერებაში
+
+var best = _db.Users
+    .Select(u => new
+    {
+        u.Name,
+        Spent = _db.Orders
+            .Where(o => o.UserId == u.Id)
+            .SelectMany(o => o.Items)
+            .Sum(i => i.Quantity * i.UnitPrice)
+    })
+    .Where(x => x.Spent > 0)
+    .OrderByDescending(x => x.Spent)
+    .FirstOrDefault();
+```
+
+- C# 22-ის ანგარიში ყველა შეკვეთას მეხსიერებაში ტვირთავდა და `o.Total()`-ს თითოზე იძახებდა.
+- `o.Total()` C#-ის მეთოდია — `Select`-ში ის SQL-ად ვერ ითარგმნება (*could not be translated*). ჯამს სვეტებით ვწერთ: `i.Quantity * i.UnitPrice` → `sum("Quantity" * "UnitPrice")`.
+- ანონიმური ტიპი (`new { u.Name, Spent }`) — მასზე `Where` / `OrderBy` ითარგმნება (record-ის კონსტრუქტორზე — არა, EF 06).
+- შედეგი — ერთი სტრიქონი; ბაზა ითვლის, ალაგებს და მხოლოდ საუკეთესოს აბრუნებს.
+- `Order.Total()` C#-ში რჩება და კვლავ გამოიყენება — ჩატვირთულ შეკვეთაზე (ჩეკი, მეილი).
+  </aside>
+</section>
+<section class="slide" data-section="2 · სერვისები">
+  <div class="kicker c-mvc">⌨️ ერთად · ძველი მონაცემი</div>
+  <h2><code class="i">database.json</code> → ბაზა — <span class="grad">ერთხელ</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:14px;align-items:start;margin-top:6px">
+    <code-block id="imp" lang="csharp" cls="xs" title="Shop.App/Services/JsonImport.cs">
+public static void ImportIfEmpty(DataContext db, string path = "database.json")
+{
+    if (db.Products.Any() || !File.Exists(path)) return;
+
+    string json = File.ReadAllText(path);
+    DatabaseData? data = JsonSerializer.Deserialize<DatabaseData>(json);
+    if (data == null) return;
+
+    db.Products.AddRange(data.Products);
+    db.Users.AddRange(data.Users);
+    db.Orders.AddRange(data.Orders);
+    db.SaveChanges();
+
+    File.Move(path, path + ".imported");
+}
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="imp" data-lines="3"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:14px">მხოლოდ <b>ცარიელ</b> ბაზაზე და მხოლოდ თუ ფაილი არის</div>
+      <i class="codestep" data-for="imp" data-lines="5-6"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">C# 24-ის კოდი — DatabaseData, JSON, <b>იგივე id-ები</b> ([JsonInclude])</div>
+      <i class="codestep" data-for="imp" data-lines="12"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">ერთი ტრანზაქცია — ნახევრად იმპორტი არ არსებობს</div>
+      <div class="callout step" style="--a:var(--muted);font-size:14px">.imported — მეორედ აღარ გაეშვება, ფაილი კი არ იკარგება</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ database.json → ბაზა — ერთხელ
+
+```csharp Shop.App/Services/JsonImport.cs
+public static void ImportIfEmpty(DataContext db, string path = "database.json")
+{
+    if (db.Products.Any() || !File.Exists(path)) return;
+
+    string json = File.ReadAllText(path);
+    DatabaseData? data = JsonSerializer.Deserialize<DatabaseData>(json);
+    if (data == null) return;
+
+    db.Products.AddRange(data.Products);
+    db.Users.AddRange(data.Users);
+    db.Orders.AddRange(data.Orders);
+    db.SaveChanges();
+
+    File.Move(path, path + ".imported");
+}
+```
+
+- მომხმარებლების, პროდუქტების და შეკვეთების დაკარგვა არ შეიძლება — ერთჯერადი **იმპორტი**: მხოლოდ მაშინ, როცა ბაზა ცარიელია და ფაილი არსებობს.
+- JSON-ის წაკითხვა — C# 24-ის კოდია (`DatabaseData`). `[JsonInclude]`-ის წყალობით id-ები იგივე რჩება — შეკვეთების `UserId` და `ProductId` სწორ ჩანაწერებზე მიუთითებს.
+- `AddRange` + ერთი `SaveChanges` — ერთი ტრანზაქცია: ან ყველაფერი შევიდა, ან არაფერი (FK-ის შეცდომისას — არაფერი).
+- ფაილს არ ვშლით — `database.json.imported`-ად ვარქმევთ: მეორედ აღარ გაეშვება, სარეზერვო ასლი კი რჩება.
+- `Database` კლასი წაიშალა — მისი ბოლო გამოყენება ეს იყო.
+  </aside>
+</section>
+<section class="slide" data-section="3 · რა შეიცვალა">
+  <div class="kicker">💡 ახსნა · რა შეიცვალა და რა — არა</div>
+  <h2>იცვლება <span class="grad">მხოლოდ მონაცემის ფენა</span></h2>
+  <div class="grid2" style="gap:16px;margin-top:12px;align-items:start">
+    <div class="card accent step" style="--a:var(--mvc)"><h3>🔁 შეიცვალა</h3><ul class="clean small"><li><code class="i">Database</code> → <code class="i">DataContext</code> (+ მიგრაცია)</li><li>სერვისები: მონაცემის ხაზები, SaveChanges</li><li><code class="i">DateTime.Now</code> → <code class="i">UtcNow</code></li><li>ანგარიშები — ბაზაში</li><li>Program.cs-ის დასაწყისი</li></ul></div>
+    <div class="card accent step" style="--a:var(--net)"><h3>✅ იგივეა</h3><ul class="clean small"><li>Product / Order / User — წესები, კონსტრუქტორები</li><li>Cart, Discounts, PasswordHasher</li><li>მენიუ, Session, მეილი, კურსი</li><li><b>16 ტესტი — მწვანე, ერთი ხაზიც არ შეცვლილა</b></li></ul></div>
+  </div>
+  <div class="solve step mt" style="display:block;font-size:17px">26-ის დაყოფა ახლა „გადაიხადა“: წესები Console-საც და ბაზასაც არ იცნობს — ამიტომ ორივე შეიძლება შეიცვალოს</div>
+  <aside class="study">
+### 💡 რა შეიცვალა და რა — არა
+
+| 🔁 შეიცვალა | ✅ იგივეა |
+|---|---|
+| `Database` (static სიები + JSON) → `DataContext` + მიგრაცია | `Product`, `Order`, `User` — წესები, კონსტრუქტორები (`RemoveStock`, `AddItem`) |
+| სერვისები: მონაცემის წაკითხვა / შენახვის ხაზები | `Cart`, `Discounts`, `PasswordHasher` |
+| `DateTime.Now` → `DateTime.UtcNow` | მენიუ, `Session`, მეილი, ვალუტის კურსი |
+| ანგარიშები — ბაზაში (`o.Total()` → სვეტების ჯამი) | **16 ტესტი — მწვანე, ერთი ხაზიც არ შეცვლილა** |
+| `Program.cs`-ის დასაწყისი (DataContext, იმპორტი) | |
+
+26-ზე Shop დავყავით ისე, რომ წესები (Core) არც Console-ს იცნობს, არც ფაილს. ახლა ეს „გადაიხადა“: მონაცემის საცავი ფაილიდან ბაზაზე გადავიდა და წესებს, კალათას და ტესტებს ეს არ შეხებია. ASP.NET-ის კურსზე იგივე მოხდება ინტერფეისთან: კონსოლის ნაცვლად — HTTP API, წესები კი ისევ იგივე.
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">EF Core დასრულდა</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">ფაილიდან ბაზამდე —<br><span class="grad">წესები უცვლელად</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>კოდი არის → Code First; ბაზა არის → Database First</li><li>DataContext Core-ში, სერვისებს — კონსტრუქტორით</li><li>OwnsMany, HasConversion, HasPrecision, UtcNow</li><li>ერთი SaveChanges = ერთი ტრანზაქცია; C#-ის მეთოდი SQL-ში — არა</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🌐 <b>ASP.NET Core</b>: იგივე DataContext და წესები — ოღონდ HTTP API-ის უკან</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🛒</div>
+  <aside class="study">
+## EF Core დასრულდა · ფაილიდან ბაზამდე — წესები უცვლელად
+
+**დაიმახსოვრე:**
+
+1. კლასები არის, ბაზა — არა → **Code First**; ბაზა არის → **Database First** (scaffold).
+2. `DataContext` — მონაცემის ფენაში (Core); სერვისები მას კონსტრუქტორით იღებენ; `Program.cs` ერთს ქმნის.
+3. არსებული მოდელები: კონსტრუქტორები და private setter-ები EF-ს ერგება; შვილების სია Id-ის გარეშე → `OwnsMany`; enum → `HasConversion<string>()`, ფული → `HasPrecision`, დრო → `UtcNow`.
+4. ერთი `SaveChanges` — ერთი ტრანზაქცია (შეკვეთა + ხაზები + მარაგი).
+5. ანგარიშები ბაზაში: C#-ის მეთოდი (`Total()`) SQL-ად ვერ ითარგმნება — სვეტებით.
+6. ძველი მონაცემი — ერთჯერადი იმპორტით, ერთ ტრანზაქციაში.
+7. კარგად დაყოფილ პროექტში მხოლოდ მონაცემის ფენა იცვლება — ტესტები მწვანე რჩება.
+
+### ⏭️ შემდეგ
+
+🌐 ASP.NET Core: იგივე DataContext და წესები — ოღონდ HTTP API-ის უკან.
+  </aside>
+</section>
+<lecture-homework/>

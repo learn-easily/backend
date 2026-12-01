@@ -20,4 +20,4 @@ Ctrl+Shift+F → `new DataContext` — 0 შედეგი, და წიგნ
 
 ## 💡 რჩევა
 
-ShopApi-ს გზა გაიარე, ოღონდ პირდაპირ საბოლოო ვარიანტით — `new`-ის გარეშე: ჯერ DataContext და connection string (`appsettings.json`-ში `(localdb)\\MSSQLLocalDB` — ორი `\`), მერე `AddDbContext`, მერე BooksController-ის constructor, ბოლოს მიგრაცია (`Add-Migration InitialCreate`). DTO-ები და BookMapper წინა ლექციიდან უცვლელი რჩება: ბაზაში `Book` ინახება, Controller კი შემოსვლისას `ToEntity()`-ს, გასვლისას `ToResponse()`-ს იძახებს.
+ShopApi-ს გზა გაიარე, ოღონდ პირდაპირ საბოლოო ვარიანტით — `new`-ის გარეშე: ჯერ DataContext და connection string (`appsettings.json`-ში, ბაზა `libraryapi` — იგივე Docker-ის PostgreSQL), მერე `AddDbContext`, მერე BooksController-ის constructor, ბოლოს მიგრაცია (`Add-Migration InitialCreate`). DTO-ები და BookMapper წინა ლექციიდან უცვლელი რჩება: ბაზაში `Book` ინახება, Controller კი შემოსვლისას `ToEntity()`-ს, გასვლისას `ToResponse()`-ს იძახებს.

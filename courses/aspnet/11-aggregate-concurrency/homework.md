@@ -7,7 +7,7 @@
 - შენი „ჩარიცხვის“ entity [სფეროს ცხრილიდან](../07-lms-discovery/materials/domains.html) — შენი „ჯგუფის“ **შიგნით**: `private List`, `IReadOnlyCollection`, `internal` constructor · `DbSet` **არ არის**
 - „ჯგუფის“ მეთოდი (`Enroll`-ის ანალოგი) — შენი სფეროს R3-ის **ყველა** ნაწილი, თითოს თავისი `Error`
 - slice: `POST /api/<ჯგუფები>/{id}/<ჩარიცხვები>` · არ არსებობს → **404** · R3 დაირღვა → **409**
-- `RowVersion` + `IsRowVersion()` · root-ის ველი, რომელიც ყოველ ჩარიცხვაზე იცვლება · `DbUpdateConcurrencyException` → **409**
+- `uint Version` + `IsRowVersion()` (PostgreSQL-ის `xmin`) · root-ის ველი, რომელიც ყოველ ჩარიცხვაზე იცვლება · `DbUpdateConcurrencyException` → **409**
 - unique index `(<ჯგუფის>Id, <ადამიანის>Id)` · მიგრაცია
 - „ჯგუფი“ → კატალოგი და ლექტორი: **Restrict** · კატალოგის Delete, თუ „ჯგუფები“ აქვს → **409**
 

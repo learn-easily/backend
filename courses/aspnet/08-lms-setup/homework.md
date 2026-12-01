@@ -4,7 +4,7 @@
 
 ## მოთხოვნები
 
-- პროექტი **`<სფერო>.Api`** (მაგ. `FitHub.Api`): Controllers, DataContext, SQL Server, მიგრაციები. სახელები [სფეროს ცხრილიდან](../07-lms-discovery/materials/domains.html)
+- პროექტი **`<სფერო>.Api`** (მაგ. `FitHub.Api`): Controllers, DataContext, PostgreSQL, მიგრაციები. სახელები [სფეროს ცხრილიდან](../07-lms-discovery/materials/domains.html)
 - **კატალოგი** (შენი „კურსი“): სრული CRUD · **R1** სახელი უნიკალურია → **409** · ცარიელი ან არასწორი → **400**
 - **ორი როლის ადამიანები** (შენი „სტუდენტი“ და „ლექტორი“): FirstName, LastName, Email · **R2** → **409** · სრული CRUD
 - ყველგან async, DTO + Mapper, `Guid` Id

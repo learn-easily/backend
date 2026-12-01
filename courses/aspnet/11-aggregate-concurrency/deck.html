@@ -593,9 +593,9 @@ Concurrency — რამდენიმე ოპერაცია ერთ�
     <div class="opt step" style="--a:#16a34a"><span class="n">✓</span><div><h3>Optimistic</h3><p>არ ჩაკეტო. <b>შენახვისას</b> ჰკითხე ბაზას: „ჩემი წაკითხვის მერე ვინმემ შეცვალა?“ თუ კი — უარი</p><p class="small muted">კონფლიქტი იშვიათია · არავინ ელოდება · ვებში სტანდარტი</p></div></div>
   </div>
   <div class="flowrow mt step">
-    <div class="fbox" style="--a:#0d9488"><div class="l">წაიკითხე</div><div class="s">RowVersion = 0x07D1</div></div><span class="farrow">→</span>
+    <div class="fbox" style="--a:#0d9488"><div class="l">წაიკითხე</div><div class="s">xmin = 5021</div></div><span class="farrow">→</span>
     <div class="fbox" style="--a:#0d9488"><div class="l">შეამოწმე, შეცვალე</div><div class="s">C#-ში</div></div><span class="farrow">→</span>
-    <div class="fbox" style="--a:#16a34a"><div class="l">UPDATE … WHERE</div><div class="s">RowVersion = 0x07D1?</div></div>
+    <div class="fbox" style="--a:#16a34a"><div class="l">UPDATE … WHERE</div><div class="s">xmin = 5021?</div></div>
   </div>
   <aside class="study">
 ### pessimistic vs optimistic
@@ -609,62 +609,64 @@ Concurrency — რამდენიმე ოპერაცია ერთ�
 </section>
 <section class="slide" data-section="2 · Concurrency">
   <div class="kicker">კოდი</div>
-  <h2><code class="i" style="font-size:.85em">rowversion</code> — ბაზა თვითონ <span class="grad">ითვლის ვერსიას</span></h2>
+  <h2><code class="i" style="font-size:.85em">xmin</code> — ბაზა თვითონ <span class="grad">ითვლის ვერსიას</span></h2>
   <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:26px;align-items:start">
     <div class="col" style="gap:12px">
       <code-block id="rv" lang="csharp" cls="xs" title="Entities/Group.cs · Data/DataContext.cs">
 // Group
-public byte[] RowVersion { get; private set; } = [];
+public uint Version { get; private set; }
 
 // OnModelCreating → Group
-group.Property(g => g.RowVersion).IsRowVersion();
+group.Property(g => g.Version).IsRowVersion();
       </code-block>
       <code-block lang="sql" cls="xs step" title="SaveChanges → SQL">
-INSERT INTO Enrollments (Id, GroupId, StudentId, EnrolledAt) VALUES (…);
+INSERT INTO "Enrollments" ("Id", "GroupId", "StudentId", "EnrolledAt") VALUES (…);
 
-UPDATE Groups SET EnrolledCount = 20
-WHERE Id = @id AND RowVersion = 0x07D1;   -- 0 რიგი?
+UPDATE "Groups" SET "EnrolledCount" = 20
+WHERE "Id" = @id AND xmin = 5021;   -- 0 რიგი?
       </code-block>
     </div>
     <div class="col" style="gap:12px">
       <i class="codestep" data-for="rv" data-lines="2"></i>
-      <div class="reason step" data-with style="--a:var(--net)"><b class="k">1</b><span>SQL Server <code class="i">rowversion</code> — <b>ყოველ</b> UPDATE-ზე თვითონ იცვლება</span></div>
+      <div class="reason step" data-with style="--a:var(--net)"><b class="k">1</b><span>PostgreSQL-ის <code class="i">xmin</code> — <b>ყოველ</b> UPDATE-ზე თვითონ იცვლება</span></div>
       <div class="reason step" style="--a:var(--net)"><b class="k">2</b><span>B-ს UPDATE: ვერსია უკვე <b>სხვაა</b> → 0 რიგი → <code class="i">DbUpdateConcurrencyException</code></span></div>
       <div class="reason step" style="--a:var(--net)"><b class="k">3</b><span>ტრანზაქცია — <b>მთლიანად</b> უკან: ლუკას INSERT-იც</span></div>
       <div class="problem step" style="font-size:17px">Enrollment-ის INSERT ჯგუფის რიგს <b>არ ცვლის</b>! ამიტომ გვჭირდება <code class="i">EnrolledCount++</code> — root-ს <b>ვეხებით</b></div>
     </div>
   </div>
   <aside class="study">
-### rowversion: ვერსიას ბაზა თვითონ ითვლის
+### xmin: ვერსიას ბაზა თვითონ ითვლის
 
 ```csharp Entities/Group.cs
-public byte[] RowVersion { get; private set; } = [];
+public uint Version { get; private set; }
 ```
 
 ```csharp Data/DataContext.cs · OnModelCreating → Group
-group.Property(g => g.RowVersion).IsRowVersion();
+group.Property(g => g.Version).IsRowVersion();
 ```
 
-SQL Server-ს აქვს სპეციალური ტიპი **`rowversion`**: ბაზა მას **ყოველ UPDATE-ზე** თვითონ ცვლის. ჩვენ მასში არაფერს ვწერთ.
+PostgreSQL-ში ყველა ცხრილის ყველა რიგს აქვს დამალული სისტემური სვეტი **`xmin`**: იმ ტრანზაქციის ნომერი, რომელმაც რიგი ბოლოს შეცვალა. ბაზა მას **ყოველ UPDATE-ზე** თვითონ ცვლის — ჩვენ მასში არაფერს ვწერთ. Npgsql-ში `uint` property + `IsRowVersion()` სწორედ `xmin`-ს უკავშირდება: მიგრაცია ახალ სვეტს **არ** ამატებს.
 
 `IsRowVersion()`-ის შემდეგ EF ჯგუფის UPDATE-ს ასე წერს:
 
 ```sql
-UPDATE Groups SET EnrolledCount = 20
-WHERE Id = @id AND RowVersion = 0x07D1;
+UPDATE "Groups" SET "EnrolledCount" = 20
+WHERE "Id" = @id AND xmin = 5021;
 ```
 
-`0x07D1` ის ვერსიაა, რომელიც **ჩვენ წავიკითხეთ**. ახლა ჩვენი ცდა:
+`5021` ის ვერსიაა, რომელიც **ჩვენ წავიკითხეთ**. ახლა ჩვენი ცდა:
 
-1. A და B ორივე კითხულობს ჯგუფს ვერსიით `0x07D1`.
-2. A ინახავს: ვერსია ემთხვევა, 1 რიგი შეიცვალა. ბაზამ ვერსია `0x07D2`-ად შეცვალა.
-3. B ინახავს: `WHERE RowVersion = 0x07D1` ვეღარ პოულობს, **0 რიგი** შეიცვალა. EF ამას ხედავს და ისვრის **`DbUpdateConcurrencyException`**-ს.
+1. A და B ორივე კითხულობს ჯგუფს ვერსიით `5021`.
+2. A ინახავს: ვერსია ემთხვევა, 1 რიგი შეიცვალა. ბაზამ `xmin` ახალი ტრანზაქციის ნომრით შეცვალა.
+3. B ინახავს: `WHERE xmin = 5021` ვეღარ პოულობს, **0 რიგი** შეიცვალა. EF ამას ხედავს და ისვრის **`DbUpdateConcurrencyException`**-ს.
 4. `SaveChanges` ერთი ტრანზაქციაა, ამიტომ ლუკას INSERT-იც **უკან ბრუნდება**. ბაზაში 20 ჩარიცხვა რჩება.
 
-**აი, რატომ გვჭირდება `EnrolledCount`.** `rowversion` მხოლოდ მაშინ იცვლება, როცა **Groups-ის რიგი** იცვლება. Enrollment-ის დამატება სხვა ცხრილში INSERT-ია: ჯგუფის რიგი ხელუხლებელი რჩება და დაცვა არ იმუშავებდა. `EnrolledCount++` ჯგუფის რიგს ცვლის და aggregate-ის **ყოველი** ცვლილება root-ის ვერსიას ზრდის. რეალურ სისტემებშიც ასე აკეთებენ: aggregate-ის ცვლილება ყოველთვის root-ს „ეხება“.
+**აი, რატომ გვჭირდება `EnrolledCount`.** `xmin` მხოლოდ მაშინ იცვლება, როცა **Groups-ის რიგი** იცვლება. Enrollment-ის დამატება სხვა ცხრილში INSERT-ია: ჯგუფის რიგი ხელუხლებელი რჩება და დაცვა არ იმუშავებდა. `EnrolledCount++` ჯგუფის რიგს ცვლის და aggregate-ის **ყოველი** ცვლილება root-ის ვერსიას ცვლის. რეალურ სისტემებშიც ასე აკეთებენ: aggregate-ის ცვლილება ყოველთვის root-ს „ეხება“.
+
+SQL Server-ში იგივე იდეა სპეციალური ტიპით კეთდება: `byte[] RowVersion` + `IsRowVersion()` → სვეტი `rowversion`. კოდი და ქცევა იგივეა, განსხვავდება მხოლოდ property-ს ტიპი.
 
 ```terms
-rowversion — SQL Server-ის ტიპი, რომლის მნიშვნელობას ბაზა ყოველ UPDATE-ზე თვითონ ცვლის
+xmin — PostgreSQL-ის სისტემური სვეტი: ტრანზაქცია, რომელმაც რიგი ბოლოს შეცვალა; ყოველ UPDATE-ზე თვითონ იცვლება
 Optimistic concurrency token — ველი, რომლითაც EF შენახვისას ამოწმებს, ჩანაწერი სხვამ ხომ არ შეცვალა
 ```
   </aside>
@@ -750,7 +752,7 @@ e.HasIndex(x => new { x.GroupId, x.StudentId }).IsUnique();
     <tr class="step fade"><td class="mono" style="font-size:14px">ორი ერთდროული მოთხოვნა — ორივე 200</td><td>ჯგუფის რიგი არ იცვლება (მხოლოდ INSERT)</td><td>root-ის ველი (<code class="i">EnrolledCount++</code>) · <code class="i">IsRowVersion()</code></td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">„უკვე ჩარიცხულია“ არ მუშაობს</td><td><code class="i">Include(g =&gt; g.Enrollments)</code> აკლია — სია ცარიელია</td><td>aggregate მთლიანად ჩატვირთე</td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">DbUpdateConcurrencyException → 500</td><td>არ დაიჭირე</td><td><code class="i">try/catch</code> → 409</td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">Cannot insert duplicate key … IX_Enrollments_GroupId_StudentId</td><td>unique index მუშაობს — კოდში შემოწმება გამოტოვე</td><td><code class="i">Enroll</code>-ში <code class="i">AlreadyEnrolled</code></td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">23505: duplicate key value violates unique constraint "IX_Enrollments_GroupId_StudentId"</td><td>unique index მუშაობს — კოდში შემოწმება გამოტოვე</td><td><code class="i">Enroll</code>-ში <code class="i">AlreadyEnrolled</code></td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">The entity type 'Enrollment' requires a primary key</td><td>Id აკლია ან private set-ის გარეშე</td><td><code class="i">public Guid Id { get; private set; }</code></td></tr>
   </table>
   <aside class="study">
@@ -761,11 +763,11 @@ e.HasIndex(x => new { x.GroupId, x.StudentId }).IsUnique();
 | ორი ერთდროული მოთხოვნა ორივე 200-ს აბრუნებს | ჯგუფის რიგი არ იცვლება, მხოლოდ INSERT ხდება → root-ის ველი (`EnrolledCount++`) და `IsRowVersion()` |
 | „უკვე ჩარიცხულია“ არ მუშაობს | `Include(g => g.Enrollments)` აკლია და სია ცარიელია → aggregate მთლიანად ჩატვირთე |
 | `DbUpdateConcurrencyException` → 500 | exception არ დაიჭირე → `try/catch` → 409 |
-| `Cannot insert duplicate key … IX_Enrollments_GroupId_StudentId` | unique index მუშაობს, კოდში შემოწმება გამოგრჩა → `Enroll`-ში `AlreadyEnrolled` |
+| `23505: duplicate key value violates unique constraint "IX_Enrollments_GroupId_StudentId"` | unique index მუშაობს, კოდში შემოწმება გამოგრჩა → `Enroll`-ში `AlreadyEnrolled` |
 | `The entity type 'Enrollment' requires a primary key` | Id აკლია → `public Guid Id { get; private set; }` |
 
 ```prompt ჩემი aggregate — შეამოწმე
-ვსწავლობ ASP.NET Core Web API-ს (.NET 10, EF Core 10, SQL Server) და DDD-ს. დავწერე aggregate: root entity, მისი შვილები private სიაში, ცვლილება მხოლოდ root-ის მეთოდით (Result-ით), DbSet შვილებზე არ არის. concurrency-სთვის rowversion (IsRowVersion) და DbUpdateConcurrencyException → 409.
+ვსწავლობ ASP.NET Core Web API-ს (.NET 10, EF Core 10, PostgreSQL) და DDD-ს. დავწერე aggregate: root entity, მისი შვილები private სიაში, ცვლილება მხოლოდ root-ის მეთოდით (Result-ით), DbSet შვილებზე არ არის. concurrency-სთვის PostgreSQL-ის xmin (uint Version + IsRowVersion) და DbUpdateConcurrencyException → 409.
 აი ჩემი კოდი: [ჩასვი root entity, შვილი entity, handler, OnModelCreating]
 შეამოწმე: შეიძლება თუ არა წესის გვერდის ავლა? ყოველი ცვლილება ცვლის თუ არა root-ის ვერსიას? სწორია 400 / 404 / 409? მზა კოდი ნუ დამიწერე, მიმითითე და ამიხსენი რატომ. ქართულად.
 ```
@@ -782,12 +784,12 @@ e.HasIndex(x => new { x.GroupId, x.StudentId }).IsUnique();
     </div>
     <div class="col step" data-with style="gap:12px">
       <div class="agg">
-        <span class="tag2">Group · RowVersion</span>
+        <span class="tag2">Group · Version (xmin)</span>
         <div class="root">group.Enroll(...)</div>
         <div class="kids"><span class="kid">Enrollment</span><span class="kid">Enrollment</span><span class="kid">EnrolledCount++</span></div>
       </div>
       <code-block lang="sql" cls="sm" title="შენახვისას">
-UPDATE Groups … WHERE Id = @id AND RowVersion = @old
+UPDATE "Groups" … WHERE "Id" = @id AND xmin = @old
       </code-block>
     </div>
   </div>
@@ -799,11 +801,11 @@ UPDATE Groups … WHERE Id = @id AND RowVersion = @old
 3. aggregate **მთლიანად იტვირთება** (`Include`) და ერთ ტრანზაქციაში ინახება. ის **პატარაა**: სხვა aggregate-ებს Id-ით იცნობს.
 4. **400** — მოთხოვნა თავისთავად არასწორია. **409** — მოთხოვნა სწორია, მაგრამ მიმდინარე მდგომარეობას ეწინააღმდეგება (ჯგუფი სავსეა).
 5. **Race condition:** შემოწმება და ჩაწერა ორი ნაბიჯია; მათ შორის სხვა მოთხოვნამ შეიძლება მონაცემი შეცვალოს.
-6. **Optimistic concurrency:** `rowversion` + `IsRowVersion()`. EF შენახვისას ვერსიას ადარებს; თუ სხვამ შეცვალა → `DbUpdateConcurrencyException` → **409**. aggregate-ის ყოველმა ცვლილებამ root-ის რიგი უნდა შეცვალოს (`EnrolledCount++`).
+6. **Optimistic concurrency:** `uint Version` + `IsRowVersion()` — PostgreSQL-ის `xmin`. EF შენახვისას ვერსიას ადარებს; თუ სხვამ შეცვალა → `DbUpdateConcurrencyException` → **409**. aggregate-ის ყოველმა ცვლილებამ root-ის რიგი უნდა შეცვალოს (`EnrolledCount++`).
 7. ბაზა ბოლო ზღუდეა: unique index `(GroupId, StudentId)`.
 
 ```prompt Aggregate და concurrency — გასაუბრებისთვის
-ვემზადები .NET Junior გასაუბრებისთვის. დამისვი კითხვები: რა არის Aggregate და Aggregate Root, რატომ უნდა იყოს aggregate პატარა, aggregate-ებს შორის მიმართვა Id-ით, race condition, optimistic vs pessimistic concurrency, rowversion / concurrency token EF Core-ში, DbUpdateConcurrencyException, 400 vs 409.
+ვემზადები .NET Junior გასაუბრებისთვის. დამისვი კითხვები: რა არის Aggregate და Aggregate Root, რატომ უნდა იყოს aggregate პატარა, aggregate-ებს შორის მიმართვა Id-ით, race condition, optimistic vs pessimistic concurrency, xmin / concurrency token EF Core-ში, DbUpdateConcurrencyException, 400 vs 409.
 სათითაოდ დასვი, დაელოდე ჩემს პასუხს, შემიფასე და აუხსენი, რა გამომრჩა. 8 კითხვა. ქართულად.
 ```
   </aside>
