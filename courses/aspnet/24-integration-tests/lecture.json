@@ -1,0 +1,38 @@
+{
+  "title": "Integration ტესტები",
+  "repo": "aspnet-api-24-integration-tests",
+  "why": "23-ის unit ტესტები ამოწმებს, რომ წესები სწორია. მომხმარებელი კი წესს პირდაპირ არ ეხება: მისი მოთხოვნა 15 ფენას გადის. ესენია rate limiter, JWT, policy, MediatR, validator, handler, Repository, EF, PostgreSQL, ProblemDetails. ერთი არასწორი middleware-ის რიგი, დავიწყებული policy ან ერთი Include და წესი, რომელიც unit ტესტში მწვანეა, მომხმარებლისთვის არ მუშაობს. დღეს მთელ API-ს მეხსიერებაში ვუშვებთ, ნამდვილი PostgreSQL-ით Docker-ში, და სრულ სცენარებს HTTP-ით ვამოწმებთ, ისე, როგორც frontend გამოიძახებს. ეს Backend-ის ბოლო ლექციაა.",
+  "outcomes": [
+    "`WebApplicationFactory<Program>`: API მეხსიერებაში, ნამდვილი pipeline-ით",
+    "სატესტო ბაზა: Testcontainers (PostgreSQL Docker-ში) + მიგრაციები · რატომ არა InMemory provider",
+    "რა იცვლება ტესტში: დრო (`FakeTimeProvider`), Redis, გარე API, ფონური სამუშაოები — `ConfigureTestServices`",
+    "JWT ტესტში — ნამდვილი `TokenService` · Arrange ბაზაში, Act HTTP-ით, Assert — სტატუსი, ProblemDetails `code`, ბაზა",
+    "unit vs integration: რა რით ტესტდება · ტესტების იზოლაცია"
+  ],
+  "review": [
+    {
+      "q": "რას ამოწმებს integration ტესტი, რასაც unit ტესტი ვერ ამოწმებს?",
+      "a": "რომ ფენები ერთად მუშაობს: routing, rate limiting, JWT, policy, ვალიდაცია, MediatR, handler, Repository-ის Include-ები, EF-ის SQL, მიგრაციები, unique index, ProblemDetails-ის ფორმა · მაგ. დავიწყებული `RequireAuthorization`, არასწორი middleware-ის რიგი, Include-ის ნაკლებობა"
+    },
+    {
+      "q": "რატომ Testcontainers და არა EF Core InMemory provider?",
+      "a": "InMemory ბაზა არ არის: არ აქვს SQL, unique index, FK, `xmin`, ტრანზაქციები, Npgsql-ის თარგმანი · ტესტი მწვანეა, production — წითელი · Testcontainers ნამდვილ PostgreSQL 18-ს უშვებს Docker-ში — იგივე, რაც production-ში · ფასი: Docker და რამდენიმე წამი სტარტზე"
+    },
+    {
+      "q": "რას ვცვლით ტესტში და რას — არა?",
+      "a": "ვცვლით: რასაც ვერ ვმართავთ ან ტესტს არ ეხება — დრო (`FakeTimeProvider`), გარე API (fake handler), Redis (მხოლოდ L1), ფონური სამუშაოები (გამორთული) · არ ვცვლით: ბაზას, auth-ს, middleware-ებს, handler-ებს — სწორედ მათ ვამოწმებთ"
+    },
+    {
+      "q": "რატომ Arrange — ბაზაში პირდაპირ და არა API-ით?",
+      "a": "სწრაფია და ცხადი: ტესტიდან ჩანს, რა არის მზად · API-ით Arrange-ისას ყოველ ტესტს login, კურსი, ლექტორი, ჯგუფი დასჭირდებოდა — ტესტი იმას ამოწმებდა, რასაც არ გვინდა, და მათი შეცდომა სხვა ტესტს „გააწითლებდა“ · Act — ყოველთვის HTTP-ით"
+    },
+    {
+      "q": "ტესტები ერთ ბაზას იზიარებენ. როგორ არ ერევიან ერთმანეთს?",
+      "a": "ყოველი ტესტი საკუთარ მონაცემს ქმნის, უნიკალური სახელებით (Guid Email-ში და კურსის სახელში) · არცერთი ტესტი არ ეყრდნობა „ბაზაში 3 კურსია“ · rate limit-ის ტესტი — ცალკე კლასში, ცალკე factory-ით: login-ის ლიმიტი IP-ით საერთოა"
+    },
+    {
+      "q": "რამდენი unit და რამდენი integration ტესტი?",
+      "a": "წესი — unit-ით: სწრაფია, ყველა ზღვარს ფარავს (ასობით) · integration — მთავარი სცენარები და „შეერთებები“: auth, 403/409/400 ფორმა, ბაზის შეზღუდვები (ათეულები) · „ტესტების პირამიდა“: ბევრი სწრაფი ქვემოთ, ცოტა ნელი ზემოთ"
+    }
+  ]
+}
