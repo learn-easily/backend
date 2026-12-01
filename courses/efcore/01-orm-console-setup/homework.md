@@ -1,56 +1,59 @@
-# SchoolDemo — კურსები და ახალი სვეტი
+# 📋 EF-01 · LibraryApp: პირველი ცხრილი EF Core-ით
 
-ორი ახალი მიგრაცია
+ახალი კონსოლის პროექტი **LibraryApp** — ბიბლიოთეკა, რომელიც EF Core-ის საშინაოებში გაიზრდება
 
 ## მოთხოვნები
 
-- `Course`: `Id`, `Title`, `Credits` · `Add-Migration AddCourses` (თუ კლასში ვერ მოასწარით)
-- `Student`-ს დაამატეთ `Email` → `Add-Migration AddStudentEmail` → `Update-Database`
-- `Program.cs`: 2 კურსი და Email-ები სტუდენტებისთვის · `SaveChanges`
-- დაბეჭდეთ მხოლოდ 18+ სტუდენტები, ასაკით დალაგებული (`Where` + `OrderBy`)
+- ბაზა `library_ef` — იმავე Docker-ის PostgreSQL-ში (SQL-ის კურსის `library` ბაზას არ შეეხო)
+- entity **`Book`**: `Guid Id`, `Title`, `Author`, `PublishedYear`, `AvailableCopies`, `AddedAt` (`DateTime`, UTC)
+- `DataContext` + `DbSet<Book> Books`, მიგრაცია `InitialCreate`
+- `Program.cs`: 5 წიგნის დამატება, მერე სია — სათაურით დალაგებული; ბოლოს — რამდენი ეგზემპლარია ჯამში (`Sum`)
 
 ## ✓ მზადაა, როცა
 
-`__EFMigrationsHistory`-ში 3 ჩანაწერია და SSMS-ში Students ცხრილს Email სვეტი აქვს
+DBeaver-ში `library_ef` → `Books` 5 სტრიქონით და `__EFMigrationsHistory`; კონსოლი ბეჭდავს დალაგებულ სიას და ჯამს
 
 ## ⭐ ბონუსი
 
-- `Remove-Migration` — შექმენით ზედმეტი მიგრაცია და `Update-Database`-მდე წაშალეთ
+- მეორე გაშვებაზე წიგნები აღარ უნდა გაორმაგდეს: დაამატე მხოლოდ მაშინ, თუ ცხრილი ცარიელია (`Any()`)
+
+## 💡 მინიშნება
+
+ნაბიჯები იგივეა, რაც TodoApp-ში: package-ები → entity → `DataContext` (connection string-ში `Database=library_ef`) → `Add-Migration InitialCreate` → `Update-Database` → კოდი. თუ Package Manager Console-ში „No DbContext was found“ — ზემოთ Default project-ში სწორი პროექტია არჩეული?
 
 ## ამოხსნა
 
-```csharp Student.cs
-public class Student
+```csharp Models/Book.cs
+namespace LibraryApp.Models;
+
+public class Book
 {
-    public int Id { get; set; }
-    public string FirstName { get; set; } = string.Empty;
-    public string LastName { get; set; } = string.Empty;
-    public int Age { get; set; }
-    public string Email { get; set; } = string.Empty;   // ახალი
+    public Guid Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Author { get; set; } = string.Empty;
+    public int PublishedYear { get; set; }
+    public int AvailableCopies { get; set; }
+    public DateTime AddedAt { get; set; }
 }
 ```
 
-```plain Package Manager Console
-Add-Migration AddStudentEmail
-Update-Database
-```
-
 ```csharp Program.cs !
-using var db = new DataContext();
+using LibraryApp.Data;
+using LibraryApp.Models;
 
-db.Courses.Add(new Course { Title = "C#", Credits = 6 });
-db.Courses.Add(new Course { Title = "SQL", Credits = 4 });
-db.SaveChanges();
+using DataContext db = new DataContext();
 
-var adults = db.Students
-    .Where(s => s.Age >= 18)
-    .OrderBy(s => s.Age)
-    .ToList();
+if (!db.Books.Any())
+{
+    db.Books.Add(new Book { Title = "Dune", Author = "Frank Herbert", PublishedYear = 1965, AvailableCopies = 3, AddedAt = DateTime.UtcNow });
+    db.Books.Add(new Book { Title = "The Hobbit", Author = "J.R.R. Tolkien", PublishedYear = 1937, AvailableCopies = 2, AddedAt = DateTime.UtcNow });
+    // … კიდევ სამი
+    db.SaveChanges();
+}
 
-foreach (var s in adults)
-    Console.WriteLine($"{s.FirstName} {s.LastName}, {s.Age} — {s.Email}");
-```
+List<Book> books = db.Books.OrderBy(b => b.Title).ToList();
+foreach (Book b in books)
+    Console.WriteLine($"{b.Title} — {b.Author}, {b.PublishedYear} · {b.AvailableCopies} ც.");
 
-```note
-`Email`-ის დამატებისას არსებულ სტუდენტებს Email არ აქვთ. `string`-ს `= string.Empty` აქვს, ამიტომ მიგრაცია სვეტს `NOT NULL`-ად და ნაგულისხმევი `''`-ით ქმნის — ძველი ჩანაწერები ცარიელ Email-ს მიიღებენ. `Where` და `OrderBy` C#-ში წერია, მაგრამ ბაზაში SQL-ად მიდის: `WHERE Age >= 18 ORDER BY Age`.
+Console.WriteLine($"სულ ეგზემპლარი: {db.Books.Sum(b => b.AvailableCopies)}");
 ```

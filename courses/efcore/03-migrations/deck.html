@@ -1,0 +1,473 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     EF Core · ლექცია 03 — მიგრაციები: მოდელი იცვლება, მონაცემი არის → ახალი სვეტები + defaultValue → snapshot/history → seed HasData → მონაცემის დაკარგვის გაფრთხილება → ხელით შესწორება → უკან → Remove/Script
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">EF Core · ლექცია 03</div>
+    <h1 class="in" style="--d:.15s">მიგრაციები —<br><span class="grad">სიღრმეში</span></h1>
+    <p class="lead in mt" style="--d:.35s">მოდელი იცვლება, ბაზაში კი უკვე მონაცემია — როგორ შევცვალოთ ისე, რომ არაფერი დაიკარგოს 🧬</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">🧬</div><div class="l">Migration</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">🌱</div><div class="l">HasData</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">⏪</div><div class="l">Down</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · ახალი სვეტები">
+  <div class="kicker c-red">💥 პრობლემა · მოდელი იზრდება</div>
+  <h2>ვადა, პრიორიტეტი, კატეგორია — <span class="c-red">ბაზაში კი უკვე მონაცემია</span></h2>
+  <div class="grid2" style="gap:22px;align-items:start;margin-top:12px">
+    <table class="data in" style="font-size:16px">
+      <tr><th>Title</th><th>IsDone</th><th>DueDate?</th><th>Priority?</th></tr>
+      <tr><td>EF Core-ის დაყენება</td><td>true</td><td class="bad">?</td><td class="bad">?</td></tr>
+      <tr><td>პირველი მიგრაცია</td><td>true</td><td class="bad">?</td><td class="bad">?</td></tr>
+      <tr><td>TodoService</td><td>false</td><td class="bad">?</td><td class="bad">?</td></tr>
+    </table>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px">ახალ სვეტს <b>ძველ</b> სტრიქონებში რა ჩაეწეროს?</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">„შესრულებულია / არა“ აღარ კმარა — „მიმდინარეც“ გვინდა. <b>IsDone → Status</b>: შესრულებულები არ უნდა დაიკარგოს</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:17px">კატეგორიები — ცარიელი ცხრილი? <b>საწყისი</b> მონაცემი გვჭირდება</div>
+      <div class="solve step" style="display:block;font-size:16px">SQL 01, 03, 04-ზე ამას ხელით ვაკეთებდით. დღეს — მიგრაციით</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: მოდელი იზრდება, მონაცემი უკვე არის
+
+აპლიკაცია ცოცხლობს: დავალებას ვადა და პრიორიტეტი სჭირდება, „შესრულებულია / არა“ აღარ კმარა (გვინდა „მიმდინარეც“), ჩნდება კატეგორიები. ბაზაში კი უკვე დავალებებია. სამი კითხვა:
+
+1. ახალ სავალდებულო სვეტს **ძველ** სტრიქონებში რა ჩაეწეროს?
+2. `IsDone` → `Status`: როგორ არ დავკარგოთ, რომელი დავალებაა შესრულებული?
+3. კატეგორიების ცხრილი ცარიელი არ უნდა იყოს — **საწყისი მონაცემი** როგორ ჩავწეროთ ყველა ბაზაში?
+
+SQL-ის კურსზე ამას ხელით ვაკეთებდით: `ALTER TABLE … ADD COLUMN … DEFAULT` (01), `UPDATE … FROM` და `DROP COLUMN` (03, 04). დღეს იგივეს მიგრაციით — და ვნახავთ, სად სჭირდება EF Core-ს ჩვენი დახმარება.
+  </aside>
+</section>
+<section class="slide" data-section="1 · ახალი სვეტები">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · DueDate და Priority</div>
+  <h2>ახალი სვეტები — <span class="grad">და ძველი სტრიქონები</span></h2>
+  <div class="grid2" style="gap:16px;align-items:start;margin-top:4px">
+    <code-block id="model" lang="csharp" cls="xs" title="Models/TodoItem.cs · Models/Priority.cs">
+public class TodoItem
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public bool IsDone { get; set; }
+    public Priority Priority { get; set; } = Priority.Medium;
+    public DateOnly? DueDate { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public enum Priority
+{
+    Low = 1,
+    Medium = 2,
+    High = 3
+}
+    </code-block>
+    <code-block id="m1" lang="csharp" cls="xs" title="Add-Migration AddDueDateAndPriority">
+migrationBuilder.AddColumn<DateOnly>(
+    name: "DueDate",
+    table: "TodoItems",
+    type: "date",
+    nullable: true);
+
+migrationBuilder.AddColumn<int>(
+    name: "Priority",
+    table: "TodoItems",
+    type: "integer",
+    nullable: false,
+    defaultValue: 0);   // ✏️ → 2
+    </code-block>
+  </div>
+  <div class="grid3 mt" style="gap:12px">
+    <i class="codestep" data-for="m1" data-lines="1-5"></i>
+    <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>DateOnly?</b> → <code class="i">date NULL</code>: ძველებს — NULL, უპრობლემოდ</div>
+    <i class="codestep" data-for="m1" data-lines="11-12"></i>
+    <div class="problem step" data-with style="display:block;font-size:15px">enum → <b>integer NOT NULL</b>; ძველებს <b>0</b> — enum-ში 0 <b>არ არის</b>!</div>
+    <i class="codestep" data-for="model" data-lines="6"></i>
+    <div class="callout step" data-with style="--a:var(--mvc);font-size:15px"><code class="i">= Priority.Medium</code> — მხოლოდ <b>ახალ</b> ობიექტებზე. მიგრაციაში ხელით <b>2</b></div>
+  </div>
+  <aside class="study">
+### ⌨️ DueDate და Priority: ახალი სვეტები და ძველი სტრიქონები
+
+```csharp Models/TodoItem.cs · Models/Priority.cs
+public class TodoItem
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public bool IsDone { get; set; }
+    public Priority Priority { get; set; } = Priority.Medium;
+    public DateOnly? DueDate { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public enum Priority
+{
+    Low = 1,
+    Medium = 2,
+    High = 3
+}
+```
+
+```csharp Add-Migration AddDueDateAndPriority → Up
+migrationBuilder.AddColumn<DateOnly>(
+    name: "DueDate",
+    table: "TodoItems",
+    type: "date",
+    nullable: true);
+
+migrationBuilder.AddColumn<int>(
+    name: "Priority",
+    table: "TodoItems",
+    type: "integer",
+    nullable: false,
+    defaultValue: 2);   // ✏️ EF-მა 0 დაწერა
+```
+
+- `DateOnly?` — თარიღი დროის გარეშე, NULL შეიძლება → `date NULL`. ძველ დავალებებს ვადა არ ექნება — უპრობლემოდ. (`DateOnly`-ს UTC-ის პრობლემა არ აქვს — დრო არ ინახება.)
+- enum ბაზაში ნაგულისხმევად **რიცხვად** ინახება (`integer`). 05-ზე ვნახავთ, როგორ შევინახოთ ტექსტად.
+- `Priority` სავალდებულოა → `NOT NULL`. ძველ სტრიქონებს რაღაც უნდა ჩაეწეროს — EF წერს `defaultValue: 0`, `int`-ის ნაგულისხმევს. მაგრამ enum-ში 0 არ არის (Low = 1)! C#-ში ასეთი დავალება `(Priority)0` გახდებოდა.
+- property-ის `= Priority.Medium` მხოლოდ ახლად შექმნილ ობიექტებზე მოქმედებს — მიგრაციაზე არა.
+- **გამოსავალი:** მიგრაციის ფაილი ჩვეულებრივი C#-ია — `Update-Database`-მდე ხელით ვცვლით `defaultValue: 2`-ით (Medium). წესი: **ყოველი მიგრაცია ჯერ წაიკითხე, მერე გაუშვი.**
+  </aside>
+</section>
+<section class="slide" data-section="1 · ახალი სვეტები">
+  <div class="kicker">💡 ახსნა · როგორ იცის EF-მა, რა შეიცვალა?</div>
+  <h2>snapshot და <span class="grad">ისტორია</span></h2>
+  <div class="grid2" style="gap:20px;align-items:start;margin-top:12px">
+    <div class="col" style="gap:12px">
+      <div class="card accent step" style="--a:var(--asp);padding:12px 16px"><h3 style="font-size:19px">📸 DataContextModelSnapshot.cs</h3><p class="small">კოდში: მოდელი <b>ბოლო მიგრაციის</b> შემდეგ. Add-Migration: კლასები vs snapshot → განსხვავება → ახალი მიგრაცია</p></div>
+      <div class="card accent step" style="--a:var(--net);padding:12px 16px"><h3 style="font-size:19px">📜 __EFMigrationsHistory</h3><p class="small">ბაზაში: რომელი მიგრაციებია <b>ამ</b> ბაზაზე გაშვებული. Update-Database: ფაილები vs ისტორია → დარჩენილები</p></div>
+    </div>
+    <table class="data step" style="font-size:15px">
+      <tr><th>MigrationId</th><th>ProductVersion</th></tr>
+      <tr><td class="mono">20261201093000_InitialCreate</td><td>10.0.0</td></tr>
+      <tr><td class="mono new">20261208090000_AddDueDateAndPriority</td><td>10.0.0</td></tr>
+    </table>
+  </div>
+  <div class="callout step mt" style="--a:var(--muted);font-size:16px">ორივე Git-ში / ბაზაში — <b>ხელით არ ვასწორებთ</b>. ბაზას და კოდს ერთმანეთს დააშორებს</div>
+  <aside class="study">
+### 💡 როგორ იცის EF-მა, რა შეიცვალა?
+
+ორი ადგილი:
+
+- 📸 **`DataContextModelSnapshot.cs`** (კოდში) — მოდელი ბოლო მიგრაციის შემდეგ. `Add-Migration` კლასებს ადარებს snapshot-ს და ახალ მიგრაციაში მხოლოდ **განსხვავებას** წერს (აქ — ორ `AddColumn`-ს), snapshot-ს კი ანახლებს.
+- 📜 **`__EFMigrationsHistory`** (ბაზაში) — რომელი მიგრაციებია ამ კონკრეტულ ბაზაზე უკვე გაშვებული. `Update-Database` ფაილებს ადარებს ისტორიას და მხოლოდ დარჩენილებს ასრულებს.
+
+| MigrationId | ProductVersion |
+|---|---|
+| `20261201093000_InitialCreate` | 10.0.x |
+| `20261208090000_AddDueDateAndPriority` | 10.0.x |
+
+ამიტომ შენს ლეპტოპზე, მეგობრის კომპიუტერზე და სერვერზე ერთი და იგივე ბრძანება ერთსა და იმავე სქემამდე მიდის, რა მდგომარეობიდანაც არ უნდა დაიწყოს.
+
+⚠️ არც snapshot-ს, არც ისტორიის ცხრილს ხელით არ ვცვლით — ბაზა და კოდი ერთმანეთს დაშორდება და შემდეგი მიგრაცია ჩავარდება.
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · seed">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Categories + HasData</div>
+  <h2>საწყისი მონაცემი — <span class="grad">მიგრაციის ნაწილი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:18px;align-items:start;margin-top:4px">
+    <code-block id="seed" lang="csharp" cls="xs" title="Data/DataContext.cs">
+public DbSet<Category> Categories => Set<Category>();
+
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.Entity<Category>().HasData(
+        new Category { Id = new Guid("0193a000-0000-7000-8000-000000000001"), Name = "სამსახური" },
+        new Category { Id = new Guid("0193a000-0000-7000-8000-000000000002"), Name = "სწავლა" },
+        new Category { Id = new Guid("0193a000-0000-7000-8000-000000000003"), Name = "სახლი" });
+}
+    </code-block>
+    <div class="col" style="gap:11px">
+      <div class="callout step" style="--a:var(--muted);font-size:15px">entity <code class="i">Category { Guid Id; string Name; }</code> → <code class="i">Add-Migration AddCategories</code></div>
+      <i class="codestep" data-for="seed" data-lines="3"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>OnModelCreating</b> — მოდელის აღწერა კოდით (05-ზე — მეტი)</div>
+      <i class="codestep" data-for="seed" data-lines="5-8"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:15px"><b>HasData</b> → მიგრაციაში <code class="i">InsertData</code>. ყველა ბაზა მას ერთნაირად იღებს</div>
+      <div class="problem step" style="display:block;font-size:15px">id — <b>ხელით</b>, მუდმივი. <code class="i">Guid.NewGuid()</code> → ყოველ Add-Migration-ზე „ახალი“ მონაცემი: წაშლა + ჩასმა</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Categories + HasData: საწყისი მონაცემი
+
+```csharp Models/Category.cs
+public class Category
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+}
+```
+
+```csharp Data/DataContext.cs
+public DbSet<Category> Categories => Set<Category>();
+
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.Entity<Category>().HasData(
+        new Category { Id = new Guid("0193a000-0000-7000-8000-000000000001"), Name = "სამსახური" },
+        new Category { Id = new Guid("0193a000-0000-7000-8000-000000000002"), Name = "სწავლა" },
+        new Category { Id = new Guid("0193a000-0000-7000-8000-000000000003"), Name = "სახლი" });
+}
+```
+
+- `OnModelCreating` — მოდელის აღწერა კოდით (05-ზე ბევრად მეტს ვნახავთ).
+- `HasData` — **seed**: საწყისი მონაცემი, რომელიც მოდელის ნაწილია. `Add-Migration AddCategories` წერს `CreateTable`-ს და `InsertData`-ს — ყოველი ბაზა, რომელიც მიგრაციებს გაუშვებს, ამ სამ კატეგორიას მიიღებს.
+- id **ხელით** და **მუდმივია**. რატომ? ყოველ `Add-Migration`-ზე EF seed-ს snapshot-ს ადარებს. `Guid.NewGuid()` ყოველ ჯერზე ახალ id-ს მისცემდა — EF ჩათვლიდა, რომ ძველი წაიშალა და ახალი დაემატა, და ყოველ მიგრაციაში `DeleteData` + `InsertData` ჩაიწერებოდა.
+- seed — მცირე, იშვიათად ცვალებადი მონაცემისთვის (კატეგორიები, როლები, ქვეყნები). სატესტო ათასობით ჩანაწერისთვის — არა.
+- კატეგორიის კავშირს დავალებასთან (`TodoItem.CategoryId`) 04-ზე დავამატებთ.
+  </aside>
+</section>
+
+<section class="slide" data-section="3 · მონაცემის დაკარგვა">
+  <div class="kicker c-red">💥 პრობლემა · IsDone → Status</div>
+  <h2>EF აფრთხილებს: <span class="c-red">loss of data</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:18px;align-items:start;margin-top:4px">
+    <code-block id="st" lang="csharp" cls="xs" title="Models/TodoStatus.cs · TodoItem">
+public enum TodoStatus
+{
+    Todo = 0,
+    InProgress = 1,
+    Done = 2
+}
+
+// TodoItem: bool IsDone →
+public TodoStatus Status { get; set; } = TodoStatus.Todo;
+    </code-block>
+    <div class="col" style="gap:10px">
+      <div class="term in"><div class="bar"><i></i><i></i><i></i><span>PM&gt; Add-Migration ReplaceIsDoneWithStatus</span></div><div class="body" style="font-size:14px"><span class="warn">An operation was scaffolded that may result in the loss of data. Please review the migration for accuracy.</span></div></div>
+      <code-block id="gen" lang="csharp" cls="xs" title="დაგენერირებული Up ❌">
+migrationBuilder.DropColumn(name: "IsDone", table: "TodoItems");
+
+migrationBuilder.AddColumn<int>(
+    name: "Status", table: "TodoItems", type: "integer",
+    nullable: false, defaultValue: 0);
+      </code-block>
+      <div class="problem step" style="display:block;font-size:15px">IsDone იშლება, Status — ყველას <b>0</b>: შესრულებულები „გასაკეთებელი“ ხდება</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: IsDone → Status — EF აფრთხილებს
+
+```csharp Models/TodoStatus.cs
+public enum TodoStatus
+{
+    Todo = 0,
+    InProgress = 1,
+    Done = 2
+}
+
+// TodoItem: bool IsDone-ის ნაცვლად
+public TodoStatus Status { get; set; } = TodoStatus.Todo;
+```
+
+```text Package Manager Console
+PM> Add-Migration ReplaceIsDoneWithStatus
+An operation was scaffolded that may result in the loss of data. Please review the migration for accuracy.
+```
+
+```csharp დაგენერირებული Up ❌
+migrationBuilder.DropColumn(name: "IsDone", table: "TodoItems");
+
+migrationBuilder.AddColumn<int>(
+    name: "Status", table: "TodoItems", type: "integer",
+    nullable: false, defaultValue: 0);
+```
+
+EF ხედავს: `IsDone` გაქრა, `Status` გაჩნდა. რომ ეს ერთი და იგივე ინფორმაციაა, მან არ იცის. ამიტომ წერს `DropColumn` + `AddColumn` — და **აფრთხილებს**, რომ მონაცემი შეიძლება დაიკარგოს. ასე რომ გაგვეშვა, ყველა შესრულებული დავალება `Status = 0` (Todo) გახდებოდა.
+
+გაფრთხილება ჩნდება, როცა მიგრაცია სვეტს ან ცხრილს შლის, ან ტიპს ავიწროებს. ის სიტყვასიტყვით ნიშნავს: **გახსენი ფაილი და წაიკითხე**.
+  </aside>
+</section>
+<section class="slide" data-section="3 · მონაცემის დაკარგვა">
+  <div class="kicker c-mvc">⌨️ ერთად · მიგრაცია ხელით</div>
+  <h2>დაამატე → <span class="grad">გადაიტანე</span> → წაშალე</h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:18px;align-items:start;margin-top:4px">
+    <code-block id="fix" lang="csharp" cls="xs" title="Migrations/…_ReplaceIsDoneWithStatus.cs">
+protected override void Up(MigrationBuilder migrationBuilder)
+{
+    migrationBuilder.AddColumn<int>(
+        name: "Status", table: "TodoItems", type: "integer",
+        nullable: false, defaultValue: 0);
+
+    migrationBuilder.Sql("UPDATE \"TodoItems\" SET \"Status\" = 2 WHERE \"IsDone\";");
+
+    migrationBuilder.DropColumn(name: "IsDone", table: "TodoItems");
+}
+
+protected override void Down(MigrationBuilder migrationBuilder)
+{
+    migrationBuilder.AddColumn<bool>(
+        name: "IsDone", table: "TodoItems", type: "boolean",
+        nullable: false, defaultValue: false);
+
+    migrationBuilder.Sql("UPDATE \"TodoItems\" SET \"IsDone\" = (\"Status\" = 2);");
+
+    migrationBuilder.DropColumn(name: "Status", table: "TodoItems");
+}
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="fix" data-lines="3-5"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px">1️⃣ ჯერ <b>ახალი</b> სვეტი — ძველი ჯერ ადგილზეა</div>
+      <i class="codestep" data-for="fix" data-lines="7"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:15px">2️⃣ <b>migrationBuilder.Sql</b> — ჩვეულებრივი SQL (SQL-ის კურსი!): შესრულებული → Done</div>
+      <i class="codestep" data-for="fix" data-lines="9"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:15px">3️⃣ მხოლოდ <b>ბოლოს</b> — ძველის წაშლა</div>
+      <i class="codestep" data-for="fix" data-lines="12-20"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:15px"><b>Down</b> — სარკისებურად: უკან დაბრუნებაც მონაცემით</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ მიგრაცია ხელით: დაამატე → გადაიტანე → წაშალე
+
+```csharp Migrations/…_ReplaceIsDoneWithStatus.cs
+protected override void Up(MigrationBuilder migrationBuilder)
+{
+    migrationBuilder.AddColumn<int>(
+        name: "Status", table: "TodoItems", type: "integer",
+        nullable: false, defaultValue: 0);
+
+    migrationBuilder.Sql("UPDATE \"TodoItems\" SET \"Status\" = 2 WHERE \"IsDone\";");
+
+    migrationBuilder.DropColumn(name: "IsDone", table: "TodoItems");
+}
+
+protected override void Down(MigrationBuilder migrationBuilder)
+{
+    migrationBuilder.AddColumn<bool>(
+        name: "IsDone", table: "TodoItems", type: "boolean",
+        nullable: false, defaultValue: false);
+
+    migrationBuilder.Sql("UPDATE \"TodoItems\" SET \"IsDone\" = (\"Status\" = 2);");
+
+    migrationBuilder.DropColumn(name: "Status", table: "TodoItems");
+}
+```
+
+ზუსტად ის ნიმუში, რაც SQL 03-ზე `club` → `club_id`-ისთვის:
+
+1. **ახალი სვეტი** — ძველი ჯერ ადგილზეა, მონაცემით.
+2. **გადატანა** — `migrationBuilder.Sql("…")` ჩვეულებრივ SQL-ს ასრულებს: შესრულებულებს `Status = 2` (Done). C#-ის სტრიქონში ორმაგი ბრჭყალი — `\"`.
+3. **ძველის წაშლა** — მხოლოდ ბოლოს.
+
+`Down` სარკისებურია: `IsDone` ბრუნდება და `Status = 2`-დან ივსება — უკან დაბრუნებაც მონაცემს არ კარგავს. `TodoService`-ში `ToggleAsync` → `SetStatusAsync(id, status)` (LMS / 03).
+  </aside>
+</section>
+<section class="slide" data-section="3 · მონაცემის დაკარგვა">
+  <div class="kicker c-mvc">⌨️ ერთად · უკან, წაშლა, SQL</div>
+  <h2>მიგრაციების <span class="grad">მართვა</span></h2>
+  <table class="data" style="font-size:16px;margin-top:12px">
+    <tr><th>Package Manager Console</th><th>dotnet ef</th><th>რას აკეთებს</th></tr>
+    <tr class="step"><td class="mono">Update-Database AddCategories</td><td class="mono">database update AddCategories</td><td>ბაზა <b>ამ</b> მიგრაციამდე: შემდეგების <b>Down</b></td></tr>
+    <tr class="step"><td class="mono">Update-Database 0</td><td class="mono">database update 0</td><td>ყველა Down — ცარიელი ბაზა</td></tr>
+    <tr class="step"><td class="mono">Remove-Migration</td><td class="mono">migrations remove</td><td>ბოლო <b>გამოუყენებელი</b> მიგრაციის ფაილის წაშლა + snapshot</td></tr>
+    <tr class="step"><td class="mono">Script-Migration A B</td><td class="mono">migrations script A B</td><td>SQL ტექსტად — DBA-სთვის, production-ისთვის</td></tr>
+  </table>
+  <div class="grid2 mt" style="gap:14px">
+    <div class="problem step" style="display:block;font-size:15px">Remove-Migration გამოყენებულზე → <b>„has already been applied“</b>: ჯერ Update-Database უკან</div>
+    <div class="callout step" style="--a:var(--net);font-size:15px">სხვამაც გაუშვა? — <b>არ</b> ასწორებ ძველს: <b>ახალ</b> მიგრაციას წერ</div>
+  </div>
+  <aside class="study">
+### ⌨️ მიგრაციების მართვა: უკან, წაშლა, SQL
+
+| Package Manager Console | `dotnet ef` (ტერმინალი) | რას აკეთებს |
+|---|---|---|
+| `Update-Database AddCategories` | `dotnet ef database update AddCategories` | ბაზა ამ მიგრაციამდე: მის შემდეგ გაშვებული მიგრაციების `Down` სრულდება |
+| `Update-Database 0` | `dotnet ef database update 0` | ყველა `Down` — მხოლოდ `__EFMigrationsHistory` რჩება |
+| `Remove-Migration` | `dotnet ef migrations remove` | ბოლო **გამოუყენებელი** მიგრაციის ფაილი იშლება, snapshot ბრუნდება |
+| `Script-Migration A B` | `dotnet ef migrations script A B` | SQL ტექსტად: A-ს შემდეგიდან B-ს ჩათვლით |
+
+- **უკან დაბრუნება + წაშლა:** მიგრაცია უკვე გაშვებულია და გინდა გააუქმო → ჯერ `Update-Database <წინა მიგრაცია>`, მერე `Remove-Migration`. სხვაგვარად: *The migration … has already been applied to the database. Revert it and try again.*
+- `Update-Database 0` და უკან `Update-Database` — სქემა ბრუნდება, **მონაცემი — არა** (Down-მა ცხრილი წაშალა). seed მონაცემი კი ბრუნდება — ის მიგრაციაშია.
+- **`Script-Migration`** — production-ზე ხშირად ბრძანებას კი არ უშვებენ, არამედ SQL-ს განიხილავენ და DBA უშვებს.
+- **წესი გუნდში:** მიგრაცია, რომელიც უკვე სხვამაც გაუშვა (ან სერვერზე გავიდა), არ სწორდება და არ იშლება — მას აღარავინ გაუშვებს. გასასწორებლად — ახალი მიგრაცია.
+- `dotnet ef`-ისთვის საჭიროა ინსტრუმენტი: `dotnet tool install --global dotnet-ef` (Linux / Mac-ზე — ეს გზაა).
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">ჯერ წაიკითხე —<br><span class="grad">მერე გაუშვი</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>ახალი NOT NULL სვეტი → შეამოწმე defaultValue</li><li>snapshot (კოდი) · __EFMigrationsHistory (ბაზა)</li><li>HasData — მუდმივი id-ებით</li><li>loss of data → დაამატე, Sql()-ით გადაიტანე, წაშალე</li><li>Update-Database X → Remove-Migration · Script-Migration</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🔗 <b>ურთიერთობები</b>: მომხმარებელი → დავალებები, კატეგორია → დავალებები, Include</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🧬</div>
+  <aside class="study">
+## შეჯამება · ჯერ წაიკითხე — მერე გაუშვი
+
+**დაიმახსოვრე:**
+
+1. მიგრაცია ჩვეულებრივი C#-ია — `Update-Database`-მდე **ყოველთვის** წაიკითხე.
+2. ახალი სავალდებულო სვეტი არსებულ ცხრილში → `defaultValue` ძველი სტრიქონებისთვის; enum-ზე EF 0-ს წერს — შეამოწმე. nullable სვეტს default არ სჭირდება.
+3. EF ცვლილებას snapshot-ით პოულობს (კოდში); ბაზაში რა გაშვებულა — `__EFMigrationsHistory`. ხელით არცერთს არ ვცვლით.
+4. seed — `HasData` `OnModelCreating`-ში, მუდმივი id-ებით → მიგრაციაში `InsertData`.
+5. „loss of data“ → ხელით: ახალი სვეტი → `migrationBuilder.Sql("UPDATE …")` → ძველის წაშლა; `Down` — სარკისებურად.
+6. `Update-Database <მიგრაცია>` (უკან), `Remove-Migration` (მხოლოდ გამოუყენებელი), `Script-Migration` (SQL). გაზიარებულ მიგრაციას არ ვასწორებთ — ახალს ვწერთ.
+
+### ⏭️ შემდეგ
+
+🔗 ურთიერთობები: მომხმარებელი → დავალებები, კატეგორია → დავალებები, `Include`.
+  </aside>
+</section>
+<lecture-homework/>

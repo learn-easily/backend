@@ -1,23 +1,21 @@
-# SchoolDemo — დამოუკიდებლად
+# TodoApp: პირველი მონაცემი — აირჩიე დონე
 
-დავალება · ~15 წთ
+ყველაფერი TodoApp-ში, `Program.cs`-ში. ყოველი ნაბიჯის შემდეგ DBeaver-ში შეამოწმე: `SELECT * FROM "TodoItems";`
 
 ## ნაბიჯები
 
-- პროექტი **SchoolDemo**, ბაზა **SchoolDb**
-- Entity `Student`: `Id`, `FirstName`, `LastName`, `Age`
-- 4 ნაბიჯი — სლაიდების გარეშე 💪
-- `Program.cs`: დაამატე 3 სტუდენტი და დაბეჭდე
+- ⭐ **სამი დავალება** — დაამატე 3 დავალება (ერთი — უკვე შესრულებული, `IsDone = true`) და დაბეჭდე ყველა
+- ⭐⭐ **მხოლოდ დარჩენილი** — დაბეჭდე მხოლოდ შეუსრულებელი დავალებები, ძველიდან ახლისკენ (`Where` + `OrderBy`)
+- ⭐⭐⭐ **მეორე entity** — `Project` (`Id`, `Name`), `DbSet<Project> Projects`, ახალი მიგრაცია `AddProjects` და 2 პროექტი
 
 ## ✓ მზადაა, როცა
 
-SSMS-ში ჩანს SchoolDb → Students, და კონსოლი 3 სტუდენტს ბეჭდავს
+DBeaver-ში ჩანს ჩაწერილი დავალებები; ⭐⭐ ბეჭდავს მხოლოდ ⬜-ებს; ⭐⭐⭐-ის შემდეგ `__EFMigrationsHistory`-ში 2 სტრიქონია და ჩნდება ცხრილი `Projects`
 
 ## ⭐ ბონუსი
 
-- Entity `Course`: `Id`, `Title`, `Credits` · DataContext-ში `DbSet<Course> Courses`
-- `Add-Migration AddCourses` → `Update-Database` · SSMS: ახალი ცხრილი და 2 ჩანაწერი `__EFMigrationsHistory`-ში
+- `Script-Migration` — ნახე, რა SQL-ს ასრულებს `Update-Database`. იპოვე იქ შენი `CREATE TABLE`
 
-## 💡 რჩევა
+## 💡 მინიშნება
 
-ჯერ ცდი თვითონ → გვერდით მჯდომს ჰკითხე → მერე ლექტორს. თუ გაჭედე — შემდეგი სლაიდი „ხშირი შეცდომები“ გეტყვის, რას ნიშნავს შეცდომის ტექსტი.
+PostgreSQL-ში EF-ის ცხრილები და სვეტები დიდი ასოებითაა (`TodoItems`, `IsDone`), ამიტომ DBeaver-ის SQL-ში ორმაგ ბრჭყალებში იწერება: `SELECT "Title" FROM "TodoItems" WHERE NOT "IsDone";`. მიგრაციის შეცდომისას — ჯერ `docker ps`: კონტეინერი გაშვებულია?

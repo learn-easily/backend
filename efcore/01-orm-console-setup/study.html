@@ -137,7 +137,7 @@ html.student .for-lecturer,html:not(.student) .for-student,html.student .btn.pla
   <a class="btn play" href="index.html">▶ პრეზენტაცია</a>
 </div>
 <div class="wrap">
-  <nav class="toc"><details id="tocd"><summary>სარჩევი</summary><div class="h">სარჩევი</div><a href="#sec-1">დღის თემა</a><a href="#sec-2">1 · პრობლემა</a><a href="#sec-3">2 · ORM</a><a href="#sec-4">3 · EF Core</a><a href="#sec-5">4 · 4 ნაბიჯი</a><a href="#sec-6">5 · პრაქტიკა</a><a href="#sec-7">პრაქტიკა</a><a href="#sec-8">5 · პრაქტიკა</a><a href="#sec-9">შეჯამება</a><a href="#sec-10">საშინაო</a><div class="mats"></div></details></nav>
+  <nav class="toc"><details id="tocd"><summary>სარჩევი</summary><div class="h">სარჩევი</div><a href="#sec-1">დღის თემა</a><a href="#sec-2">1 · ORM</a><a href="#sec-3">2 · დაყენება</a><a href="#sec-4">3 · მიგრაცია</a><a href="#sec-5">4 · პირველი მონაცემი</a><a href="#sec-6">პრაქტიკა</a><a href="#sec-7">შეჯამება</a><a href="#sec-8">საშინაო</a><div class="mats"></div></details></nav>
   <main>
     <header class="hero">
       <div class="k">📖 კონსპექტი · EF Core · ლექცია 1</div>
@@ -147,494 +147,248 @@ html.student .for-lecturer,html:not(.student) .for-student,html.student .btn.pla
     </header>
     <h2 class="sec" id="sec-1">დღის თემა</h2>
 <article class="blk" data-slides="1,2"><span class="anchor" id="s-1"></span><span class="anchor" id="s-2"></span><div class="bh"><h3>დღის თემა: EF Core კონსოლში — ORM, DataContext, მიგრაცია</h3><a class="chip" href="index.html#/1" data-go="1" title="პრეზენტაციაში გახსნა">სლაიდი 1</a></div>
-<p>C# და SQL უკვე ვიცით, მაგრამ ჯერ ცალ-ცალკე ცხოვრობენ: C#-ის ობიექტები პროგრამის დახურვისას ქრება, ბაზასთან ხელით ლაპარაკი კი ათობით ხაზი და SQL ტექსტად ბრჭყალებში. დღეს ორ სამყაროს ვაკავშირებთ: ვიგებთ, რა არის ORM, ვეცნობით EF Core-ს და 4 ნაბიჯში ვამზადებთ პროექტს, რომელიც ბაზას თვითონ ქმნის.</p>
+<p>C# და SQL უკვე ვიცით, მაგრამ ცალ-ცალკე ცხოვრობენ: C#-ის ობიექტები პროგრამის დახურვისას ქრება, ბაზასთან ხელით ლაპარაკი კი ათობით ხაზია — SQL ტექსტად ბრჭყალებში და ყოველი სვეტის ხელით გადაწერა ობიექტში. <strong>ORM</strong> ამ თარგმანს თვითონ აკეთებს. დღეს EF Core-ს ვაყენებთ PostgreSQL-ზე (იგივე Docker-ის ბაზა SQL-ის კურსიდან), ვწერთ <code>DataContext</code>-ს, ბაზას <strong>მიგრაციით</strong> ვქმნით და პირველ დავალებებს ვინახავთ — ისე, რომ SQL-ის ერთი ხაზიც არ დავწეროთ.</p>
 <p><strong>ლექციის ბოლოს შეძლებ:</strong></p>
 <ul>
-<li>ORM-ის იდეის ახსნა: კლასი = ცხრილი, property = სვეტი, ობიექტი = ჩანაწერი</li>
-<li>EF Core-ის 4 პაკეტის დაყენება და DataContext-ის დაწერა</li>
-<li>Connection String-ის აღება Visual Studio-დან</li>
-<li>მიგრაცია: <code>Add-Migration</code> + <code>Update-Database</code>, და პირველი <code>SaveChanges</code></li>
+<li>რა პრობლემას აგვარებს ORM: ADO.NET-ის ხელით კოდი vs ერთი LINQ ხაზი</li>
+<li>EF Core-ის package-ები PostgreSQL-ისთვის (Npgsql), connection string</li>
+<li><code>DataContext</code>, <code>DbSet&lt;T&gt;</code>, entity <code>Guid Id</code>-ით</li>
+<li>მიგრაცია: <code>Add-Migration</code> → ფაილი შიგნიდან → <code>Update-Database</code></li>
+<li><code>Add</code> + <code>SaveChanges</code>, <code>ToList</code>; <code>DateTime.UtcNow</code> და <code>timestamptz</code></li>
 </ul></article>
-<h2 class="sec" id="sec-2">1 · პრობლემა</h2>
-<article class="blk" data-slides="3"><span class="anchor" id="s-3"></span><div class="bh"><h3>ნაწილი 1 · ორი სამყარო, ორი ენა</h3><a class="chip" href="index.html#/3" data-go="3" title="პრეზენტაციაში გახსნა">სლაიდი 3</a></div>
-<p>რატომ არ ელაპარაკება C# ბაზას „თავისით“? თუ პრობლემას არ გავიგებთ, გამოსავალი არ დაგვაფასდება.</p></article>
-<article class="blk" data-slides="4"><span class="anchor" id="s-4"></span><div class="bh"><h3>ერთი და იგივე პროდუქტი — C#-ში და SQL-ში</h3><a class="chip" href="index.html#/4" data-go="4" title="პრეზენტაციაში გახსნა">სლაიდი 4</a></div>
-<div class="codebox"><div class="ch"><span>🟣 C# სამყარო</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">class</span><span class="w"> </span><span class="nc">Product</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">Id</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">Name</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">decimal</span><span class="w"> </span><span class="n">Price</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="kt">var</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Product</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"მაუსი"</span><span class="p">,</span><span class="w"> </span><span class="n">Price</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">45</span><span class="w"> </span><span class="p">}</span><span class="p">;</span></span></code></pre></div>
-<p>C# ფიქრობს <strong>კლასებით და ობიექტებით</strong>. ყველაფერი მეხსიერებაშია: პროგრამა დაიხურა — მონაცემი გაქრა.</p>
-<div class="codebox"><div class="ch"><span>🗄️ SQL სამყარო</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">Products</span><span class="w"> </span><span class="p">(</span></span><span class="ln"><span class="w">    </span><span class="n">Id</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">IDENTITY</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span></span><span class="ln"><span class="w">    </span><span class="n">Name</span><span class="w"> </span><span class="n">NVARCHAR</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span></span><span class="ln"><span class="w">    </span><span class="n">Price</span><span class="w"> </span><span class="nb">DECIMAL</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span></span><span class="ln"><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">Products</span><span class="w"> </span><span class="p">(</span><span class="n">Name</span><span class="p">,</span><span class="w"> </span><span class="n">Price</span><span class="p">)</span></span><span class="ln"><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="n">N</span><span class="s1">'მაუსი'</span><span class="p">,</span><span class="w"> </span><span class="mi">45</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
-<p>SQL ფიქრობს <strong>ცხრილებით და ჩანაწერებით</strong>, და მონაცემი მუდმივად ინახება.</p>
-<p>ორივე ერთსა და იმავეს აღწერს, მაგრამ სხვადასხვა ენაზე ლაპარაკობს. როგორ ვათარგმნოთ ერთიდან მეორეში?</p></article>
-<article class="blk" data-slides="5"><span class="anchor" id="s-5"></span><div class="bh"><h3>ვცადოთ ხელით — ORM-ის გარეშე</h3><a class="chip" href="index.html#/5" data-go="5" title="პრეზენტაციაში გახსნა">სლაიდი 5</a></div>
-<p>ასე კითხულობდნენ ბაზას ORM-მდე (ADO.NET — .NET-ის „დაბალი დონის“ გზა):</p>
-<div class="codebox"><div class="ch"><span>ADO.NET — ბაზიდან პროდუქტების წაკითხვა</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">conn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SqlConnection</span><span class="p">(</span><span class="n">connectionString</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">conn</span><span class="p">.</span><span class="n">Open</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="kt">var</span><span class="w"> </span><span class="n">cmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SqlCommand</span><span class="p">(</span><span class="s">"SELECT Id, Name, Price FROM Products"</span><span class="p">,</span><span class="w"> </span><span class="n">conn</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cmd</span><span class="p">.</span><span class="n">ExecuteReader</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="kt">var</span><span class="w"> </span><span class="n">products</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Product</span><span class="o">&gt;</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">reader</span><span class="p">.</span><span class="n">Read</span><span class="p">(</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">products</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">Product</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">Id</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">GetInt32</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="n">Name</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">GetString</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="n">Price</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">GetDecimal</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<h2 class="sec" id="sec-2">1 · ORM</h2>
+<article class="blk" data-slides="3"><span class="anchor" id="s-3"></span><div class="bh"><h3>💥 პრობლემა: ორი სამყარო</h3><a class="chip" href="index.html#/3" data-go="3" title="პრეზენტაციაში გახსნა">სლაიდი 3</a></div>
 <ul>
-<li><strong>კავშირი</strong> — ხელით ვხსნით და ვხურავთ.</li>
-<li><strong>SQL — უბრალო ტექსტია.</strong> <code>Products</code>-ში შეცდომა რომ დაუშვა, კომპილატორი ვერ დაინახავს — მხოლოდ გაშვებისას ჩავარდება.</li>
-<li><strong>ყოველი სვეტი ხელით</strong>, ნომრით გადაგვაქვს property-ში.</li>
+<li>🧱 <strong>C#</strong> — ობიექტები, <code>List&lt;TodoItem&gt;</code>, LINQ. მაგრამ ყველაფერი მეხსიერებაშია: პროგრამა დაიხურა — მონაცემი გაქრა. <code>database.json</code> C#-ის კურსზე ვცადეთ და მისი ზღვარიც ვნახეთ (24).</li>
+<li>🐘 <strong>PostgreSQL</strong> — ცხრილები და SQL (SQL-ის კურსი). ინახავს სამუდამოდ, იცავს წესებს, უძლებს ბევრ მომხმარებელს. მაგრამ C#-ის ობიექტებზე არაფერი იცის.</li>
 </ul>
-<p>16 ხაზი — და ეს მხოლოდ ერთი SELECT-ია. INSERT, UPDATE, DELETE — ყველა ცხრილზე ისევ ასე. (ეს კოდი დასამახსოვრებელი არ არის — მხოლოდ შრომის მასშტაბს აჩვენებს.)</p></article>
-<article class="blk" data-slides="6"><span class="anchor" id="s-6"></span><div class="bh"><h3>იგივე ამოცანა — ORM-ით: 16 → 1 ხაზი</h3><a class="chip" href="index.html#/6" data-go="6" title="პრეზენტაციაში გახსნა">სლაიდი 6</a></div>
-<div class="codebox"><div class="ch"><span>csharp</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="kt">var</span><span class="w"> </span><span class="n">products</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">db</span><span class="p">.</span><span class="n">Products</span><span class="p">.</span><span class="n">ToList</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<p>ორივე უკვე ვიცით — ახლა ერთმანეთს უნდა დავაკავშიროთ. საჭიროა <strong>თარჯიმანი</strong>: ობიექტი → სტრიქონი ჩაწერისას, სტრიქონი → ობიექტი წაკითხვისას.</p></article>
+<article class="blk" data-slides="4"><span class="anchor" id="s-4"></span><div class="bh"><h3>💥 პრობლემა: თარგმანი ხელით (ADO.NET)</h3><a class="chip" href="index.html#/4" data-go="4" title="პრეზენტაციაში გახსნა">სლაიდი 4</a></div>
+<div class="codebox"><div class="ch"><span>ADO.NET (Npgsql) — შეუსრულებელი დავალებები</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">NpgsqlConnection</span><span class="w"> </span><span class="n">conn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">NpgsqlConnection</span><span class="p">(</span><span class="s">"Host=localhost;Database=todo;Username=postgres;Password=postgres"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">conn</span><span class="p">.</span><span class="n">Open</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">NpgsqlCommand</span><span class="w"> </span><span class="n">cmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">NpgsqlCommand</span><span class="p">(</span></span><span class="ln"><span class="w">    </span><span class="s">"SELECT \"Id\", \"Title\", \"IsDone\", \"CreatedAt\" FROM \"TodoItems\" WHERE \"IsDone\" = @done"</span><span class="p">,</span><span class="w"> </span><span class="n">conn</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">cmd</span><span class="p">.</span><span class="n">Parameters</span><span class="p">.</span><span class="n">AddWithValue</span><span class="p">(</span><span class="s">"done"</span><span class="p">,</span><span class="w"> </span><span class="k">false</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">NpgsqlDataReader</span><span class="w"> </span><span class="n">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cmd</span><span class="p">.</span><span class="n">ExecuteReader</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">List</span><span class="o">&lt;</span><span class="n">TodoItem</span><span class="o">&gt;</span><span class="w"> </span><span class="n">items</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">TodoItem</span><span class="o">&gt;</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">reader</span><span class="p">.</span><span class="n">Read</span><span class="p">(</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">items</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">TodoItem</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">Id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">GetGuid</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="n">Title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">GetString</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="n">IsDone</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">GetBoolean</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="n">CreatedAt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">GetDateTime</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<p><strong>ADO.NET</strong> — .NET-ის საბაზისო გზა ბაზასთან სალაპარაკოდ (PostgreSQL-ისთვის — Npgsql). მუშაობს, მაგრამ:</p>
 <ul>
-<li><strong>SQL-ს ORM წერს</strong> ჩვენ მაგივრად.</li>
-<li><strong>სვეტები property-ებში თვითონ ჯდება</strong> — <code>reader.GetInt32(0)</code> აღარ გვჭირდება.</li>
-<li><strong>შეცდომას კომპილატორი გვაჩვენებს</strong> — <code>Products</code>-ს თუ არასწორად დაწერ, კოდი არ აეწყობა.</li>
-</ul></article>
-<h2 class="sec" id="sec-3">2 · ORM</h2>
-<article class="blk" data-slides="7"><span class="anchor" id="s-7"></span><div class="bh"><h3>ნაწილი 2 · რა არის ORM?</h3><a class="chip" href="index.html#/7" data-go="7" title="პრეზენტაციაში გახსნა">სლაიდი 7</a></div>
-<p>ზოგადი იდეაა, არა მხოლოდ C#-ის: ერთხელ თუ გაიგებ, Java-შიც, Python-შიც, JavaScript-შიც ამოიცნობ.</p></article>
-<article class="blk" data-slides="8"><span class="anchor" id="s-8"></span><div class="bh"><h3>სამი ასო: O · R · M</h3><a class="chip" href="index.html#/8" data-go="8" title="პრეზენტაციაში გახსნა">სლაიდი 8</a></div>
-<ul>
-<li><strong>O — Object</strong>: ობიექტი — C#-ის კლასები და ობიექტები.</li>
-<li><strong>R — Relational</strong>: რელაციური ბაზა — ცხრილები, სვეტები და მათი კავშირები (Foreign Key-ები). MS SQL სწორედ ასეთია.</li>
-<li><strong>M — Mapping</strong>: დაკავშირება — რა რას შეესაბამება ერთ და მეორე მხარეს.</li>
+<li>SQL ტექსტადაა, ბრჭყალებში — ბეჭდვის შეცდომას კომპილატორი ვერ დაინახავს, მხოლოდ გაშვებისას ჩავარდება;</li>
+<li>ყოველი სვეტი ხელით, ნომრით იწერება ობიექტში — სვეტის დამატება ან გადაადგილება ყველა ასეთ ადგილს ცვლის;</li>
+<li>ყოველი INSERT, UPDATE, DELETE — იგივე სიგრძის კოდი.</li>
 </ul>
-<p><strong>ORM — თარჯიმანი C#-სა და ბაზას შორის.</strong> ჩვენ ვწერთ C#-ს, ის ბაზას SQL-ით ელაპარაკება.</p>
-<div class="terms"><div class="th">📘 ტერმინები</div><dl><dt>ORM</dt><dd>Object-Relational Mapping: ბიბლიოთეკა, რომელიც C#-ის ობიექტებს ბაზის ცხრილებთან აკავშირებს და SQL-ს თვითონ წერს</dd></dl></div></article>
-<article class="blk" data-slides="9"><span class="anchor" id="s-9"></span><div class="bh"><h3>Mapping: რა რას შეესაბამება</h3><a class="chip" href="index.html#/9" data-go="9" title="პრეზენტაციაში გახსნა">სლაიდი 9</a></div>
-<table>
-<thead>
-<tr>
-<th>C# · კოდი</th>
-<th>SQL · ბაზა</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>კლასი <code>class Product</code></td>
-<td>ცხრილი <code>Products</code></td>
-</tr>
-<tr>
-<td>property <code>decimal Price</code></td>
-<td>სვეტი <code>Price</code></td>
-</tr>
-<tr>
-<td>ობიექტი <code>new Product { … }</code></td>
-<td>ჩანაწერი (ერთი ხაზი)</td>
-</tr>
-</tbody>
-</table>
-<p>ORM-მა ეს სამი წესი იცის, და მათით ორივე მიმართულებით თარგმნის.</p></article>
-<article class="blk" data-slides="10"><span class="anchor" id="s-10"></span><div class="bh"><h3>როგორ თარგმნის ORM — ორივე მიმართულებით</h3><a class="chip" href="index.html#/10" data-go="10" title="პრეზენტაციაში გახსნა">სლაიდი 10</a></div>
-<p>„მომეცი 100 ლარზე იაფი პროდუქტები“:</p>
-<ol>
-<li><strong>C# კოდი</strong> — <code>db.Products.Where(p =&gt; p.Price &lt; 100)</code>. SQL-ის არცერთი სიტყვა.</li>
-<li><strong>ORM იღებს</strong> — მან იცის ჩვენი Mapping.</li>
-<li><strong>ORM თარგმნის</strong> C# → SQL: <code>SELECT … FROM Products WHERE Price &lt; 100</code>. ეს SQL ჩვენ არ დაგვიწერია!</li>
-<li><strong>ბაზა</strong> იღებს ჩვეულებრივ SQL-ს და აბრუნებს ჩანაწერებს.</li>
-<li><strong>ORM თარგმნის უკან</strong>: ჩანაწერები → <code>Product</code> ობიექტები.</li>
-</ol></article>
-<article class="blk" data-slides="11"><span class="anchor" id="s-11"></span><div class="bh"><h3>ORM ყველგანაა</h3><a class="chip" href="index.html#/11" data-go="11" title="პრეზენტაციაში გახსნა">სლაიდი 11</a></div>
-<table>
-<thead>
-<tr>
-<th>ენა</th>
-<th>ORM</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Java</td>
-<td>Hibernate</td>
-</tr>
-<tr>
-<td>Python</td>
-<td>SQLAlchemy · Django ORM</td>
-</tr>
-<tr>
-<td>JavaScript / TypeScript</td>
-<td>Prisma · TypeORM</td>
-</tr>
-<tr>
-<td>PHP (Laravel)</td>
-<td>Eloquent</td>
-</tr>
-<tr>
-<td>Ruby (Rails)</td>
-<td>Active Record</td>
-</tr>
-<tr>
-<td>Go</td>
-<td>GORM</td>
-</tr>
-<tr>
-<td>C# · მცირე ORM</td>
-<td>Dapper (SQL-ს თვითონ წერ, ის მხოლოდ ობიექტებად გარდაქმნის)</td>
-</tr>
-<tr>
-<td>C# · .NET</td>
-<td><strong>EF Core</strong> ⭐</td>
-</tr>
-</tbody>
-</table>
-<p>სახელები სხვადასხვაა, იდეა — ერთი: კლასი = ცხრილი, property = სვეტი, ობიექტი = ჩანაწერი.</p></article>
-<h2 class="sec" id="sec-4">3 · EF Core</h2>
-<article class="blk" data-slides="12"><span class="anchor" id="s-12"></span><div class="bh"><h3>ნაწილი 3 · EF Core — C#-ის ORM</h3><a class="chip" href="index.html#/12" data-go="12" title="პრეზენტაციაში გახსნა">სლაიდი 12</a></div>
-<p>Entity Framework Core — ჩვენი ORM.</p></article>
-<article class="blk" data-slides="13"><span class="anchor" id="s-13"></span><div class="bh"><h3>რა არის EF Core?</h3><a class="chip" href="index.html#/13" data-go="13" title="პრეზენტაციაში გახსნა">სლაიდი 13</a></div>
-<p><strong>EF Core 10</strong> · .NET 10 · LTS (მხარდაჭერა 3 წელი)</p>
-<ul>
-<li>🏢 <strong>Microsoft-ის ოფიციალური</strong> — .NET-ის გუნდი ქმნის, .NET-თან ერთად ახლდება ყოველ წელს.</li>
-<li>🆓 <strong>უფასო და Open Source</strong> — კოდი GitHub-ზეა, მოდის როგორც NuGet პაკეტი.</li>
-<li>💻 <strong>ყველგან მუშაობს</strong> — Windows, Linux, macOS · Console, Web API, Desktop.</li>
-<li>🔌 <strong>ბევრ ბაზას ელაპარაკება</strong> — SQL Server, PostgreSQL, MySQL, SQLite…</li>
-</ul></article>
-<article class="blk" data-slides="14"><span class="anchor" id="s-14"></span><div class="bh"><h3>ჩვენ ვწერთ LINQ-ს, ბაზა იღებს SQL-ს</h3><a class="chip" href="index.html#/14" data-go="14" title="პრეზენტაციაში გახსნა">სლაიდი 14</a></div>
-<div class="codebox"><div class="ch"><span>ჩვენ ვწერთ · C#</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="kt">var</span><span class="w"> </span><span class="n">cheap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">db</span><span class="p">.</span><span class="n">Products</span></span><span class="ln"><span class="w">    </span><span class="p">.</span><span class="n">Where</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">.</span><span class="n">OrderBy</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Name</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">.</span><span class="n">ToList</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
-<div class="codebox"><div class="ch"><span>EF Core აგენერირებს · SQL</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="p">[</span><span class="n">p</span><span class="p">]</span><span class="p">.</span><span class="p">[</span><span class="n">Id</span><span class="p">]</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="n">p</span><span class="p">]</span><span class="p">.</span><span class="p">[</span><span class="n">Name</span><span class="p">]</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="n">p</span><span class="p">]</span><span class="p">.</span><span class="p">[</span><span class="n">Price</span><span class="p">]</span></span><span class="ln"><span class="k">FROM</span><span class="w"> </span><span class="p">[</span><span class="n">Products</span><span class="p">]</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">[</span><span class="n">p</span><span class="p">]</span></span><span class="ln"><span class="k">WHERE</span><span class="w"> </span><span class="p">[</span><span class="n">p</span><span class="p">]</span><span class="p">.</span><span class="p">[</span><span class="n">Price</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100</span><span class="p">.</span><span class="mi">0</span></span><span class="ln"><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="p">[</span><span class="n">p</span><span class="p">]</span><span class="p">.</span><span class="p">[</span><span class="n">Name</span><span class="p">]</span></span></code></pre></div>
+<p>იგივე EF Core-ით — ერთი ხაზი: <code>db.TodoItems.Where(t =&gt; !t.IsDone).ToList();</code></p></article>
+<article class="blk" data-slides="5"><span class="anchor" id="s-5"></span><div class="bh"><h3>💡 ORM და EF Core</h3><a class="chip" href="index.html#/5" data-go="5" title="პრეზენტაციაში გახსნა">სლაიდი 5</a></div>
+<p><strong>ORM</strong> (Object-Relational Mapping) — თარჯიმანი ობიექტებსა და ცხრილებს შორის.</p>
 <table>
 <thead>
 <tr>
 <th>C#</th>
-<th>SQL</th>
+<th>ბაზა</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>db.Products</code></td>
-<td><code>FROM Products</code></td>
+<td><code>class TodoItem</code></td>
+<td>ცხრილი <code>"TodoItems"</code></td>
 </tr>
 <tr>
-<td><code>Where</code></td>
-<td><code>WHERE</code></td>
+<td>property <code>Title</code></td>
+<td>სვეტი <code>"Title"</code></td>
 </tr>
 <tr>
-<td><code>OrderBy</code></td>
-<td><code>ORDER BY</code></td>
+<td>ობიექტი <code>new TodoItem { … }</code></td>
+<td>სტრიქონი</td>
 </tr>
 <tr>
-<td><code>ToList()</code></td>
-<td><strong>ახლა იგზავნება!</strong></td>
+<td><code>Guid Id</code></td>
+<td><code>uuid PRIMARY KEY</code></td>
+</tr>
+<tr>
+<td><code>.Where(t =&gt; !t.IsDone)</code></td>
+<td><code>WHERE NOT "IsDone"</code></td>
 </tr>
 </tbody>
 </table>
-<p><code>Where</code> და <code>OrderBy</code> სიებზე უკვე ვიცით. აქ ისინი მოთხოვნას მხოლოდ „აწყობენ“ — ბაზაში ის <code>ToList()</code>-ზე მიდის.</p></article>
-<article class="blk" data-slides="15"><span class="anchor" id="s-15"></span><div class="bh"><h3>ორი მიდგომა: რა იქმნება პირველი — კოდი თუ ბაზა?</h3><a class="chip" href="index.html#/15" data-go="15" title="პრეზენტაციაში გახსნა">სლაიდი 15</a></div>
-<ul>
-<li><strong>Database First</strong> — ბაზა უკვე არსებობს: 🗄️ ბაზა → <em>Scaffold</em> → 📄 C# კლასები გენერირდება.</li>
-<li><strong>Code First</strong> — ჯერ კოდს ვწერთ: 📄 C# კლასები (ჩვენ ვწერთ) → <em>მიგრაცია</em> → 🗄️ ბაზას EF Core ქმნის.</li>
-</ul>
-<p>დღეს <strong>Code First</strong>-ით ვმუშაობთ — ბაზას ხელით არ ვქმნით, მას ჩვენი C# შექმნის. ორ მიდგომას დაწვრილებით შემდეგ ლექციაზე შევადარებთ.</p></article>
-<article class="blk" data-slides="16"><span class="anchor" id="s-16"></span><div class="bh"><h3>4 ცნება, რომელსაც დღეს შევხვდებით</h3><a class="chip" href="index.html#/16" data-go="16" title="პრეზენტაციაში გახსნა">სლაიდი 16</a></div>
+<p><strong>EF Core</strong> (Entity Framework Core) — Microsoft-ის ORM .NET-ისთვის: LINQ-ს SQL-ად თარგმნის, ბაზას აგზავნის და შედეგს ობიექტებად აქცევს. გზა: C# (LINQ) → EF Core → Npgsql (PostgreSQL-ის „დრაივერი“) → PostgreSQL.</p>
+<p>SQL-ის ცოდნა ამით არ კარგავს აზრს: EF Core SQL-ს შენ ნაცვლად წერს, მაგრამ რა წერს — შენ უნდა გესმოდეს (ნელი მოთხოვნა, ინდექსი, JOIN).</p>
+<div class="terms"><div class="th">📘 ტერმინები</div><dl><dt>ORM</dt><dd>Object-Relational Mapping, ობიექტები ↔ ცხრილები</dd><dt>EF Core</dt><dd>Entity Framework Core, Microsoft-ის ORM</dd><dt>entity</dt><dd>კლასი, რომელიც ცხრილს შეესაბამება (TodoItem)</dd><dt>Npgsql</dt><dd>.NET-ის დრაივერი PostgreSQL-ისთვის</dd></dl></div></article>
+<h2 class="sec" id="sec-3">2 · დაყენება</h2>
+<article class="blk" data-slides="6"><span class="anchor" id="s-6"></span><div class="bh"><h3>⌨️ პროექტი და package-ები</h3><a class="chip" href="index.html#/6" data-go="6" title="პრეზენტაციაში გახსნა">სლაიდი 6</a></div>
+<ol>
+<li>Visual Studio → Create a new project → <strong>Console App</strong> → სახელი <code>TodoApp</code>, .NET 10.</li>
+<li>Tools → NuGet Package Manager → <strong>Package Manager Console</strong> (ქვემოთ გაიხსნება).</li>
+<li>სამი package:</li>
+</ol>
+<div class="codebox"><div class="ch"><span>Package Manager Console</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln">Install-Package Npgsql.EntityFrameworkCore.PostgreSQL</span><span class="ln">Install-Package Microsoft.EntityFrameworkCore.Design</span><span class="ln">Install-Package Microsoft.EntityFrameworkCore.Tools</span></code></pre></div>
 <table>
 <thead>
 <tr>
-<th>ცნება</th>
-<th>ჩვენთან</th>
-<th>რა არის</th>
+<th>Package</th>
+<th>რისთვის</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>📄 <strong>Entity</strong></td>
-<td><code>Product</code></td>
-<td>ჩვეულებრივი კლასი, რომელიც ცხრილი გახდება</td>
+<td><code>Npgsql.EntityFrameworkCore.PostgreSQL</code></td>
+<td>EF Core + PostgreSQL-ის provider (EF Core-ს თავისით მოაყოლებს)</td>
 </tr>
 <tr>
-<td>🎛️ <strong>DbContext</strong></td>
-<td><code>DataContext</code></td>
-<td>ბაზის „პულტი“: კავშირი და ყველა ცხრილი ერთად</td>
+<td><code>Microsoft.EntityFrameworkCore.Design</code></td>
+<td>მიგრაციების გენერაცია</td>
 </tr>
 <tr>
-<td>📋 <strong>DbSet</strong></td>
-<td><code>Products</code></td>
-<td>ცხრილი კოდში: <code>Add</code>, <code>Remove</code>, <code>Where</code>…</td>
-</tr>
-<tr>
-<td>📐 <strong>Migration</strong></td>
-<td><code>InitialCreate</code></td>
-<td>ბაზის ცვლილების „ნახაზი“</td>
+<td><code>Microsoft.EntityFrameworkCore.Tools</code></td>
+<td>Package Manager Console-ის ბრძანებები: <code>Add-Migration</code>, <code>Update-Database</code></td>
 </tr>
 </tbody>
 </table>
-<div class="terms"><div class="th">📘 ტერმინები</div><dl><dt>Entity</dt><dd>კლასი, რომელიც ბაზის ცხრილს აღწერს</dd><dt>DbContext</dt><dd>EF Core-ის მთავარი კლასი: იცის, სად არის ბაზა და რა ცხრილებია</dd><dt>DbSet<T></dt><dd>ერთი ცხრილი კოდში; მასზე LINQ-ს ვწერთ</dd><dt>Migration</dt><dd>ფაილი, რომელიც აღწერს, როგორ უნდა შეიცვალოს ბაზა</dd></dl></div></article>
-<h2 class="sec" id="sec-5">4 · 4 ნაბიჯი</h2>
-<article class="blk" data-slides="17"><span class="anchor" id="s-17"></span><div class="bh"><h3>ნაწილი 4 · პროექტის მომზადება 4 ნაბიჯში</h3><a class="chip" href="index.html#/17" data-go="17" title="პრეზენტაციაში გახსნა">სლაიდი 17</a></div>
-<p>① პაკეტები ② DataContext ③ Connection String ④ მიგრაცია — ეს ოთხი ნაბიჯი ყოველ ახალ პროექტში ერთნაირია: დღესაც, Web API-შიც, სამსახურშიც.</p></article>
-<article class="blk" data-slides="18"><span class="anchor" id="s-18"></span><div class="bh"><h3>ნაბიჯი 0 · ახალი Console App</h3><a class="chip" href="index.html#/18" data-go="18" title="პრეზენტაციაში გახსნა">სლაიდი 18</a></div>
-<p>Visual Studio → Create a new project → <strong>Console App</strong> · C# → სახელი <strong>ShopDemo</strong> → Framework <strong>.NET 10.0 (LTS)</strong>.</p>
-<p>ან ტერმინალიდან:</p>
-<div class="codebox"><div class="ch"><span>bash</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln">dotnet<span class="w"> </span>new<span class="w"> </span>console<span class="w"> </span>-n<span class="w"> </span>ShopDemo</span></code></pre></div>
-<p>ჩვენი მაგალითი — მაღაზია და ერთი ცხრილი, Products.</p></article>
-<article class="blk" data-slides="19"><span class="anchor" id="s-19"></span><div class="bh"><h3>ნაბიჯი 1 · 4 პაკეტის დაყენება</h3><a class="chip" href="index.html#/19" data-go="19" title="პრეზენტაციაში გახსნა">სლაიდი 19</a></div>
-<p>Project → <strong>Manage NuGet Packages</strong> → <strong>Browse</strong> → Install:</p>
-<ol>
-<li><code>Microsoft.EntityFrameworkCore</code></li>
-<li><code>Microsoft.EntityFrameworkCore.SqlServer</code></li>
-<li><code>Microsoft.EntityFrameworkCore.Tools</code></li>
-<li><code>Microsoft.EntityFrameworkCore.Design</code></li>
-</ol>
-<p>ან ტერმინალიდან:</p>
-<div class="codebox"><div class="ch"><span>bash</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln">dotnet<span class="w"> </span>add<span class="w"> </span>package<span class="w"> </span>Microsoft.EntityFrameworkCore</span><span class="ln">dotnet<span class="w"> </span>add<span class="w"> </span>package<span class="w"> </span>Microsoft.EntityFrameworkCore.SqlServer</span><span class="ln">dotnet<span class="w"> </span>add<span class="w"> </span>package<span class="w"> </span>Microsoft.EntityFrameworkCore.Tools</span><span class="ln">dotnet<span class="w"> </span>add<span class="w"> </span>package<span class="w"> </span>Microsoft.EntityFrameworkCore.Design</span></code></pre></div>
-<p>NuGet — .NET-ის „მაღაზია“ ბიბლიოთეკებისთვის.</p></article>
-<article class="blk" data-slides="20"><span class="anchor" id="s-20"></span><div class="bh"><h3>რას აკეთებს თითოეული პაკეტი?</h3><a class="chip" href="index.html#/20" data-go="20" title="პრეზენტაციაში გახსნა">სლაიდი 20</a></div>
-<table>
-<thead>
-<tr>
-<th>პაკეტი</th>
-<th>როლი</th>
-<th>როდის</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>⚙️ <strong>EntityFrameworkCore</strong></td>
-<td>ძრავი: DbContext, DbSet, LINQ → SQL თარგმანი</td>
-<td>🏃 პროგრამის გაშვებისას</td>
-</tr>
-<tr>
-<td>🗣️ <strong>.SqlServer</strong></td>
-<td>პროვაიდერი — იცის SQL Server-ის „დიალექტი“. PostgreSQL-ს სხვა პროვაიდერი აქვს</td>
-<td>🏃 პროგრამის გაშვებისას</td>
-</tr>
-<tr>
-<td>🛠️ <strong>.Tools</strong></td>
-<td>Visual Studio-ის ბრძანებები: <code>Add-Migration</code>, <code>Update-Database</code></td>
-<td>👨‍💻 დეველოპერისთვის</td>
-</tr>
-<tr>
-<td>📐 <strong>.Design</strong></td>
-<td>მიგრაციის ფაილების გენერაცია</td>
-<td>👨‍💻 დეველოპერისთვის</td>
-</tr>
-</tbody>
-</table></article>
-<article class="blk" data-slides="21"><span class="anchor" id="s-21"></span><div class="bh"><h3>ნაბიჯი 2 · Entity — კლასი, რომელიც ცხრილი გახდება</h3><a class="chip" href="index.html#/21" data-go="21" title="პრეზენტაციაში გახსნა">სლაიდი 21</a></div>
-<div class="codebox"><div class="ch"><span>Product.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">namespace</span><span class="w"> </span><span class="nn">ShopDemo</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Product</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">Id</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">Name</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span><span class="p">.</span><span class="n">Empty</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">decimal</span><span class="w"> </span><span class="n">Price</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<p>იგივე NuGet-ის ფანჯრიდანაც შეიძლება (პროექტზე მარჯვენა → Manage NuGet Packages). ვერსიები — ერთნაირი (10.x).</p>
+<p>ბაზა — იგივე PostgreSQL 18 Docker-ში, SQL-ის კურსიდან: <code>docker start league-db</code>. ახალ ბაზას <code>todo</code> EF Core თვითონ შექმნის.</p></article>
+<article class="blk" data-slides="7"><span class="anchor" id="s-7"></span><div class="bh"><h3>⌨️ entity და DataContext</h3><a class="chip" href="index.html#/7" data-go="7" title="პრეზენტაციაში გახსნა">სლაიდი 7</a></div>
+<div class="codebox"><div class="ch"><span>Models/TodoItem.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">namespace</span><span class="w"> </span><span class="nn">TodoApp.Models</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">TodoItem</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="n">Guid</span><span class="w"> </span><span class="n">Id</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">Title</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span><span class="p">.</span><span class="n">Empty</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">IsDone</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="n">DateTime</span><span class="w"> </span><span class="n">CreatedAt</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Data/DataContext.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">Microsoft.EntityFrameworkCore</span><span class="p">;</span></span><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">TodoApp.Models</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">namespace</span><span class="w"> </span><span class="nn">TodoApp.Data</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">DataContext</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">DbContext</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="n">DbSet</span><span class="o">&lt;</span><span class="n">TodoItem</span><span class="o">&gt;</span><span class="w"> </span><span class="n">TodoItems</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Set</span><span class="o">&lt;</span><span class="n">TodoItem</span><span class="o">&gt;</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">protected</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">OnConfiguring</span><span class="p">(</span><span class="n">DbContextOptionsBuilder</span><span class="w"> </span><span class="n">optionsBuilder</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">optionsBuilder</span><span class="p">.</span><span class="n">UseNpgsql</span><span class="p">(</span><span class="s">"Host=localhost;Port=5432;Database=todo;Username=postgres;Password=postgres"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
 <ul>
-<li>ჩვეულებრივი C#-ის კლასია. <code>class Product</code> → ცხრილი <code>Products</code>.</li>
-<li><strong><code>Id</code></strong> — EF Core-ს შეთანხმება აქვს: property სახელით <code>Id</code> არის <strong>Primary Key</strong>, <code>IDENTITY</code>-თი (ბაზა თვითონ ანიჭებს).</li>
-<li>C#-ის ტიპი → SQL-ის ტიპი ავტომატურად:</li>
-</ul>
-<table>
-<thead>
-<tr>
-<th>სვეტი</th>
-<th>SQL ტიპი</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>Id</code></td>
-<td><code>int IDENTITY</code> 🔑 PK</td>
-</tr>
-<tr>
-<td><code>Name</code></td>
-<td><code>nvarchar(max)</code></td>
-</tr>
-<tr>
-<td><code>Price</code></td>
-<td><code>decimal(18,2)</code></td>
-</tr>
-</tbody>
-</table></article>
-<article class="blk" data-slides="22"><span class="anchor" id="s-22"></span><div class="bh"><h3>ნაბიჯი 2 · DataContext — ბაზის „პულტი“</h3><a class="chip" href="index.html#/22" data-go="22" title="პრეზენტაციაში გახსნა">სლაიდი 22</a></div>
-<div class="codebox"><div class="ch"><span>DataContext.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">Microsoft.EntityFrameworkCore</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">namespace</span><span class="w"> </span><span class="nn">ShopDemo</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">DataContext</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">DbContext</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="n">DbSet</span><span class="o">&lt;</span><span class="n">Product</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Products</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
-<ul>
-<li><strong><code>using Microsoft.EntityFrameworkCore</code></strong> — EF Core-ის კლასები პაკეტიდან. პირველი ნაბიჯის გარეშე ეს ხაზი წითელი იქნებოდა.</li>
-<li><strong><code>: DbContext</code></strong> — მემკვიდრეობით ჩვენი კლასი ხდება ბაზის „პულტი“.</li>
-<li><strong><code>DbSet&lt;Product&gt; Products</code></strong> — ცხრილი. property-ს სახელი = ცხრილის სახელი.</li>
-<li>ახალი ცხრილი? → ახალი <code>DbSet</code> ხაზი.</li>
-</ul>
-<p>სახელი <code>DataContext</code> ჩვენი არჩეულია — ხშირად <code>AppDbContext</code>-საც არქმევენ.</p></article>
-<article class="blk" data-slides="23"><span class="anchor" id="s-23"></span><div class="bh"><h3>ნაბიჯი 3 · Connection String — Visual Studio-დან</h3><a class="chip" href="index.html#/23" data-go="23" title="პრეზენტაციაში გახსნა">სლაიდი 23</a></div>
-<p>Connection String-ს ხელით არ ვწერთ:</p>
-<ol>
-<li><strong>View → SQL Server Object Explorer</strong></li>
-<li>სერვერზე (მაგ. <code>(localdb)\MSSQLLocalDB</code>) მარჯვენა კლიკი → <strong>Properties</strong></li>
-<li><strong>Connection String</strong> — დააკოპირე</li>
-</ol>
-<div class="terms"><div class="th">📘 ტერმინები</div><dl><dt>Connection String</dt><dd>სტრიქონი, რომელიც ამბობს, სად არის ბაზა და როგორ დავუკავშირდეთ (სერვერი, ბაზის სახელი, ავტორიზაცია)</dd></dl></div></article>
-<article class="blk" data-slides="24"><span class="anchor" id="s-24"></span><div class="bh"><h3>ჩასმა კოდში</h3><a class="chip" href="index.html#/24" data-go="24" title="პრეზენტაციაში გახსნა">სლაიდი 24</a></div>
-<div class="codebox"><div class="ch"><span>DataContext.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">DataContext</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">DbContext</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="n">DbSet</span><span class="o">&lt;</span><span class="n">Product</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Products</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">protected</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">OnConfiguring</span><span class="p">(</span><span class="n">DbContextOptionsBuilder</span><span class="w"> </span><span class="n">options</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">options</span><span class="p">.</span><span class="n">UseSqlServer</span><span class="p">(</span><span class="s">@"აქ ჩასვი VS-დან დაკოპირებული სტრიქონი"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
-<ul>
-<li><strong><code>OnConfiguring</code></strong> — DbContext-ის მეთოდი, რომელსაც <code>override</code>-ით ვცვლით. EF Core მას იძახებს, როცა ბაზასთან კავშირი სჭირდება. (VS-ში დაწერე <code>override</code> + Space და სიიდან აირჩიე.)</li>
-<li><strong><code>UseSqlServer</code></strong> — <code>.SqlServer</code> პაკეტიდან მოდის.</li>
-<li><strong><code>@</code></strong> სტრიქონის წინ — VS-ის სტრიქონში <code>\</code> არის (<code>(localdb)\MSSQLLocalDB</code>), და <code>@</code> მას ჩვეულებრივ სიმბოლოდ აქცევს.</li>
-<li>სტრიქონში <strong>ბაზის სახელი</strong> (<code>Initial Catalog=ShopDb</code> ან <code>Database=ShopDb</code>) ჩვენ ვწერთ — ასეთი ბაზა ჯერ არ არსებობს, მიგრაცია შექმნის.</li>
+<li><strong>entity</strong> — ჩვეულებრივი კლასი. <strong>კონვენციები</strong>: property <code>Id</code> → primary key; <code>Guid</code> → <code>uuid</code>, <code>string</code> → <code>text NOT NULL</code> (<code>string?</code> → NULL შეიძლება), <code>bool</code> → <code>boolean</code>, <code>DateTime</code> → <code>timestamptz</code>.</li>
+<li><code>Guid</code> id-ს EF Core ჩაწერისას თვითონ ქმნის (Npgsql — დროით დალაგებულ UUIDv7-ს, როგორც SQL-ის <code>uuidv7()</code>).</li>
+<li><strong><code>DataContext : DbContext</code></strong> — ბაზასთან სამუშაო „კარი“. ჩვენთან ყოველთვის <code>DataContext</code> ჰქვია.</li>
+<li><strong><code>DbSet&lt;TodoItem&gt; TodoItems</code></strong> — ერთი ცხრილი; მასზე LINQ-ს ვწერთ. <code>=&gt; Set&lt;TodoItem&gt;()</code> — EF-ის მზა სიმრავლე (ასე კომპილატორი null-ზე არ გაფრთხილებს).</li>
+<li><strong><code>OnConfiguring</code></strong> — რომელ ბაზას ვუკავშირდებით. connection string — იგივე პარამეტრები, რაც DBeaver-ში: host, port, ბაზა, მომხმარებელი, პაროლი.</li>
+<li>⚠️ <code>postgres / postgres</code> — ლოკალური სასწავლო პაროლია. ნამდვილი პაროლი კოდში არასდროს იწერება (კოდი Git-ში ხვდება) — ASP.NET-ში ამისთვის user secrets და გარემოს ცვლადებია.</li>
 </ul></article>
-<article class="blk" data-slides="25"><span class="anchor" id="s-25"></span><div class="bh"><h3>ნაბიჯი 4 · მიგრაცია: ჯერ ნახაზი, მერე მშენებლობა</h3><a class="chip" href="index.html#/25" data-go="25" title="პრეზენტაციაში გახსნა">სლაიდი 25</a></div>
+<h2 class="sec" id="sec-4">3 · მიგრაცია</h2>
+<article class="blk" data-slides="8"><span class="anchor" id="s-8"></span><div class="bh"><h3>💡 მიგრაცია: კლასი → ცხრილი</h3><a class="chip" href="index.html#/8" data-go="8" title="პრეზენტაციაში გახსნა">სლაიდი 8</a></div>
+<p>კლასები დავწერეთ, მაგრამ ბაზაში ჯერ არაფერია. EF Core ცხრილს ორ ნაბიჯად ქმნის:</p>
 <ol>
-<li><strong>ჩვენი კოდი</strong> — <code>Product</code> · <code>DataContext</code>. ბაზა ჯერ არ არსებობს.</li>
-<li><strong><code>Add-Migration</code></strong> — კოდს კითხულობს და წერს <strong>ნახაზს</strong> (<code>InitialCreate.cs</code>): „უნდა შეიქმნას ცხრილი Products, ამ სვეტებით“. <strong>ბაზას ჯერ არ ეხება!</strong></li>
-<li><strong><code>Update-Database</code></strong> — ნახაზს ბაზაში ასრულებს: ქმნის ბაზას და ცხრილს.</li>
+<li><strong><code>Add-Migration სახელი</code></strong> — EF Core კლასებს ათვალიერებს და წერს C#-ის ფაილს — <strong>მიგრაციას</strong>: „ნახაზს“, რა უნდა შეიცვალოს ბაზაში (<code>Up</code>) და როგორ დაბრუნდეს უკან (<code>Down</code>). ბაზას ჯერ <strong>არ</strong> ეხება.</li>
+<li><strong><code>Update-Database</code></strong> — ჯერ გაუშვებელ მიგრაციებს ბაზაში ასრულებს (SQL-ად) და იწერს ცხრილში <code>__EFMigrationsHistory</code>.</li>
 </ol>
-<p>კოდი შეიცვალა? → ახალი მიგრაცია → <code>Update-Database</code>. მიგრაციები — <strong>ბაზის ცვლილებების ისტორიაა</strong>, როგორც Git კოდისთვის.</p></article>
-<article class="blk" data-slides="26"><span class="anchor" id="s-26"></span><div class="bh"><h3>ორი ბრძანება — Package Manager Console-ში</h3><a class="chip" href="index.html#/26" data-go="26" title="პრეზენტაციაში გახსნა">სლაიდი 26</a></div>
-<p><strong>Tools → NuGet Package Manager → Package Manager Console.</strong> ზემოთ შეამოწმე <strong>Default project</strong> — ჩვენი პროექტი უნდა ეწეროს.</p>
-<div class="codebox"><div class="ch"><span>Package Manager Console</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln">Add-Migration InitialCreate</span><span class="ln">Update-Database</span></code></pre></div>
+<p>ეს მიდგომა — ჯერ კოდი, მერე ბაზა — არის <strong>Code First</strong>. მიგრაციები Git-ში ინახება: გუნდის ყველა წევრი და სერვერი ერთსა და იმავე ბაზას იღებს, ერთი ბრძანებით.</p></article>
+<article class="blk" data-slides="9"><span class="anchor" id="s-9"></span><div class="bh"><h3>⌨️ Add-Migration: მიგრაცია შიგნიდან</h3><a class="chip" href="index.html#/9" data-go="9" title="პრეზენტაციაში გახსნა">სლაიდი 9</a></div>
+<div class="codebox"><div class="ch"><span>Package Manager Console</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln">Add-Migration InitialCreate</span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Migrations/…_InitialCreate.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">partial</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">InitialCreate</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Migration</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">protected</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Up</span><span class="p">(</span><span class="n">MigrationBuilder</span><span class="w"> </span><span class="n">migrationBuilder</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">migrationBuilder</span><span class="p">.</span><span class="n">CreateTable</span><span class="p">(</span></span><span class="ln"><span class="w">            </span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="s">"TodoItems"</span><span class="p">,</span></span><span class="ln"><span class="w">            </span><span class="n">columns</span><span class="p">:</span><span class="w"> </span><span class="n">table</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">new</span></span><span class="ln"><span class="w">            </span><span class="p">{</span></span><span class="ln"><span class="w">                </span><span class="n">Id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="n">Column</span><span class="o">&lt;</span><span class="n">Guid</span><span class="o">&gt;</span><span class="p">(</span><span class="n">type</span><span class="p">:</span><span class="w"> </span><span class="s">"uuid"</span><span class="p">,</span><span class="w"> </span><span class="n">nullable</span><span class="p">:</span><span class="w"> </span><span class="k">false</span><span class="p">)</span><span class="p">,</span></span><span class="ln"><span class="w">                </span><span class="n">Title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="n">Column</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="p">(</span><span class="n">type</span><span class="p">:</span><span class="w"> </span><span class="s">"text"</span><span class="p">,</span><span class="w"> </span><span class="n">nullable</span><span class="p">:</span><span class="w"> </span><span class="k">false</span><span class="p">)</span><span class="p">,</span></span><span class="ln"><span class="w">                </span><span class="n">IsDone</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="n">Column</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="p">(</span><span class="n">type</span><span class="p">:</span><span class="w"> </span><span class="s">"boolean"</span><span class="p">,</span><span class="w"> </span><span class="n">nullable</span><span class="p">:</span><span class="w"> </span><span class="k">false</span><span class="p">)</span><span class="p">,</span></span><span class="ln"><span class="w">                </span><span class="n">CreatedAt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="n">Column</span><span class="o">&lt;</span><span class="n">DateTime</span><span class="o">&gt;</span><span class="p">(</span><span class="n">type</span><span class="p">:</span><span class="w"> </span><span class="s">"timestamp with time zone"</span><span class="p">,</span><span class="w"> </span><span class="n">nullable</span><span class="p">:</span><span class="w"> </span><span class="k">false</span><span class="p">)</span></span><span class="ln"><span class="w">            </span><span class="p">}</span><span class="p">,</span></span><span class="ln"><span class="w">            </span><span class="n">constraints</span><span class="p">:</span><span class="w"> </span><span class="n">table</span><span class="w"> </span><span class="o">=&gt;</span></span><span class="ln"><span class="w">            </span><span class="p">{</span></span><span class="ln"><span class="w">                </span><span class="n">table</span><span class="p">.</span><span class="n">PrimaryKey</span><span class="p">(</span><span class="s">"PK_TodoItems"</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">Id</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">            </span><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">protected</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Down</span><span class="p">(</span><span class="n">MigrationBuilder</span><span class="w"> </span><span class="n">migrationBuilder</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">migrationBuilder</span><span class="p">.</span><span class="n">DropTable</span><span class="p">(</span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="s">"TodoItems"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
 <ul>
-<li><code>Add-Migration InitialCreate</code> — სახელი აღწერს, რა შეიცვალა (პირველს ტრადიციულად InitialCreate ჰქვია). Solution Explorer-ში ჩნდება ფოლდერი <strong>Migrations</strong>.</li>
-<li><code>Update-Database</code> — ბაზა იქმნება.</li>
-</ul>
-<p>ტერმინალიდან იგივე: <code>dotnet ef migrations add InitialCreate</code> და <code>dotnet ef database update</code> (საჭიროა <code>dotnet tool install --global dotnet-ef</code>).</p></article>
-<article class="blk" data-slides="27"><span class="anchor" id="s-27"></span><div class="bh"><h3>ნახაზის შიგნით: CREATE TABLE, ოღონდ C#-ში</h3><a class="chip" href="index.html#/27" data-go="27" title="პრეზენტაციაში გახსნა">სლაიდი 27</a></div>
-<div class="codebox"><div class="ch"><span>Migrations/…_InitialCreate.cs · Up()</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="n">migrationBuilder</span><span class="p">.</span><span class="n">CreateTable</span><span class="p">(</span></span><span class="ln"><span class="w">    </span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="s">"Products"</span><span class="p">,</span></span><span class="ln"><span class="w">    </span><span class="n">columns</span><span class="p">:</span><span class="w"> </span><span class="n">table</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">new</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">Id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="n">Column</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">type</span><span class="p">:</span><span class="w"> </span><span class="s">"int"</span><span class="p">,</span><span class="w"> </span><span class="n">nullable</span><span class="p">:</span><span class="w"> </span><span class="k">false</span><span class="p">)</span></span><span class="ln"><span class="w">            </span><span class="p">.</span><span class="n">Annotation</span><span class="p">(</span><span class="s">"SqlServer:Identity"</span><span class="p">,</span><span class="w"> </span><span class="s">"1, 1"</span><span class="p">)</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="n">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="n">Column</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="p">(</span><span class="n">type</span><span class="p">:</span><span class="w"> </span><span class="s">"nvarchar(max)"</span><span class="p">,</span><span class="w"> </span><span class="n">nullable</span><span class="p">:</span><span class="w"> </span><span class="k">false</span><span class="p">)</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="n">Price</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="n">Column</span><span class="o">&lt;</span><span class="kt">decimal</span><span class="o">&gt;</span><span class="p">(</span><span class="n">type</span><span class="p">:</span><span class="w"> </span><span class="s">"decimal(18,2)"</span><span class="p">,</span><span class="w"> </span><span class="n">nullable</span><span class="p">:</span><span class="w"> </span><span class="k">false</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="p">,</span></span><span class="ln"><span class="w">    </span><span class="n">constraints</span><span class="p">:</span><span class="w"> </span><span class="n">table</span><span class="w"> </span><span class="o">=&gt;</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">table</span><span class="p">.</span><span class="n">PrimaryKey</span><span class="p">(</span><span class="s">"PK_Products"</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">Id</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
-<div class="codebox"><div class="ch"><span>რაც ჩვენ SSMS-ში დავწერდით</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">Products</span><span class="w"> </span><span class="p">(</span></span><span class="ln"><span class="w">    </span><span class="n">Id</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">IDENTITY</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span></span><span class="ln"><span class="w">    </span><span class="n">Name</span><span class="w"> </span><span class="n">NVARCHAR</span><span class="p">(</span><span class="k">MAX</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span></span><span class="ln"><span class="w">    </span><span class="n">Price</span><span class="w"> </span><span class="nb">DECIMAL</span><span class="p">(</span><span class="mi">18</span><span class="p">,</span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span></span><span class="ln"><span class="p">)</span><span class="p">;</span></span></code></pre></div>
-<p>იგივეა! უბრალოდ EF Core-მა დაწერა ფაილში. ფაილში ასევე არის <strong><code>Down()</code></strong> — მიგრაციის უკან დაბრუნება: <code>DropTable("Products")</code>.</p></article>
-<article class="blk" data-slides="28"><span class="anchor" id="s-28"></span><div class="bh"><h3>ვამოწმებთ SSMS-ში 🎉</h3><a class="chip" href="index.html#/28" data-go="28" title="პრეზენტაციაში გახსნა">სლაიდი 28</a></div>
-<p>Databases → Refresh:</p>
-<ul>
-<li>🗄️ <strong>ShopDb</strong> — ჩვენ ის არ შეგვიქმნია, ჩვენმა C#-მა შექმნა.</li>
-<li>▦ <strong>dbo.Products</strong> — <code>Id</code> (PK, int), <code>Name</code> (nvarchar(max)), <code>Price</code> (decimal(18,2)).</li>
-<li>▦ <strong>dbo.__EFMigrationsHistory</strong> — EF Core-ის „ჟურნალი“: რომელი მიგრაციები უკვე შესრულდა. ასე იცის, რომელი მიგრაცია დარჩა გასაშვები.</li>
+<li>პროექტში ჩნდება საქაღალდე <code>Migrations</code>: მიგრაციის ფაილი (სახელში თარიღით — <code>20261201093000_InitialCreate.cs</code>) და <code>DataContextModelSnapshot.cs</code>.</li>
+<li><code>Up</code> — ცვლილება წინ: <code>CreateTable</code> = SQL-ის <code>CREATE TABLE</code>. ტიპები ნაცნობია: <code>uuid</code>, <code>text</code>, <code>boolean</code>, <code>timestamp with time zone</code> (= <code>timestamptz</code>).</li>
+<li><code>Down</code> — უკან დაბრუნება: <code>DropTable</code>.</li>
+<li><strong>snapshot</strong> — მოდელის მიმდინარე „ფოტო“. შემდეგ <code>Add-Migration</code>-ზე EF კლასებს სწორედ მას ადარებს და მხოლოდ განსხვავებას წერს.</li>
+<li>მიგრაციის სახელი — რას აკეთებს: <code>InitialCreate</code>, <code>AddCategories</code>, <code>AddDueDate</code>.</li>
 </ul></article>
-<article class="blk" data-slides="29"><span class="anchor" id="s-29"></span><div class="bh"><h3>ჯილდო: ბაზაში ვწერთ და ვკითხულობთ</h3><a class="chip" href="index.html#/29" data-go="29" title="პრეზენტაციაში გახსნა">სლაიდი 29</a></div>
-<div class="codebox"><div class="ch"><span>Program.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">ShopDemo</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="n">Console</span><span class="p">.</span><span class="n">OutputEncoding</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="n">Text</span><span class="p">.</span><span class="n">Encoding</span><span class="p">.</span><span class="n">UTF8</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">db</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">DataContext</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="n">db</span><span class="p">.</span><span class="n">Products</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">Product</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"ლეპტოპი"</span><span class="p">,</span><span class="w"> </span><span class="n">Price</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2400</span><span class="w"> </span><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">db</span><span class="p">.</span><span class="n">Products</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">Product</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"მაუსი"</span><span class="p">,</span><span class="w"> </span><span class="n">Price</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">45</span><span class="w"> </span><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">db</span><span class="p">.</span><span class="n">SaveChanges</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">db</span><span class="p">.</span><span class="n">Products</span><span class="p">.</span><span class="n">ToList</span><span class="p">(</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"{p.Id}. {p.Name} — {p.Price} ₾"</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<article class="blk" data-slides="10"><span class="anchor" id="s-10"></span><div class="bh"><h3>⌨️ Update-Database: ბაზა შეიქმნა</h3><a class="chip" href="index.html#/10" data-go="10" title="პრეზენტაციაში გახსნა">სლაიდი 10</a></div>
+<div class="codebox"><div class="ch"><span>Package Manager Console</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln">Update-Database</span></code></pre></div>
+<p>PMC წერს <code>Applying migration '…_InitialCreate'</code> → <code>Done.</code> DBeaver-ში (F5): ახალი ბაზა <code>todo</code>, მასში ორი ცხრილი:</p>
 <ul>
-<li><strong><code>new DataContext()</code></strong> — ვიღებთ „პულტს“. <code>using</code> — ბოლოს კავშირი თავისით დაიხუროს.</li>
-<li><strong><code>Add</code></strong> — ჯერ მხოლოდ მეხსიერებაში!</li>
-<li><strong><code>SaveChanges()</code></strong> — ახლა მიდის <code>INSERT</code> ბაზაში. მის გარეშე ბაზა ცარიელი დარჩება.</li>
-<li><code>Console.OutputEncoding = UTF8</code> — თუ ქართული კონსოლში <code>???</code>-ად ჩანს.</li>
+<li><code>TodoItems</code> — ჩვენი ცხრილი;</li>
+<li><code>__EFMigrationsHistory</code> — რომელი მიგრაციებია ამ ბაზაზე უკვე გაშვებული. ამიტომ მეორე <code>Update-Database</code> არაფერს აკეთებს — ახალი მიგრაცია არ არის.</li>
 </ul>
-<p>SSMS-ში <code>SELECT * FROM Products</code> — ორი ჩანაწერი.</p></article>
-<article class="blk" data-slides="30"><span class="anchor" id="s-30"></span><div class="bh"><h3>4 ნაბიჯი — ყოველ ახალ პროექტში</h3><a class="chip" href="index.html#/30" data-go="30" title="პრეზენტაციაში გახსნა">სლაიდი 30</a></div>
-<ol>
-<li><strong>პაკეტები</strong> — EF Core · SqlServer · Tools · Design</li>
-<li><strong>DataContext</strong> — Entity + DbContext + DbSet</li>
-<li><strong>Connection</strong> — სტრიქონი VS-დან → <code>UseSqlServer</code></li>
-<li><strong>მიგრაცია</strong> — <code>Add-Migration</code> + <code>Update-Database</code></li>
-</ol>
-<p>ეს ერთხელ კეთდება. შემდეგ <strong>ყოველ ცვლილებაზე</strong>: შეცვალე კლასი → <code>Add-Migration</code> → <code>Update-Database</code>.</p></article>
-<h2 class="sec" id="sec-6">5 · პრაქტიკა</h2>
-<article class="blk" data-slides="31"><span class="anchor" id="s-31"></span><div class="bh"><h3>ნაწილი 5 · თქვენი ჯერია</h3><a class="chip" href="index.html#/31" data-go="31" title="პრეზენტაციაში გახსნა">სლაიდი 31</a></div>
-<p>ორ რაუნდად: ჯერ ერთად, მერე დამოუკიდებლად.</p></article>
-<article class="blk" data-slides="32"><span class="anchor" id="s-32"></span><div class="bh"><h3>სამი რაუნდი: მე → ერთად → თქვენ</h3><a class="chip" href="index.html#/32" data-go="32" title="პრეზენტაციაში გახსნა">სლაიდი 32</a></div>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>ვინ</th>
-<th>პროექტი</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>👨‍🏫 მე ვაკეთებ</td>
-<td>თქვენ უყურებთ და იგებთ</td>
-<td>ShopDemo · ✓ დასრულდა</td>
-</tr>
-<tr>
-<td>👥 ერთად ვაკეთებთ</td>
-<td>ნაბიჯ-ნაბიჯ, ერთ ტემპში</td>
-<td>LibraryDemo · ~17 წთ</td>
-</tr>
-<tr>
-<td>🧑‍💻 თქვენ აკეთებთ</td>
-<td>დამოუკიდებლად, ლექტორი ეხმარება</td>
-<td>SchoolDemo · ~15 წთ</td>
-</tr>
-</tbody>
-</table>
-<p>წესი: ჯერ ცდი თვითონ → გაჭედე — გვერდით მჯდომს ჰკითხე → მერე ლექტორს.</p></article>
-<article class="blk" data-slides="33"><span class="anchor" id="s-33"></span><div class="bh"><h3>👥 ერთად: LibraryDemo — ბიბლიოთეკა</h3><a class="chip" href="index.html#/33" data-go="33" title="პრეზენტაციაში გახსნა">სლაიდი 33</a></div>
-<p>ბაზა: <strong>LibraryDb</strong> · ცხრილი: <strong>Books</strong></p>
-<div class="codebox"><div class="ch"><span>Book.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Book</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">Id</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">Title</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span><span class="p">.</span><span class="n">Empty</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">Author</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span><span class="p">.</span><span class="n">Empty</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">Year</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="k">set</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
-<ol>
-<li>ახალი Console App: <strong>LibraryDemo</strong> (.NET 10)</li>
-<li>① 4 პაკეტი: EF Core · .SqlServer · .Tools · .Design</li>
-<li>② <code>Book.cs</code> და <code>DataContext.cs</code> + <code>DbSet&lt;Book&gt; Books</code></li>
-<li>③ <code>OnConfiguring</code> + სტრიქონი VS-დან (ბაზა: <strong>LibraryDb</strong>)</li>
-<li>④ <code>Add-Migration InitialCreate</code> → <code>Update-Database</code></li>
-<li><code>Program.cs</code>: 2 წიგნი, <code>SaveChanges</code>, დაბეჭდე</li>
-</ol></article>
-<h2 class="sec" id="sec-7">პრაქტიკა</h2>
-<article class="blk" data-slides="34"><span class="anchor" id="s-34"></span><div class="bh"><h3>კლასში დავალება: SchoolDemo — დამოუკიდებლად</h3><a class="chip" href="index.html#/34" data-go="34" title="პრეზენტაციაში გახსნა">სლაიდი 34</a></div>
-<p>დავალება · ~15 წთ</p>
-<h3>ნაბიჯები</h3>
+<div class="codebox"><div class="ch"><span>DBeaver · todo</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="ss">"__EFMigrationsHistory"</span><span class="p">;</span></span><span class="ln"><span class="k">SELECT</span><span class="w"> </span><span class="ss">"Title"</span><span class="p">,</span><span class="w"> </span><span class="ss">"IsDone"</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="ss">"TodoItems"</span><span class="p">;</span></span></code></pre></div>
+<p>EF Core ცხრილებს და სვეტებს C#-ის სახელებით ქმნის (<code>TodoItems</code>, <code>IsDone</code>). PostgreSQL ბრჭყალების გარეშე სახელს პატარა ასოებად კითხულობს (<code>todoitems</code>), ამიტომ SQL-ში ასეთი სახელები <strong>ორმაგ ბრჭყალებში</strong> იწერება. (DBeaver-ში კავშირზე <code>todo</code> ბაზის დასამატებლად — ახალი კავშირი ან Edit Connection → Database.)</p></article>
+<h2 class="sec" id="sec-5">4 · პირველი მონაცემი</h2>
+<article class="blk" data-slides="11"><span class="anchor" id="s-11"></span><div class="bh"><h3>⌨️ ჩაწერა და წაკითხვა: Add, SaveChanges, ToList</h3><a class="chip" href="index.html#/11" data-go="11" title="პრეზენტაციაში გახსნა">სლაიდი 11</a></div>
+<div class="codebox"><div class="ch"><span>Program.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">System.Text</span><span class="p">;</span></span><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">TodoApp.Data</span><span class="p">;</span></span><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">TodoApp.Models</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="n">Console</span><span class="p">.</span><span class="n">OutputEncoding</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Encoding</span><span class="p">.</span><span class="n">UTF8</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">using</span><span class="w"> </span><span class="nn">DataContext</span><span class="w"> </span><span class="n">db</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">DataContext</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="n">db</span><span class="p">.</span><span class="n">TodoItems</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">TodoItem</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"EF Core-ის დაყენება"</span><span class="p">,</span><span class="w"> </span><span class="n">CreatedAt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DateTime</span><span class="p">.</span><span class="n">UtcNow</span><span class="w"> </span><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">db</span><span class="p">.</span><span class="n">TodoItems</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">TodoItem</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"პირველი მიგრაცია"</span><span class="p">,</span><span class="w"> </span><span class="n">CreatedAt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DateTime</span><span class="p">.</span><span class="n">UtcNow</span><span class="w"> </span><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">db</span><span class="p">.</span><span class="n">SaveChanges</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="n">List</span><span class="o">&lt;</span><span class="n">TodoItem</span><span class="o">&gt;</span><span class="w"> </span><span class="n">items</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">db</span><span class="p">.</span><span class="n">TodoItems</span><span class="p">.</span><span class="n">ToList</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="n">TodoItem</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">items</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="kt">string</span><span class="w"> </span><span class="n">mark</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">item</span><span class="p">.</span><span class="n">IsDone</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"✅"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">"⬜"</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"{mark} {item.Title} · {item.CreatedAt.ToLocalTime():dd.MM HH:mm}"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
 <ul>
-<li>პროექტი <strong>SchoolDemo</strong>, ბაზა <strong>SchoolDb</strong></li>
-<li>Entity <code>Student</code>: <code>Id</code>, <code>FirstName</code>, <code>LastName</code>, <code>Age</code></li>
-<li>4 ნაბიჯი — სლაიდების გარეშე 💪</li>
-<li><code>Program.cs</code>: დაამატე 3 სტუდენტი და დაბეჭდე</li>
-</ul>
-<h3>✓ მზადაა, როცა</h3>
-<p>SSMS-ში ჩანს SchoolDb → Students, და კონსოლი 3 სტუდენტს ბეჭდავს</p>
-<h3>⭐ ბონუსი</h3>
+<li><code>using DataContext db = new DataContext();</code> — კავშირი პროგრამის ბოლოს თავისით იხურება (C# 24-ის <code>using</code>).</li>
+<li><code>Add</code> — ობიექტს მხოლოდ <strong>ჩანიშნავს</strong> ჩასაწერად; ბაზაში ჯერ არაფერი მიდის.</li>
+<li><code>SaveChanges</code> — ყველა ჩანიშნულ ცვლილებას ერთად აგზავნის (აქ — ორ INSERT-ს), <strong>ერთ ტრანზაქციაში</strong>: ან ორივე, ან არცერთი (SQL 07). Id-ებს EF ჩაწერამდე ავსებს.</li>
+<li><code>ToList</code> — აქ მიდის <code>SELECT</code>; შედეგი — <code>List&lt;TodoItem&gt;</code>. <code>Where</code>, <code>OrderBy</code>, <code>Count</code> — LINQ C# 20-იდან, ოღონდ SQL-ად თარგმნილი.</li>
+<li>პროგრამა დახურე და თავიდან გაუშვი: ძველი დავალებები ადგილზეა (და კიდევ ორი დაემატა) — მონაცემი ახლა ბაზაშია.</li>
+</ul></article>
+<article class="blk" data-slides="12"><span class="anchor" id="s-12"></span><div class="bh"><h3>💥 მახე: DateTime.Now</h3><a class="chip" href="index.html#/12" data-go="12" title="პრეზენტაციაში გახსნა">სლაიდი 12</a></div>
+<div class="codebox"><div class="ch"><span>exception</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln">System.ArgumentException: Cannot write DateTime with Kind=Local to PostgreSQL type</span><span class="ln">'timestamp with time zone', only UTC is supported.</span></code></pre></div>
+<p><code>timestamptz</code> ინახავს <strong>მომენტს</strong> — ერთს მთელი მსოფლიოსთვის. Npgsql მასში მხოლოდ UTC დროს იღებს (<code>DateTime.Kind == Utc</code>), რომ თბილისის და ლონდონის სერვერმა ერთი და იგივე მომენტი ერთნაირად ჩაწეროს.</p>
 <ul>
-<li>Entity <code>Course</code>: <code>Id</code>, <code>Title</code>, <code>Credits</code> · DataContext-ში <code>DbSet&lt;Course&gt; Courses</code></li>
-<li><code>Add-Migration AddCourses</code> → <code>Update-Database</code> · SSMS: ახალი ცხრილი და 2 ჩანაწერი <code>__EFMigrationsHistory</code>-ში</li>
-</ul>
-<h3>💡 რჩევა</h3>
-<p>ჯერ ცდი თვითონ → გვერდით მჯდომს ჰკითხე → მერე ლექტორს. თუ გაჭედე — შემდეგი სლაიდი „ხშირი შეცდომები“ გეტყვის, რას ნიშნავს შეცდომის ტექსტი.</p></article>
-<h2 class="sec" id="sec-8">5 · პრაქტიკა</h2>
-<article class="blk" data-slides="35"><span class="anchor" id="s-35"></span><div class="bh"><h3>ხშირი შეცდომები</h3><a class="chip" href="index.html#/35" data-go="35" title="პრეზენტაციაში გახსნა">სლაიდი 35</a></div>
+<li>ჩაწერა — <code>DateTime.UtcNow</code> (თბილისის დროს 4 საათი აკლია — ეს სწორია).</li>
+<li>ჩვენება — <code>item.CreatedAt.ToLocalTime()</code>: მომხმარებლის საათით.</li>
+<li>თარიღი დროის გარეშე (დაბადების დღე, ვადა) — <code>DateOnly</code> → PostgreSQL <code>date</code> (03-ზე).</li>
+</ul></article>
+<article class="blk" data-slides="13"><span class="anchor" id="s-13"></span><div class="bh"><h3>🧯 ხშირი შეცდომები</h3><a class="chip" href="index.html#/13" data-go="13" title="პრეზენტაციაში გახსნა">სლაიდი 13</a></div>
 <table>
 <thead>
 <tr>
 <th>შეცდომა</th>
 <th>მიზეზი</th>
-<th>გამოსწორება</th>
+<th>გამოსავალი</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>The term 'Add-Migration' is not recognized</code></td>
-<td>.Tools / .Design პაკეტი აკლია</td>
-<td>დააყენე .Tools + .Design</td>
+<td><code>Failed to connect to 127.0.0.1:5432</code></td>
+<td>კონტეინერი გაჩერებულია</td>
+<td><code>docker start league-db</code> (Docker Desktop გაშვებულია?)</td>
+</tr>
+<tr>
+<td><code>password authentication failed for user "postgres"</code></td>
+<td>connection string-ში სხვა პაროლი</td>
+<td><code>Password=</code> — ის, რაც <code>docker run</code>-ის <code>POSTGRES_PASSWORD</code>-ში</td>
 </tr>
 <tr>
 <td><code>No DbContext was found in assembly</code></td>
-<td>PMC-ში სხვა პროექტია არჩეული</td>
-<td>შეცვალე Default project</td>
+<td>Package Manager Console-ში სხვა პროექტია არჩეული</td>
+<td>ზემოთ Default project → TodoApp</td>
 </tr>
 <tr>
-<td><code>The certificate chain was issued by an authority that is not trusted</code></td>
-<td>SSL სერტიფიკატი</td>
-<td>სტრიქონში: <code>Trust Server Certificate=True</code></td>
+<td><code>The term 'Add-Migration' is not recognized</code></td>
+<td>Tools package აკლია</td>
+<td><code>Install-Package Microsoft.EntityFrameworkCore.Tools</code></td>
 </tr>
 <tr>
-<td><code>A network-related or instance-specific error…</code></td>
-<td>სერვერის სახელი არასწორია</td>
-<td>ხელახლა დააკოპირე VS-დან · წინ <code>@</code></td>
+<td><code>Cannot write DateTime with Kind=Local…</code></td>
+<td><code>DateTime.Now</code></td>
+<td><code>DateTime.UtcNow</code></td>
 </tr>
 <tr>
-<td><code>The entity type 'Book' requires a primary key</code></td>
-<td><code>Id</code> property არ არის</td>
-<td><code>public int Id { get; set; }</code></td>
-</tr>
-<tr>
-<td>ბაზა ცარიელია, შეცდომა არ არის</td>
-<td><code>SaveChanges</code> დაგავიწყდა</td>
-<td><code>db.SaveChanges();</code></td>
+<td><code>relation "todoitems" does not exist</code> (DBeaver)</td>
+<td>სახელი ბრჭყალების გარეშე</td>
+<td><code>"TodoItems"</code></td>
 </tr>
 </tbody>
 </table>
-<div class="callout note"><span class="ci">💡</span><div><p>ყვითელი warning <code>decimal</code>-ზე („No store type was specified…“) შეცდომა არ არის. მიგრაცია მაინც შეიქმნება, <code>decimal(18,2)</code>-ით.</p></div></div>
-<div class="prompt"><div class="ph"><span>🤖 როცა რამე არ მუშაობს</span><button class="copy" type="button">კოპირება</button></div><div class="pb">ვსწავლობ EF Core-ს Console App-ში (.NET 10, SQL Server, Code First). Package Manager Console-ში / გაშვებისას მაქვს ეს შეცდომა: [ჩასვი ტექსტი]
-ჩემი DataContext: [ჩასვი კოდი, connection string-ში პაროლი წაშალე]
-ამიხსენი, რას ნიშნავს შეცდომა და რა შევამოწმო — ნაბიჯ-ნაბიჯ. ქართულად.</div></div></article>
-<h2 class="sec" id="sec-9">შეჯამება</h2>
-<article class="blk" data-slides="36"><span class="anchor" id="s-36"></span><div class="bh"><h3>შეამოწმე, რა დაგამახსოვრდა</h3><a class="chip" href="index.html#/36" data-go="36" title="პრეზენტაციაში გახსნა">სლაიდი 36</a></div>
-<p>ეს კითხვები შემდეგი ლექციის დასაწყისშიც დაისმება.</p>
-<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary>რა არის ORM და რას ნიშნავს მისი სამი ასო?</summary><div class="ans">თარჯიმანი ობიექტებსა და ცხრილებს შორის · Object · Relational · Mapping</div></details><details><summary>რა შეესაბამება ბაზაში კლასს, property-ს და ობიექტს?</summary><div class="ans">ცხრილი · სვეტი · ჩანაწერი</div></details><details><summary>რომელი 4 პაკეტი დავაყენეთ?</summary><div class="ans">EF Core — ძრავი · .SqlServer — SQL Server · .Tools — VS-ის ბრძანებები · .Design — მიგრაციის გენერაცია</div></details><details><summary>რით განსხვავდება <code>Add-Migration</code> და <code>Update-Database</code>?</summary><div class="ans">Add-Migration წერს ნახაზს (ფაილს) · Update-Database ცვლის ბაზას</div></details><details><summary><code>Add()</code> გამოვიძახეთ, ბაზა კი ცარიელია. რატომ?</summary><div class="ans"><code>SaveChanges()</code> არ გამოგვიძახებია</div></details></div></article>
-<article class="blk" data-slides="37"><span class="anchor" id="s-37"></span><div class="bh"><h3>შეჯამება · C# და ბაზა ახლა ერთმანეთს იცნობენ 🤝</h3><a class="chip" href="index.html#/37" data-go="37" title="პრეზენტაციაში გახსნა">სლაიდი 37</a></div>
-<p><strong>დაიმახსოვრე:</strong></p>
-<ol>
-<li><strong>ORM</strong> — თარჯიმანი: კლასი = ცხრილი, property = სვეტი, ობიექტი = ჩანაწერი. EF Core — C#-ის ORM.</li>
-<li><strong>4 ნაბიჯი</strong> — პაკეტები, DataContext, Connection String, მიგრაცია.</li>
-<li><strong><code>Add</code></strong> მეხსიერებაშია — ბაზაში მხოლოდ <strong><code>SaveChanges()</code></strong> აგზავნის.</li>
-</ol>
-<h3>⏭️ შემდეგ ლექციაზე</h3>
-<p>CRUD სრულად — წაკითხვა, განახლება, წაშლა. ბაზის კოდს ცალკე სერვისში გავიტანთ და ავაწყობთ კონსოლის მენიუს.</p>
-<div class="prompt"><div class="ph"><span>🤖 გამოცდა ლექციაზე</span><button class="copy" type="button">კოპირება</button></div><div class="pb">ვსწავლობ EF Core-ს. გავიარეთ: ORM-ის იდეა, Entity, DbContext, DbSet, 4 NuGet პაკეტი, Connection String, OnConfiguring/UseSqlServer, Add-Migration, Update-Database, __EFMigrationsHistory, Add + SaveChanges, LINQ → SQL.
-დამისვი 8 კითხვა სათითაოდ, მარტივიდან რთულისკენ. ყოველ პასუხზე შემიფასე და ამიხსენი. ბოლოს მითხარი, რა გავიმეორო. ქართულად.</div></div></article>
-<h2 class="sec" id="sec-10">საშინაო</h2>
-<article class="blk" data-slides="38"><span class="anchor" id="s-38"></span><div class="bh"><h3>საშინაო დავალება: SchoolDemo — კურსები და ახალი სვეტი</h3><a class="chip" href="index.html#/38" data-go="38" title="პრეზენტაციაში გახსნა">სლაიდი 38</a></div>
-<p>ორი ახალი მიგრაცია</p>
-<h3>მოთხოვნები</h3>
+<p>წესი: შეცდომის <strong>პირველი</strong> ხაზი წაიკითხე — თითქმის ყოველთვის იქ წერია, რა მოხდა.</p></article>
+<h2 class="sec" id="sec-6">პრაქტიკა</h2>
+<article class="blk" data-slides="14"><span class="anchor" id="s-14"></span><div class="bh"><h3>კლასში დავალება: TodoApp: პირველი მონაცემი — აირჩიე დონე</h3><a class="chip" href="index.html#/14" data-go="14" title="პრეზენტაციაში გახსნა">სლაიდი 14</a></div>
+<p>ყველაფერი TodoApp-ში, <code>Program.cs</code>-ში. ყოველი ნაბიჯის შემდეგ DBeaver-ში შეამოწმე: <code>SELECT * FROM "TodoItems";</code></p>
+<h3>ნაბიჯები</h3>
 <ul>
-<li><code>Course</code>: <code>Id</code>, <code>Title</code>, <code>Credits</code> · <code>Add-Migration AddCourses</code> (თუ კლასში ვერ მოასწარით)</li>
-<li><code>Student</code>-ს დაამატეთ <code>Email</code> → <code>Add-Migration AddStudentEmail</code> → <code>Update-Database</code></li>
-<li><code>Program.cs</code>: 2 კურსი და Email-ები სტუდენტებისთვის · <code>SaveChanges</code></li>
-<li>დაბეჭდეთ მხოლოდ 18+ სტუდენტები, ასაკით დალაგებული (<code>Where</code> + <code>OrderBy</code>)</li>
+<li>⭐ <strong>სამი დავალება</strong> — დაამატე 3 დავალება (ერთი — უკვე შესრულებული, <code>IsDone = true</code>) და დაბეჭდე ყველა</li>
+<li>⭐⭐ <strong>მხოლოდ დარჩენილი</strong> — დაბეჭდე მხოლოდ შეუსრულებელი დავალებები, ძველიდან ახლისკენ (<code>Where</code> + <code>OrderBy</code>)</li>
+<li>⭐⭐⭐ <strong>მეორე entity</strong> — <code>Project</code> (<code>Id</code>, <code>Name</code>), <code>DbSet&lt;Project&gt; Projects</code>, ახალი მიგრაცია <code>AddProjects</code> და 2 პროექტი</li>
 </ul>
 <h3>✓ მზადაა, როცა</h3>
-<p><code>__EFMigrationsHistory</code>-ში 3 ჩანაწერია და SSMS-ში Students ცხრილს Email სვეტი აქვს</p>
+<p>DBeaver-ში ჩანს ჩაწერილი დავალებები; ⭐⭐ ბეჭდავს მხოლოდ ⬜-ებს; ⭐⭐⭐-ის შემდეგ <code>__EFMigrationsHistory</code>-ში 2 სტრიქონია და ჩნდება ცხრილი <code>Projects</code></p>
 <h3>⭐ ბონუსი</h3>
 <ul>
-<li><code>Remove-Migration</code> — შექმენით ზედმეტი მიგრაცია და <code>Update-Database</code>-მდე წაშალეთ</li>
-</ul></article>
+<li><code>Script-Migration</code> — ნახე, რა SQL-ს ასრულებს <code>Update-Database</code>. იპოვე იქ შენი <code>CREATE TABLE</code></li>
+</ul>
+<h3>💡 მინიშნება</h3>
+<p>PostgreSQL-ში EF-ის ცხრილები და სვეტები დიდი ასოებითაა (<code>TodoItems</code>, <code>IsDone</code>), ამიტომ DBeaver-ის SQL-ში ორმაგ ბრჭყალებში იწერება: <code>SELECT "Title" FROM "TodoItems" WHERE NOT "IsDone";</code>. მიგრაციის შეცდომისას — ჯერ <code>docker ps</code>: კონტეინერი გაშვებულია?</p></article>
+<h2 class="sec" id="sec-7">შეჯამება</h2>
+<article class="blk" data-slides="15"><span class="anchor" id="s-15"></span><div class="bh"><h3>შეამოწმე, რა დაგამახსოვრდა</h3><a class="chip" href="index.html#/15" data-go="15" title="პრეზენტაციაში გახსნა">სლაიდი 15</a></div>
+<p>ეს კითხვები შემდეგი ლექციის დასაწყისშიც დაისმება.</p>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary>ORM — რას ნიშნავს და რას აკეთებს?</summary><div class="ans">Object-Relational Mapping: თარჯიმანი ობიექტებსა და ცხრილებს შორის. კლასი → ცხრილი, property → სვეტი, ობიექტი → სტრიქონი; LINQ → SQL</div></details><details><summary>სამი package დავაყენეთ. რომელი რისთვისაა?</summary><div class="ans"><code>Npgsql.EntityFrameworkCore.PostgreSQL</code> — EF Core + PostgreSQL · <code>.Design</code> — მიგრაციების გენერაცია · <code>.Tools</code> — Package Manager Console-ის ბრძანებები (Add-Migration…)</div></details><details><summary><code>Add-Migration</code> და <code>Update-Database</code> — რით განსხვავდება?</summary><div class="ans">Add-Migration წერს C#-ის ფაილს — „ნახაზს“ (Up / Down); ბაზას არ ეხება. Update-Database ამ ნახაზს ბაზაში ასრულებს და <code>__EFMigrationsHistory</code>-ში წერს</div></details><details><summary><code>db.TodoItems.Add(item)</code> დავწერეთ, ბაზა კი ცარიელია. რატომ?</summary><div class="ans"><code>SaveChanges()</code> არ გამოგვიძახებია — Add მხოლოდ „ჩანიშნავს“; ბაზაში INSERT SaveChanges-ზე მიდის</div></details><details><summary><code>CreatedAt = DateTime.Now</code> — რატომ ჩავარდება PostgreSQL-ზე?</summary><div class="ans"><code>timestamptz</code> სვეტში Npgsql მხოლოდ UTC დროს იღებს (Kind=Utc). სწორია <code>DateTime.UtcNow</code>; ჩვენებისას — <code>ToLocalTime()</code></div></details></div></article>
+<article class="blk" data-slides="16"><span class="anchor" id="s-16"></span><div class="bh"><h3>შეჯამება · კლასი → მიგრაცია → ცხრილი</h3><a class="chip" href="index.html#/16" data-go="16" title="პრეზენტაციაში გახსნა">სლაიდი 16</a></div>
+<p><strong>დაიმახსოვრე:</strong></p>
+<ol>
+<li><strong>ORM</strong> (EF Core) თარგმნის: კლასი ↔ ცხრილი, property ↔ სვეტი, ობიექტი ↔ სტრიქონი, LINQ → SQL. ADO.NET-ის ხელით კოდი აღარ გვჭირდება.</li>
+<li>Package-ები: <code>Npgsql.EntityFrameworkCore.PostgreSQL</code>, <code>Microsoft.EntityFrameworkCore.Design</code>, <code>Microsoft.EntityFrameworkCore.Tools</code>.</li>
+<li><code>DataContext : DbContext</code>, <code>DbSet&lt;TodoItem&gt; TodoItems</code>, <code>OnConfiguring</code> → <code>UseNpgsql(connection string)</code>. <code>Id</code> → PK, <code>Guid</code> → <code>uuid</code>.</li>
+<li><code>Add-Migration სახელი</code> — ნახაზი (Up / Down, snapshot); <code>Update-Database</code> — ბაზაში; <code>__EFMigrationsHistory</code>.</li>
+<li><code>Add</code> ჩანიშნავს, <code>SaveChanges</code> წერს (ერთ ტრანზაქციაში); <code>ToList</code> კითხულობს.</li>
+<li><code>timestamptz</code> → მხოლოდ <code>DateTime.UtcNow</code>; ჩვენება — <code>ToLocalTime()</code>.</li>
+</ol>
+<h3>⏭️ შემდეგ</h3>
+<p>🛠 CRUD: TodoService, async, მენიუ — და რა SQL-ს წერს EF Core ჩვენ ნაცვლად.</p></article>
+<h2 class="sec" id="sec-8">საშინაო</h2>
+<article class="blk" data-slides="17"><span class="anchor" id="s-17"></span><div class="bh"><h3>საშინაო დავალება: 📋 EF-01 · LibraryApp: პირველი ცხრილი EF Core-ით</h3><a class="chip" href="index.html#/17" data-go="17" title="პრეზენტაციაში გახსნა">სლაიდი 17</a></div>
+<p>ახალი კონსოლის პროექტი <strong>LibraryApp</strong> — ბიბლიოთეკა, რომელიც EF Core-ის საშინაოებში გაიზრდება</p>
+<h3>მოთხოვნები</h3>
+<ul>
+<li>ბაზა <code>library_ef</code> — იმავე Docker-ის PostgreSQL-ში (SQL-ის კურსის <code>library</code> ბაზას არ შეეხო)</li>
+<li>entity <strong><code>Book</code></strong>: <code>Guid Id</code>, <code>Title</code>, <code>Author</code>, <code>PublishedYear</code>, <code>AvailableCopies</code>, <code>AddedAt</code> (<code>DateTime</code>, UTC)</li>
+<li><code>DataContext</code> + <code>DbSet&lt;Book&gt; Books</code>, მიგრაცია <code>InitialCreate</code></li>
+<li><code>Program.cs</code>: 5 წიგნის დამატება, მერე სია — სათაურით დალაგებული; ბოლოს — რამდენი ეგზემპლარია ჯამში (<code>Sum</code>)</li>
+</ul>
+<h3>✓ მზადაა, როცა</h3>
+<p>DBeaver-ში <code>library_ef</code> → <code>Books</code> 5 სტრიქონით და <code>__EFMigrationsHistory</code>; კონსოლი ბეჭდავს დალაგებულ სიას და ჯამს</p>
+<h3>⭐ ბონუსი</h3>
+<ul>
+<li>მეორე გაშვებაზე წიგნები აღარ უნდა გაორმაგდეს: დაამატე მხოლოდ მაშინ, თუ ცხრილი ცარიელია (<code>Any()</code>)</li>
+</ul>
+<h3>💡 მინიშნება</h3>
+<p>ნაბიჯები იგივეა, რაც TodoApp-ში: package-ები → entity → <code>DataContext</code> (connection string-ში <code>Database=library_ef</code>) → <code>Add-Migration InitialCreate</code> → <code>Update-Database</code> → კოდი. თუ Package Manager Console-ში „No DbContext was found“ — ზემოთ Default project-ში სწორი პროექტია არჩეული?</p></article>
   </main>
 </div>
 <script>

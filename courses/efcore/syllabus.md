@@ -1,6 +1,6 @@
 # Entity Framework Core
 
-**ტექნოლოგიები:** .NET 10, EF Core 10, PostgreSQL (Npgsql), კონსოლის აპი
+**ტექნოლოგიები:** .NET 10, EF Core 10, PostgreSQL 18 (Npgsql, Docker — SQL-ის კურსის კონტეინერი), DBeaver, კონსოლის აპი
 
 **მაგალითები:** 01–07 — 📝 **დავალებების მენეჯერი** (Todo): პატარა კონსოლის აპი, რომელიც ლექციიდან ლექციამდე იზრდება — Code First, ბაზას EF Core ქმნის. კოდი კონსოლშია (`Services` საქაღალდე + მენიუ `Program.cs`-ში), რომ ყურადღება EF Core-ზე იყოს და არა API-ზე.
 

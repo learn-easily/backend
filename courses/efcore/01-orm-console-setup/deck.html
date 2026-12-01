@@ -1,1290 +1,614 @@
-<!-- =========================================================
-     EF Core კონსოლში — C# + MS SQL → ORM → EF Core → 4 ნაბიჯი → პრაქტიკა
-     ფერები: C#/კოდი = იისფერი · ბაზა = ქარვისფერი · ORM/EF Core = ზღვისფერი (teal)
-             მოთხოვნა = ლურჯი · პასუხი/წარმატება = მწვანე · შეცდომა = წითელი
-     ========================================================= -->
 <style>
-.stepper{position:absolute;right:90px;top:calc(72px + (var(--h,900px) - 900px) / 2);display:flex;gap:8px;z-index:3}
-.stepper span{font:600 14px var(--mono);padding:6px 13px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);background:#fff}
-.stepper span.done{color:var(--mvc);border-color:color-mix(in srgb,var(--mvc) 45%,#fff)}
-.stepper span.on{background:var(--core);border-color:var(--core);color:#fff;box-shadow:0 6px 16px -8px var(--core)}
+#deck,#deck *{font-variant-ligatures:none}
 i.codestep{display:none}
 .mono{font-family:var(--mono)}
-.late{opacity:0}
-.shown .late,.shown.late{animation:inFade .6s var(--ease) var(--ld,.9s) forwards}
-.term .pm::before{content:"PM> ";color:var(--core)}
-.term .ok{color:#4ade80}
+.term .ok,.term .g{color:#4ade80}
 .term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
 .term .body{font-size:18px;line-height:1.65}
 .tree{font:19px/1.9 var(--mono);color:var(--ink2)}
 .tree .n{display:block;white-space:nowrap}
 .tree .n i{font-style:normal;margin-right:8px}
-.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}.tree .lvl3{padding-left:90px}.tree .lvl4{padding-left:120px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
 .tree .hi{color:var(--ink);font-weight:700}
-.nuget{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
-.nuget .logo{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font:800 16px var(--mono);color:#fff;background:linear-gradient(135deg,#6d28d9,#0d9488);flex:none}
-.nuget .nm{font:700 19px var(--mono);color:var(--ink)}
-.nuget .ds{font-size:16px;color:var(--muted)}
-.nuget .btn{margin-left:auto;font:700 15px var(--mono);padding:8px 16px;border-radius:10px;background:var(--core);color:#fff}
-.seg{padding:4px 2px;border-bottom:5px solid var(--a);color:var(--ink);transition:background .4s}
-.cs{font:700 30px/1.5 var(--mono);text-align:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 20px;box-shadow:var(--shadow);letter-spacing:-.3px}
 .flowrow{display:flex;align-items:center;gap:18px}
 .fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
 .fbox .e{font-size:38px;line-height:1.2}
 .fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
 .fbox .s{font:15px var(--mono);color:var(--muted)}
-.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:170px}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
 .farrow .ar{display:block;font-size:40px;line-height:1}
-.big-n{font:800 120px/1 var(--mono)}
-.check li{list-style:none;position:relative;padding-left:44px;margin:12px 0;font-size:23px}
-.check li::before{content:"";position:absolute;left:0;top:.2em;width:26px;height:26px;border-radius:8px;border:2px solid var(--line2);background:#fff}
-.check li.shown::before{content:"✓";color:#fff;background:var(--mvc);border-color:var(--mvc);font:800 18px/26px var(--font);text-align:center}
 .mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
 .mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
 .mock .mb{padding:18px 20px}
-.field{font:600 18px var(--mono);border:2px solid var(--line2);border-radius:10px;padding:10px 14px;color:var(--ink);background:#fff}
-.field.hot{border-color:var(--asp);box-shadow:0 0 0 4px rgba(217,119,6,.15)}
-.phase{text-align:center}
-.phase .em{font-size:72px;line-height:1.1}
-.phase .tt{font:700 15px var(--mono);color:var(--a)}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
 </style>
-
-<!-- 1. TITLE -->
+<!-- =========================================================
+     EF Core · ლექცია 01 — ORM: ობიექტები ქრება / ADO.NET ხელით → ORM → EF Core → package-ები → entity → DataContext → მიგრაცია → Update-Database → Add/SaveChanges → UTC → ხშირი შეცდომები
+     ========================================================= -->
 <section class="slide" data-section="შესავალი">
   <div class="vcenter" style="max-width:860px">
-    <div class="kicker in" style="color:var(--core)">Entity Framework Core · Console App</div>
-    <h1 class="in" style="--d:.15s">C#-ი ხვდება<br><span class="grad">მონაცემთა ბაზას</span></h1>
-    <p class="lead in mt" style="--d:.35s">რა არის ORM, რა არის EF Core და როგორ დავაკავშიროთ ჩვენი C# კოდი SQL Server-თან — <b>4 ნაბიჯში</b></p>
+    <div class="kicker in" style="color:var(--net)">EF Core · ლექცია 01</div>
+    <h1 class="in" style="--d:.15s">EF Core —<br><span class="grad">C# ბაზასთან ლაპარაკობს</span></h1>
+    <p class="lead in mt" style="--d:.35s">ORM, DataContext, პირველი მიგრაცია — და ბაზა, რომელსაც EF Core თვითონ ქმნის 🔌</p>
   </div>
-  <div class="abs" style="right:90px;top:250px">
-    <svg viewBox="0 0 600 380" width="600" height="380">
-      <g class="in" style="--d:.45s"><rect x="10" y="110" width="170" height="160" rx="22" fill="#f3effe" stroke="#6d28d9" stroke-width="3"/><text x="95" y="190" text-anchor="middle" class="tn b" font-size="56">C#</text><text x="95" y="236" text-anchor="middle" class="tm" font-size="19">კოდი</text></g>
-      <g class="in" style="--d:.7s"><path d="M425 130 v120 a85 22 0 0 0 170 0 v-120" fill="#fef5e4" stroke="#d97706" stroke-width="3"/><ellipse cx="510" cy="130" rx="85" ry="22" fill="#fef5e4" stroke="#d97706" stroke-width="3"/><text x="510" y="208" text-anchor="middle" class="to b" font-size="40">SQL</text><text x="510" y="246" text-anchor="middle" class="tm" font-size="19">ბაზა</text></g>
-      <path id="br1" class="autodraw" style="--d:1s" d="M180 190 C 260 70, 345 70, 425 190" stroke="#0d9488" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <g class="in fade" style="--d:1.9s">
-        <rect x="236" y="56" width="130" height="40" rx="20" fill="#0d9488"/><text x="301" y="83" text-anchor="middle" font-size="19" class="b" style="fill:#fff">EF Core</text>
-        <circle r="9" fill="#6d28d9"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#br1"/></animateMotion></circle>
-        <circle r="9" fill="#d97706"><animateMotion dur="2.6s" begin="1.3s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#br1"/></animateMotion></circle>
-      </g>
-      <g class="in fade" style="--d:2.2s"><text x="300" y="330" text-anchor="middle" class="tm" font-size="18">ობიექტები ⇄ ცხრილები</text></g>
-    </svg>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">🔌</div><div class="l">EF Core</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">🧱</div><div class="l">C#</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">🐘</div><div class="l">PostgreSQL</div></div>
+      </div>
+    </div>
   </div>
 </section>
 <lecture-intro/>
-<section class="slide divider" data-section="1 · პრობლემა">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 1</div>
-    <h1 class="in" style="--d:.1s">ორი სამყარო,<br><span class="grad">ორი ენა</span></h1>
-    <p class="lead mt in" style="--d:.3s">რატომ არ ელაპარაკება C# ბაზას „თავისით“</p>
-  </div>
-  <div class="big-num">01</div>
-  <aside class="study">
-## ნაწილი 1 · ორი სამყარო, ორი ენა
 
-რატომ არ ელაპარაკება C# ბაზას „თავისით“? თუ პრობლემას არ გავიგებთ, გამოსავალი არ დაგვაფასდება.
+<section class="slide" data-section="1 · ORM">
+  <div class="kicker c-red">💥 პრობლემა · ორი სამყარო</div>
+  <h2>C# ობიექტები და <span class="c-red">ბაზის ცხრილები</span></h2>
+  <div class="grid2" style="gap:22px;align-items:start;margin-top:14px">
+    <div class="card accent step" style="--a:var(--asp)"><h3>🧱 C#</h3><p class="small">ობიექტები, <code class="i">List&lt;TodoItem&gt;</code>, LINQ — მაგრამ <b>მეხსიერებაში</b>: პროგრამა დაიხურა — ყველაფერი გაქრა. database.json — ზღვარზე (C# 24)</p></div>
+    <div class="card accent step" style="--a:var(--net)"><h3>🐘 PostgreSQL</h3><p class="small">ცხრილები, სტრიქონები, SQL — ინახავს <b>სამუდამოდ</b>, იცავს წესებს. მაგრამ C#-ის ობიექტები არ იცის</p></div>
+  </div>
+  <div class="solve step mt" style="display:block;font-size:19px">საჭიროა <b>თარჯიმანი</b>: ობიექტი → სტრიქონი, სტრიქონი → ობიექტი</div>
+  <aside class="study">
+### 💥 პრობლემა: ორი სამყარო
+
+- 🧱 **C#** — ობიექტები, `List<TodoItem>`, LINQ. მაგრამ ყველაფერი მეხსიერებაშია: პროგრამა დაიხურა — მონაცემი გაქრა. `database.json` C#-ის კურსზე ვცადეთ და მისი ზღვარიც ვნახეთ (24).
+- 🐘 **PostgreSQL** — ცხრილები და SQL (SQL-ის კურსი). ინახავს სამუდამოდ, იცავს წესებს, უძლებს ბევრ მომხმარებელს. მაგრამ C#-ის ობიექტებზე არაფერი იცის.
+
+ორივე უკვე ვიცით — ახლა ერთმანეთს უნდა დავაკავშიროთ. საჭიროა **თარჯიმანი**: ობიექტი → სტრიქონი ჩაწერისას, სტრიქონი → ობიექტი წაკითხვისას.
   </aside>
 </section>
-<section class="slide" data-section="1 · პრობლემა">
-  <div class="kicker">ერთი და იგივე პროდუქტი</div>
-  <h2>C#-ში და SQL-ში ასე გამოიყურება</h2>
-  <div style="display:grid;grid-template-columns:1fr 150px 1fr;gap:20px;align-items:center">
-    <div class="card accent step left" style="--a:var(--net);grid-column:1;grid-row:1">
-      <h3><span class="ico">🟣</span>C# სამყარო</h3>
-      <code-block lang="csharp" cls="sm" title="Product.cs">
-class Product
-{
-    public int Id { get; set; }
-    public string Name { get; set; }
-    public decimal Price { get; set; }
-}
-
-var p = new Product { Name = "მაუსი", Price = 45 };
-      </code-block>
-      <p class="small mt" style="margin-top:14px">ფიქრობს <b>კლასებით და ობიექტებით</b></p>
-    </div>
-    <div class="card accent step right" style="--a:var(--asp);grid-column:3;grid-row:1">
-      <h3><span class="ico">🗄️</span>SQL სამყარო</h3>
-      <code-block lang="sql" cls="sm" title="SQL Server">
-CREATE TABLE Products (
-    Id INT IDENTITY(1,1) PRIMARY KEY,
-    Name NVARCHAR(100) NOT NULL,
-    Price DECIMAL(10,2) NOT NULL
-);
-
-INSERT INTO Products (Name, Price)
-VALUES (N'მაუსი', 45);
-      </code-block>
-      <p class="small mt" style="margin-top:14px">ფიქრობს <b>ცხრილებით და ჩანაწერებით</b></p>
-    </div>
-    <svg viewBox="0 0 150 200" width="150" height="200" class="step zoom" style="grid-column:2;grid-row:1">
-      <path d="M10 100 H140" stroke="#cfc6b6" stroke-width="4" stroke-dasharray="8 10" class="flow"/>
-      <circle cx="75" cy="100" r="44" fill="#fff" stroke="#dc2626" stroke-width="3" class="pulse"/>
-      <text x="75" y="118" text-anchor="middle" class="tr b" font-size="52">?</text>
-    </svg>
-  </div>
-  <div class="callout step mt" style="--a:var(--red)">ორივე ერთსა და იმავეს აღწერს. მაგრამ <b>სხვადასხვა ენაზე ლაპარაკობენ</b> — როგორ ვათარგმნოთ ერთიდან მეორეში?</div>
-  <aside class="study">
-### ერთი და იგივე პროდუქტი — C#-ში და SQL-ში
-
-```csharp 🟣 C# სამყარო
-class Product
-{
-    public int Id { get; set; }
-    public string Name { get; set; }
-    public decimal Price { get; set; }
-}
-
-var p = new Product { Name = "მაუსი", Price = 45 };
-```
-
-C# ფიქრობს **კლასებით და ობიექტებით**. ყველაფერი მეხსიერებაშია: პროგრამა დაიხურა — მონაცემი გაქრა.
-
-```sql 🗄️ SQL სამყარო
-CREATE TABLE Products (
-    Id INT IDENTITY(1,1) PRIMARY KEY,
-    Name NVARCHAR(100) NOT NULL,
-    Price DECIMAL(10,2) NOT NULL
-);
-
-INSERT INTO Products (Name, Price)
-VALUES (N'მაუსი', 45);
-```
-
-SQL ფიქრობს **ცხრილებით და ჩანაწერებით**, და მონაცემი მუდმივად ინახება.
-
-ორივე ერთსა და იმავეს აღწერს, მაგრამ სხვადასხვა ენაზე ლაპარაკობს. როგორ ვათარგმნოთ ერთიდან მეორეში?
-  </aside>
-</section>
-<section class="slide" data-section="1 · პრობლემა">
-  <div class="kicker">ვცადოთ ხელით</div>
-  <h2>ORM-ის გარეშე: <span class="c-red">ყველაფერი ხელით</span></h2>
-  <div class="grid2" style="grid-template-columns:1.35fr 1fr;align-items:start">
-    <code-block id="ado" lang="csharp" cls="" title="ADO.NET — ბაზიდან პროდუქტების წაკითხვა">
-using var conn = new SqlConnection(connectionString);
+<section class="slide" data-section="1 · ORM">
+  <div class="kicker c-red">💥 პრობლემა · თარგმანი ხელით</div>
+  <h2>ADO.NET — <span class="c-red">20 ხაზი ერთი SELECT-ისთვის</span></h2>
+  <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:18px;align-items:start;margin-top:4px">
+    <code-block id="ado" lang="csharp" cls="xs" title="ADO.NET (Npgsql) — შეუსრულებელი დავალებები">
+using NpgsqlConnection conn = new NpgsqlConnection("Host=localhost;Database=todo;Username=postgres;Password=postgres");
 conn.Open();
 
-var cmd = new SqlCommand("SELECT Id, Name, Price FROM Products", conn);
-using var reader = cmd.ExecuteReader();
+using NpgsqlCommand cmd = new NpgsqlCommand(
+    "SELECT \"Id\", \"Title\", \"IsDone\", \"CreatedAt\" FROM \"TodoItems\" WHERE \"IsDone\" = @done", conn);
+cmd.Parameters.AddWithValue("done", false);
 
-var products = new List<Product>();
+using NpgsqlDataReader reader = cmd.ExecuteReader();
+List<TodoItem> items = new List<TodoItem>();
 while (reader.Read())
 {
-    products.Add(new Product
+    items.Add(new TodoItem
     {
-        Id    = reader.GetInt32(0),
-        Name  = reader.GetString(1),
-        Price = reader.GetDecimal(2)
+        Id = reader.GetGuid(0),
+        Title = reader.GetString(1),
+        IsDone = reader.GetBoolean(2),
+        CreatedAt = reader.GetDateTime(3)
     });
 }
     </code-block>
-    <div class="col" style="gap:16px">
-      <i class="codestep" data-for="ado" data-lines="1-2"></i>
-      <div class="callout step" data-with style="--a:var(--muted)"><b>კავშირი</b> — ხელით ვხსნით და ვხურავთ</div>
-      <i class="codestep" data-for="ado" data-lines="4"></i>
-      <div class="problem step" data-with>SQL — უბრალო <b>ტექსტია</b>. შეცდომას კომპილატორი ვერ დაინახავს</div>
-      <i class="codestep" data-for="ado" data-lines="8-16"></i>
-      <div class="problem step" data-with>ყოველი სვეტი ხელით, <b>ნომრით</b> გადაგვაქვს property-ში</div>
-      <i class="codestep" data-for="ado" data-lines="all"></i>
-      <div class="callout step" data-with style="--a:var(--red)">16 ხაზი — და ეს <b>მხოლოდ ერთი SELECT-ია</b>. INSERT, UPDATE, DELETE — ყველა ცხრილზე ისევ ასე 😩</div>
+    <div class="col" style="gap:11px">
+      <i class="codestep" data-for="ado" data-lines="4-5"></i>
+      <div class="problem step" data-with style="display:block;font-size:16px">SQL — <b>ტექსტად</b> ბრჭყალებში: შეცდომას კომპილატორი ვერ ნახავს</div>
+      <i class="codestep" data-for="ado" data-lines="13-16"></i>
+      <div class="problem step" data-with style="display:block;font-size:16px">ყოველი სვეტი <b>ხელით</b>, ნომრით. სვეტი დაემატა — ყველგან შესაცვლელი</div>
+      <div class="solve step" style="display:block;font-size:17px">იგივე EF Core-ით:<br><code class="i">db.TodoItems.Where(t =&gt; !t.IsDone).ToList();</code></div>
     </div>
   </div>
   <aside class="study">
-### ვცადოთ ხელით — ORM-ის გარეშე
+### 💥 პრობლემა: თარგმანი ხელით (ADO.NET)
 
-ასე კითხულობდნენ ბაზას ORM-მდე (ADO.NET — .NET-ის „დაბალი დონის“ გზა):
-
-```csharp ADO.NET — ბაზიდან პროდუქტების წაკითხვა
-using var conn = new SqlConnection(connectionString);
+```csharp ADO.NET (Npgsql) — შეუსრულებელი დავალებები
+using NpgsqlConnection conn = new NpgsqlConnection("Host=localhost;Database=todo;Username=postgres;Password=postgres");
 conn.Open();
 
-var cmd = new SqlCommand("SELECT Id, Name, Price FROM Products", conn);
-using var reader = cmd.ExecuteReader();
+using NpgsqlCommand cmd = new NpgsqlCommand(
+    "SELECT \"Id\", \"Title\", \"IsDone\", \"CreatedAt\" FROM \"TodoItems\" WHERE \"IsDone\" = @done", conn);
+cmd.Parameters.AddWithValue("done", false);
 
-var products = new List<Product>();
+using NpgsqlDataReader reader = cmd.ExecuteReader();
+List<TodoItem> items = new List<TodoItem>();
 while (reader.Read())
 {
-    products.Add(new Product
+    items.Add(new TodoItem
     {
-        Id    = reader.GetInt32(0),
-        Name  = reader.GetString(1),
-        Price = reader.GetDecimal(2)
+        Id = reader.GetGuid(0),
+        Title = reader.GetString(1),
+        IsDone = reader.GetBoolean(2),
+        CreatedAt = reader.GetDateTime(3)
     });
 }
 ```
 
-- **კავშირი** — ხელით ვხსნით და ვხურავთ.
-- **SQL — უბრალო ტექსტია.** `Products`-ში შეცდომა რომ დაუშვა, კომპილატორი ვერ დაინახავს — მხოლოდ გაშვებისას ჩავარდება.
-- **ყოველი სვეტი ხელით**, ნომრით გადაგვაქვს property-ში.
+**ADO.NET** — .NET-ის საბაზისო გზა ბაზასთან სალაპარაკოდ (PostgreSQL-ისთვის — Npgsql). მუშაობს, მაგრამ:
 
-16 ხაზი — და ეს მხოლოდ ერთი SELECT-ია. INSERT, UPDATE, DELETE — ყველა ცხრილზე ისევ ასე. (ეს კოდი დასამახსოვრებელი არ არის — მხოლოდ შრომის მასშტაბს აჩვენებს.)
+- SQL ტექსტადაა, ბრჭყალებში — ბეჭდვის შეცდომას კომპილატორი ვერ დაინახავს, მხოლოდ გაშვებისას ჩავარდება;
+- ყოველი სვეტი ხელით, ნომრით იწერება ობიექტში — სვეტის დამატება ან გადაადგილება ყველა ასეთ ადგილს ცვლის;
+- ყოველი INSERT, UPDATE, DELETE — იგივე სიგრძის კოდი.
+
+იგივე EF Core-ით — ერთი ხაზი: `db.TodoItems.Where(t => !t.IsDone).ToList();`
   </aside>
 </section>
-<section class="slide" data-section="1 · პრობლემა">
-  <div class="kicker">იგივე ამოცანა</div>
-  <h2>და ახლა — <span class="c-core">ORM-ით</span></h2>
-  <div class="row" style="align-items:center;gap:60px;margin-top:40px">
-    <div class="col" style="align-items:center;min-width:300px">
-      <div class="row" style="align-items:center;gap:30px">
-        <span class="big-n c-red in" style="--d:.3s;text-decoration:line-through;text-decoration-thickness:8px">16</span>
-        <span class="in" style="--d:.6s;font-size:60px;color:var(--muted)">→</span>
-        <span class="big-n c-mvc in zoom" style="--d:.9s">1</span>
-      </div>
-      <p class="tiny in" style="--d:1s">ხაზი</p>
-    </div>
-    <div class="f1 cs in" style="--d:.5s"><span style="color:#7c3aed">var</span> products = db.<span class="c-core">Products</span>.<span style="color:#1d4ed8">ToList</span>();</div>
-  </div>
-  <div class="grid3 mt2">
-    <div class="solve step">SQL-ს <b>ORM წერს</b> ჩვენ მაგივრად</div>
-    <div class="solve step">სვეტები property-ებში <b>თვითონ ჯდება</b></div>
-    <div class="solve step">შეცდომას <b>კომპილატორი</b> გვაჩვენებს</div>
-  </div>
-  <aside class="study">
-### იგივე ამოცანა — ORM-ით: 16 → 1 ხაზი
-
-```csharp
-var products = db.Products.ToList();
-```
-
-- **SQL-ს ORM წერს** ჩვენ მაგივრად.
-- **სვეტები property-ებში თვითონ ჯდება** — `reader.GetInt32(0)` აღარ გვჭირდება.
-- **შეცდომას კომპილატორი გვაჩვენებს** — `Products`-ს თუ არასწორად დაწერ, კოდი არ აეწყობა.
-  </aside>
-</section>
-<section class="slide divider" data-section="2 · ORM">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 2</div>
-    <h1 class="in" style="--d:.1s">რა არის <span class="grad">ORM?</span></h1>
-    <p class="lead mt in" style="--d:.3s">იდეა, რომელსაც თითქმის ყველა პროგრამირების ენაში შეხვდებით</p>
-  </div>
-  <div class="big-num">02</div>
-  <aside class="study">
-## ნაწილი 2 · რა არის ORM?
-
-ზოგადი იდეაა, არა მხოლოდ C#-ის: ერთხელ თუ გაიგებ, Java-შიც, Python-შიც, JavaScript-შიც ამოიცნობ.
-  </aside>
-</section>
-<section class="slide" data-section="2 · ORM">
-  <div class="kicker">სამი ასო</div>
-  <h2>O · R · M</h2>
-  <div class="grid3">
-    <div class="card accent step zoom" style="--a:var(--net);text-align:center">
-      <div class="verb" style="--a:var(--net)">O</div>
-      <h3 style="justify-content:center">Object</h3>
-      <p>ობიექტი — C#-ის <b>კლასები და ობიექტები</b></p>
-    </div>
-    <div class="card accent step zoom" style="--a:var(--asp);text-align:center">
-      <div class="verb" style="--a:var(--asp)">R</div>
-      <h3 style="justify-content:center">Relational</h3>
-      <p>რელაციური ბაზა — <b>ცხრილები, სვეტები</b> და მათი კავშირები</p>
-    </div>
-    <div class="card accent step zoom" style="--a:var(--core);text-align:center">
-      <div class="verb" style="--a:var(--core)">M</div>
-      <h3 style="justify-content:center">Mapping</h3>
-      <p>დაკავშირება — <b>რა რას შეესაბამება</b> ერთ და მეორე მხარეს</p>
-    </div>
-  </div>
-  <div class="callout step mt2" style="--a:var(--core);font-size:26px;text-align:center;border-left:0;border-radius:16px;padding:22px"><b>ORM</b> — თარჯიმანი C#-სა და ბაზას შორის. ჩვენ ვწერთ <b>C#-ს</b>, ის ბაზას ელაპარაკება <b>SQL-ით</b>.</div>
-  <aside class="study">
-### სამი ასო: O · R · M
-
-- **O — Object**: ობიექტი — C#-ის კლასები და ობიექტები.
-- **R — Relational**: რელაციური ბაზა — ცხრილები, სვეტები და მათი კავშირები (Foreign Key-ები). MS SQL სწორედ ასეთია.
-- **M — Mapping**: დაკავშირება — რა რას შეესაბამება ერთ და მეორე მხარეს.
-
-**ORM — თარჯიმანი C#-სა და ბაზას შორის.** ჩვენ ვწერთ C#-ს, ის ბაზას SQL-ით ელაპარაკება.
-
-```terms
-ORM — Object-Relational Mapping: ბიბლიოთეკა, რომელიც C#-ის ობიექტებს ბაზის ცხრილებთან აკავშირებს და SQL-ს თვითონ წერს
-```
-  </aside>
-</section>
-<section class="slide" data-section="2 · ORM">
-  <div class="kicker">Mapping</div>
-  <h2>რა რას შეესაბამება</h2>
-  <svg viewBox="0 0 1420 560" width="1420" height="560">
-    <text x="250" y="30" text-anchor="middle" class="tn b" font-size="22">C# · კოდი</text>
-    <text x="710" y="30" text-anchor="middle" class="tp b" font-size="22">ORM</text>
-    <text x="1170" y="30" text-anchor="middle" class="to b" font-size="22">SQL · ბაზა</text>
-
-    <g class="step fade draw">
-      <rect x="60" y="60" width="380" height="110" rx="18" fill="#f3effe" stroke="#6d28d9" stroke-width="2.5"/>
-      <text x="90" y="98" class="tm" font-size="17">კლასი</text><text x="90" y="140" class="tw mono b" font-size="27">class Product</text>
-      <path d="M450 115 H965" stroke="#0d9488" stroke-width="4" fill="none"/>
-      <g class="late"><polygon points="965,103 985,115 965,127" fill="#0d9488"/>
-        <rect x="980" y="60" width="380" height="110" rx="18" fill="#fef5e4" stroke="#d97706" stroke-width="2.5"/>
-        <text x="1010" y="98" class="tm" font-size="17">ცხრილი</text><text x="1010" y="140" class="tw mono b" font-size="27">TABLE Products</text></g>
-    </g>
-    <g class="step fade draw">
-      <rect x="60" y="230" width="380" height="110" rx="18" fill="#f3effe" stroke="#6d28d9" stroke-width="2.5"/>
-      <text x="90" y="268" class="tm" font-size="17">property</text><text x="90" y="310" class="tw mono b" font-size="25">decimal Price</text>
-      <path d="M450 285 H965" stroke="#0d9488" stroke-width="4" fill="none"/>
-      <g class="late"><polygon points="965,273 985,285 965,297" fill="#0d9488"/>
-        <rect x="980" y="230" width="380" height="110" rx="18" fill="#fef5e4" stroke="#d97706" stroke-width="2.5"/>
-        <text x="1010" y="268" class="tm" font-size="17">სვეტი</text><text x="1010" y="310" class="tw mono b" font-size="25">Price DECIMAL</text></g>
-    </g>
-    <g class="step fade draw">
-      <rect x="60" y="400" width="380" height="110" rx="18" fill="#f3effe" stroke="#6d28d9" stroke-width="2.5"/>
-      <text x="90" y="438" class="tm" font-size="17">ობიექტი</text><text x="90" y="480" class="tw mono b" font-size="22">new Product { … }</text>
-      <path d="M450 455 H965" stroke="#0d9488" stroke-width="4" fill="none"/>
-      <g class="late"><polygon points="965,443 985,455 965,467" fill="#0d9488"/>
-        <rect x="980" y="400" width="380" height="110" rx="18" fill="#fef5e4" stroke="#d97706" stroke-width="2.5"/>
-        <text x="1010" y="438" class="tm" font-size="17">ჩანაწერი (row)</text><text x="1010" y="480" class="tw mono b" font-size="22">1 │ მაუსი │ 45</text></g>
-    </g>
-    <g class="in zoom" style="--d:.3s;transform-origin:710px 285px"><circle cx="710" cy="285" r="58" fill="#e6f6f4" stroke="#0d9488" stroke-width="3"/><text x="710" y="303" text-anchor="middle" font-size="48" class="spin">⚙️</text></g>
-  </svg>
-  <aside class="study">
-### Mapping: რა რას შეესაბამება
-
-| C# · კოდი | SQL · ბაზა |
-|---|---|
-| კლასი `class Product` | ცხრილი `Products` |
-| property `decimal Price` | სვეტი `Price` |
-| ობიექტი `new Product { … }` | ჩანაწერი (ერთი ხაზი) |
-
-ORM-მა ეს სამი წესი იცის, და მათით ორივე მიმართულებით თარგმნის.
-  </aside>
-</section>
-<section class="slide" data-section="2 · ORM">
-  <div class="kicker">ORM მუშაობაში</div>
-  <h2>როგორ თარგმნის ORM — ორივე მიმართულებით</h2>
-  <svg viewBox="0 0 1420 540" width="1420" height="540">
-    <!-- C# request -->
-    <g class="in" style="--d:.2s"><rect x="10" y="40" width="330" height="170" rx="18" fill="#f3effe" stroke="#6d28d9" stroke-width="2.5"/>
-      <text x="30" y="78" class="tn b" font-size="19">C# კოდი</text>
-      <text x="30" y="125" class="tw mono" font-size="20">db.Products</text>
-      <text x="30" y="160" class="tw mono" font-size="20">  .Where(p =></text>
-      <text x="30" y="190" class="tw mono" font-size="20">    p.Price &lt; 100)</text></g>
-    <!-- ORM -->
-    <g class="step zoom draw" style="transform-origin:590px 280px">
-      <path d="M345 125 H475" stroke="#2563eb" stroke-width="4" fill="none"/><polygon points="475,113 495,125 475,137" fill="#2563eb"/>
-      <rect x="500" y="40" width="190" height="460" rx="22" fill="#e6f6f4" stroke="#0d9488" stroke-width="3"/>
-      <text x="595" y="250" text-anchor="middle" font-size="54" class="spin">⚙️</text>
-      <text x="595" y="320" text-anchor="middle" class="tp b" font-size="24">ORM</text>
-      <text x="595" y="350" text-anchor="middle" class="tm" font-size="17">თარგმნის</text></g>
-    <!-- SQL -->
-    <g class="step fade draw">
-      <path d="M695 125 H825" stroke="#2563eb" stroke-width="4" fill="none"/><polygon points="825,113 845,125 825,137" fill="#2563eb"/>
-      <g class="late" style="--ld:.6s"><rect x="850" y="55" width="330" height="140" rx="16" fill="#eaf2fe" stroke="#2563eb" stroke-width="2.5"/>
-      <text x="870" y="92" class="tb b" font-size="18">SQL — ORM-მა დაწერა</text>
-      <text x="870" y="136" class="tw mono" font-size="19">SELECT * FROM Products</text>
-      <text x="870" y="170" class="tw mono" font-size="19">WHERE Price &lt; 100</text></g></g>
-    <!-- DB -->
-    <g class="step fade draw">
-      <path d="M1185 125 H1235" stroke="#2563eb" stroke-width="4" fill="none"/><polygon points="1235,113 1255,125 1235,137" fill="#2563eb"/>
-      <g class="late" style="--ld:.5s"><path d="M1262 100 v300 a75 20 0 0 0 150 0 v-300" fill="#fef5e4" stroke="#d97706" stroke-width="3"/><ellipse cx="1337" cy="100" rx="75" ry="20" fill="#fef5e4" stroke="#d97706" stroke-width="3"/>
-      <text x="1337" y="260" text-anchor="middle" font-size="44">🗄️</text><text x="1337" y="310" text-anchor="middle" class="to b" font-size="20">SQL Server</text></g></g>
-    <!-- rows back -->
-    <g class="step fade draw">
-      <path d="M1255 420 H1185" stroke="#16a34a" stroke-width="4" fill="none"/><polygon points="1185,408 1165,420 1185,432" fill="#16a34a"/>
-      <g class="late" style="--ld:.6s"><rect x="850" y="350" width="310" height="140" rx="16" fill="#eaf8ef" stroke="#16a34a" stroke-width="2.5"/>
-      <text x="870" y="385" class="tg b" font-size="18">ჩანაწერები (rows)</text>
-      <text x="870" y="425" class="tw mono" font-size="19">2 │ მაუსი      │ 45</text>
-      <text x="870" y="460" class="tw mono" font-size="19">5 │ კლავიატურა │ 80</text></g></g>
-    <!-- objects back -->
-    <g class="step fade draw">
-      <path d="M845 420 H695" stroke="#16a34a" stroke-width="4" fill="none"/><path d="M500 420 H345" stroke="#16a34a" stroke-width="4" fill="none"/><polygon points="345,408 325,420 345,432" fill="#16a34a"/>
-      <g class="late" style="--ld:.7s"><rect x="10" y="340" width="310" height="160" rx="18" fill="#f3effe" stroke="#6d28d9" stroke-width="2.5"/>
-      <text x="30" y="376" class="tn b" font-size="19">C# ობიექტები</text>
-      <text x="30" y="418" class="tw mono" font-size="18">List&lt;Product&gt;</text>
-      <text x="30" y="452" class="tw mono" font-size="17">{ Id=2, Name="მაუსი" }</text>
-      <text x="30" y="482" class="tw mono" font-size="17">{ Id=5, Name="კლავიატურა" }</text></g></g>
-  </svg>
-  <aside class="study">
-### როგორ თარგმნის ORM — ორივე მიმართულებით
-
-„მომეცი 100 ლარზე იაფი პროდუქტები“:
-
-1. **C# კოდი** — `db.Products.Where(p => p.Price < 100)`. SQL-ის არცერთი სიტყვა.
-2. **ORM იღებს** — მან იცის ჩვენი Mapping.
-3. **ORM თარგმნის** C# → SQL: `SELECT … FROM Products WHERE Price < 100`. ეს SQL ჩვენ არ დაგვიწერია!
-4. **ბაზა** იღებს ჩვეულებრივ SQL-ს და აბრუნებს ჩანაწერებს.
-5. **ORM თარგმნის უკან**: ჩანაწერები → `Product` ობიექტები.
-  </aside>
-</section>
-<section class="slide" data-section="2 · ORM">
-  <div class="kicker">ORM ყველგანაა</div>
-  <h2>ყველა ენას თავისი ORM აქვს</h2>
-  <div class="grid4">
-    <div class="card step zoom"><p class="tiny">Java</p><h3>Hibernate</h3></div>
-    <div class="card step zoom" data-with><p class="tiny">Python</p><h3>SQLAlchemy · Django ORM</h3></div>
-    <div class="card step zoom" data-with><p class="tiny">JavaScript / TypeScript</p><h3>Prisma · TypeORM</h3></div>
-    <div class="card step zoom" data-with><p class="tiny">PHP (Laravel)</p><h3>Eloquent</h3></div>
-    <div class="card step zoom" data-with><p class="tiny">Ruby (Rails)</p><h3>Active Record</h3></div>
-    <div class="card step zoom" data-with><p class="tiny">Go</p><h3>GORM</h3></div>
-    <div class="card step zoom" data-with><p class="tiny">C# · მცირე ORM</p><h3>Dapper</h3></div>
-    <div class="card accent step zoom" style="--a:var(--core)"><p class="tiny">C# · .NET</p><h3 class="c-core">EF Core ⭐</h3></div>
-  </div>
-  <div class="callout step mt2" style="--a:var(--core)">სახელები სხვადასხვაა, <b>იდეა — ერთი</b>: კლასი = ცხრილი, property = სვეტი, ობიექტი = ჩანაწერი. ერთხელ ისწავლი — ყველგან ამოიცნობ.</div>
-  <aside class="study">
-### ORM ყველგანაა
-
-| ენა | ORM |
-|---|---|
-| Java | Hibernate |
-| Python | SQLAlchemy · Django ORM |
-| JavaScript / TypeScript | Prisma · TypeORM |
-| PHP (Laravel) | Eloquent |
-| Ruby (Rails) | Active Record |
-| Go | GORM |
-| C# · მცირე ORM | Dapper (SQL-ს თვითონ წერ, ის მხოლოდ ობიექტებად გარდაქმნის) |
-| C# · .NET | **EF Core** ⭐ |
-
-სახელები სხვადასხვაა, იდეა — ერთი: კლასი = ცხრილი, property = სვეტი, ობიექტი = ჩანაწერი.
-  </aside>
-</section>
-<section class="slide divider" data-section="3 · EF Core">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 3</div>
-    <h1 class="in" style="--d:.1s"><span class="grad">EF Core</span><br>— C#-ის ORM</h1>
-    <p class="lead mt in" style="--d:.3s">Entity Framework Core</p>
-  </div>
-  <div class="big-num">03</div>
-  <aside class="study">
-## ნაწილი 3 · EF Core — C#-ის ORM
-
-Entity Framework Core — ჩვენი ORM.
-  </aside>
-</section>
-<section class="slide" data-section="3 · EF Core">
-  <div class="kicker">გაცნობა</div>
-  <h2 style="display:flex;align-items:center;gap:24px">რა არის <span class="c-core">EF Core?</span><span class="pill on in zoom" style="--d:.3s;--a:var(--core);font-size:18px;padding:10px 18px">EF Core 10 · .NET 10 · LTS</span></h2>
-  <div class="grid2">
-    <div class="card accent step zoom" style="--a:var(--net)"><h3><span class="ico">🏢</span>Microsoft-ის ოფიციალური</h3><p>.NET-ის გუნდი ქმნის — .NET-თან ერთად ახლდება ყოველ წელს</p></div>
-    <div class="card accent step zoom" style="--a:var(--mvc)"><h3><span class="ico">🆓</span>უფასო და Open Source</h3><p>კოდი GitHub-ზეა, მოდის როგორც <b>NuGet პაკეტი</b></p></div>
-    <div class="card accent step zoom" style="--a:var(--api)"><h3><span class="ico">💻</span>ყველგან მუშაობს</h3><p>Windows, Linux, macOS · Console, Web API, Desktop</p></div>
-    <div class="card accent step zoom" style="--a:var(--asp)"><h3><span class="ico">🔌</span>ბევრ ბაზასთან</h3><p><span class="chip">SQL Server</span><span class="chip">PostgreSQL</span><span class="chip">SQLite</span><span class="chip">MySQL</span><span class="chip">Oracle</span></p></div>
-  </div>
-  <div class="callout step mt" style="--a:var(--asp)">ბაზის შეცვლა = <b>მხოლოდ ერთი პაკეტის</b> შეცვლა. ჩვენ ვიყენებთ <b>SQL Server</b>-ს.</div>
-  <aside class="study">
-### რა არის EF Core?
-
-**EF Core 10** · .NET 10 · LTS (მხარდაჭერა 3 წელი)
-
-- 🏢 **Microsoft-ის ოფიციალური** — .NET-ის გუნდი ქმნის, .NET-თან ერთად ახლდება ყოველ წელს.
-- 🆓 **უფასო და Open Source** — კოდი GitHub-ზეა, მოდის როგორც NuGet პაკეტი.
-- 💻 **ყველგან მუშაობს** — Windows, Linux, macOS · Console, Web API, Desktop.
-- 🔌 **ბევრ ბაზას ელაპარაკება** — SQL Server, PostgreSQL, MySQL, SQLite…
-  </aside>
-</section>
-<section class="slide" data-section="3 · EF Core">
-  <div class="kicker">EF Core თარგმნის</div>
-  <h2>ჩვენ ვწერთ <span class="c-net">LINQ</span>-ს, ბაზა იღებს <span class="c-asp">SQL</span>-ს</h2>
-  <div class="grid2" style="align-items:start">
-    <div class="col"><p class="tiny">ჩვენ ვწერთ · C#</p>
-      <code-block id="linq" lang="csharp" cls="big" title="Program.cs">
-var cheap = db.Products
-    .Where(p => p.Price < 100)
-    .OrderBy(p => p.Name)
-    .ToList();
-      </code-block></div>
-    <div class="col step right"><p class="tiny">EF Core აგენერირებს · SQL</p>
-      <code-block id="sqlq" lang="sql" cls="big" title="SQL Server-ს მიდის">
-SELECT [p].[Id], [p].[Name], [p].[Price]
-FROM [Products] AS [p]
-WHERE [p].[Price] < 100.0
-ORDER BY [p].[Name]
-      </code-block></div>
-  </div>
-  <div class="grid4 mt" style="gap:16px">
-    <i class="codestep" data-for="linq" data-lines="1"></i><i class="codestep" data-for="sqlq" data-lines="2" data-with></i>
-    <div class="callout step" data-with style="--a:var(--net);font-size:19px"><b>db.Products</b> → FROM Products</div>
-    <i class="codestep" data-for="linq" data-lines="2"></i><i class="codestep" data-for="sqlq" data-lines="3" data-with></i>
-    <div class="callout step" data-with style="--a:var(--net);font-size:19px"><b>Where</b> → WHERE</div>
-    <i class="codestep" data-for="linq" data-lines="3"></i><i class="codestep" data-for="sqlq" data-lines="4" data-with></i>
-    <div class="callout step" data-with style="--a:var(--net);font-size:19px"><b>OrderBy</b> → ORDER BY</div>
-    <i class="codestep" data-for="linq" data-lines="4"></i><i class="codestep" data-for="sqlq" data-lines="1" data-with></i>
-    <div class="callout step" data-with style="--a:var(--mvc);font-size:19px"><b>ToList()</b> — ახლა იგზავნება!</div>
-  </div>
-  <aside class="study">
-### ჩვენ ვწერთ LINQ-ს, ბაზა იღებს SQL-ს
-
-```csharp ჩვენ ვწერთ · C#
-var cheap = db.Products
-    .Where(p => p.Price < 100)
-    .OrderBy(p => p.Name)
-    .ToList();
-```
-
-```sql EF Core აგენერირებს · SQL
-SELECT [p].[Id], [p].[Name], [p].[Price]
-FROM [Products] AS [p]
-WHERE [p].[Price] < 100.0
-ORDER BY [p].[Name]
-```
-
-| C# | SQL |
-|---|---|
-| `db.Products` | `FROM Products` |
-| `Where` | `WHERE` |
-| `OrderBy` | `ORDER BY` |
-| `ToList()` | **ახლა იგზავნება!** |
-
-`Where` და `OrderBy` სიებზე უკვე ვიცით. აქ ისინი მოთხოვნას მხოლოდ „აწყობენ“ — ბაზაში ის `ToList()`-ზე მიდის.
-  </aside>
-</section>
-<section class="slide" data-section="3 · EF Core">
-  <div class="kicker">ორი მიდგომა</div>
-  <h2>რა იქმნება პირველი — კოდი თუ ბაზა?</h2>
-  <div class="col" style="gap:34px;margin-top:20px">
-    <div class="step left">
-      <p class="small" style="margin-bottom:10px;color:var(--muted)"><b style="color:var(--muted)">Database First</b> — ბაზა უკვე არსებობს</p>
-      <div class="flowrow" style="opacity:.6">
-        <div class="fbox" style="--a:var(--asp)"><div class="e">🗄️</div><div class="l">ბაზა</div><div class="s">უკვე შექმნილი</div></div>
-        <div class="farrow" style="--a:var(--muted)"><span class="ar">⟶</span>Scaffold</div>
-        <div class="fbox" style="--a:var(--net)"><div class="e">📄</div><div class="l">C# კლასები</div><div class="s">გენერირდება</div></div>
-      </div>
-    </div>
-    <div class="step left">
-      <p class="small" style="margin-bottom:10px"><b class="c-core">Code First</b> — ჯერ კოდს ვწერთ</p>
-      <div class="flowrow">
-        <div class="fbox" style="--a:var(--net)"><div class="e">📄</div><div class="l">C# კლასები</div><div class="s">ჩვენ ვწერთ</div></div>
-        <div class="farrow" style="--a:var(--core)"><span class="ar">⟶</span>მიგრაცია</div>
-        <div class="fbox" style="--a:var(--asp)"><div class="e">🗄️</div><div class="l">ბაზა</div><div class="s">EF Core ქმნის</div></div>
-      </div>
-    </div>
-  </div>
-  <div class="solve step mt">დღეს ვმუშაობთ <b>Code First</b>-ით — <b>ბაზას ხელით არ ვქმნით</b>, მას ჩვენი კოდიდან EF Core შექმნის</div>
-  <aside class="study">
-### ორი მიდგომა: რა იქმნება პირველი — კოდი თუ ბაზა?
-
-- **Database First** — ბაზა უკვე არსებობს: 🗄️ ბაზა → *Scaffold* → 📄 C# კლასები გენერირდება.
-- **Code First** — ჯერ კოდს ვწერთ: 📄 C# კლასები (ჩვენ ვწერთ) → *მიგრაცია* → 🗄️ ბაზას EF Core ქმნის.
-
-დღეს **Code First**-ით ვმუშაობთ — ბაზას ხელით არ ვქმნით, მას ჩვენი C# შექმნის. ორ მიდგომას დაწვრილებით შემდეგ ლექციაზე შევადარებთ.
-  </aside>
-</section>
-<section class="slide" data-section="3 · EF Core">
-  <div class="kicker">მთავარი მოთამაშეები</div>
-  <h2>4 ცნება, რომელსაც დღეს შევხვდებით</h2>
-  <div class="grid4">
-    <div class="card accent step zoom" style="--a:var(--net)"><h3><span class="ico">📄</span>Entity</h3><p><code class="i">Product</code></p><p class="small mt" style="margin-top:12px">ჩვეულებრივი კლასი, რომელიც <b>ცხრილი</b> გახდება</p></div>
-    <div class="card accent step zoom" style="--a:var(--core)"><h3><span class="ico">🎛️</span>DbContext</h3><p><code class="i">DataContext</code></p><p class="small mt" style="margin-top:12px">ბაზის <b>„პულტი“</b>: კავშირი და ყველა ცხრილი ერთად</p></div>
-    <div class="card accent step zoom" style="--a:var(--api)"><h3><span class="ico">📋</span>DbSet</h3><p><code class="i">Products</code></p><p class="small mt" style="margin-top:12px"><b>ცხრილი კოდში</b>: Add, Remove, Where…</p></div>
-    <div class="card accent step zoom" style="--a:var(--asp)"><h3><span class="ico">📐</span>Migration</h3><p><code class="i">InitialCreate</code></p><p class="small mt" style="margin-top:12px">ბაზის ცვლილების <b>„ნახაზი“</b></p></div>
-  </div>
-  <svg viewBox="0 0 1420 220" width="1420" height="220" class="step fade" style="margin-top:22px">
-    <rect x="200" y="20" width="520" height="180" rx="20" fill="#e6f6f4" stroke="#0d9488" stroke-width="3"/>
-    <text x="230" y="60" class="tp b mono" font-size="22">DataContext</text>
-    <rect x="240" y="85" width="440" height="80" rx="14" fill="#eaf2fe" stroke="#2563eb" stroke-width="2.5"/>
-    <text x="460" y="134" text-anchor="middle" class="tw mono b" font-size="21">DbSet&lt;Product&gt; Products</text>
-    <path d="M690 125 H930" stroke="#0d9488" stroke-width="4" class="flow"/><polygon points="930,113 950,125 930,137" fill="#0d9488"/>
-    <path d="M960 70 v110 a90 20 0 0 0 180 0 v-110" fill="#fef5e4" stroke="#d97706" stroke-width="3"/><ellipse cx="1050" cy="70" rx="90" ry="20" fill="#fef5e4" stroke="#d97706" stroke-width="3"/>
-    <text x="1050" y="142" text-anchor="middle" class="tw mono b" font-size="21">Products</text>
-    <text x="1050" y="172" text-anchor="middle" class="tm" font-size="16">ცხრილი</text>
-  </svg>
-  <aside class="study">
-### 4 ცნება, რომელსაც დღეს შევხვდებით
-
-| ცნება | ჩვენთან | რა არის |
-|---|---|---|
-| 📄 **Entity** | `Product` | ჩვეულებრივი კლასი, რომელიც ცხრილი გახდება |
-| 🎛️ **DbContext** | `DataContext` | ბაზის „პულტი“: კავშირი და ყველა ცხრილი ერთად |
-| 📋 **DbSet** | `Products` | ცხრილი კოდში: `Add`, `Remove`, `Where`… |
-| 📐 **Migration** | `InitialCreate` | ბაზის ცვლილების „ნახაზი“ |
-
-```terms
-Entity — კლასი, რომელიც ბაზის ცხრილს აღწერს
-DbContext — EF Core-ის მთავარი კლასი: იცის, სად არის ბაზა და რა ცხრილებია
-DbSet<T> — ერთი ცხრილი კოდში; მასზე LINQ-ს ვწერთ
-Migration — ფაილი, რომელიც აღწერს, როგორ უნდა შეიცვალოს ბაზა
-```
-  </aside>
-</section>
-<section class="slide divider" data-section="4 · 4 ნაბიჯი">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 4 · მე ვაჩვენებ</div>
-    <h1 class="in" style="--d:.1s">პროექტის მომზადება<br><span class="grad">4 ნაბიჯში</span></h1>
-    <div class="row mt in" style="--d:.4s;gap:14px;flex-wrap:wrap">
-      <span class="pill on" style="--a:var(--core);font-size:18px">① პაკეტები</span>
-      <span class="pill on" style="--a:var(--core);font-size:18px">② DataContext</span>
-      <span class="pill on" style="--a:var(--core);font-size:18px">③ Connection String</span>
-      <span class="pill on" style="--a:var(--core);font-size:18px">④ მიგრაცია</span>
-    </div>
-  </div>
-  <div class="big-num">04</div>
-  <aside class="study">
-## ნაწილი 4 · პროექტის მომზადება 4 ნაბიჯში
-
-① პაკეტები ② DataContext ③ Connection String ④ მიგრაცია — ეს ოთხი ნაბიჯი ყოველ ახალ პროექტში ერთნაირია: დღესაც, Web API-შიც, სამსახურშიც.
-  </aside>
-</section>
-<section class="slide" data-section="4 · 4 ნაბიჯი">
-  <div class="kicker">ნაბიჯი 0 · მომზადება</div>
-  <h2>ახალი პროექტი: <span class="c-net">Console App</span></h2>
-  <div class="grid2" style="align-items:start">
-    <div class="mock step left">
-      <div class="mh">Visual Studio · Create a new project</div>
-      <div class="mb col" style="gap:12px">
-        <div class="field">Console App <span class="tiny">· C#</span></div>
-        <div class="row" style="gap:12px;align-items:center"><span class="tiny" style="min-width:150px">Project name</span><div class="field hot f1">ShopDemo</div></div>
-        <div class="row" style="gap:12px;align-items:center"><span class="tiny" style="min-width:150px">Framework</span><div class="field f1">.NET 10.0 (Long Term Support)</div></div>
-      </div>
-    </div>
-    <div class="col step right">
-      <p class="tiny">ან ტერმინალიდან</p>
-      <div class="term"><div class="bar"><i></i><i></i><i></i><span>Terminal</span></div>
-        <div class="body"><div class="cmd">dotnet new console -n ShopDemo</div><div class="out">The template "Console App" was created successfully.</div></div></div>
-      <div class="callout mt" style="--a:var(--net)">ჩვენი მაგალითი: <b>ონლაინ მაღაზია</b> და ერთი ცხრილი — <b>Products</b></div>
-    </div>
-  </div>
-  <aside class="study">
-### ნაბიჯი 0 · ახალი Console App
-
-Visual Studio → Create a new project → **Console App** · C# → სახელი **ShopDemo** → Framework **.NET 10.0 (LTS)**.
-
-ან ტერმინალიდან:
-
-```bash
-dotnet new console -n ShopDemo
-```
-
-ჩვენი მაგალითი — მაღაზია და ერთი ცხრილი, Products.
-  </aside>
-</section>
-<section class="slide" data-section="4 · 4 ნაბიჯი">
-  <div class="stepper"><span class="on">① პაკეტები</span><span>② DataContext</span><span>③ Connection</span><span>④ მიგრაცია</span></div>
-  <div class="kicker">ნაბიჯი 1 / 4</div>
-  <h2>4 პაკეტის დაყენება</h2>
-  <div class="grid2" style="grid-template-columns:1fr 1.1fr;align-items:start">
+<section class="slide" data-section="1 · ORM">
+  <div class="kicker">💡 ახსნა · ORM და EF Core</div>
+  <h2>ORM — <span class="grad">თარჯიმანი</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:22px;align-items:start;margin-top:12px">
+    <table class="data in" style="font-size:17px">
+      <tr><th>C#</th><th>ბაზა</th></tr>
+      <tr><td class="mono">class TodoItem</td><td class="mono">ცხრილი "TodoItems"</td></tr>
+      <tr><td class="mono">property Title</td><td class="mono">სვეტი "Title"</td></tr>
+      <tr><td class="mono">new TodoItem { … }</td><td class="mono">სტრიქონი</td></tr>
+      <tr><td class="mono">Guid Id</td><td class="mono">uuid PRIMARY KEY</td></tr>
+      <tr><td class="mono">.Where(t =&gt; !t.IsDone)</td><td class="mono">WHERE NOT "IsDone"</td></tr>
+    </table>
     <div class="col" style="gap:12px">
-      <p class="tiny">Project → Manage NuGet Packages → Browse</p>
-      <div class="nuget step left"><div class="logo">EF</div><div><div class="nm">Microsoft.EntityFrameworkCore</div><div class="ds">EF Core-ის ძრავი</div></div><span class="btn">Install</span></div>
-      <div class="nuget step left"><div class="logo">EF</div><div><div class="nm">…EntityFrameworkCore<b class="c-asp">.SqlServer</b></div><div class="ds">SQL Server-თან სალაპარაკოდ</div></div><span class="btn">Install</span></div>
-      <div class="nuget step left"><div class="logo">EF</div><div><div class="nm">…EntityFrameworkCore<b class="c-core">.Tools</b></div><div class="ds">მიგრაციის ბრძანებები VS-ში</div></div><span class="btn">Install</span></div>
-      <div class="nuget step left"><div class="logo">EF</div><div><div class="nm">…EntityFrameworkCore<b class="c-api">.Design</b></div><div class="ds">მიგრაციების გენერაცია</div></div><span class="btn">Install</span></div>
-    </div>
-    <div class="col step right" style="gap:12px">
-      <p class="tiny">ან Package Manager Console-დან</p>
-      <div class="term"><div class="bar"><i></i><i></i><i></i><span>Package Manager Console</span></div>
-        <div class="body" style="font-size:16px"><div class="pm">Install-Package Microsoft.EntityFrameworkCore</div><div class="pm">Install-Package Microsoft.EntityFrameworkCore.SqlServer</div><div class="pm">Install-Package Microsoft.EntityFrameworkCore.Tools</div><div class="pm">Install-Package Microsoft.EntityFrameworkCore.Design</div></div></div>
-      <p class="tiny">ან ტერმინალიდან: <code class="i">dotnet add package &lt;სახელი&gt;</code></p>
-    </div>
-  </div>
-  <div class="callout step mt" style="--a:var(--asp)">⚠ 4-ივე პაკეტი — <b>ერთი და იგივე ვერსია</b> (10.0.x), და ემთხვევა პროექტის <b>.NET 10</b>-ს</div>
-  <aside class="study">
-### ნაბიჯი 1 · 4 პაკეტის დაყენება
-
-Project → **Manage NuGet Packages** → **Browse** → Install:
-
-1. `Microsoft.EntityFrameworkCore`
-2. `Microsoft.EntityFrameworkCore.SqlServer`
-3. `Microsoft.EntityFrameworkCore.Tools`
-4. `Microsoft.EntityFrameworkCore.Design`
-
-ან ტერმინალიდან:
-
-```bash
-dotnet add package Microsoft.EntityFrameworkCore
-dotnet add package Microsoft.EntityFrameworkCore.SqlServer
-dotnet add package Microsoft.EntityFrameworkCore.Tools
-dotnet add package Microsoft.EntityFrameworkCore.Design
-```
-
-NuGet — .NET-ის „მაღაზია“ ბიბლიოთეკებისთვის.
-  </aside>
-</section>
-<section class="slide" data-section="4 · 4 ნაბიჯი">
-  <div class="stepper"><span class="on">① პაკეტები</span><span>② DataContext</span><span>③ Connection</span><span>④ მიგრაცია</span></div>
-  <div class="kicker">ნაბიჯი 1 / 4</div>
-  <h2>რას აკეთებს თითოეული პაკეტი?</h2>
-  <div class="grid2" style="gap:22px">
-    <div class="card accent step zoom" style="--a:var(--net)"><h3><span class="ico">⚙️</span><span class="mono" style="font-size:21px">EntityFrameworkCore</span></h3><p><b>ძრავი</b> — DbContext, DbSet, LINQ → SQL თარგმანი</p><p class="tiny mt" style="margin-top:10px">🏃 პროგრამის გაშვებისას</p></div>
-    <div class="card accent step zoom" style="--a:var(--asp)"><h3><span class="ico">🗣️</span><span class="mono" style="font-size:21px">.SqlServer</span></h3><p><b>პროვაიდერი</b> — იცის SQL Server-ის „დიალექტი“. PostgreSQL-ს სხვა პროვაიდერი აქვს</p><p class="tiny mt" style="margin-top:10px">🏃 პროგრამის გაშვებისას</p></div>
-    <div class="card accent step zoom" style="--a:var(--core)"><h3><span class="ico">🧰</span><span class="mono" style="font-size:21px">.Tools</span></h3><p>ბრძანებები VS-ის კონსოლში: <code class="i">Add-Migration</code>, <code class="i">Update-Database</code></p><p class="tiny mt" style="margin-top:10px">👨‍💻 მხოლოდ დეველოპერს</p></div>
-    <div class="card accent step zoom" style="--a:var(--api)"><h3><span class="ico">📐</span><span class="mono" style="font-size:21px">.Design</span></h3><p>მიგრაციის ფაილების <b>გენერაცია</b> · საჭიროა <code class="i">dotnet ef</code>-საც</p><p class="tiny mt" style="margin-top:10px">👨‍💻 მხოლოდ დეველოპერს</p></div>
-  </div>
-  <aside class="study">
-### რას აკეთებს თითოეული პაკეტი?
-
-| პაკეტი | როლი | როდის |
-|---|---|---|
-| ⚙️ **EntityFrameworkCore** | ძრავი: DbContext, DbSet, LINQ → SQL თარგმანი | 🏃 პროგრამის გაშვებისას |
-| 🗣️ **.SqlServer** | პროვაიდერი — იცის SQL Server-ის „დიალექტი“. PostgreSQL-ს სხვა პროვაიდერი აქვს | 🏃 პროგრამის გაშვებისას |
-| 🛠️ **.Tools** | Visual Studio-ის ბრძანებები: `Add-Migration`, `Update-Database` | 👨‍💻 დეველოპერისთვის |
-| 📐 **.Design** | მიგრაციის ფაილების გენერაცია | 👨‍💻 დეველოპერისთვის |
-  </aside>
-</section>
-<section class="slide" data-section="4 · 4 ნაბიჯი">
-  <div class="stepper"><span class="done">① ✓</span><span class="on">② DataContext</span><span>③ Connection</span><span>④ მიგრაცია</span></div>
-  <div class="kicker">ნაბიჯი 2 / 4 · ჯერ Entity</div>
-  <h2>კლასი, რომელიც ცხრილი გახდება</h2>
-  <div class="grid2" style="grid-template-columns:1.15fr 1fr;align-items:start">
-    <div class="col">
-      <code-block id="ent" lang="csharp" cls="big" title="Product.cs">
-namespace ShopDemo;
-
-public class Product
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public decimal Price { get; set; }
-}
-      </code-block>
-    </div>
-    <div class="col" style="gap:16px">
-      <i class="codestep" data-for="ent" data-lines="3-4,8"></i>
-      <div class="callout step" data-with style="--a:var(--net)"><b>class Product</b> → ცხრილი <b>Products</b></div>
-      <i class="codestep" data-for="ent" data-lines="5"></i>
-      <div class="callout step" data-with style="--a:var(--core)"><b>Id</b> — EF თვითონ ხვდება: ეს <b>Primary Key</b>-ია, IDENTITY-თი</div>
-      <i class="codestep" data-for="ent" data-lines="6-7"></i>
-      <div class="callout step" data-with style="--a:var(--asp)">C#-ის ტიპი → <b>SQL-ის ტიპი</b> ავტომატურად</div>
-      <i class="codestep" data-for="ent" data-lines="all"></i>
-      <table class="t step fade" data-with style="font-size:18px"><tr><th>სვეტი</th><th>SQL ტიპი</th><th></th></tr>
-        <tr><td class="mono">Id</td><td class="mono">int IDENTITY</td><td>🔑 PK</td></tr>
-        <tr><td class="mono">Name</td><td class="mono">nvarchar(max)</td><td>NOT NULL</td></tr>
-        <tr><td class="mono">Price</td><td class="mono">decimal(18,2)</td><td>NOT NULL</td></tr></table>
+      <div class="callout step" style="--a:var(--net);font-size:17px"><b>ORM</b> — Object-Relational Mapping: ობიექტებს ცხრილებზე „ასახავს“</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px"><b>EF Core</b> — Microsoft-ის ORM .NET-ისთვის. LINQ-ს SQL-ად თარგმნის, შედეგს ობიექტებად აქცევს</div>
+      <div class="flowrow step" style="margin-top:4px"><div class="fbox" style="--a:var(--asp)"><div class="l">C# · LINQ</div></div><div class="farrow" style="--a:var(--muted);min-width:30px"><span class="ar">→</span></div><div class="fbox" style="--a:var(--net)"><div class="l">EF Core</div></div><div class="farrow" style="--a:var(--muted);min-width:30px"><span class="ar">→</span></div><div class="fbox" style="--a:var(--mvc)"><div class="l">Npgsql → 🐘</div></div></div>
     </div>
   </div>
   <aside class="study">
-### ნაბიჯი 2 · Entity — კლასი, რომელიც ცხრილი გახდება
+### 💡 ORM და EF Core
 
-```csharp Product.cs
-namespace ShopDemo;
+**ORM** (Object-Relational Mapping) — თარჯიმანი ობიექტებსა და ცხრილებს შორის.
 
-public class Product
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public decimal Price { get; set; }
-}
-```
-
-- ჩვეულებრივი C#-ის კლასია. `class Product` → ცხრილი `Products`.
-- **`Id`** — EF Core-ს შეთანხმება აქვს: property სახელით `Id` არის **Primary Key**, `IDENTITY`-თი (ბაზა თვითონ ანიჭებს).
-- C#-ის ტიპი → SQL-ის ტიპი ავტომატურად:
-
-| სვეტი | SQL ტიპი |
+| C# | ბაზა |
 |---|---|
-| `Id` | `int IDENTITY` 🔑 PK |
-| `Name` | `nvarchar(max)` |
-| `Price` | `decimal(18,2)` |
-  </aside>
-</section>
-<section class="slide" data-section="4 · 4 ნაბიჯი">
-  <div class="stepper"><span class="done">① ✓</span><span class="on">② DataContext</span><span>③ Connection</span><span>④ მიგრაცია</span></div>
-  <div class="kicker">ნაბიჯი 2 / 4 · ახლა DataContext</div>
-  <h2>ბაზის კლასი — <span class="c-core">DataContext</span></h2>
-  <div class="grid2" style="grid-template-columns:1.15fr 1fr;align-items:start">
-    <code-block id="ctx" lang="csharp" cls="big" title="DataContext.cs">
-using Microsoft.EntityFrameworkCore;
+| `class TodoItem` | ცხრილი `"TodoItems"` |
+| property `Title` | სვეტი `"Title"` |
+| ობიექტი `new TodoItem { … }` | სტრიქონი |
+| `Guid Id` | `uuid PRIMARY KEY` |
+| `.Where(t => !t.IsDone)` | `WHERE NOT "IsDone"` |
 
-namespace ShopDemo;
+**EF Core** (Entity Framework Core) — Microsoft-ის ORM .NET-ისთვის: LINQ-ს SQL-ად თარგმნის, ბაზას აგზავნის და შედეგს ობიექტებად აქცევს. გზა: C# (LINQ) → EF Core → Npgsql (PostgreSQL-ის „დრაივერი“) → PostgreSQL.
 
-public class DataContext : DbContext
-{
-    public DbSet<Product> Products { get; set; }
-}
-    </code-block>
-    <div class="col" style="gap:16px">
-      <i class="codestep" data-for="ctx" data-lines="1"></i>
-      <div class="callout step" data-with style="--a:var(--muted)"><b>using</b> — EF Core-ის კლასები პაკეტიდან</div>
-      <i class="codestep" data-for="ctx" data-lines="5"></i>
-      <div class="callout step" data-with style="--a:var(--core)"><b>: DbContext</b> — მემკვიდრეობით ჩვენი კლასი ხდება ბაზის <b>„პულტი“</b></div>
-      <i class="codestep" data-for="ctx" data-lines="7"></i>
-      <div class="callout step" data-with style="--a:var(--api)"><b>DbSet&lt;Product&gt; Products</b> — ცხრილი. property-ს სახელი = <b>ცხრილის სახელი</b></div>
-      <i class="codestep" data-for="ctx" data-lines="all"></i>
-      <div class="solve step" data-with>ახალი ცხრილი? → კიდევ ერთი <b>DbSet</b> ხაზი</div>
-    </div>
-  </div>
-  <aside class="study">
-### ნაბიჯი 2 · DataContext — ბაზის „პულტი“
-
-```csharp DataContext.cs
-using Microsoft.EntityFrameworkCore;
-
-namespace ShopDemo;
-
-public class DataContext : DbContext
-{
-    public DbSet<Product> Products { get; set; }
-}
-```
-
-- **`using Microsoft.EntityFrameworkCore`** — EF Core-ის კლასები პაკეტიდან. პირველი ნაბიჯის გარეშე ეს ხაზი წითელი იქნებოდა.
-- **`: DbContext`** — მემკვიდრეობით ჩვენი კლასი ხდება ბაზის „პულტი“.
-- **`DbSet<Product> Products`** — ცხრილი. property-ს სახელი = ცხრილის სახელი.
-- ახალი ცხრილი? → ახალი `DbSet` ხაზი.
-
-სახელი `DataContext` ჩვენი არჩეულია — ხშირად `AppDbContext`-საც არქმევენ.
-  </aside>
-</section>
-<section class="slide" data-section="4 · 4 ნაბიჯი">
-  <div class="stepper"><span class="done">① ✓</span><span class="done">② ✓</span><span class="on">③ Connection</span><span>④ მიგრაცია</span></div>
-  <div class="kicker">ნაბიჯი 3 / 4 · Connection String</div>
-  <h2>Connection String-ს <span class="c-net">Visual Studio</span>-დან ვიღებთ</h2>
-  <div class="grid2" style="grid-template-columns:1fr 1.1fr;align-items:start">
-    <div class="mock step left">
-      <div class="mh">View → SQL Server Object Explorer</div>
-      <div class="mb tree"><span class="n"><i>🖥️</i>SQL Server</span><span class="n lvl1 hi" style="background:color-mix(in srgb,var(--net) 10%,#fff);border-radius:8px"><i>🗄️</i>(localdb)\MSSQLLocalDB</span><span class="n lvl2"><i>📁</i>Databases</span><span class="n lvl2"><i>📁</i>Security</span></div>
-    </div>
-    <ol class="col" style="gap:14px;list-style:none">
-      <li class="card step right row" style="align-items:center;gap:18px;padding:16px 22px"><span class="verb" style="--a:var(--net);font-size:38px">1</span><p>გახსენი <b>SQL Server Object Explorer</b></p></li>
-      <li class="card step right row" style="align-items:center;gap:18px;padding:16px 22px"><span class="verb" style="--a:var(--net);font-size:38px">2</span><p>სერვერზე მარჯვენა კლიკი → <b>Properties</b></p></li>
-      <li class="card step right row" style="align-items:center;gap:18px;padding:16px 22px"><span class="verb" style="--a:var(--net);font-size:38px">3</span><p><b>Connection String</b> → დააკოპირე 📋</p></li>
-    </ol>
-  </div>
-  <div class="solve step mt">სტრიქონს ხელით არ ვწერთ — <b>Visual Studio მზას გვაძლევს</b></div>
-  <aside class="study">
-### ნაბიჯი 3 · Connection String — Visual Studio-დან
-
-Connection String-ს ხელით არ ვწერთ:
-
-1. **View → SQL Server Object Explorer**
-2. სერვერზე (მაგ. `(localdb)\MSSQLLocalDB`) მარჯვენა კლიკი → **Properties**
-3. **Connection String** — დააკოპირე
+SQL-ის ცოდნა ამით არ კარგავს აზრს: EF Core SQL-ს შენ ნაცვლად წერს, მაგრამ რა წერს — შენ უნდა გესმოდეს (ნელი მოთხოვნა, ინდექსი, JOIN).
 
 ```terms
-Connection String — სტრიქონი, რომელიც ამბობს, სად არის ბაზა და როგორ დავუკავშირდეთ (სერვერი, ბაზის სახელი, ავტორიზაცია)
+ORM — Object-Relational Mapping, ობიექტები ↔ ცხრილები
+EF Core — Entity Framework Core, Microsoft-ის ORM
+entity — კლასი, რომელიც ცხრილს შეესაბამება (TodoItem)
+Npgsql — .NET-ის დრაივერი PostgreSQL-ისთვის
 ```
   </aside>
 </section>
-<section class="slide" data-section="4 · 4 ნაბიჯი">
-  <div class="stepper"><span class="done">① ✓</span><span class="done">② ✓</span><span class="on">③ Connection</span><span>④ მიგრაცია</span></div>
-  <div class="kicker">ნაბიჯი 3 / 4 · ჩასმა კოდში</div>
-  <h2>DataContext-ს ვეუბნებით, სად არის ბაზა</h2>
-  <code-block id="conf" lang="csharp" cls="" title="DataContext.cs">
-public class DataContext : DbContext
-{
-    public DbSet<Product> Products { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder options)
-    {
-        options.UseSqlServer(@"აქ ჩასვი VS-დან დაკოპირებული სტრიქონი");
-    }
-}
-  </code-block>
-  <div class="grid3 mt" style="gap:18px">
-    <i class="codestep" data-for="conf" data-lines="5-6,8"></i>
-    <div class="callout step" data-with style="--a:var(--core);font-size:19px"><b>OnConfiguring</b> — EF აქ კითხულობს პარამეტრებს</div>
-    <i class="codestep" data-for="conf" data-lines="7"></i>
-    <div class="callout step" data-with style="--a:var(--asp);font-size:19px"><b>UseSqlServer</b> — SqlServer პაკეტიდან მოდის</div>
-    <div class="callout step" style="--a:var(--api);font-size:19px"><b>@</b> სტრიქონის წინ — VS-ის სტრიქონში <b>\</b> არის</div>
-  </div>
-  <aside class="study">
-### ჩასმა კოდში
-
-```csharp DataContext.cs
-public class DataContext : DbContext
-{
-    public DbSet<Product> Products { get; set; }
-
-    protected override void OnConfiguring(DbContextOptionsBuilder options)
-    {
-        options.UseSqlServer(@"აქ ჩასვი VS-დან დაკოპირებული სტრიქონი");
-    }
-}
-```
-
-- **`OnConfiguring`** — DbContext-ის მეთოდი, რომელსაც `override`-ით ვცვლით. EF Core მას იძახებს, როცა ბაზასთან კავშირი სჭირდება. (VS-ში დაწერე `override` + Space და სიიდან აირჩიე.)
-- **`UseSqlServer`** — `.SqlServer` პაკეტიდან მოდის.
-- **`@`** სტრიქონის წინ — VS-ის სტრიქონში `\` არის (`(localdb)\MSSQLLocalDB`), და `@` მას ჩვეულებრივ სიმბოლოდ აქცევს.
-- სტრიქონში **ბაზის სახელი** (`Initial Catalog=ShopDb` ან `Database=ShopDb`) ჩვენ ვწერთ — ასეთი ბაზა ჯერ არ არსებობს, მიგრაცია შექმნის.
-  </aside>
-</section>
-<section class="slide" data-section="4 · 4 ნაბიჯი">
-  <div class="stepper"><span class="done">① ✓</span><span class="done">② ✓</span><span class="done">③ ✓</span><span class="on">④ მიგრაცია</span></div>
-  <div class="kicker">ნაბიჯი 4 / 4 · იდეა</div>
-  <h2>მიგრაცია: ჯერ <span class="c-api">ნახაზი</span>, მერე <span class="c-asp">მშენებლობა</span></h2>
-  <svg viewBox="0 0 1420 440" width="1420" height="440">
-    <g class="in" style="--d:.2s"><rect x="10" y="90" width="300" height="200" rx="20" fill="#f3effe" stroke="#6d28d9" stroke-width="3"/>
-      <text x="160" y="160" text-anchor="middle" font-size="46">📄</text><text x="160" y="212" text-anchor="middle" class="tn b" font-size="22">ჩვენი კოდი</text>
-      <text x="160" y="248" text-anchor="middle" class="tm mono" font-size="16">Product · DataContext</text></g>
-    <g class="step fade draw">
-      <path d="M320 190 H530" stroke="#2563eb" stroke-width="4" fill="none"/><polygon points="530,178 550,190 530,202" fill="#2563eb"/>
-      <rect x="350" y="130" width="160" height="40" rx="10" fill="#2563eb"/><text x="430" y="157" text-anchor="middle" class="mono b" font-size="16" style="fill:#fff">Add-Migration</text>
-      <g class="late" style="--ld:.7s"><rect x="560" y="90" width="300" height="200" rx="20" fill="#eaf2fe" stroke="#2563eb" stroke-width="3" stroke-dasharray="10 6"/>
-      <text x="710" y="160" text-anchor="middle" font-size="46">📐</text><text x="710" y="212" text-anchor="middle" class="tb b" font-size="22">ნახაზი</text>
-      <text x="710" y="248" text-anchor="middle" class="tm mono" font-size="16">InitialCreate.cs</text>
-      <text x="710" y="340" text-anchor="middle" class="tm" font-size="18">ბაზას ჯერ არ ეხება!</text></g>
-    </g>
-    <g class="step fade draw">
-      <path d="M870 190 H1080" stroke="#d97706" stroke-width="4" fill="none"/><polygon points="1080,178 1100,190 1080,202" fill="#d97706"/>
-      <rect x="885" y="130" width="180" height="40" rx="10" fill="#d97706"/><text x="975" y="157" text-anchor="middle" class="mono b" font-size="16" style="fill:#fff">Update-Database</text>
-      <g class="late" style="--ld:.7s"><path d="M1120 90 v190 a145 28 0 0 0 290 0 v-190" fill="#fef5e4" stroke="#d97706" stroke-width="3"/><ellipse cx="1265" cy="90" rx="145" ry="28" fill="#fef5e4" stroke="#d97706" stroke-width="3"/>
-      <text x="1265" y="175" text-anchor="middle" font-size="46">🏗️</text><text x="1265" y="225" text-anchor="middle" class="to b" font-size="22">ShopDb</text>
-      <text x="1265" y="258" text-anchor="middle" class="tm mono" font-size="16">+ ცხრილი Products</text>
-      <text x="1265" y="360" text-anchor="middle" class="tm" font-size="18">ბაზა ახლა იცვლება</text></g>
-    </g>
-  </svg>
-  <div class="callout step" style="--a:var(--core)">კოდი შეიცვალა? → <b>ახალი მიგრაცია</b> → Update-Database. მიგრაციები — ბაზის <b>ცვლილებების ისტორია</b>, როგორც Git კოდისთვის.</div>
-  <aside class="study">
-### ნაბიჯი 4 · მიგრაცია: ჯერ ნახაზი, მერე მშენებლობა
-
-1. **ჩვენი კოდი** — `Product` · `DataContext`. ბაზა ჯერ არ არსებობს.
-2. **`Add-Migration`** — კოდს კითხულობს და წერს **ნახაზს** (`InitialCreate.cs`): „უნდა შეიქმნას ცხრილი Products, ამ სვეტებით“. **ბაზას ჯერ არ ეხება!**
-3. **`Update-Database`** — ნახაზს ბაზაში ასრულებს: ქმნის ბაზას და ცხრილს.
-
-კოდი შეიცვალა? → ახალი მიგრაცია → `Update-Database`. მიგრაციები — **ბაზის ცვლილებების ისტორიაა**, როგორც Git კოდისთვის.
-  </aside>
-</section>
-<section class="slide" data-section="4 · 4 ნაბიჯი">
-  <div class="stepper"><span class="done">① ✓</span><span class="done">② ✓</span><span class="done">③ ✓</span><span class="on">④ მიგრაცია</span></div>
-  <div class="kicker">ნაბიჯი 4 / 4 · ბრძანებები</div>
-  <h2>ორი ბრძანება Package Manager Console-ში</h2>
-  <div style="display:grid;grid-template-columns:1.35fr 1fr;column-gap:36px;row-gap:0;align-items:start">
-    <div class="term" style="grid-column:1;grid-row:1;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0"><div class="bar"><i></i><i></i><i></i><span>Package Manager Console · Default project: ShopDemo</span></div>
-      <div class="body" style="min-height:150px"><div class="step fade"><div class="pm"><span class="typing">Add-Migration InitialCreate</span></div>
-        <div class="out late" style="--ld:1.4s">Build started...<br>Build succeeded.<br>To undo this action, use Remove-Migration.</div></div></div></div>
-    <div class="mock step right" style="grid-column:2;grid-row:1 / span 2">
-      <div class="mh">Solution Explorer</div>
-      <div class="mb tree" style="font-size:17px">
-        <span class="n"><i>📦</i>ShopDemo</span>
-        <span class="n lvl1 hi"><i>📁</i>Migrations <span class="tag" style="--a:var(--mvc);font-size:11px">NEW</span></span>
-        <span class="n lvl2"><i>📄</i>…_InitialCreate.cs</span>
-        <span class="n lvl2"><i>📄</i>…_InitialCreate.Designer.cs</span>
-        <span class="n lvl2"><i>📄</i>DataContextModelSnapshot.cs</span>
-        <span class="n lvl1"><i>📄</i>DataContext.cs</span>
-        <span class="n lvl1"><i>📄</i>Product.cs</span>
-      </div>
+<section class="slide" data-section="2 · დაყენება">
+  <div class="kicker c-mvc">⌨️ ერთად · პროექტი და package-ები</div>
+  <h2>TodoApp — <span class="grad">სამი package</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:20px;align-items:start;margin-top:10px">
+    <code-block id="pkg" lang="plain" cls="sm" title="Package Manager Console">
+Install-Package Npgsql.EntityFrameworkCore.PostgreSQL
+Install-Package Microsoft.EntityFrameworkCore.Design
+Install-Package Microsoft.EntityFrameworkCore.Tools
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--muted);font-size:16px">Visual Studio → Console App → <b>TodoApp</b>, .NET 10. Tools → NuGet Package Manager → <b>Package Manager Console</b></div>
+      <i class="codestep" data-for="pkg" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>EF Core + PostgreSQL</b> — EF Core-ს თავისით მოაყოლებს</div>
+      <i class="codestep" data-for="pkg" data-lines="2"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>Design</b> — მიგრაციების გენერაცია</div>
+      <i class="codestep" data-for="pkg" data-lines="3"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px"><b>Tools</b> — <code class="i">Add-Migration</code>, <code class="i">Update-Database</code> ბრძანებები</div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">ბაზა — იგივე <b>league-db</b> კონტეინერი: <code class="i">docker start league-db</code></div>
     </div>
-    <div class="term" style="grid-column:1;grid-row:2;border-top:0;border-top-left-radius:0;border-top-right-radius:0">
-      <div class="body" style="min-height:190px;padding-top:0"><div class="step fade"><div class="pm"><span class="typing">Update-Database</span></div>
-        <div class="out late" style="--ld:1s">Build started...<br>Build succeeded.<br>Applying migration '20261022_InitialCreate'.<br><span class="ok">Done.</span></div></div></div></div>
-    <div class="callout step" style="grid-column:2;grid-row:3;--a:var(--muted);font-size:18px;margin-top:16px">CLI-ით: <code class="i">dotnet ef migrations add InitialCreate</code> · <code class="i">dotnet ef database update</code> <span class="tiny">(საჭიროა <code class="i">dotnet tool install -g dotnet-ef</code>)</span></div>
   </div>
   <aside class="study">
-### ორი ბრძანება — Package Manager Console-ში
+### ⌨️ პროექტი და package-ები
 
-**Tools → NuGet Package Manager → Package Manager Console.** ზემოთ შეამოწმე **Default project** — ჩვენი პროექტი უნდა ეწეროს.
+1. Visual Studio → Create a new project → **Console App** → სახელი `TodoApp`, .NET 10.
+2. Tools → NuGet Package Manager → **Package Manager Console** (ქვემოთ გაიხსნება).
+3. სამი package:
+
+```plain Package Manager Console
+Install-Package Npgsql.EntityFrameworkCore.PostgreSQL
+Install-Package Microsoft.EntityFrameworkCore.Design
+Install-Package Microsoft.EntityFrameworkCore.Tools
+```
+
+| Package | რისთვის |
+|---|---|
+| `Npgsql.EntityFrameworkCore.PostgreSQL` | EF Core + PostgreSQL-ის provider (EF Core-ს თავისით მოაყოლებს) |
+| `Microsoft.EntityFrameworkCore.Design` | მიგრაციების გენერაცია |
+| `Microsoft.EntityFrameworkCore.Tools` | Package Manager Console-ის ბრძანებები: `Add-Migration`, `Update-Database` |
+
+იგივე NuGet-ის ფანჯრიდანაც შეიძლება (პროექტზე მარჯვენა → Manage NuGet Packages). ვერსიები — ერთნაირი (10.x).
+
+ბაზა — იგივე PostgreSQL 18 Docker-ში, SQL-ის კურსიდან: `docker start league-db`. ახალ ბაზას `todo` EF Core თვითონ შექმნის.
+  </aside>
+</section>
+<section class="slide" data-section="2 · დაყენება">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · entity და DataContext</div>
+  <h2>კლასი და <span class="grad">ბაზის „კარი“</span></h2>
+  <div class="grid2" style="gap:18px;align-items:start;margin-top:6px">
+    <code-block id="ent" lang="csharp" cls="xs" title="Models/TodoItem.cs">
+namespace TodoApp.Models;
+
+public class TodoItem
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public bool IsDone { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+    </code-block>
+    <code-block id="ctx" lang="csharp" cls="xs" title="Data/DataContext.cs">
+using Microsoft.EntityFrameworkCore;
+using TodoApp.Models;
+
+namespace TodoApp.Data;
+
+public class DataContext : DbContext
+{
+    public DbSet<TodoItem> TodoItems => Set<TodoItem>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=todo;Username=postgres;Password=postgres");
+    }
+}
+    </code-block>
+  </div>
+  <div class="grid3 mt" style="gap:12px">
+    <i class="codestep" data-for="ent" data-lines="5"></i>
+    <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>Id</b> → PK (კონვენცია). Guid-ს EF თვითონ ქმნის — დროით დალაგებულს</div>
+    <i class="codestep" data-for="ctx" data-lines="6-8"></i>
+    <div class="callout step" data-with style="--a:var(--asp);font-size:15px"><b>DbContext</b> — ბაზასთან კავშირი; <b>DbSet</b> — ერთი ცხრილი</div>
+    <i class="codestep" data-for="ctx" data-lines="12"></i>
+    <div class="callout step" data-with style="--a:var(--mvc);font-size:15px"><b>connection string</b>: სად, რომელი ბაზა, ვინ — DBeaver-ის იგივე პარამეტრები</div>
+  </div>
+  <aside class="study">
+### ⌨️ entity და DataContext
+
+```csharp Models/TodoItem.cs
+namespace TodoApp.Models;
+
+public class TodoItem
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public bool IsDone { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+```
+
+```csharp Data/DataContext.cs
+using Microsoft.EntityFrameworkCore;
+using TodoApp.Models;
+
+namespace TodoApp.Data;
+
+public class DataContext : DbContext
+{
+    public DbSet<TodoItem> TodoItems => Set<TodoItem>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=todo;Username=postgres;Password=postgres");
+    }
+}
+```
+
+- **entity** — ჩვეულებრივი კლასი. **კონვენციები**: property `Id` → primary key; `Guid` → `uuid`, `string` → `text NOT NULL` (`string?` → NULL შეიძლება), `bool` → `boolean`, `DateTime` → `timestamptz`.
+- `Guid` id-ს EF Core ჩაწერისას თვითონ ქმნის (Npgsql — დროით დალაგებულ UUIDv7-ს, როგორც SQL-ის `uuidv7()`).
+- **`DataContext : DbContext`** — ბაზასთან სამუშაო „კარი“. ჩვენთან ყოველთვის `DataContext` ჰქვია.
+- **`DbSet<TodoItem> TodoItems`** — ერთი ცხრილი; მასზე LINQ-ს ვწერთ. `=> Set<TodoItem>()` — EF-ის მზა სიმრავლე (ასე კომპილატორი null-ზე არ გაფრთხილებს).
+- **`OnConfiguring`** — რომელ ბაზას ვუკავშირდებით. connection string — იგივე პარამეტრები, რაც DBeaver-ში: host, port, ბაზა, მომხმარებელი, პაროლი.
+- ⚠️ `postgres / postgres` — ლოკალური სასწავლო პაროლია. ნამდვილი პაროლი კოდში არასდროს იწერება (კოდი Git-ში ხვდება) — ASP.NET-ში ამისთვის user secrets და გარემოს ცვლადებია.
+  </aside>
+</section>
+<section class="slide" data-section="3 · მიგრაცია">
+  <div class="kicker">💡 ახსნა · მიგრაცია</div>
+  <h2>კლასი არის — <span class="grad">ცხრილი როდის?</span></h2>
+  <div class="flowrow" style="margin-top:22px">
+    <div class="fbox in" style="--a:var(--asp)"><div class="e">🧱</div><div class="l">კლასები</div><div class="s">TodoItem, DataContext</div></div>
+    <div class="farrow step" style="--a:var(--muted);min-width:80px"><span class="ar">→</span><span class="s">Add-Migration</span></div>
+    <div class="fbox step" style="--a:var(--net)"><div class="e">📐</div><div class="l">მიგრაცია</div><div class="s">C#-ის ფაილი: Up / Down</div></div>
+    <div class="farrow step" style="--a:var(--muted);min-width:80px"><span class="ar">→</span><span class="s">Update-Database</span></div>
+    <div class="fbox step" style="--a:var(--mvc)"><div class="e">🐘</div><div class="l">ბაზა</div><div class="s">CREATE TABLE …</div></div>
+  </div>
+  <div class="grid2 mt" style="gap:16px">
+    <div class="callout step" style="--a:var(--net);font-size:17px"><b>მიგრაცია</b> — ნახაზი: რა უნდა შეიცვალოს ბაზაში. ბაზას <b>არ</b> ეხება</div>
+    <div class="callout step" style="--a:var(--asp);font-size:17px"><b>Update-Database</b> — ნახაზს ასრულებს. მიგრაციები Git-ში — ყველა ერთნაირ ბაზას იღებს</div>
+  </div>
+  <aside class="study">
+### 💡 მიგრაცია: კლასი → ცხრილი
+
+კლასები დავწერეთ, მაგრამ ბაზაში ჯერ არაფერია. EF Core ცხრილს ორ ნაბიჯად ქმნის:
+
+1. **`Add-Migration სახელი`** — EF Core კლასებს ათვალიერებს და წერს C#-ის ფაილს — **მიგრაციას**: „ნახაზს“, რა უნდა შეიცვალოს ბაზაში (`Up`) და როგორ დაბრუნდეს უკან (`Down`). ბაზას ჯერ **არ** ეხება.
+2. **`Update-Database`** — ჯერ გაუშვებელ მიგრაციებს ბაზაში ასრულებს (SQL-ად) და იწერს ცხრილში `__EFMigrationsHistory`.
+
+ეს მიდგომა — ჯერ კოდი, მერე ბაზა — არის **Code First**. მიგრაციები Git-ში ინახება: გუნდის ყველა წევრი და სერვერი ერთსა და იმავე ბაზას იღებს, ერთი ბრძანებით.
+  </aside>
+</section>
+<section class="slide" data-section="3 · მიგრაცია">
+  <div class="kicker c-mvc">⌨️ ერთად · Add-Migration</div>
+  <h2>მიგრაცია — <span class="grad">შიგნიდან</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:18px;align-items:start;margin-top:4px">
+    <code-block id="mig" lang="csharp" cls="xs" title="Migrations/…_InitialCreate.cs">
+public partial class InitialCreate : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.CreateTable(
+            name: "TodoItems",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Title = table.Column<string>(type: "text", nullable: false),
+                IsDone = table.Column<bool>(type: "boolean", nullable: false),
+                CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_TodoItems", x => x.Id);
+            });
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropTable(name: "TodoItems");
+    }
+}
+    </code-block>
+    <div class="col" style="gap:10px">
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Package Manager Console</span></div><div class="body" style="font-size:15px">PM&gt; Add-Migration InitialCreate<br><span class="g">Build succeeded.</span><br>To undo this action, use Remove-Migration.</div></div>
+      <i class="codestep" data-for="mig" data-lines="3-12"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>Up</b> — წინ: CREATE TABLE. ტიპები — SQL-ის კურსიდან ნაცნობი</div>
+      <i class="codestep" data-for="mig" data-lines="20-23"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:15px"><b>Down</b> — უკან: DROP TABLE</div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">+ <b>DataContextModelSnapshot.cs</b> — მოდელის „ფოტო“: შემდეგ ჯერზე EF მას ადარებს</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Add-Migration: მიგრაცია შიგნიდან
 
 ```plain Package Manager Console
 Add-Migration InitialCreate
+```
+
+```csharp Migrations/…_InitialCreate.cs
+public partial class InitialCreate : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.CreateTable(
+            name: "TodoItems",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                Title = table.Column<string>(type: "text", nullable: false),
+                IsDone = table.Column<bool>(type: "boolean", nullable: false),
+                CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_TodoItems", x => x.Id);
+            });
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropTable(name: "TodoItems");
+    }
+}
+```
+
+- პროექტში ჩნდება საქაღალდე `Migrations`: მიგრაციის ფაილი (სახელში თარიღით — `20261201093000_InitialCreate.cs`) და `DataContextModelSnapshot.cs`.
+- `Up` — ცვლილება წინ: `CreateTable` = SQL-ის `CREATE TABLE`. ტიპები ნაცნობია: `uuid`, `text`, `boolean`, `timestamp with time zone` (= `timestamptz`).
+- `Down` — უკან დაბრუნება: `DropTable`.
+- **snapshot** — მოდელის მიმდინარე „ფოტო“. შემდეგ `Add-Migration`-ზე EF კლასებს სწორედ მას ადარებს და მხოლოდ განსხვავებას წერს.
+- მიგრაციის სახელი — რას აკეთებს: `InitialCreate`, `AddCategories`, `AddDueDate`.
+  </aside>
+</section>
+<section class="slide" data-section="3 · მიგრაცია">
+  <div class="kicker c-mvc">⌨️ ერთად · Update-Database</div>
+  <h2>ბაზა — <span class="grad">შეიქმნა</span></h2>
+  <div class="grid2" style="gap:20px;align-items:start;margin-top:12px">
+    <div class="col" style="gap:12px">
+      <div class="term in"><div class="bar"><i></i><i></i><i></i><span>Package Manager Console</span></div><div class="body" style="font-size:15px">PM&gt; Update-Database<br>Build succeeded.<br>Applying migration '20261201093000_InitialCreate'.<br><span class="g">Done.</span></div></div>
+      <div class="mock step"><div class="mh">🦫 DBeaver → todo → Schemas → public → Tables</div><div class="mb" style="font:16px/1.9 var(--mono)">📋 TodoItems<br>📋 __EFMigrationsHistory</div></div>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:16px">ბაზა <b>todo</b> არ არსებობდა — EF-მა თვითონ შექმნა</div>
+      <div class="callout step" style="--a:var(--asp);font-size:16px"><b>__EFMigrationsHistory</b> — რომელი მიგრაციებია უკვე გაშვებული. მეორე Update-Database-ზე — არაფერს აკეთებს</div>
+      <code-block id="q" lang="sql" cls="sm" title="DBeaver · todo">
+SELECT * FROM "__EFMigrationsHistory";
+SELECT "Title", "IsDone" FROM "TodoItems";
+      </code-block>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">EF-ის სახელები დიდი ასოებითაა → SQL-ში <b>"ორმაგ ბრჭყალებში"</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Update-Database: ბაზა შეიქმნა
+
+```plain Package Manager Console
 Update-Database
 ```
 
-- `Add-Migration InitialCreate` — სახელი აღწერს, რა შეიცვალა (პირველს ტრადიციულად InitialCreate ჰქვია). Solution Explorer-ში ჩნდება ფოლდერი **Migrations**.
-- `Update-Database` — ბაზა იქმნება.
+PMC წერს `Applying migration '…_InitialCreate'` → `Done.` DBeaver-ში (F5): ახალი ბაზა `todo`, მასში ორი ცხრილი:
 
-ტერმინალიდან იგივე: `dotnet ef migrations add InitialCreate` და `dotnet ef database update` (საჭიროა `dotnet tool install --global dotnet-ef`).
-  </aside>
-</section>
-<section class="slide" data-section="4 · 4 ნაბიჯი">
-  <div class="stepper"><span class="done">① ✓</span><span class="done">② ✓</span><span class="done">③ ✓</span><span class="on">④ მიგრაცია</span></div>
-  <div class="kicker">ნახაზის შიგნით</div>
-  <h2>მიგრაცია = <span class="c-asp">CREATE TABLE</span>, ოღონდ C#-ში</h2>
-  <div class="grid2" style="grid-template-columns:1.35fr 1fr;align-items:start">
-    <code-block lang="csharp" cls="xs" title="Migrations/…_InitialCreate.cs · Up()">
-migrationBuilder.CreateTable(
-    name: "Products",
-    columns: table => new
-    {
-        Id = table.Column<int>(type: "int", nullable: false)
-            .Annotation("SqlServer:Identity", "1, 1"),
-        Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
-        Price = table.Column<decimal>(type: "decimal(18,2)", nullable: false)
-    },
-    constraints: table =>
-    {
-        table.PrimaryKey("PK_Products", x => x.Id);
-    });
-    </code-block>
-    <div class="col step right">
-      <code-block lang="sql" cls="sm" title="რაც ჩვენ SSMS-ში დავწერდით">
-CREATE TABLE Products (
-    Id INT IDENTITY(1,1) PRIMARY KEY,
-    Name NVARCHAR(MAX) NOT NULL,
-    Price DECIMAL(18,2) NOT NULL
-);
-      </code-block>
-      <div class="solve">იგივეა! უბრალოდ <b>EF Core-მა დაწერა</b></div>
-    </div>
-  </div>
-  <div class="callout step mt" style="--a:var(--core)">ფაილში ასევე არის <b>Down()</b> — მიგრაციის უკან დაბრუნება: <code class="i">DropTable("Products")</code></div>
-  <aside class="study">
-### ნახაზის შიგნით: CREATE TABLE, ოღონდ C#-ში
+- `TodoItems` — ჩვენი ცხრილი;
+- `__EFMigrationsHistory` — რომელი მიგრაციებია ამ ბაზაზე უკვე გაშვებული. ამიტომ მეორე `Update-Database` არაფერს აკეთებს — ახალი მიგრაცია არ არის.
 
-```csharp Migrations/…_InitialCreate.cs · Up()
-migrationBuilder.CreateTable(
-    name: "Products",
-    columns: table => new
-    {
-        Id = table.Column<int>(type: "int", nullable: false)
-            .Annotation("SqlServer:Identity", "1, 1"),
-        Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
-        Price = table.Column<decimal>(type: "decimal(18,2)", nullable: false)
-    },
-    constraints: table =>
-    {
-        table.PrimaryKey("PK_Products", x => x.Id);
-    });
+```sql DBeaver · todo
+SELECT * FROM "__EFMigrationsHistory";
+SELECT "Title", "IsDone" FROM "TodoItems";
 ```
 
-```sql რაც ჩვენ SSMS-ში დავწერდით
-CREATE TABLE Products (
-    Id INT IDENTITY(1,1) PRIMARY KEY,
-    Name NVARCHAR(MAX) NOT NULL,
-    Price DECIMAL(18,2) NOT NULL
-);
-```
-
-იგივეა! უბრალოდ EF Core-მა დაწერა ფაილში. ფაილში ასევე არის **`Down()`** — მიგრაციის უკან დაბრუნება: `DropTable("Products")`.
+EF Core ცხრილებს და სვეტებს C#-ის სახელებით ქმნის (`TodoItems`, `IsDone`). PostgreSQL ბრჭყალების გარეშე სახელს პატარა ასოებად კითხულობს (`todoitems`), ამიტომ SQL-ში ასეთი სახელები **ორმაგ ბრჭყალებში** იწერება. (DBeaver-ში კავშირზე `todo` ბაზის დასამატებლად — ახალი კავშირი ან Edit Connection → Database.)
   </aside>
 </section>
-<section class="slide" data-section="4 · 4 ნაბიჯი">
-  <div class="stepper"><span class="done">① ✓</span><span class="done">② ✓</span><span class="done">③ ✓</span><span class="done">④ ✓</span></div>
-  <div class="kicker">შედეგი</div>
-  <h2>ვამოწმებთ <span class="c-asp">SSMS</span>-ში 🎉</h2>
-  <div class="grid2" style="grid-template-columns:1fr 1fr;align-items:start">
-    <div class="mock"><div class="mh">SSMS · Object Explorer</div>
-      <div class="mb tree">
-        <span class="n"><i>🖥️</i>localhost</span>
-        <span class="n lvl1"><i>📁</i>Databases</span>
-        <span class="n lvl2 hi step fade"><i>🗄️</i>ShopDb <span class="tag" style="--a:var(--mvc);font-size:11px">NEW</span></span>
-        <span class="n lvl3 step fade"><i>📁</i>Tables</span>
-        <span class="n lvl4 step fade" data-with><i>▦</i>dbo.__EFMigrationsHistory</span>
-        <span class="n lvl4 hi step fade" data-with><i>▦</i>dbo.Products</span>
-        <span class="n lvl4 step fade" style="padding-left:150px;font-size:17px">🔑 Id (PK, int, not null)</span>
-        <span class="n step fade" data-with style="padding-left:150px;font-size:17px">Name (nvarchar(max), not null)</span>
-        <span class="n step fade" data-with style="padding-left:150px;font-size:17px">Price (decimal(18,2), not null)</span>
-      </div></div>
-    <div class="col step right" style="gap:16px">
-      <div class="card accent" style="--a:var(--core)"><h3 class="mono" style="font-size:22px">__EFMigrationsHistory</h3><p>EF Core-ის <b>„დღიური“</b>: რომელი მიგრაციები უკვე გაეშვა ამ ბაზაზე</p></div>
-      <table class="t" style="font-size:16px"><tr><th>MigrationId</th><th>ProductVersion</th></tr><tr><td class="mono" style="font-weight:400">20261022…_InitialCreate</td><td class="mono">10.0.x</td></tr></table>
-    </div>
-  </div>
-  <aside class="study">
-### ვამოწმებთ SSMS-ში 🎉
 
-Databases → Refresh:
+<section class="slide" data-section="4 · პირველი მონაცემი">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ჩაწერა და წაკითხვა</div>
+  <h2>Add · <span class="grad">SaveChanges</span> · ToList</h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:18px;align-items:start;margin-top:4px">
+    <code-block id="prog" lang="csharp" cls="xs" title="Program.cs">
+using System.Text;
+using TodoApp.Data;
+using TodoApp.Models;
 
-- 🗄️ **ShopDb** — ჩვენ ის არ შეგვიქმნია, ჩვენმა C#-მა შექმნა.
-- ▦ **dbo.Products** — `Id` (PK, int), `Name` (nvarchar(max)), `Price` (decimal(18,2)).
-- ▦ **dbo.__EFMigrationsHistory** — EF Core-ის „ჟურნალი“: რომელი მიგრაციები უკვე შესრულდა. ასე იცის, რომელი მიგრაცია დარჩა გასაშვები.
-  </aside>
-</section>
-<section class="slide" data-section="4 · 4 ნაბიჯი">
-  <div class="kicker">ჯილდო</div>
-  <h2>ახლა გამოვიყენოთ — <span class="c-core">Program.cs</span></h2>
-  <div class="grid2" style="grid-template-columns:1.3fr 1fr;align-items:start">
-    <code-block id="prg" lang="csharp" cls="sm" title="Program.cs">
-using ShopDemo;
+Console.OutputEncoding = Encoding.UTF8;
 
-Console.OutputEncoding = System.Text.Encoding.UTF8;
+using DataContext db = new DataContext();
 
-using var db = new DataContext();
-
-db.Products.Add(new Product { Name = "ლეპტოპი", Price = 2400 });
-db.Products.Add(new Product { Name = "მაუსი", Price = 45 });
+db.TodoItems.Add(new TodoItem { Title = "EF Core-ის დაყენება", CreatedAt = DateTime.UtcNow });
+db.TodoItems.Add(new TodoItem { Title = "პირველი მიგრაცია", CreatedAt = DateTime.UtcNow });
 db.SaveChanges();
 
-foreach (var p in db.Products.ToList())
-    Console.WriteLine($"{p.Id}. {p.Name} — {p.Price} ₾");
+List<TodoItem> items = db.TodoItems.ToList();
+
+foreach (TodoItem item in items)
+{
+    string mark = item.IsDone ? "✅" : "⬜";
+    Console.WriteLine($"{mark} {item.Title} · {item.CreatedAt.ToLocalTime():dd.MM HH:mm}");
+}
     </code-block>
-    <div class="col" style="gap:14px">
-      <i class="codestep" data-for="prg" data-lines="5"></i>
-      <div class="callout step" data-with style="--a:var(--core);font-size:19px"><b>new DataContext()</b> — ვიღებთ „პულტს“</div>
-      <i class="codestep" data-for="prg" data-lines="7-8"></i>
-      <div class="callout step" data-with style="--a:var(--net);font-size:19px"><b>Add</b> — ჯერ მხოლოდ მეხსიერებაში</div>
-      <i class="codestep" data-for="prg" data-lines="9"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:19px"><b>SaveChanges()</b> — ახლა მიდის <b>INSERT</b> ბაზაში</div>
-      <i class="codestep" data-for="prg" data-lines="11-12"></i>
-      <div class="term step" data-with><div class="bar"><i></i><i></i><i></i><span>ShopDemo</span></div><div class="body">1. ლეპტოპი — 2400 ₾<br>2. მაუსი — 45 ₾</div></div>
-      <i class="codestep" data-for="prg" data-lines="3"></i>
-      <div class="callout step" data-with style="--a:var(--muted);font-size:17px">ქართული კონსოლში <b>???</b>-ად ჩანს? → ეს ხაზი</div>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="prog" data-lines="7"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>using</b> — კავშირი ბოლოს თავისით იხურება</div>
+      <i class="codestep" data-for="prog" data-lines="9-10"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:15px"><b>Add</b> — მხოლოდ „ჩანიშნავს“. ბაზაში ჯერ არაფერი</div>
+      <i class="codestep" data-for="prog" data-lines="11"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:15px"><b>SaveChanges</b> — ორივე INSERT ერთად, ერთ ტრანზაქციაში (SQL 07!)</div>
+      <i class="codestep" data-for="prog" data-lines="13"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:15px"><b>ToList</b> — SELECT; სტრიქონები → ობიექტები</div>
+      <div class="solve step" style="display:block;font-size:15px">დახურე, გაუშვი თავიდან — დავალებები <b>ადგილზეა</b> (და კიდევ 2 დაემატა)</div>
     </div>
   </div>
   <aside class="study">
-### ჯილდო: ბაზაში ვწერთ და ვკითხულობთ
+### ⌨️ ჩაწერა და წაკითხვა: Add, SaveChanges, ToList
 
 ```csharp Program.cs
-using ShopDemo;
+using System.Text;
+using TodoApp.Data;
+using TodoApp.Models;
 
-Console.OutputEncoding = System.Text.Encoding.UTF8;
+Console.OutputEncoding = Encoding.UTF8;
 
-using var db = new DataContext();
+using DataContext db = new DataContext();
 
-db.Products.Add(new Product { Name = "ლეპტოპი", Price = 2400 });
-db.Products.Add(new Product { Name = "მაუსი", Price = 45 });
+db.TodoItems.Add(new TodoItem { Title = "EF Core-ის დაყენება", CreatedAt = DateTime.UtcNow });
+db.TodoItems.Add(new TodoItem { Title = "პირველი მიგრაცია", CreatedAt = DateTime.UtcNow });
 db.SaveChanges();
 
-foreach (var p in db.Products.ToList())
-    Console.WriteLine($"{p.Id}. {p.Name} — {p.Price} ₾");
+List<TodoItem> items = db.TodoItems.ToList();
+
+foreach (TodoItem item in items)
+{
+    string mark = item.IsDone ? "✅" : "⬜";
+    Console.WriteLine($"{mark} {item.Title} · {item.CreatedAt.ToLocalTime():dd.MM HH:mm}");
+}
 ```
 
-- **`new DataContext()`** — ვიღებთ „პულტს“. `using` — ბოლოს კავშირი თავისით დაიხუროს.
-- **`Add`** — ჯერ მხოლოდ მეხსიერებაში!
-- **`SaveChanges()`** — ახლა მიდის `INSERT` ბაზაში. მის გარეშე ბაზა ცარიელი დარჩება.
-- `Console.OutputEncoding = UTF8` — თუ ქართული კონსოლში `???`-ად ჩანს.
-
-SSMS-ში `SELECT * FROM Products` — ორი ჩანაწერი.
+- `using DataContext db = new DataContext();` — კავშირი პროგრამის ბოლოს თავისით იხურება (C# 24-ის `using`).
+- `Add` — ობიექტს მხოლოდ **ჩანიშნავს** ჩასაწერად; ბაზაში ჯერ არაფერი მიდის.
+- `SaveChanges` — ყველა ჩანიშნულ ცვლილებას ერთად აგზავნის (აქ — ორ INSERT-ს), **ერთ ტრანზაქციაში**: ან ორივე, ან არცერთი (SQL 07). Id-ებს EF ჩაწერამდე ავსებს.
+- `ToList` — აქ მიდის `SELECT`; შედეგი — `List<TodoItem>`. `Where`, `OrderBy`, `Count` — LINQ C# 20-იდან, ოღონდ SQL-ად თარგმნილი.
+- პროგრამა დახურე და თავიდან გაუშვი: ძველი დავალებები ადგილზეა (და კიდევ ორი დაემატა) — მონაცემი ახლა ბაზაშია.
   </aside>
 </section>
-<section class="slide" data-section="4 · 4 ნაბიჯი">
-  <div class="kicker">შეჯამება</div>
-  <h2>4 ნაბიჯი — ყოველ ახალ პროექტში</h2>
-  <div class="grid4" style="margin-top:20px">
-    <div class="card accent step zoom" style="--a:var(--core);text-align:center"><div class="verb" style="--a:var(--core)">1</div><h3 style="justify-content:center">პაკეტები</h3><p class="small">EF Core · SqlServer · Tools · Design</p></div>
-    <div class="card accent step zoom" style="--a:var(--net);text-align:center"><div class="verb" style="--a:var(--net)">2</div><h3 style="justify-content:center">DataContext</h3><p class="small">Entity + DbContext + DbSet</p></div>
-    <div class="card accent step zoom" style="--a:var(--api);text-align:center"><div class="verb" style="--a:var(--api)">3</div><h3 style="justify-content:center">Connection</h3><p class="small">სტრიქონი VS-დან → UseSqlServer</p></div>
-    <div class="card accent step zoom" style="--a:var(--asp);text-align:center"><div class="verb" style="--a:var(--asp)">4</div><h3 style="justify-content:center">მიგრაცია</h3><p class="small">Add-Migration + Update-Database</p></div>
+<section class="slide" data-section="4 · პირველი მონაცემი">
+  <div class="kicker c-red">💥 მახე · DateTime.Now</div>
+  <h2><code class="i">DateTime.Now</code> — <span class="c-red">exception</span></h2>
+  <div class="term in" style="margin-top:14px"><div class="bar"><i></i><i></i><i></i><span>System.ArgumentException</span></div><div class="body" style="font-size:15px"><span class="r">Cannot write DateTime with Kind=Local to PostgreSQL type 'timestamp with time zone', only UTC is supported.</span></div></div>
+  <div class="grid3 mt" style="gap:14px">
+    <div class="callout step" style="--a:var(--net);font-size:16px"><b>timestamptz</b> ინახავს მომენტს — ერთს მთელი მსოფლიოსთვის</div>
+    <div class="callout step" style="--a:var(--asp);font-size:16px">ჩაწერა — <b>DateTime.UtcNow</b>. თბილისი = UTC+4</div>
+    <div class="callout step" style="--a:var(--mvc);font-size:16px">ჩვენება — <b>.ToLocalTime()</b>: მომხმარებლის საათით</div>
   </div>
-  <div class="callout step mt2" style="--a:var(--mvc);font-size:26px;text-align:center;border-left:0;border-radius:16px;padding:22px">შემდეგ ყოველ ცვლილებაზე: <b>შეცვალე კლასი → Add-Migration → Update-Database</b></div>
   <aside class="study">
-### 4 ნაბიჯი — ყოველ ახალ პროექტში
+### 💥 მახე: DateTime.Now
 
-1. **პაკეტები** — EF Core · SqlServer · Tools · Design
-2. **DataContext** — Entity + DbContext + DbSet
-3. **Connection** — სტრიქონი VS-დან → `UseSqlServer`
-4. **მიგრაცია** — `Add-Migration` + `Update-Database`
+```text exception
+System.ArgumentException: Cannot write DateTime with Kind=Local to PostgreSQL type
+'timestamp with time zone', only UTC is supported.
+```
 
-ეს ერთხელ კეთდება. შემდეგ **ყოველ ცვლილებაზე**: შეცვალე კლასი → `Add-Migration` → `Update-Database`.
+`timestamptz` ინახავს **მომენტს** — ერთს მთელი მსოფლიოსთვის. Npgsql მასში მხოლოდ UTC დროს იღებს (`DateTime.Kind == Utc`), რომ თბილისის და ლონდონის სერვერმა ერთი და იგივე მომენტი ერთნაირად ჩაწეროს.
+
+- ჩაწერა — `DateTime.UtcNow` (თბილისის დროს 4 საათი აკლია — ეს სწორია).
+- ჩვენება — `item.CreatedAt.ToLocalTime()`: მომხმარებლის საათით.
+- თარიღი დროის გარეშე (დაბადების დღე, ვადა) — `DateOnly` → PostgreSQL `date` (03-ზე).
   </aside>
 </section>
-<section class="slide divider" data-section="5 · პრაქტიკა">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 5</div>
-    <h1 class="in" style="--d:.1s">ახლა <span class="grad">თქვენი ჯერია</span></h1>
-    <p class="lead mt in" style="--d:.3s">ორ რაუნდად: ჯერ ერთად, მერე დამოუკიდებლად</p>
-  </div>
-  <div class="big-num">05</div>
+<section class="slide" data-section="4 · პირველი მონაცემი">
+  <div class="kicker">🧯 ხშირი შეცდომები</div>
+  <h2>შეცდომის ტექსტი — <span class="grad">რას ნიშნავს</span></h2>
+  <table class="data" style="font-size:16px;margin-top:14px">
+    <tr><th>შეცდომა</th><th>მიზეზი</th><th>გამოსავალი</th></tr>
+    <tr class="step"><td class="mono">Failed to connect to 127.0.0.1:5432</td><td>კონტეინერი გაჩერებულია</td><td class="mono">docker start league-db</td></tr>
+    <tr class="step"><td class="mono">password authentication failed</td><td>connection string-ში სხვა პაროლი</td><td>Password = docker run-ის <code class="i">POSTGRES_PASSWORD</code></td></tr>
+    <tr class="step"><td class="mono">No DbContext was found</td><td>PMC-ში სხვა პროექტია არჩეული</td><td>Default project → TodoApp</td></tr>
+    <tr class="step"><td class="mono">The term 'Add-Migration' is not recognized</td><td>Tools package აკლია</td><td class="mono">Install-Package …Tools</td></tr>
+    <tr class="step"><td class="mono">relation "todoitems" does not exist</td><td>DBeaver-ში ბრჭყალების გარეშე</td><td class="mono">"TodoItems"</td></tr>
+  </table>
   <aside class="study">
-## ნაწილი 5 · თქვენი ჯერია
+### 🧯 ხშირი შეცდომები
 
-ორ რაუნდად: ჯერ ერთად, მერე დამოუკიდებლად.
-  </aside>
-</section>
-<section class="slide" data-section="5 · პრაქტიკა">
-  <div class="kicker">სამი რაუნდი</div>
-  <h2>მე → ერთად → თქვენ</h2>
-  <div class="grid3" style="margin-top:20px">
-    <div class="card accent phase in" style="--a:var(--muted);--d:.2s;opacity:.65"><div class="em">👨‍🏫</div><h3 style="justify-content:center">მე ვაკეთებ</h3><p class="small">თქვენ უყურებთ და იგებთ</p><p class="tt mt" style="margin-top:12px">ShopDemo · ✓ დასრულდა</p></div>
-    <div class="card accent phase step zoom" style="--a:var(--api)"><div class="em">👥</div><h3 style="justify-content:center">ერთად ვაკეთებთ</h3><p class="small">ნაბიჯ-ნაბიჯ, ერთ ტემპში</p><p class="tt mt" style="margin-top:12px">LibraryDemo · ~17 წთ</p></div>
-    <div class="card accent phase step zoom" style="--a:var(--mvc)"><div class="em">🧑‍💻</div><h3 style="justify-content:center">თქვენ აკეთებთ</h3><p class="small">დამოუკიდებლად, მე ვეხმარები</p><p class="tt mt" style="margin-top:12px">SchoolDemo · ~15 წთ</p></div>
-  </div>
-  <div class="callout step mt2" style="--a:var(--asp)">წესი: <b>ჯერ ცდი თვითონ</b>, გაჭედე — გვერდით მჯდომს ჰკითხე, მერე — მე. შეცდომა ნორმალურია 🙂</div>
-  <aside class="study">
-### სამი რაუნდი: მე → ერთად → თქვენ
-
-| | ვინ | პროექტი |
+| შეცდომა | მიზეზი | გამოსავალი |
 |---|---|---|
-| 👨‍🏫 მე ვაკეთებ | თქვენ უყურებთ და იგებთ | ShopDemo · ✓ დასრულდა |
-| 👥 ერთად ვაკეთებთ | ნაბიჯ-ნაბიჯ, ერთ ტემპში | LibraryDemo · ~17 წთ |
-| 🧑‍💻 თქვენ აკეთებთ | დამოუკიდებლად, ლექტორი ეხმარება | SchoolDemo · ~15 წთ |
+| `Failed to connect to 127.0.0.1:5432` | კონტეინერი გაჩერებულია | `docker start league-db` (Docker Desktop გაშვებულია?) |
+| `password authentication failed for user "postgres"` | connection string-ში სხვა პაროლი | `Password=` — ის, რაც `docker run`-ის `POSTGRES_PASSWORD`-ში |
+| `No DbContext was found in assembly` | Package Manager Console-ში სხვა პროექტია არჩეული | ზემოთ Default project → TodoApp |
+| `The term 'Add-Migration' is not recognized` | Tools package აკლია | `Install-Package Microsoft.EntityFrameworkCore.Tools` |
+| `Cannot write DateTime with Kind=Local…` | `DateTime.Now` | `DateTime.UtcNow` |
+| `relation "todoitems" does not exist` (DBeaver) | სახელი ბრჭყალების გარეშე | `"TodoItems"` |
 
-წესი: ჯერ ცდი თვითონ → გაჭედე — გვერდით მჯდომს ჰკითხე → მერე ლექტორს.
-  </aside>
-</section>
-<section class="slide" data-section="5 · პრაქტიკა">
-  <div class="kicker">👥 ერთად ვაკეთებთ</div>
-  <h2>LibraryDemo — ბიბლიოთეკა</h2>
-  <div class="grid2" style="grid-template-columns:1fr 1.1fr;align-items:start">
-    <div class="col">
-      <code-block lang="csharp" cls="sm" title="Book.cs">
-public class Book
-{
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string Author { get; set; } = string.Empty;
-    public int Year { get; set; }
-}
-      </code-block>
-      <div class="callout" style="--a:var(--asp);font-size:19px">ბაზა: <b>LibraryDb</b> · ცხრილი: <b>Books</b></div>
-    </div>
-    <ul class="check" style="margin-top:0">
-      <li class="step">ახალი Console App: <b>LibraryDemo</b> (.NET 10)</li>
-      <li class="step">① 4 პაკეტი: EF Core · <code class="i">.SqlServer</code> · <code class="i">.Tools</code> · <code class="i">.Design</code></li>
-      <li class="step">② <code class="i">Book.cs</code> და <code class="i">DataContext.cs</code> + <code class="i">DbSet&lt;Book&gt; Books</code></li>
-      <li class="step">③ <code class="i">OnConfiguring</code> + სტრიქონი VS-დან (ბაზა: <b>LibraryDb</b>)</li>
-      <li class="step">④ <code class="i">Add-Migration InitialCreate</code> → <code class="i">Update-Database</code></li>
-      <li class="step">SSMS: ჩანს <b>LibraryDb → Books</b></li>
-      <li class="step">Program.cs: 2 წიგნი → <code class="i">SaveChanges</code> → დაბეჭდე</li>
-    </ul>
-  </div>
-  <aside class="study">
-### 👥 ერთად: LibraryDemo — ბიბლიოთეკა
-
-ბაზა: **LibraryDb** · ცხრილი: **Books**
-
-```csharp Book.cs
-public class Book
-{
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string Author { get; set; } = string.Empty;
-    public int Year { get; set; }
-}
-```
-
-1. ახალი Console App: **LibraryDemo** (.NET 10)
-2. ① 4 პაკეტი: EF Core · .SqlServer · .Tools · .Design
-3. ② `Book.cs` და `DataContext.cs` + `DbSet<Book> Books`
-4. ③ `OnConfiguring` + სტრიქონი VS-დან (ბაზა: **LibraryDb**)
-5. ④ `Add-Migration InitialCreate` → `Update-Database`
-6. `Program.cs`: 2 წიგნი, `SaveChanges`, დაბეჭდე
+წესი: შეცდომის **პირველი** ხაზი წაიკითხე — თითქმის ყოველთვის იქ წერია, რა მოხდა.
   </aside>
 </section>
 <lecture-classwork/>
-<section class="slide" data-section="5 · პრაქტიკა">
-  <div class="kicker">გაჭედე?</div>
-  <h2>ხშირი შეცდომები</h2>
-  <table class="t" style="font-size:18px">
-    <tr><th style="width:38%">შეცდომა</th><th style="width:31%">მიზეზი</th><th>გამოსწორება</th></tr>
-    <tr class="step fade"><td class="mono" style="font-size:16px">The term 'Add-Migration' is not recognized</td><td>Tools / Design პაკეტი აკლია</td><td>დააყენე <code class="i">.Tools</code> + <code class="i">.Design</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:16px">No DbContext was found in assembly</td><td>PMC-ში სხვა პროექტია არჩეული</td><td>შეცვალე <b>Default project</b></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:16px">The certificate chain was issued by an authority that is not trusted</td><td>SSL სერტიფიკატი</td><td>სტრიქონში: <code class="i">Trust Server Certificate=True</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:16px">A network-related or instance-specific error…</td><td>სერვერის სახელი არასწორია</td><td>ხელახლა დააკოპირე VS-დან · წინ <code class="i">@</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:16px">The entity type 'Book' requires a primary key</td><td>Id property არ არის</td><td>დაამატე <code class="i">public int Id { get; set; }</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:16px">ბაზაში ცარიელია, შეცდომა არ არის</td><td>დაგავიწყდა SaveChanges</td><td><code class="i">db.SaveChanges();</code></td></tr>
-  </table>
-  <p class="tiny mt step fade" style="margin-top:16px">⚠ ყვითელი warning decimal-ზე („No store type was specified…“) — შეცდომა არ არის. მიგრაცია მაინც შეიქმნება, decimal(18,2)-ით.</p>
-  <aside class="study">
-### ხშირი შეცდომები
-
-| შეცდომა | მიზეზი | გამოსწორება |
-|---|---|---|
-| `The term 'Add-Migration' is not recognized` | .Tools / .Design პაკეტი აკლია | დააყენე .Tools + .Design |
-| `No DbContext was found in assembly` | PMC-ში სხვა პროექტია არჩეული | შეცვალე Default project |
-| `The certificate chain was issued by an authority that is not trusted` | SSL სერტიფიკატი | სტრიქონში: `Trust Server Certificate=True` |
-| `A network-related or instance-specific error…` | სერვერის სახელი არასწორია | ხელახლა დააკოპირე VS-დან · წინ `@` |
-| `The entity type 'Book' requires a primary key` | `Id` property არ არის | `public int Id { get; set; }` |
-| ბაზა ცარიელია, შეცდომა არ არის | `SaveChanges` დაგავიწყდა | `db.SaveChanges();` |
-
-```note
-ყვითელი warning `decimal`-ზე („No store type was specified…“) შეცდომა არ არის. მიგრაცია მაინც შეიქმნება, `decimal(18,2)`-ით.
-```
-
-```prompt როცა რამე არ მუშაობს
-ვსწავლობ EF Core-ს Console App-ში (.NET 10, SQL Server, Code First). Package Manager Console-ში / გაშვებისას მაქვს ეს შეცდომა: [ჩასვი ტექსტი]
-ჩემი DataContext: [ჩასვი კოდი, connection string-ში პაროლი წაშალე]
-ამიხსენი, რას ნიშნავს შეცდომა და რა შევამოწმო — ნაბიჯ-ნაბიჯ. ქართულად.
-```
-  </aside>
-</section>
 <lecture-check/>
 <section class="slide" data-section="შეჯამება">
-  <div class="vcenter" style="max-width:1000px">
-    <div class="kicker in" style="color:var(--core)">დღეს</div>
-    <h1 class="in" style="--d:.1s;font-size:66px">C# და ბაზა<br><span class="grad">ახლა ერთმანეთს იცნობენ</span> 🤝</h1>
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">კლასი → მიგრაცია →<br><span class="grad">ცხრილი</span></h1>
     <div class="grid2 mt2">
-      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><b>ORM</b> — კლასი = ცხრილი, ობიექტი = ჩანაწერი</li><li><b>4 ნაბიჯი</b> — პაკეტები · DataContext · Connection · მიგრაცია</li><li><code class="i">Add</code> → მეხსიერება · <code class="i">SaveChanges</code> → ბაზა</li></ul></div>
-      <div class="card accent step" style="--a:var(--api)"><h3><span class="ico">⏭️</span>შემდეგ ლექციაზე</h3><p class="small">CRUD სრულად: წაკითხვა, განახლება, წაშლა · კოდი <b>სერვისში</b> და კონსოლის <b>მენიუ</b></p></div>
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>ORM: კლასი = ცხრილი, property = სვეტი, ობიექტი = სტრიქონი</li><li>Npgsql provider + Design + Tools</li><li>DataContext · DbSet · UseNpgsql</li><li>Add-Migration → Update-Database · Add → SaveChanges · UtcNow</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🛠 <b>CRUD</b>: TodoService, async, მენიუ — და რა SQL-ს წერს EF Core ჩვენ ნაცვლად</p></div>
     </div>
   </div>
-  <div class="abs in" style="--d:.4s;right:110px;top:110px">
-    <svg viewBox="0 0 300 160" width="300" height="160">
-      <rect x="0" y="40" width="90" height="80" rx="16" fill="#f3effe" stroke="#6d28d9" stroke-width="3"/><text x="45" y="92" text-anchor="middle" class="tn b" font-size="30">C#</text>
-      <path id="br2" d="M90 80 C 130 20, 170 20, 210 80" stroke="#0d9488" stroke-width="4" fill="none"/>
-      <circle r="7" fill="#6d28d9"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#br2"/></animateMotion></circle>
-      <path d="M210 50 v60 a45 12 0 0 0 90 0 v-60" fill="#fef5e4" stroke="#d97706" stroke-width="3"/><ellipse cx="255" cy="50" rx="45" ry="12" fill="#fef5e4" stroke="#d97706" stroke-width="3"/><text x="255" y="98" text-anchor="middle" font-size="26">🗄️</text>
-    </svg>
-  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🔌</div>
   <aside class="study">
-## შეჯამება · C# და ბაზა ახლა ერთმანეთს იცნობენ 🤝
+## შეჯამება · კლასი → მიგრაცია → ცხრილი
 
 **დაიმახსოვრე:**
 
-1. **ORM** — თარჯიმანი: კლასი = ცხრილი, property = სვეტი, ობიექტი = ჩანაწერი. EF Core — C#-ის ORM.
-2. **4 ნაბიჯი** — პაკეტები, DataContext, Connection String, მიგრაცია.
-3. **`Add`** მეხსიერებაშია — ბაზაში მხოლოდ **`SaveChanges()`** აგზავნის.
+1. **ORM** (EF Core) თარგმნის: კლასი ↔ ცხრილი, property ↔ სვეტი, ობიექტი ↔ სტრიქონი, LINQ → SQL. ADO.NET-ის ხელით კოდი აღარ გვჭირდება.
+2. Package-ები: `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design`, `Microsoft.EntityFrameworkCore.Tools`.
+3. `DataContext : DbContext`, `DbSet<TodoItem> TodoItems`, `OnConfiguring` → `UseNpgsql(connection string)`. `Id` → PK, `Guid` → `uuid`.
+4. `Add-Migration სახელი` — ნახაზი (Up / Down, snapshot); `Update-Database` — ბაზაში; `__EFMigrationsHistory`.
+5. `Add` ჩანიშნავს, `SaveChanges` წერს (ერთ ტრანზაქციაში); `ToList` კითხულობს.
+6. `timestamptz` → მხოლოდ `DateTime.UtcNow`; ჩვენება — `ToLocalTime()`.
 
-### ⏭️ შემდეგ ლექციაზე
+### ⏭️ შემდეგ
 
-CRUD სრულად — წაკითხვა, განახლება, წაშლა. ბაზის კოდს ცალკე სერვისში გავიტანთ და ავაწყობთ კონსოლის მენიუს.
-
-```prompt გამოცდა ლექციაზე
-ვსწავლობ EF Core-ს. გავიარეთ: ORM-ის იდეა, Entity, DbContext, DbSet, 4 NuGet პაკეტი, Connection String, OnConfiguring/UseSqlServer, Add-Migration, Update-Database, __EFMigrationsHistory, Add + SaveChanges, LINQ → SQL.
-დამისვი 8 კითხვა სათითაოდ, მარტივიდან რთულისკენ. ყოველ პასუხზე შემიფასე და ამიხსენი. ბოლოს მითხარი, რა გავიმეორო. ქართულად.
-```
+🛠 CRUD: TodoService, async, მენიუ — და რა SQL-ს წერს EF Core ჩვენ ნაცვლად.
   </aside>
 </section>
 <lecture-homework/>

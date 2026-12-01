@@ -1,120 +1,52 @@
-# SchoolDemo — StudentService და მენიუ
+# 📋 EF-02 · LibraryApp: BookService და მენიუ
 
-საშინაოს SchoolDemo მენიუთი იმართება
+LibraryApp (EF-01) მენიუთი იმართება, ბაზის კოდი — სერვისშია
 
 ## მოთხოვნები
 
-- `Services/StudentService`: `GetAll`, `GetById`, `Add`, `UpdateEmail`, `Delete`
-- `GetAdults()` — 18+ სტუდენტები ასაკით: წინა საშინაოს query სერვისში გადადის
-- `Program.cs`: მენიუ — სია, 18+, დამატება, Email-ის შეცვლა, წაშლა, `0` — გასვლა
-- Id და ასაკი — `int.TryParse`-ით: ასოებზე პროგრამა არ უნდა გაჩერდეს
+- **`Services/BookService`** — `DataContext` კონსტრუქტორით, ყველა მეთოდი async:
+  - `GetAllAsync` — სათაურით დალაგებული
+  - `SearchAsync(text)` — სათაურში **ან** ავტორში, ასოს ზომის მიუხედავად
+  - `AddAsync(title, author, year, copies)`
+  - `BorrowAsync(id)` — ეგზემპლარი −1; თუ 0-ია — `false` და არაფერი არ იცვლება
+  - `ReturnAsync(id)` — ეგზემპლარი +1
+  - `DeleteAsync(id)`
+- **მენიუ** `Program.cs`-ში: სია, ძებნა, დამატება, გატანა, დაბრუნება, წაშლა, `0` — გასვლა; წიგნს — **სიის ნომრით** ირჩევ
+- რიცხვები (`year`, `copies`, ნომერი) — `int.TryParse`-ით: ასოებზე პროგრამა არ ჩერდება
 
 ## ✓ მზადაა, როცა
 
-Program.cs-ში არცერთი `db.` არ წერია, და მენიუდან შეცვლილი Email SSMS-შიც ჩანს
+`Program.cs`-ში არცერთი `db.` არ წერია; 0 ეგზემპლარიანი წიგნის გატანა „❌ ხელმისაწვდომი არ არის“-ს ბეჭდავს; მენიუდან შეცვლილი რაოდენობა DBeaver-შიც ჩანს
 
 ## ⭐ ბონუსი
 
-- ძებნა გვარით: `Where(s => s.LastName.Contains(text))`
-- `CourseService` იმავე ნიმუშით და მენიუში პუნქტი „კურსები“
+- „ხელმისაწვდომი წიგნები“ — მხოლოდ `AvailableCopies > 0`; და ავტორების სია გამეორების გარეშე (`Select` + `Distinct`)
 
 ## 💡 მინიშნება
 
-`int.TryParse(Console.ReadLine(), out var id)` აბრუნებს `true`-ს, თუ რიცხვი შეიყვანეს, და `id`-ში წერს მას. `false`-ზე — დაწერე „არასწორი Id“ და მენიუს დაუბრუნდი.
+შეცვლას `Update()` არ სჭირდება: `FindAsync` → property-ის შეცვლა → `SaveChangesAsync`. ძებნა ორ სვეტში — `||` პირობაში: `Where(b => b.Title.ToLower().Contains(t) || b.Author.ToLower().Contains(t))`.
 
 ## ამოხსნა
 
-```csharp Services/StudentService.cs
-namespace SchoolDemo.Services;
+ორი მეთოდი — დანარჩენი TodoService-ის ნიმუშითაა.
 
-public class StudentService
+```csharp Services/BookService.cs !
+public async Task<List<Book>> SearchAsync(string text)
 {
-    private readonly DataContext _db = new DataContext();
-
-    public List<Student> GetAll() => _db.Students.ToList();
-
-    public List<Student> GetAdults() =>
-        _db.Students.Where(s => s.Age >= 18).OrderBy(s => s.Age).ToList();
-
-    public Student? GetById(int id) => _db.Students.Find(id);
-
-    public Student Add(Student student)
-    {
-        _db.Students.Add(student);
-        _db.SaveChanges();
-        return student;
-    }
-
-    // UpdateEmail, Delete — ქვემოთ
+    string t = text.ToLower();
+    return await _db.Books
+        .Where(b => b.Title.ToLower().Contains(t) || b.Author.ToLower().Contains(t))
+        .OrderBy(b => b.Title)
+        .ToListAsync();
 }
-```
 
-```csharp Services/StudentService.cs · UpdateEmail, Delete !
-public bool UpdateEmail(int id, string email)
+public async Task<bool> BorrowAsync(Guid id)
 {
-    var student = GetById(id);
-    if (student is null) return false;
+    Book? book = await _db.Books.FindAsync(id);
+    if (book == null || book.AvailableCopies == 0) return false;
 
-    student.Email = email;
-    _db.SaveChanges();
+    book.AvailableCopies--;
+    await _db.SaveChangesAsync();
     return true;
 }
-
-public bool Delete(int id)
-{
-    var student = GetById(id);
-    if (student is null) return false;
-
-    _db.Students.Remove(student);
-    _db.SaveChanges();
-    return true;
-}
-```
-
-```csharp Program.cs · მენიუ
-using SchoolDemo.Services;
-
-Console.OutputEncoding = System.Text.Encoding.UTF8;
-Console.InputEncoding = System.Text.Encoding.Unicode;
-
-var service = new StudentService();
-
-while (true)
-{
-    Console.WriteLine("\n1. სია  2. 18+  3. დამატება  4. Email  5. წაშლა  0. გასვლა");
-    Console.Write("არჩევანი: ");
-
-    switch (Console.ReadLine())
-    {
-        case "1": Print(service.GetAll()); break;
-        case "2": Print(service.GetAdults()); break;
-        case "3": AddStudent(); break;
-        case "4": ChangeEmail(); break;
-        case "5": DeleteStudent(); break;
-        case "0": return;
-        default: Console.WriteLine("არასწორი არჩევანი"); break;
-    }
-}
-
-void ChangeEmail()
-{
-    if (!TryReadInt("Id: ", out var id)) return;
-    Console.Write("ახალი Email: ");
-    var email = Console.ReadLine() ?? "";
-    Console.WriteLine(service.UpdateEmail(id, email) ? "✓ შეიცვალა" : "✗ ვერ მოიძებნა");
-}
-
-bool TryReadInt(string label, out int value)
-{
-    Console.Write(label);
-    if (int.TryParse(Console.ReadLine(), out value)) return true;
-    Console.WriteLine("✗ რიცხვი შეიყვანე");
-    return false;
-}
-
-// Print, AddStudent, DeleteStudent — იმავე ნიმუშით
-```
-
-```note
-Program.cs-ში `db.` აღარსად წერია: მენიუმ მხოლოდ ის იცის, **რა** უნდა გაკეთდეს (`service.UpdateEmail`), და არა — **როგორ** (Find, SaveChanges). `UpdateEmail` და `Delete` `bool`-ს აბრუნებს, ამიტომ მენიუ თვითონ წყვეტს, რა დაწეროს: „შეიცვალა“ თუ „ვერ მოიძებნა“.
 ```

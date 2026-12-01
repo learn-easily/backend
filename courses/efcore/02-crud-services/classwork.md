@@ -1,24 +1,21 @@
-# ContactsDemo — ტელეფონის წიგნი
+# TodoApp: მენიუ იზრდება — აირჩიე დონე
 
-დამოუკიდებლად · ~25 წთ
+ყველაფერი `TodoService`-ში + თითო პუნქტი მენიუში. `LogTo` ჩართული დატოვე და ნახე, რა SQL მიდის
 
 ## ნაბიჯები
 
-- პროექტი **ContactsDemo**, ბაზა **ContactsDb** — 4 ნაბიჯი, როგორც წინა ლექციაზე
-- Entity `Contact`: `Id`, `Name`, `Phone`, `Email`
-- `Services/ContactService`: `GetAll`, `GetById`, `Add`, `UpdatePhone`, `Delete`
-- `UpdatePhone` და `Delete` აბრუნებს `bool`-ს — იპოვა თუ არა
-- `Program.cs`: მენიუ 1–5, `0` — გასვლა
+- ⭐ **დარჩა N** — `CountOpenAsync()`: შეუსრულებლების რაოდენობა; მენიუს ყოველ ჩვენებაზე თავში — „⬜ დარჩა: 3“
+- ⭐⭐ **გასუფთავება** — `ClearDoneAsync()`: ყველა შესრულებულის წაშლა **ერთი** ბრძანებით (`ExecuteDeleteAsync`), აბრუნებს წაშლილების რაოდენობას
+- ⭐⭐⭐ **ბოლო კვირა** — `GetRecentAsync()`: ბოლო 7 დღეში შექმნილი დავალებები, ახლიდან ძველისკენ
 
 ## ✓ მზადაა, როცა
 
-მენიუს ყველა პუნქტი მუშაობს, და პროგრამის ხელახლა გაშვების შემდეგ ცვლილებები ისევ ჩანს
+კონსოლის ლოგში ⭐ → `SELECT count(*) …`, ⭐⭐ → ერთი `DELETE … WHERE "IsDone"` (არა თითო DELETE თითო სტრიქონზე), ⭐⭐⭐ → `WHERE "CreatedAt" >= @…`
 
 ## ⭐ ბონუსი
 
-- მენიუს პუნქტი „ძებნა“: `Where(c => c.Name.Contains(text))`
-- ცარიელი სახელით კონტაქტი არ დაემატოს
+- ძებნა PostgreSQL-ის `ILIKE`-ით: `EF.Functions.ILike(t.Title, $"%{text}%")` — შეადარე SQL ლოგში `ToLower().Contains`-ს
 
-## 💡 რჩევა
+## 💡 მინიშნება
 
-TodoDemo თქვენი ნიმუშია: ჯერ სერვისი და მისი მეთოდები, მერე მენიუ. Program.cs-ში `db.` არ უნდა ეწეროს — ბაზასთან მხოლოდ სერვისი ლაპარაკობს.
+`CountAsync`-ს პირობა პირდაპირ გადაეცემა: `CountAsync(t => !t.IsDone)`. თარიღი პირობაში — ჯერ ცვლადში: `DateTime from = DateTime.UtcNow.AddDays(-7);`, მერე `Where(t => t.CreatedAt >= from)`.
