@@ -1,0 +1,38 @@
+{
+  "title": "Authorization: ვის რა შეუძლია",
+  "repo": "aspnet-api-15-authorization",
+  "why": "14-ის შემდეგ API-მ იცის, ვინ არის მოთხოვნის ავტორი, მაგრამ ჯერ ყველას ყველაფერს უშვებს: სტუდენტს შეუძლია კურსი წაშალოს და სხვა სტუდენტების Email-ები ნახოს. დღეს ვწყვეტთ, ვის რა შეუძლია. ჯერ ყველაფერს დავკეტავთ და მხოლოდ საჭიროს გავხსნით. როლებს policy-ებად ვაქცევთ და endpoint-ებს მივაბამთ. მერე R5-ს ვიწყებთ: „მხოლოდ ამ ჯგუფის ლექტორი“. ამ კითხვაზე პასუხი როლზე კი არა, კონკრეტულ ჯგუფზეა დამოკიდებული, ამიტომ endpoint-ზე ვერ დაიწერება. ამისთვის resource-based authorization გვჭირდება.",
+  "outcomes": [
+    "authentication vs authorization · 401 vs 403",
+    "secure by default: fallback policy · `AllowAnonymous`",
+    "როლები და policy-ები: `AddAuthorizationBuilder`, `RequireRole` · `RequireAuthorization` ჯგუფზე და endpoint-ზე",
+    "`CurrentUser` — მიმდინარე მომხმარებელი claims-იდან handler-ში (`IHttpContextAccessor`)",
+    "resource-based authorization: requirement + `AuthorizationHandler<TRequirement, TResource>` · R5 · 403 ProblemDetails-ით"
+  ],
+  "review": [
+    {
+      "q": "401 თუ 403: token არ არის · token ვადაგასულია · სტუდენტი კურსს ქმნის · ლექტორი სხვის ჯგუფს ხსნის?",
+      "a": "401 · 401 · 403 · 403 · 401 — ვინ ხარ, ვერ დავადგინეთ · 403 — ვიცით ვინც ხარ, მაგრამ ეს შენ არ შეგიძლია"
+    },
+    {
+      "q": "რა არის fallback policy და რატომ ჯობია „ყველაფერი დაკეტილია, ვხსნით საჭიროს“?",
+      "a": "policy, რომელიც მოქმედებს endpoint-ზე, სადაც authorization არაფერი წერია · ახალი endpoint დაცულია მაშინაც, თუ `RequireAuthorization` დაგავიწყდა · დავიწყება იწვევს 401-ს და არა მონაცემის გაჟონვას · გამონაკლისი — `AllowAnonymous` (login, Scalar)"
+    },
+    {
+      "q": "რატომ policy და არა `RequireRole(\"Manager\")` პირდაპირ endpoint-ზე?",
+      "a": "წესს სახელი აქვს და ერთ ადგილას იწერება (`Program.cs`) · ხვალ „მენეჯერი ან ადმინი“ — ერთი ხაზი იცვლება და არა 15 endpoint · სახელები `Policies` კლასშია — სტრიქონში შეცდომა არ მოგივა"
+    },
+    {
+      "q": "რატომ ვერ დავწერთ R5-ს („მხოლოდ ამ ჯგუფის ლექტორი“) `RequireAuthorization`-ით endpoint-ზე?",
+      "a": "endpoint-ის policy მოთხოვნამდე მოწმდება, როცა ჯგუფი ჯერ არ ჩატვირთულა · პასუხი კონკრეტულ ჯგუფზეა დამოკიდებული (`group.LecturerId`) · ამიტომ handler-ში ჯერ ჯგუფს ვტვირთავთ, მერე `IAuthorizationService.AuthorizeAsync(user, group, policy)`"
+    },
+    {
+      "q": "რისთვის გვჭირდება `CurrentUser` და რატომ Scoped?",
+      "a": "handler-ს სჭირდება, ვინ არის მომხმარებელი (Id, როლი, LecturerId), ისე, რომ HttpContext-ს პირდაპირ არ შეეხოს · claims-ის წაკითხვა ერთ ადგილას · Scoped — ერთი მოთხოვნა, ერთი მომხმარებელი"
+    },
+    {
+      "q": "UI-ში ღილაკი „წაშლა“ სტუდენტს არ უჩანს. საკმარისია?",
+      "a": "არა · UI-ს დამალვა მხოლოდ მოხერხებულობაა, დაცვა არ არის · ნებისმიერი Scalar-ით / curl-ით პირდაპირ გამოიძახებს API-ს · დაცვა ყოველთვის სერვერზეა"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "title": "ვალიდაცია და MediatR",
+  "repo": "aspnet-api-16-validation-mediatr",
+  "why": "კურსს ცარიელი სახელით და 60 კვირით ვქმნით და ვიღებთ მხოლოდ ერთ შეცდომას: „სახელი სავალდებულოა“. ვასწორებთ, ვგზავნით და ახლა მეორე შეცდომას ვიღებთ. frontend-ს ყველა არასწორი ველი ერთად სჭირდება, რომ ფორმაში ყველა მონიშნოს. ამიტომ ვალიდაცია entity-მდე უნდა მოხდეს, თითოეული ველის მიხედვით. მაგრამ validator-ის ხელით გამოძახება 15 handler-ში ისევ 15 ასლი იქნება. დღეს ორ რამეს ვაკეთებთ: ვწერთ validator-ებს FluentValidation-ით და slice-ებს MediatR-ზე გადავიყვანთ. ასე ყველა მოთხოვნა ერთ გზას გაივლის, რომელზეც ვალიდაციას და ლოგს ერთხელ ჩავსვამთ.",
+  "outcomes": [
+    "FluentValidation: წესები, ყველა ველის შეცდომა ერთად → ValidationProblem (400, `errors`)",
+    "validator vs entity: მოთხოვნის ფორმა vs ბიზნეს-წესი — ორივე საჭიროა",
+    "MediatR 12.x (MIT): `IRequest<Result<T>>`, `IRequestHandler`, `ISender` · Command / Query",
+    "pipeline behavior: `ValidationBehavior`, `LoggingBehavior` — ერთ ადგილას, ყველა request-ზე",
+    "middleware vs pipeline behavior: HTTP-ის დონე vs use case-ის დონე"
+  ],
+  "review": [
+    {
+      "q": "რას ამოწმებს validator და რას — entity? რატომ ორივე?",
+      "a": "validator — მოთხოვნის ფორმას: ცარიელი, სიგრძე, ფორმატი, დიაპაზონი; ყველა ველს ერთად, frontend-ისთვის · entity — ბიზნეს-წესს და არის ბოლო დაცვა: entity-ს არასწორ მდგომარეობაში ვერავინ შექმნის, თუნდაც validator-ს გვერდი აუაროს · ბაზასთან შემოწმება (უნიკალურობა) — handler-ში"
+    },
+    {
+      "q": "რა არის mediator და რას აძლევს VSA-ს?",
+      "a": "ობიექტი, რომლის გავლითაც გამომძახებელი request-ს აგზავნის და მისი handler-ი არ იცის (`ISender.Send(command)`) · endpoint აღარ არის მიბმული handler-ის კლასზე · ყველა request ერთ გზას გადის — მასზე behavior-ები ჯდება · handler-ები ავტომატურად რეგისტრირდება"
+    },
+    {
+      "q": "Command vs Query?",
+      "a": "Command ცვლის მდგომარეობას (Create, Update, Delete, Enroll) · Query მხოლოდ კითხულობს (GetById, GetAll) · სახელიდანვე ჩანს, რას აკეთებს request · ეს CQRS-ის პირველი ნაბიჯია"
+    },
+    {
+      "q": "middleware თუ pipeline behavior: დრო ყველა HTTP მოთხოვნაზე · ვალიდაცია · 503 · ტრანზაქცია command-ზე?",
+      "a": "middleware — HTTP-ის დონე: ყველა მოთხოვნა, `HttpContext`, 404-იც (დრო, 503, exception) · behavior — use case-ის დონე: მხოლოდ MediatR request-ები, ტიპიზებული request და Result (ვალიდაცია, request-ის ლოგი, ტრანზაქცია)"
+    },
+    {
+      "q": "რატომ MediatR 12.x და არა უახლესი?",
+      "a": "13-დან MediatR კომერციული ლიცენზიით ვრცელდება · 12.5.0 ბოლო MIT ვერსიაა · სასწავლოდ და მცირე პროექტებისთვის საკმარისია · ალტერნატივები: Wolverine, Mediator (source generator), ან საკუთარი მარტივი dispatcher"
+    },
+    {
+      "q": "behavior-ების რიგი: Logging → Validation. პირიქით რა მოხდებოდა?",
+      "a": "behavior-ები middleware-ებივით ჯაჭვია: პირველი რეგისტრირებული — გარეთ · Logging გარეთ ხედავს ვალიდაციის შეცდომასაც (`→ Validation`) · პირიქით რომ იყოს, ვალიდაციაზე ჩავარდნილი request ლოგში საერთოდ არ გამოჩნდებოდა"
+    }
+  ]
+}

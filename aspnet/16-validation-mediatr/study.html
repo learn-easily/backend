@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📖 ვალიდაცია და MediatR — კონსპექტი</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet"><script>(()=>{const d=document.documentElement,K="lectures:theme";try{d.dataset.theme=localStorage.getItem(K)||"light"}catch(e){d.dataset.theme="light"}window.toggleTheme=()=>{const t=d.dataset.theme==="dark"?"light":"dark";d.dataset.theme=t;try{localStorage.setItem(K,t)}catch(e){}};document.addEventListener("click",e=>{const b=e.target.closest(".themebtn");if(b){b.blur();toggleTheme()}});addEventListener("storage",e=>{if(e.key===K)d.dataset.theme=e.newValue||"light"})})()</script>
+<script>/* სტუდენტი (კოდი არ აქვს) → მხოლოდ კონსპექტი: პრეზენტაციის ბმულები იმალება, „უკან“ → /notes/ */try{if(!localStorage.getItem('lectures:code'))document.documentElement.classList.add('student')}catch(e){document.documentElement.classList.add('student')}</script>
+<style>
+:root{--bg:#fbf8f3;--card:#fff;--ink:#1e2132;--ink2:#3b3f54;--muted:#7b8096;--line:#e6dfd2;--accent:#6d28d9;--accent-soft:#f3effe;--teal:#0d9488;
+  --green:#15803d;--amber:#b45309;--mono:"JetBrains Mono",ui-monospace,monospace;--sans:"Noto Sans Georgian",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17.5px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+/* top bar */
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .back{font:600 14px var(--mono);color:var(--muted);text-decoration:none;white-space:nowrap}
+.top .back:hover{color:var(--ink)}
+.top .ttl{flex:1;min-width:0;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .ttl small{font:500 13px var(--mono);color:var(--muted);margin-right:8px}
+.btn{font:700 14px var(--sans);text-decoration:none;border-radius:10px;padding:7px 14px;white-space:nowrap;border:1px solid var(--line);color:var(--ink);background:var(--card);cursor:pointer}
+.btn.play{background:var(--accent);border-color:var(--accent);color:var(--xc-fff,#fff)}
+.live{display:none;align-items:center;gap:8px;font:600 13px var(--mono);color:var(--teal);background:var(--xb-e6f6f4,#e6f6f4);border:1px solid var(--xb-bfe7e2,#bfe7e2);border-radius:999px;padding:5px 12px;cursor:pointer}
+.live.on{display:flex}
+.live .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);animation:pulse 1.6s infinite}
+.live.off{color:var(--muted);background:var(--card);border-color:var(--line)}.live.off .dot{background:var(--muted);animation:none}
+@keyframes pulse{50%{opacity:.3}}
+/* layout */
+.wrap{display:grid;grid-template-columns:230px minmax(0,1000px);gap:44px;justify-content:center;padding:32px 28px 120px}
+nav.toc{position:sticky;top:84px;align-self:start;font-size:14px;line-height:1.45}
+nav.toc .h{font:700 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+nav.toc a{display:block;color:var(--ink2);text-decoration:none;padding:6px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--accent)}
+nav.toc a.cur{color:var(--accent);border-left-color:var(--accent);font-weight:700}
+nav.toc .mats{margin-top:22px;display:flex;flex-direction:column;gap:6px}
+nav.toc .mats a{border:0;padding:2px 0;font:500 13px var(--mono);color:var(--teal);word-break:break-all}
+header.hero{margin-bottom:8px}
+header.hero .k{font:600 14px var(--mono);color:var(--accent)}
+header.hero h1{font-size:38px;line-height:1.2;margin:6px 0 10px;letter-spacing:-.01em}
+header.hero p{color:var(--muted);margin:0;font-size:15.5px}
+header.hero kbd{font:500 12px var(--mono);border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--card)}
+h2.sec{font-size:15px;font:700 13px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:48px 0 6px;padding-top:18px;border-top:1px solid var(--line)}
+/* blocks */
+.blk{position:relative;padding:14px 0 6px 22px;margin-left:-22px;border-left:3px solid transparent;transition:border-color .3s,background .3s;border-radius:0 12px 12px 0}
+.blk.cur{border-left-color:var(--accent);background:linear-gradient(90deg,var(--accent-soft),transparent 70%)}
+.anchor{position:absolute;top:0}
+.bh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.bh h3{font-size:22px;line-height:1.35;margin:4px 0 6px}
+.chip{flex:none;font:600 12px var(--mono);color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--card)}
+.chip:hover{color:var(--accent);border-color:var(--accent)}
+.blk h2{font-size:26px;line-height:1.3;margin:6px 0 10px}
+.blk h3:not(.bh h3){font-size:19px;margin:22px 0 6px}
+.blk h4{font-size:17px;margin:18px 0 4px}
+.blk p{margin:10px 0}
+.blk ul,.blk ol{padding-left:24px;margin:8px 0}
+.blk li{margin:4px 0}
+.blk strong{color:var(--ink)}
+.blk :not(pre)>code{font:600 .86em var(--mono);background:var(--xb-f1ece3,#f1ece3);border-radius:6px;padding:1px 6px;color:var(--xc-5b21b6,#5b21b6)}
+.blk table{border-collapse:collapse;margin:14px 0;font-size:15.5px;width:100%;display:block;overflow-x:auto}
+.blk th,.blk td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+.blk th{background:var(--xb-f6f1e8,#f6f1e8)}
+/* code */
+.codebox{margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--xb-fffdf9,#fffdf9)}
+.codebox .ch,.prompt .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 14px;font:600 12.5px var(--mono);color:var(--muted);background:var(--xb-f6f1e8,#f6f1e8);border-bottom:1px solid var(--line)}
+.copy{font:600 12px var(--mono);border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:7px;padding:3px 10px;cursor:pointer}
+.copy:hover{border-color:var(--ink)}
+.copy.ok{color:var(--green);border-color:var(--green)}
+pre.code{margin:0;padding:12px 0;overflow-x:auto;font:14px/1.65 var(--mono)}
+pre.code .ln{display:block;padding:0 16px;white-space:pre}
+.code .ttl{background:var(--bg2);color:var(--muted)}
+.code .ln.hl{background:rgba(109,40,217,.07);box-shadow:inset 3px 0 0 var(--net)}
+.code .ln.dim{opacity:.42}
+.code .k,.code .kd,.code .kn,.code .kr,.code .kc{color:#7c3aed}
+.code .kt{color:#2563eb}
+.code .s,.code .s1,.code .s2,.code .sa,.code .se,.code .si,.code .sd{color:var(--xc-15803d,#15803d)}
+.code .c,.code .c1,.code .cm,.code .cp,.code .ch{color:#8b8fa3}
+.code .m,.code .mi,.code .mf,.code .mh{color:var(--xc-c2410c,#c2410c)}
+.code .nf,.code .fm{color:#1d4ed8}
+.code .nc,.code .nn,.code .nt,.code .nd{color:var(--xc-b45309,#b45309)}
+.code .na{color:#7c3aed} .code .nb{color:var(--xc-0e7490,#0e7490)}
+.code .o,.code .p{color:var(--xc-64748b,#64748b)}
+.code .nv,.code .nx{color:var(--ink)}
+.code .go{color:var(--xc-64748b,#64748b)}
+/* prompt */
+.prompt{margin:16px 0;border:1px solid var(--xb-ddd2fb,#ddd2fb);border-radius:12px;overflow:hidden;background:var(--accent-soft)}
+.prompt .ph{background:var(--xb-ebe3fd,#ebe3fd);border-color:var(--xb-ddd2fb,#ddd2fb);color:var(--accent)}
+.prompt .pb{padding:12px 16px;white-space:pre-wrap;font-size:15.5px;line-height:1.6;color:var(--ink2)}
+/* self check */
+.selfcheck{margin:16px 0;border:1px solid var(--xb-cfe9d6,#cfe9d6);border-radius:12px;background:var(--xb-f3fbf5,#f3fbf5);padding:12px 16px}
+.selfcheck .sh{font-weight:700;color:var(--green);margin-bottom:6px}
+.selfcheck .sh small{font-weight:400;color:var(--muted);font-size:13.5px;margin-left:6px}
+.selfcheck details{border-top:1px solid var(--xb-dcefe1,#dcefe1);padding:8px 0}
+.selfcheck summary{cursor:pointer;font-weight:600;list-style:none;padding-left:26px;position:relative}
+.selfcheck summary::-webkit-details-marker{display:none}
+.selfcheck summary::before{content:"?";position:absolute;left:0;top:2px;width:18px;height:18px;border-radius:50%;background:var(--green);color:var(--xc-fff,#fff);font:700 12px/18px var(--mono);text-align:center}
+.selfcheck details[open] summary::before{content:"✓"}
+.selfcheck .ans{padding:6px 0 2px 26px;color:var(--ink2)}
+/* terms */
+.terms{margin:16px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 16px}
+.terms .th{font-weight:700;margin-bottom:6px}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0}
+.terms dt{font:600 14.5px var(--mono);color:var(--accent)}
+.terms dd{margin:0;color:var(--ink2)}
+/* callouts */
+.callout{display:flex;gap:12px;margin:14px 0;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.callout .ci{font-size:20px;line-height:1.6}
+.callout>div>p:first-child{margin-top:0}.callout>div>p:last-child{margin-bottom:0}
+.callout.warn{background:var(--xb-fff8eb,#fff8eb);border-color:var(--xb-f6dfb5,#f6dfb5)}
+.callout.note{background:var(--xb-eef5ff,#eef5ff);border-color:var(--xb-cfe0fb,#cfe0fb)}
+@media (max-width:980px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:0;padding:20px 16px 100px}
+  nav.toc{position:static;margin-bottom:12px}
+  nav.toc details{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px}
+  nav.toc details>summary{cursor:pointer;font-weight:700}
+  nav.toc .h{display:none}
+  header.hero h1{font-size:30px}
+  .blk{padding-left:14px;margin-left:-14px}
+  .top .ttl small{display:none}
+  .terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:8px}
+}
+@media (min-width:981px){nav.toc details>summary{display:none}}
+@media print{.top,nav.toc,.copy,.chip,.live{display:none}.wrap{display:block;padding:0}.selfcheck details{display:block}.blk.cur{background:none}}
+/* მუქი თემა — დანარჩენ ფერებს build.py-ის themeify() ცვლის */
+html[data-theme=dark]{color-scheme:dark;--bg:#16181d;--card:#1e2128;--ink:#e6e2da;--ink2:#bebab1;--muted:#8a8e98;--line:#2d313b;
+  --accent:#ab9ff2;--accent-soft:#272439;--teal:#72bfb3;--green:#8fc8a1;--amber:#dfa96e}
+html[data-theme=dark] .codebox{background:#1a1d23}
+.themebtn .d{display:none}html[data-theme=dark] .themebtn .l{display:none}html[data-theme=dark] .themebtn .d{display:inline}
+html.student .for-lecturer,html:not(.student) .for-student,html.student .btn.play,html.student .chip,html.student .live{display:none!important}
+</style><style>html[data-theme=dark]{--xb-bfe7e2:#2d5d57;--xb-cfe0fb:#2d3f5d;--xb-cfe9d6:#2d5d3a;--xb-dcefe1:#2d5d39;--xb-ddd2fb:#3a2d5d;--xb-e6f6f4:#1d3532;--xb-ebe3fd:#241d35;--xb-eef5ff:#1d2735;--xb-f1ece3:#3c414d;--xb-f3fbf5:#1d3523;--xb-f6dfb5:#5d4c2d;--xb-f6f1e8:#1d2027;--xb-fff8eb:#352c1d;--xb-fffdf9:#1e2128;--xc-0e7490:#adddeb;--xc-15803d:#adebc4;--xc-5b21b6:#c5adeb;--xc-64748b:#c4cbd4;--xc-b45309:#ebc8ad;--xc-c2410c:#ebbfad;--xc-fff:#16181d}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" id="back" href="../../">← ლექციები</a>
+  <script>if(document.documentElement.classList.contains('student')){const b=document.getElementById('back');b.href='../../notes/';b.textContent='← კონსპექტები'}</script>
+  <div class="ttl"><small>ASP.NET · 16</small>ვალიდაცია და MediatR</div>
+  <button class="live" id="live" type="button" title="ჩართული: ტექსტი პრეზენტაციას მიჰყვება"><span class="dot"></span><span class="lt">მიჰყვება სლაიდებს</span></button>
+  <button class="themebtn btn" type="button" title="ღია / მუქი თემა (T)"><span class="l">🌙</span><span class="d">☀️</span></button>
+  <a class="btn play" href="index.html">▶ პრეზენტაცია</a>
+</div>
+<div class="wrap">
+  <nav class="toc"><details id="tocd"><summary>სარჩევი</summary><div class="h">სარჩევი</div><a href="#sec-1">გამეორება</a><a href="#sec-2">საშინაოს განხილვა</a><a href="#sec-3">დღის თემა</a><a href="#sec-4">1 · ვალიდაცია</a><a href="#sec-5">2 · MediatR</a><a href="#sec-6">საშინაოსთვის</a><a href="#sec-7">შეჯამება</a><a href="#sec-8">საშინაო</a><div class="mats"></div></details></nav>
+  <main>
+    <header class="hero">
+      <div class="k">📖 კონსპექტი · ASP.NET · ლექცია 16</div>
+      <h1>ვალიდაცია და MediatR</h1>
+      <p class="for-student">წაიკითხე ლექციის შემდეგ ან სახლში. კოდი და AI-ს პრომპტები კოპირდება ერთი დაჭერით.</p>
+      <p class="for-lecturer">წაიკითხე ლექციის შემდეგ, ან პრეზენტაციასთან ერთად: პრეზენტაციაში დააჭირე <kbd>P</kbd> და ეს გვერდი სლაიდებს გაჰყვება. კოდი და AI-ს პრომპტები კოპირდება ერთი დაჭერით.</p>
+    </header>
+    <h2 class="sec" id="sec-1">გამეორება</h2>
+<article class="blk" data-slides="1,2"><span class="anchor" id="s-1"></span><span class="anchor" id="s-2"></span><div class="bh"><h3>გავიხსენოთ წინა ლექცია</h3><a class="chip" href="index.html#/1" data-go="1" title="პრეზენტაციაში გახსნა">სლაიდი 1</a></div>
+<p>ლექცია 15 — <strong>Authorization: ვის რა შეუძლია</strong>. ახალ თემამდე ვამოწმებთ, რა დაგვამახსოვრდა. ჯერ თვითონ უპასუხე, მერე გახსენი პასუხი. თუ რომელიმე გაგიჭირდა, <a href="../15-authorization/study.html">წინა ლექციის კონსპექტს</a> გადახედე.</p>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary>401 თუ 403: token არ არის · token ვადაგასულია · სტუდენტი კურსს ქმნის · ლექტორი სხვის ჯგუფს ხსნის?</summary><div class="ans">401 · 401 · 403 · 403 · 401 — ვინ ხარ, ვერ დავადგინეთ · 403 — ვიცით ვინც ხარ, მაგრამ ეს შენ არ შეგიძლია</div></details><details><summary>რა არის fallback policy და რატომ ჯობია „ყველაფერი დაკეტილია, ვხსნით საჭიროს“?</summary><div class="ans">policy, რომელიც მოქმედებს endpoint-ზე, სადაც authorization არაფერი წერია · ახალი endpoint დაცულია მაშინაც, თუ <code>RequireAuthorization</code> დაგავიწყდა · დავიწყება იწვევს 401-ს და არა მონაცემის გაჟონვას · გამონაკლისი — <code>AllowAnonymous</code> (login, Scalar)</div></details><details><summary>რატომ policy და არა <code>RequireRole("Manager")</code> პირდაპირ endpoint-ზე?</summary><div class="ans">წესს სახელი აქვს და ერთ ადგილას იწერება (<code>Program.cs</code>) · ხვალ „მენეჯერი ან ადმინი“ — ერთი ხაზი იცვლება და არა 15 endpoint · სახელები <code>Policies</code> კლასშია — სტრიქონში შეცდომა არ მოგივა</div></details><details><summary>რატომ ვერ დავწერთ R5-ს („მხოლოდ ამ ჯგუფის ლექტორი“) <code>RequireAuthorization</code>-ით endpoint-ზე?</summary><div class="ans">endpoint-ის policy მოთხოვნამდე მოწმდება, როცა ჯგუფი ჯერ არ ჩატვირთულა · პასუხი კონკრეტულ ჯგუფზეა დამოკიდებული (<code>group.LecturerId</code>) · ამიტომ handler-ში ჯერ ჯგუფს ვტვირთავთ, მერე <code>IAuthorizationService.AuthorizeAsync(user, group, policy)</code></div></details><details><summary>რისთვის გვჭირდება <code>CurrentUser</code> და რატომ Scoped?</summary><div class="ans">handler-ს სჭირდება, ვინ არის მომხმარებელი (Id, როლი, LecturerId), ისე, რომ HttpContext-ს პირდაპირ არ შეეხოს · claims-ის წაკითხვა ერთ ადგილას · Scoped — ერთი მოთხოვნა, ერთი მომხმარებელი</div></details><details><summary>UI-ში ღილაკი „წაშლა“ სტუდენტს არ უჩანს. საკმარისია?</summary><div class="ans">არა · UI-ს დამალვა მხოლოდ მოხერხებულობაა, დაცვა არ არის · ნებისმიერი Scalar-ით / curl-ით პირდაპირ გამოიძახებს API-ს · დაცვა ყოველთვის სერვერზეა</div></details></div></article>
+<h2 class="sec" id="sec-2">საშინაოს განხილვა</h2>
+<article class="blk" data-slides="3"><span class="anchor" id="s-3"></span><div class="bh"><h3>საშინაოს განხილვა</h3><a class="chip" href="index.html#/3" data-go="3" title="პრეზენტაციაში გახსნა">სლაიდი 3</a></div>
+<p>წინა ლექციის საშინაო: <strong>შენი სფერო: ვის რა შეუძლია</strong>. ქვემოთ არის ერთ-ერთი სწორი ამოხსნა. შენი კოდი შეიძლება სხვანაირად იყოს დაწერილი — მთავარია, მოთხოვნები სრულდებოდეს.</p>
+<h3>მოთხოვნები</h3>
+<ul>
+<li>fallback policy: ყველაფერი დაკეტილია · <code>AllowAnonymous</code> — მხოლოდ login და Scalar / OpenAPI</li>
+<li><code>Policies</code> კლასი · სამი როლის policy შენი სფეროს სახელებით</li>
+<li><strong>ცხრილი README-ში:</strong> ყოველი endpoint → ვის შეუძლია · მერე კოდი ცხრილის მიხედვით</li>
+<li>ცვლილებები — მხოლოდ „მენეჯერი“ · პერსონალური მონაცემი (ადამიანების სია, Email) — მხოლოდ „მენეჯერი“</li>
+<li><code>CurrentUser</code> · <code>/api/auth/me</code> მისით</li>
+<li>R5 შენს სფეროში: <code>…Requirement</code> + <code>AuthorizationHandler&lt;…, შენი „ჯგუფი“&gt;</code> · endpoint „ჯგუფის წევრები“ — „მენეჯერი“ ან <strong>ამ</strong> „ჯგუფის“ პასუხისმგებელი · სხვა → 403</li>
+</ul>
+<h3>ამოხსნა</h3>
+<p>ლექტორის LMS-ში (ნიმუში): „ჩემი ჯგუფები“ — ერთი query, როლის მიხედვით სხვადასხვა ფილტრი.</p>
+<div class="codebox"><div class="ch"><span>Features/Groups/GetMyGroups/GetMyGroupsHandler.cs · HandleAsync</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="o">&lt;</span><span class="n">List</span><span class="o">&lt;</span><span class="n">GroupResponse</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">HandleAsync</span><span class="p">(</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">IQueryable</span><span class="o">&lt;</span><span class="n">Group</span><span class="o">&gt;</span><span class="w"> </span><span class="n">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_db</span><span class="p">.</span><span class="n">Groups</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">_currentUser</span><span class="p">.</span><span class="n">Role</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Role</span><span class="p">.</span><span class="n">Lecturer</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="n">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">query</span><span class="p">.</span><span class="n">Where</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">LecturerId</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">_currentUser</span><span class="p">.</span><span class="n">LecturerId</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="nf">if</span><span class="w"> </span><span class="p">(</span><span class="n">_currentUser</span><span class="p">.</span><span class="n">Role</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Role</span><span class="p">.</span><span class="n">Student</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="n">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">query</span><span class="p">.</span><span class="n">Where</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">Enrollments</span><span class="p">.</span><span class="n">Any</span><span class="p">(</span><span class="n">e</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">StudentId</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">_currentUser</span><span class="p">.</span><span class="n">StudentId</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">groups</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">query</span><span class="p">.</span><span class="n">OrderBy</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">StartDate</span><span class="p">)</span><span class="p">.</span><span class="n">ToListAsync</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">groups</span><span class="p">.</span><span class="n">Select</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">ToResponse</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">.</span><span class="n">ToList</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary>აქ რატომ არ გვჭირდება <code>IAuthorizationService</code> და <code>GroupLecturerHandler</code>?</summary><div class="ans">ჩვენ არ ვამოწმებთ, შეიძლება თუ არა <strong>ერთი</strong> ჯგუფის ნახვა — ჩვენ ვფილტრავთ სიას. ფილტრი SQL-ში ხდება და „სხვისი“ ჯგუფი საერთოდ არ ჩაიტვირთება</div></details><details><summary><code>_currentUser.LecturerId</code> <code>Guid?</code>-ია. რა მოხდება, თუ ლექტორის token-ში <code>lecturer_id</code> არ წერია?</summary><div class="ans"><code>g.LecturerId == null</code> არცერთ ჯგუფს არ ემთხვევა — ცარიელი სია. უსაფრთხო შედეგია: შეცდომისას ნაკლები ჩანს და არა მეტი</div></details></div></article>
+<h2 class="sec" id="sec-3">დღის თემა</h2>
+<article class="blk" data-slides="4"><span class="anchor" id="s-4"></span><div class="bh"><h3>დღის თემა: ვალიდაცია და MediatR</h3><a class="chip" href="index.html#/4" data-go="4" title="პრეზენტაციაში გახსნა">სლაიდი 4</a></div>
+<p>კურსს ცარიელი სახელით და 60 კვირით ვქმნით და ვიღებთ მხოლოდ ერთ შეცდომას: „სახელი სავალდებულოა“. ვასწორებთ, ვგზავნით და ახლა მეორე შეცდომას ვიღებთ. frontend-ს ყველა არასწორი ველი ერთად სჭირდება, რომ ფორმაში ყველა მონიშნოს. ამიტომ ვალიდაცია entity-მდე უნდა მოხდეს, თითოეული ველის მიხედვით. მაგრამ validator-ის ხელით გამოძახება 15 handler-ში ისევ 15 ასლი იქნება. დღეს ორ რამეს ვაკეთებთ: ვწერთ validator-ებს FluentValidation-ით და slice-ებს MediatR-ზე გადავიყვანთ. ასე ყველა მოთხოვნა ერთ გზას გაივლის, რომელზეც ვალიდაციას და ლოგს ერთხელ ჩავსვამთ.</p>
+<p><strong>ლექციის ბოლოს შეძლებ:</strong></p>
+<ul>
+<li>FluentValidation: წესები, ყველა ველის შეცდომა ერთად → ValidationProblem (400, <code>errors</code>)</li>
+<li>validator vs entity: მოთხოვნის ფორმა vs ბიზნეს-წესი — ორივე საჭიროა</li>
+<li>MediatR 12.x (MIT): <code>IRequest&lt;Result&lt;T&gt;&gt;</code>, <code>IRequestHandler</code>, <code>ISender</code> · Command / Query</li>
+<li>pipeline behavior: <code>ValidationBehavior</code>, <code>LoggingBehavior</code> — ერთ ადგილას, ყველა request-ზე</li>
+<li>middleware vs pipeline behavior: HTTP-ის დონე vs use case-ის დონე</li>
+</ul></article>
+<article class="blk" data-slides="5"><span class="anchor" id="s-5"></span><div class="bh"><h3>პრობლემა: ერთი შეცდომა ერთ ჯერზე</h3><a class="chip" href="index.html#/5" data-go="5" title="პრეზენტაციაში გახსნა">სლაიდი 5</a></div>
+<div class="codebox"><div class="ch"><span>POST /api/courses</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="p">{</span><span class="w"> </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span><span class="w"> </span><span class="nt">"durationWeeks"</span><span class="p">:</span><span class="w"> </span><span class="mi">60</span><span class="w"> </span><span class="p">}</span></span></code></pre></div>
+<p>→ 400 <code>Course.TitleRequired</code>. ასწორებ, აგზავნი → 400 <code>Course.InvalidDuration</code>. ერთი ფორმისთვის ორი მოთხოვნა — frontend-ს კი ყველა არასწორი ველი <strong>ერთად</strong> სჭირდება, რომ ფორმაში ყველა მონიშნოს.</p>
+<ul>
+<li>entity (<code>Course.Create</code>) პირველ შეცდომაზე ჩერდება — და ასეც უნდა: მისი საქმე <strong>წესია</strong> (არასწორი კურსი არ უნდა არსებობდეს), არა ფორმის ველების ჩამოთვლა.</li>
+<li>validator-ის ხელით გამოძახება 15 handler-ში — 15 ასლი. 12-ში Stopwatch-ზე იგივე ვნახეთ: რაც ყველა მოთხოვნას ეხება, handler-ის საქმე არ არის.</li>
+</ul>
+<p>დღეს: <strong>FluentValidation</strong> — ველების შეცდომები ერთად. <strong>MediatR</strong> — ყველა request ერთ გზას გადის და ვალიდაციას მასზე ერთხელ ჩავსვამთ.</p></article>
+<h2 class="sec" id="sec-4">1 · ვალიდაცია</h2>
+<article class="blk" data-slides="6"><span class="anchor" id="s-6"></span><div class="bh"><h3>ნაწილი 1 · FluentValidation</h3><a class="chip" href="index.html#/6" data-go="6" title="პრეზენტაციაში გახსნა">სლაიდი 6</a></div>
+<p>ჯერ ვწერთ validator-ს და ვხედავთ, რომელი შემოწმება სად ეკუთვნის: validator-ს, entity-ს თუ handler-ს.</p></article>
+<article class="blk" data-slides="7"><span class="anchor" id="s-7"></span><div class="bh"><h3>validator: წესები ველების მიხედვით</h3><a class="chip" href="index.html#/7" data-go="7" title="პრეზენტაციაში გახსნა">სლაიდი 7</a></div>
+<div class="codebox"><div class="ch"><span>Features/Courses/CreateCourse/CreateCourseValidator.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">CreateCourseValidator</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">AbstractValidator</span><span class="o">&lt;</span><span class="n">CreateCourseCommand</span><span class="o">&gt;</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="nf">CreateCourseValidator</span><span class="p">(</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">RuleFor</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">Title</span><span class="p">)</span><span class="p">.</span><span class="n">NotEmpty</span><span class="p">(</span><span class="p">)</span><span class="p">.</span><span class="n">MaximumLength</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="n">RuleFor</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">Description</span><span class="p">)</span><span class="p">.</span><span class="n">MaximumLength</span><span class="p">(</span><span class="mi">1000</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="n">RuleFor</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">DurationWeeks</span><span class="p">)</span><span class="p">.</span><span class="n">InclusiveBetween</span><span class="p">(</span><span class="n">Course</span><span class="p">.</span><span class="n">MinWeeks</span><span class="p">,</span><span class="w"> </span><span class="n">Course</span><span class="p">.</span><span class="n">MaxWeeks</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Features/Students/CreateStudent/CreateStudentValidator.cs · ნაწილი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="n">RuleFor</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">FirstName</span><span class="p">)</span><span class="p">.</span><span class="n">NotEmpty</span><span class="p">(</span><span class="p">)</span><span class="p">.</span><span class="n">MaximumLength</span><span class="p">(</span><span class="mi">50</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">RuleFor</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">LastName</span><span class="p">)</span><span class="p">.</span><span class="n">NotEmpty</span><span class="p">(</span><span class="p">)</span><span class="p">.</span><span class="n">MaximumLength</span><span class="p">(</span><span class="mi">50</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">RuleFor</span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">x</span><span class="p">.</span><span class="n">Email</span><span class="p">)</span><span class="p">.</span><span class="n">NotEmpty</span><span class="p">(</span><span class="p">)</span><span class="p">.</span><span class="n">EmailAddress</span><span class="p">(</span><span class="p">)</span><span class="p">.</span><span class="n">MaximumLength</span><span class="p">(</span><span class="n">Email</span><span class="p">.</span><span class="n">MaxLength</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li><code>AbstractValidator&lt;T&gt;</code> — ერთი კლასი ერთ request-ზე, slice-ის საქაღალდეში (VSA). <code>RuleFor(...)</code> — ველი და მისი წესები ჯაჭვად.</li>
+<li>ზღვრები entity-ის <strong>კონსტანტებიდან</strong> (<code>Course.MaxWeeks</code>, <code>Email.MaxLength</code>): რიცხვი ერთ ადგილასაა, შემოწმება — ორში.</li>
+<li><code>CreateGroupValidator</code>-ში „წარსულში ვერ დაიწყება“ <strong>არ</strong> არის: „დღეს“ მოთხოვნის ფორმა არ არის, ეს წესია — <code>Group.Create</code>-ში რჩება.</li>
+</ul>
+<p><strong>სამი დონე:</strong></p>
+<table>
+<thead>
+<tr>
+<th>სად</th>
+<th>რა</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>validator</strong></td>
+<td>მოთხოვნის <strong>ფორმა</strong>: ცარიელი, სიგრძე, ფორმატი, დიაპაზონი — ყველა ველი ერთად</td>
+</tr>
+<tr>
+<td><strong>entity</strong></td>
+<td>ბიზნეს-<strong>წესი</strong> — ბოლო დაცვა. რჩება: entity არასწორ მდგომარეობაში ვერ შეიქმნება, validator-ს გვერდი რომც აუარო</td>
+</tr>
+<tr>
+<td><strong>handler</strong></td>
+<td>შემოწმება <strong>ბაზასთან</strong>: უნიკალურობა, არსებობა (<code>AnyAsync</code>)</td>
+</tr>
+</tbody>
+</table></article>
+<article class="blk" data-slides="8,9"><span class="anchor" id="s-8"></span><span class="anchor" id="s-9"></span><div class="bh"><h3>ValidationError → ValidationProblem</h3><a class="chip" href="index.html#/8" data-go="8" title="პრეზენტაციაში გახსნა">სლაიდი 8</a></div>
+<div class="codebox"><div class="ch"><span>Common/Result.cs · ნაწილი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="c1">// ველების შეცდომები: { "Title": ["…"], "Email": ["…", "…"] }</span></span><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="nf">ValidationError</span><span class="p">(</span><span class="n">IDictionary</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="p">[</span><span class="p">]</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Errors</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">:</span><span class="w"> </span><span class="n">Error</span><span class="p">(</span><span class="s">"Validation"</span><span class="p">,</span><span class="w"> </span><span class="s">"ერთი ან მეტი ველი არასწორია"</span><span class="p">,</span><span class="w"> </span><span class="n">ErrorType</span><span class="p">.</span><span class="n">Validation</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Common/ResultExtensions.cs · ToProblem-ის დასაწყისი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">error</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="n">ValidationError</span><span class="w"> </span><span class="n">validation</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Results</span><span class="p">.</span><span class="n">ValidationProblem</span><span class="p">(</span><span class="n">validation</span><span class="p">.</span><span class="n">Errors</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="n">detail</span><span class="p">:</span><span class="w"> </span><span class="n">validation</span><span class="p">.</span><span class="n">Message</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="n">extensions</span><span class="p">:</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Dictionary</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">object?</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">[</span><span class="s">"code"</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">validation</span><span class="p">.</span><span class="n">Code</span><span class="w"> </span><span class="p">}</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li><code>ValidationError</code> — ჩვეულებრივი <code>Error</code> (record-ის მემკვიდრეობა), დამატებით — ველების ლექსიკონი. დანარჩენი სისტემისთვის ის უბრალოდ <code>ErrorType.Validation</code>-ია.</li>
+<li><code>Results.ValidationProblem</code> — იგივე ProblemDetails (13), დამატებით <code>errors</code> ველით. ეს ASP.NET-ის სტანდარტული ფორმაა — frontend-ის ფორმების ბიბლიოთეკები მას იცნობენ.</li>
+<li>ვინ აბრუნებს <code>ValidationError</code>-ს? <strong>არა handler</strong> — ამას ნაწილი 2-ში <code>ValidationBehavior</code> გააკეთებს, ყველა request-ზე ერთხელ.</li>
+</ul></article>
+<h2 class="sec" id="sec-5">2 · MediatR</h2>
+<article class="blk" data-slides="10"><span class="anchor" id="s-10"></span><div class="bh"><h3>ნაწილი 2 · MediatR</h3><a class="chip" href="index.html#/10" data-go="10" title="პრეზენტაციაში გახსნა">სლაიდი 10</a></div>
+<p><strong>Mediator</strong> — შუამავალი: გამომძახებელი request-ს აგზავნის და არ იცის, ვინ დაამუშავებს. ყველა request ერთ გზას გადის, და ამ გზაზე <strong>behavior-ები</strong> ჯდება — middleware-ების მსგავსად (12), ოღონდ use case-ის დონეზე.</p>
+<p><strong>ვერსია:</strong> MediatR <strong>12.5.0</strong> — ბოლო MIT ვერსია. 13-დან კომერციული ლიცენზიით ვრცელდება. სასწავლოდ 12.x სრულიად საკმარისია.</p></article>
+<article class="blk" data-slides="11"><span class="anchor" id="s-11"></span><div class="bh"><h3>slice MediatR-ზე: Command + Handler + ISender</h3><a class="chip" href="index.html#/11" data-go="11" title="პრეზენტაციაში გახსნა">სლაიდი 11</a></div>
+<div class="codebox"><div class="ch"><span>Features/Courses/CreateCourse/CreateCourseCommand.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="nf">CreateCourseCommand</span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">Title</span><span class="p">,</span><span class="w"> </span><span class="kt">string?</span><span class="w"> </span><span class="n">Description</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">DurationWeeks</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">:</span><span class="w"> </span><span class="n">IRequest</span><span class="o">&lt;</span><span class="n">Result</span><span class="o">&lt;</span><span class="n">CourseResponse</span><span class="o">&gt;&gt;</span><span class="p">;</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Features/Courses/CreateCourse/CreateCourseHandler.cs · ნაწილი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">CreateCourseHandler</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IRequestHandler</span><span class="o">&lt;</span><span class="n">CreateCourseCommand</span><span class="p">,</span><span class="w"> </span><span class="n">Result</span><span class="o">&lt;</span><span class="n">CourseResponse</span><span class="o">&gt;&gt;</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="o">&lt;</span><span class="n">Result</span><span class="o">&lt;</span><span class="n">CourseResponse</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Handle</span><span class="p">(</span><span class="n">CreateCourseCommand</span><span class="w"> </span><span class="n">request</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="n">CancellationToken</span><span class="w"> </span><span class="n">cancellationToken</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="c1">// … იგივე, რაც 13-ში</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Features/Courses/CreateCourse/CreateCourseEndpoint.cs · Map</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="n">app</span><span class="p">.</span><span class="n">MapPost</span><span class="p">(</span><span class="s">"/"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="n">CreateCourseCommand</span><span class="w"> </span><span class="n">command</span><span class="p">,</span><span class="w"> </span><span class="n">ISender</span><span class="w"> </span><span class="n">sender</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">sender</span><span class="p">.</span><span class="n">Send</span><span class="p">(</span><span class="n">command</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="n">ToCreated</span><span class="p">(</span><span class="n">course</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">$"/api/courses/{course.Id}"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span><span class="p">)</span></span><span class="ln"><span class="p">.</span><span class="n">RequireAuthorization</span><span class="p">(</span><span class="n">Policies</span><span class="p">.</span><span class="n">ManagerOnly</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li><strong>Command</strong> ცვლის მდგომარეობას (Create, Update, Delete, Enroll), <strong>Query</strong> მხოლოდ კითხულობს (GetById, GetAll). სახელიდანვე ჩანს, რას აკეთებს — CQRS-ის პირველი ნაბიჯი. <code>IRequest&lt;TResponse&gt;</code> ამბობს, რას აბრუნებს.</li>
+<li>handler: <code>IRequestHandler&lt;TRequest, TResponse&gt;</code>, მეთოდი <code>Handle(request, cancellationToken)</code>. <strong>შიგთავსი 13-ისაა</strong> — იცვლება მხოლოდ „ჩარჩო“.</li>
+<li>endpoint handler-ის კლასს <strong>აღარ იცნობს</strong>: <code>ISender.Send(command)</code>. MediatR თვითონ პოულობს handler-ს ტიპით.</li>
+<li><strong>Update:</strong> Id მისამართიდანაა, დანარჩენი body-დან → <code>new UpdateCourseCommand(id, request.Title, …)</code>. <strong>GetById / Delete:</strong> <code>new GetCourseByIdQuery(id)</code>.</li>
+<li><code>Add…Handlers</code> აღარ არის — MediatR assembly-ს სკანირებს და ყველა handler-ს თვითონ არეგისტრირებს.</li>
+<li><strong>ყველა</strong> slice ასე გადავიდა — LMS / 16.</li>
+</ul></article>
+<article class="blk" data-slides="12"><span class="anchor" id="s-12"></span><div class="bh"><h3>ValidationBehavior: ერთხელ, ყველაზე</h3><a class="chip" href="index.html#/12" data-go="12" title="პრეზენტაციაში გახსნა">სლაიდი 12</a></div>
+<div class="codebox"><div class="ch"><span>Common/Behaviors/ValidationBehavior.cs · ნაწილი (სრული — LMS / 16)</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">ValidationBehavior</span><span class="o">&lt;</span><span class="n">TRequest</span><span class="p">,</span><span class="w"> </span><span class="n">TResponse</span><span class="o">&gt;</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IPipelineBehavior</span><span class="o">&lt;</span><span class="n">TRequest</span><span class="p">,</span><span class="w"> </span><span class="n">TResponse</span><span class="o">&gt;</span></span><span class="ln"><span class="w">    </span><span class="k">where</span><span class="w"> </span><span class="n">TRequest</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="k">notnull</span></span><span class="ln"><span class="w">    </span><span class="k">where</span><span class="w"> </span><span class="n">TResponse</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Result</span><span class="p">,</span><span class="w"> </span><span class="n">IFailureFactory</span><span class="o">&lt;</span><span class="n">TResponse</span><span class="o">&gt;</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="c1">// … constructor: IEnumerable&lt;IValidator&lt;TRequest&gt;&gt; validators</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="o">&lt;</span><span class="n">TResponse</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Handle</span><span class="p">(</span><span class="n">TRequest</span><span class="w"> </span><span class="n">request</span><span class="p">,</span><span class="w"> </span><span class="n">RequestHandlerDelegate</span><span class="o">&lt;</span><span class="n">TResponse</span><span class="o">&gt;</span><span class="w"> </span><span class="n">next</span><span class="p">,</span></span><span class="ln"><span class="w">        </span><span class="n">CancellationToken</span><span class="w"> </span><span class="n">cancellationToken</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">_validators</span><span class="p">.</span><span class="n">Any</span><span class="p">(</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nf">next</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">        </span><span class="n">ValidationContext</span><span class="o">&lt;</span><span class="n">TRequest</span><span class="o">&gt;</span><span class="w"> </span><span class="n">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ValidationContext</span><span class="o">&lt;</span><span class="n">TRequest</span><span class="o">&gt;</span><span class="p">(</span><span class="n">request</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="n">ValidationResult</span><span class="p">[</span><span class="p">]</span><span class="w"> </span><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">Task</span><span class="p">.</span><span class="n">WhenAll</span><span class="p">(</span></span><span class="ln"><span class="w">            </span><span class="n">_validators</span><span class="p">.</span><span class="n">Select</span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">v</span><span class="p">.</span><span class="n">ValidateAsync</span><span class="p">(</span><span class="n">context</span><span class="p">,</span><span class="w"> </span><span class="n">cancellationToken</span><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">        </span><span class="n">List</span><span class="o">&lt;</span><span class="n">ValidationFailure</span><span class="o">&gt;</span><span class="w"> </span><span class="n">failures</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">results</span><span class="p">.</span><span class="n">SelectMany</span><span class="p">(</span><span class="n">r</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">Errors</span><span class="p">)</span><span class="p">.</span><span class="n">ToList</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failures</span><span class="p">.</span><span class="n">Count</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span></span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nf">next</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">        </span><span class="n">Dictionary</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="p">[</span><span class="p">]</span><span class="o">&gt;</span><span class="w"> </span><span class="n">errors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">failures</span></span><span class="ln"><span class="w">            </span><span class="p">.</span><span class="n">GroupBy</span><span class="p">(</span><span class="n">failure</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">failure</span><span class="p">.</span><span class="n">PropertyName</span><span class="p">)</span></span><span class="ln"><span class="w">            </span><span class="p">.</span><span class="n">ToDictionary</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">Key</span><span class="p">,</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">Select</span><span class="p">(</span><span class="n">failure</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">failure</span><span class="p">.</span><span class="n">ErrorMessage</span><span class="p">)</span><span class="p">.</span><span class="n">Distinct</span><span class="p">(</span><span class="p">)</span><span class="p">.</span><span class="n">ToArray</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">TResponse</span><span class="p">.</span><span class="n">Failure</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">ValidationError</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<ul>
+<li><strong><code>IPipelineBehavior</code></strong> — handler-ის „გარსი“. <code>next()</code> — შემდეგი რგოლი (სხვა behavior ან handler) — ზუსტად 12-ის middleware-ის <code>next</code>-ივით.</li>
+<li>DI-დან მოდის ამ request-ის <strong>ყველა</strong> validator (<code>IEnumerable&lt;IValidator&lt;TRequest&gt;&gt;</code>). არცერთი (Query-ები) → პირდაპირ handler.</li>
+<li>შეცდომები ველების მიხედვით ჯგუფდება → <code>ValidationError</code> → <strong>handler არ სრულდება</strong>.</li>
+<li><strong><code>TResponse.Failure(...)</code></strong> — behavior generic-ია და არ იცის, <code>Result</code> აბრუნებს თუ <code>Result&lt;CourseResponse&gt;</code>. C# 11-ის <strong>static abstract</strong> ინტერფეისი (<code>IFailureFactory&lt;TSelf&gt;</code>) ამბობს: „ამ ტიპს აქვს <code>static Failure(Error)</code>“. <code>Result</code> და <code>Result&lt;T&gt;</code> მას ახორციელებენ — ახალი კოდი არ დაგვჭირვებია, <code>Failure</code> უკვე იყო.</li>
+<li>constraint <code>where TResponse : Result, …</code> — behavior მხოლოდ Result-ის request-ებზე მუშაობს. <code>GetCoursesQuery</code> (<code>List&lt;…&gt;</code>) — DI მას უბრალოდ გამოტოვებს.</li>
+</ul></article>
+<article class="blk" data-slides="13"><span class="anchor" id="s-13"></span><div class="bh"><h3>behavior-ების ჯაჭვი და რეგისტრაცია</h3><a class="chip" href="index.html#/13" data-go="13" title="პრეზენტაციაში გახსნა">სლაიდი 13</a></div>
+<div class="codebox"><div class="ch"><span>Program.cs · ნაწილი (სრული — LMS / 16)</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="c1">// handler-ები, validator-ები — ავტომატურად, assembly-დან (Add…Handlers აღარ არის)</span></span><span class="ln"><span class="n">builder</span><span class="p">.</span><span class="n">Services</span><span class="p">.</span><span class="n">AddMediatR</span><span class="p">(</span><span class="n">config</span><span class="w"> </span><span class="o">=&gt;</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">config</span><span class="p">.</span><span class="n">RegisterServicesFromAssembly</span><span class="p">(</span><span class="k">typeof</span><span class="p">(</span><span class="n">Program</span><span class="p">)</span><span class="p">.</span><span class="n">Assembly</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">config</span><span class="p">.</span><span class="n">AddOpenBehavior</span><span class="p">(</span><span class="k">typeof</span><span class="p">(</span><span class="n">LoggingBehavior</span><span class="o">&lt;</span><span class="p">,</span><span class="o">&gt;</span><span class="p">)</span><span class="p">)</span><span class="p">;</span><span class="w">      </span><span class="c1">// გარეთ: ხედავს ვალიდაციის შეცდომასაც</span></span><span class="ln"><span class="w">    </span><span class="n">config</span><span class="p">.</span><span class="n">AddOpenBehavior</span><span class="p">(</span><span class="k">typeof</span><span class="p">(</span><span class="n">ValidationBehavior</span><span class="o">&lt;</span><span class="p">,</span><span class="o">&gt;</span><span class="p">)</span><span class="p">)</span><span class="p">;</span><span class="w">   </span><span class="c1">// შიგნით: handler-ის წინ</span></span><span class="ln"><span class="p">}</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">builder</span><span class="p">.</span><span class="n">Services</span><span class="p">.</span><span class="n">AddValidatorsFromAssembly</span><span class="p">(</span><span class="k">typeof</span><span class="p">(</span><span class="n">Program</span><span class="p">)</span><span class="p">.</span><span class="n">Assembly</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li><code>RegisterServicesFromAssembly</code> — ყველა <code>IRequestHandler</code>. <code>AddValidatorsFromAssembly</code> — ყველა <code>AbstractValidator</code>.</li>
+<li><strong>რიგი</strong> — middleware-ებივით: პირველი დარეგისტრირებული გარეთაა. Logging გარეთ → ხედავს ვალიდაციის შეცდომასაც.</li>
+<li><strong><code>LoggingBehavior</code></strong> (LMS / 16) — request-ის სახელი, შედეგი (<code>OK</code> ან <code>Error.Code</code>), დრო. <code>EnrollStudent</code>-ის ბიზნეს-ლოგები (12) რჩება — ისინი იმას ამბობენ, რაც მხოლოდ handler-მა იცის.</li>
+</ul>
+<div class="codebox"><div class="ch"><span>plain</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln">warn  CreateCourseCommand → Validation (2.1 ms)</span><span class="ln">info  CreateCourseCommand → OK (18.4 ms)</span><span class="ln">warn  EnrollStudentCommand → Group.Full (9.7 ms)</span></code></pre></div>
+<p><strong>middleware vs pipeline behavior:</strong></p>
+<table>
+<thead>
+<tr>
+<th>middleware (12)</th>
+<th>pipeline behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ყველა HTTP მოთხოვნა — 404-იც, Scalar-იც</td>
+<td>მხოლოდ MediatR request-ები</td>
+</tr>
+<tr>
+<td><code>HttpContext</code> — მისამართი, header-ები, სტატუსი</td>
+<td>ტიპიზებული request და <code>Result</code></td>
+</tr>
+<tr>
+<td>მოთხოვნის დრო, 503, exception, authentication</td>
+<td>ვალიდაცია, request-ის ლოგი, ტრანზაქცია</td>
+</tr>
+</tbody>
+</table>
+<p>წესი: თუ HTTP-ს ეხება — middleware; თუ use case-ს (command / query) — behavior.</p></article>
+<h2 class="sec" id="sec-6">საშინაოსთვის</h2>
+<article class="blk" data-slides="14"><span class="anchor" id="s-14"></span><div class="bh"><h3>ხშირი შეცდომები</h3><a class="chip" href="index.html#/14" data-go="14" title="პრეზენტაციაში გახსნა">სლაიდი 14</a></div>
+<table>
+<thead>
+<tr>
+<th>რას ხედავ</th>
+<th>მიზეზი და გამოსწორება</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>No service for type 'IRequestHandler&lt;…&gt;'</code></td>
+<td>handler <code>internal</code>-ია ან სხვა assembly-შია → <code>public class</code>, <code>RegisterServicesFromAssembly(typeof(Program).Assembly)</code></td>
+</tr>
+<tr>
+<td>validator არ ეშვება</td>
+<td><code>AddValidatorsFromAssembly</code> აკლია, ან validator სხვა ტიპზეა (<code>…Request</code> და არა <code>…Command</code>)</td>
+</tr>
+<tr>
+<td>ვალიდაციის შეცდომა ლოგში არ ჩანს</td>
+<td><code>ValidationBehavior</code> <code>LoggingBehavior</code>-ზე ადრე დარეგისტრირდა → Logging პირველი</td>
+</tr>
+<tr>
+<td>license key-ის გაფრთხილება / შეცდომა</td>
+<td>MediatR 13+ → <code>MediatR</code> <strong>12.5.0</strong></td>
+</tr>
+<tr>
+<td>ერთი ველი — ერთი შეცდომა</td>
+<td>validator აკლია და entity პირველ შეცდომაზე ჩერდება → validator ყველა ველზე</td>
+</tr>
+</tbody>
+</table>
+<div class="prompt"><div class="ph"><span>🤖 ჩემი validator-ები და MediatR — შეამოწმე</span><button class="copy" type="button">კოპირება</button></div><div class="pb">ვსწავლობ ASP.NET Core Web API-ს (.NET 10). slice-ები MediatR 12.5-ზე გადავიყვანე (Command / Query, IRequestHandler, ISender), დავწერე FluentValidation validator-ები და pipeline behavior-ები (ValidationBehavior, LoggingBehavior).
+აი ჩემი კოდი: [ჩასვი ერთი Command, validator, handler, endpoint, ორივე behavior და Program.cs-ის რეგისტრაცია]
+შეამოწმე: validator-ი მხოლოდ ფორმას ამოწმებს, თუ ბიზნეს-წესებსაც (რომელიც entity-ში უნდა იყოს)? ზღვრები კონსტანტებიდანაა? behavior-ების რიგი სწორია? Command / Query სწორადაა დასახელებული? მზა კოდი ნუ დამიწერე, მიმითითე და ამიხსენი რატომ. ქართულად.</div></div></article>
+<h2 class="sec" id="sec-7">შეჯამება</h2>
+<article class="blk" data-slides="15"><span class="anchor" id="s-15"></span><div class="bh"><h3>შეამოწმე, რა დაგამახსოვრდა</h3><a class="chip" href="index.html#/15" data-go="15" title="პრეზენტაციაში გახსნა">სლაიდი 15</a></div>
+<p>ეს კითხვები შემდეგი ლექციის დასაწყისშიც დაისმება.</p>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary>რას ამოწმებს validator და რას — entity? რატომ ორივე?</summary><div class="ans">validator — მოთხოვნის ფორმას: ცარიელი, სიგრძე, ფორმატი, დიაპაზონი; ყველა ველს ერთად, frontend-ისთვის · entity — ბიზნეს-წესს და არის ბოლო დაცვა: entity-ს არასწორ მდგომარეობაში ვერავინ შექმნის, თუნდაც validator-ს გვერდი აუაროს · ბაზასთან შემოწმება (უნიკალურობა) — handler-ში</div></details><details><summary>რა არის mediator და რას აძლევს VSA-ს?</summary><div class="ans">ობიექტი, რომლის გავლითაც გამომძახებელი request-ს აგზავნის და მისი handler-ი არ იცის (<code>ISender.Send(command)</code>) · endpoint აღარ არის მიბმული handler-ის კლასზე · ყველა request ერთ გზას გადის — მასზე behavior-ები ჯდება · handler-ები ავტომატურად რეგისტრირდება</div></details><details><summary>Command vs Query?</summary><div class="ans">Command ცვლის მდგომარეობას (Create, Update, Delete, Enroll) · Query მხოლოდ კითხულობს (GetById, GetAll) · სახელიდანვე ჩანს, რას აკეთებს request · ეს CQRS-ის პირველი ნაბიჯია</div></details><details><summary>middleware თუ pipeline behavior: დრო ყველა HTTP მოთხოვნაზე · ვალიდაცია · 503 · ტრანზაქცია command-ზე?</summary><div class="ans">middleware — HTTP-ის დონე: ყველა მოთხოვნა, <code>HttpContext</code>, 404-იც (დრო, 503, exception) · behavior — use case-ის დონე: მხოლოდ MediatR request-ები, ტიპიზებული request და Result (ვალიდაცია, request-ის ლოგი, ტრანზაქცია)</div></details><details><summary>რატომ MediatR 12.x და არა უახლესი?</summary><div class="ans">13-დან MediatR კომერციული ლიცენზიით ვრცელდება · 12.5.0 ბოლო MIT ვერსიაა · სასწავლოდ და მცირე პროექტებისთვის საკმარისია · ალტერნატივები: Wolverine, Mediator (source generator), ან საკუთარი მარტივი dispatcher</div></details><details><summary>behavior-ების რიგი: Logging → Validation. პირიქით რა მოხდებოდა?</summary><div class="ans">behavior-ები middleware-ებივით ჯაჭვია: პირველი რეგისტრირებული — გარეთ · Logging გარეთ ხედავს ვალიდაციის შეცდომასაც (<code>→ Validation</code>) · პირიქით რომ იყოს, ვალიდაციაზე ჩავარდნილი request ლოგში საერთოდ არ გამოჩნდებოდა</div></details></div></article>
+<article class="blk" data-slides="16"><span class="anchor" id="s-16"></span><div class="bh"><h3>შეჯამება · ერთი გზა — ყველა request</h3><a class="chip" href="index.html#/16" data-go="16" title="პრეზენტაციაში გახსნა">სლაიდი 16</a></div>
+<ol>
+<li><strong>FluentValidation:</strong> <code>AbstractValidator&lt;T&gt;</code>, <code>RuleFor(...)</code> — ყველა ველის შეცდომა ერთად; ზღვრები entity-ის კონსტანტებიდან.</li>
+<li><strong>სამი დონე:</strong> validator — მოთხოვნის ფორმა; entity — ბიზნეს-წესი (ბოლო დაცვა, რჩება); handler — შემოწმება ბაზასთან.</li>
+<li><code>ValidationError</code> → <strong><code>Results.ValidationProblem</code></strong> — ProblemDetails + <code>errors</code> ველების მიხედვით.</li>
+<li><strong>MediatR 12.5.0</strong> (ბოლო MIT): Command (ცვლის) / Query (კითხულობს) — <code>IRequest&lt;Result&lt;T&gt;&gt;</code>; <code>IRequestHandler</code>; endpoint → <code>ISender.Send</code>. handler-ები ავტომატურად რეგისტრირდება.</li>
+<li><strong>Pipeline behavior</strong> — handler-ის გარსი, <code>next()</code>-ით: <code>ValidationBehavior</code> (შეცდომა → handler არ სრულდება), <code>LoggingBehavior</code> (სახელი, შედეგი, დრო).</li>
+<li>behavior-ების რიგი — რეგისტრაციის რიგი: Logging → Validation → handler.</li>
+<li><strong>middleware</strong> — HTTP-ის დონე (ყველა მოთხოვნა); <strong>behavior</strong> — use case-ის დონე (მხოლოდ request-ები, ტიპიზებულად).</li>
+</ol>
+<div class="prompt"><div class="ph"><span>🤖 ვალიდაცია და MediatR — გასაუბრებისთვის</span><button class="copy" type="button">კოპირება</button></div><div class="pb">ვემზადები .NET Junior გასაუბრებისთვის. დამისვი კითხვები: სად უნდა იყოს ვალიდაცია (DTO / validator / entity), FluentValidation, ValidationProblemDetails, Mediator pattern და MediatR, Command vs Query (CQRS-ის საფუძვლები), pipeline behavior, middleware vs pipeline behavior, MediatR-ის ლიცენზიის ცვლილება და ალტერნატივები.
+სათითაოდ დასვი, დაელოდე ჩემს პასუხს, შემიფასე და აუხსენი, რა გამომრჩა. 8 კითხვა. ქართულად.</div></div></article>
+<h2 class="sec" id="sec-8">საშინაო</h2>
+<article class="blk" data-slides="17"><span class="anchor" id="s-17"></span><div class="bh"><h3>საშინაო დავალება: შენი სფერო: validator-ები და MediatR</h3><a class="chip" href="index.html#/17" data-go="17" title="პრეზენტაციაში გახსნა">სლაიდი 17</a></div>
+<p>საშინაო · HW-16 · შენი სფერო</p>
+<h3>მოთხოვნები</h3>
+<ul>
+<li><code>MediatR</code> <strong>12.5.0</strong> · <code>FluentValidation.DependencyInjectionExtensions</code></li>
+<li><strong>ყველა</strong> slice: <code>…Command</code> / <code>…Query</code> (<code>IRequest&lt;…&gt;</code>) + <code>IRequestHandler</code> · endpoint → <code>ISender</code> · <code>Add…Handlers</code> აღარ არის</li>
+<li>validator <strong>ყველა</strong> Create / Update-ზე და login-ზე · ზღვრები — entity-ის კონსტანტებიდან (<code>Course.MaxWeeks</code>), არა ახალი რიცხვებით</li>
+<li><code>ValidationError</code> + <code>ValidationBehavior</code> → 400 ValidationProblem (<code>errors</code> ველების მიხედვით)</li>
+<li><code>LoggingBehavior</code> — request-ის სახელი, შედეგი (<code>OK</code> / <code>code</code>), დრო</li>
+<li>entity-ების შემოწმებები <strong>რჩება</strong> — validator მათ არ ცვლის</li>
+</ul>
+<h3>✓ მზადაა, როცა</h3>
+<p>სამი არასწორი ველი → <strong>ერთ</strong> პასუხში სამი შეცდომა · ვალიდაციაზე ჩავარდნილი request-ი handler-მდე არ მიდის (breakpoint handler-ში არ ჩერდება) · კონსოლში ყოველ request-ზე <code>… → OK</code> ან <code>… → &lt;code&gt;</code></p>
+<h3>⭐ ბონუსი</h3>
+<ul>
+<li><code>TransactionBehavior</code> — მხოლოდ <code>…Command</code>-ებზე: <code>BeginTransactionAsync</code> → <code>next()</code> → <code>Result</code> წარმატება ? Commit : Rollback</li>
+</ul></article>
+  </main>
+</div>
+<script>
+const DECK = "ASP.NET · 16 — ვალიდაცია და MediatR";
+if (matchMedia('(min-width:981px)').matches) document.getElementById('tocd').open = true;
+const blocks = [...document.querySelectorAll('.blk')];
+const tocLinks = [...document.querySelectorAll('nav.toc a[href^="#sec-"]')];
+const secOf = b => { let e = b; while (e && !(e.matches && e.matches('h2.sec'))) e = e.previousElementSibling; return e; };
+function mark(b, toc_only) {
+  if (!toc_only) blocks.forEach(x => x.classList.toggle('cur', x === b));
+  const s = b && secOf(b); tocLinks.forEach(a => a.classList.toggle('cur', s && a.getAttribute('href') === '#' + s.id));
+}
+const blockFor = n => blocks.find(b => b.dataset.slides.split(',').includes(String(n)));
+
+// copy buttons (code: one line per .ln)
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.copy'); if (!btn) return;
+  const box = btn.closest('.codebox, .prompt');
+  const text = box.matches('.prompt') ? box.querySelector('.pb').textContent : [...box.querySelectorAll('.ln')].map(l => l.textContent).join('\n');
+  navigator.clipboard.writeText(text).then(() => { btn.textContent = '✓ დაკოპირდა'; btn.classList.add('ok'); setTimeout(() => { btn.textContent = 'კოპირება'; btn.classList.remove('ok'); }, 1600); });
+});
+
+// live mode: opened from the deck with P — follow the projector
+const live = new URLSearchParams(location.search).has('live');
+let follow = true, bc = null;
+const liveBtn = document.getElementById('live');
+if (live) {
+  try { bc = new BroadcastChannel('deck-' + DECK); } catch (e) {}
+  liveBtn.classList.add('on');
+  liveBtn.onclick = () => { follow = !follow; liveBtn.classList.toggle('off', !follow); liveBtn.querySelector('.lt').textContent = follow ? 'მიჰყვება სლაიდებს' : 'თავისუფლად ვკითხულობ'; };
+  if (bc) {
+    bc.onmessage = ({ data }) => {
+      if (data.t !== 'state' || !follow) return;
+      const b = blockFor(data.i + 1); if (!b || b.classList.contains('cur')) return;
+      mark(b); b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    bc.postMessage({ t: 'hello' });
+  }
+  document.addEventListener('click', e => {   // slide chip → move the projector deck
+    const c = e.target.closest('.chip[data-go]'); if (!c || !bc) return;
+    e.preventDefault(); bc.postMessage({ t: 'go', n: +c.dataset.go - 1 });
+  });
+}
+// deep link #s-12
+const h = location.hash.match(/^#s-(\d+)$/);
+if (h) { const b = blockFor(+h[1]); if (b) { mark(b); setTimeout(() => b.scrollIntoView({ block: 'start' }), 50); } }
+// highlight section in the TOC while reading
+const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting && !(live && follow)) mark(x.target, true); }), { rootMargin: '-30% 0px -60% 0px' });
+blocks.forEach(b => io.observe(b));
+</script>
+</body></html>

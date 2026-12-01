@@ -1,0 +1,42 @@
+{
+  "title": "Authentication და Configuration",
+  "repo": "aspnet-api-14-authentication",
+  "why": "ჩვენი API ყველასთვის ღიაა: ნებისმიერს, ვინც მისამართს გაიგებს, შეუძლია კურსი წაშალოს ან სტუდენტი ჩარიცხოს. story-ებს კი აქტორი ჰყავთ: „მენეჯერი ქმნის კურსს“. დღეს API-ს ვასწავლით, ვინ არის მოთხოვნის ავტორი. ჯერ კონფიგურაციას მოვაწესრიგებთ: JWT-ის გასაღები და ვადა კოდში არ უნდა ეწეროს, საიდუმლო კი Git-ში არ უნდა მოხვდეს. მერე ანგარიშებს შევქმნით: პაროლს Argon2id-ით დავჰეშავთ, login-ზე JWT-ს გავცემთ და ყოველ მოთხოვნაზე შევამოწმებთ.",
+  "outcomes": [
+    "`appsettings` და environment-ები · Options pattern: `JwtOptions`, `ValidateDataAnnotations`, `ValidateOnStart`",
+    "User Secrets: საიდუმლო კოდში და Git-ში არა",
+    "`Account` (Email, PasswordHash, Role) · თვითრეგისტრაციის გარეშე · პირველი მენეჯერი seed-ით",
+    "პაროლის hash Argon2id-ით: რატომ ძლიერია PBKDF2-ზე · salt · `FixedTimeEquals`",
+    "login → JWT (header, payload, signature) · `AddJwtBearer`, claims · `UseAuthentication` · 401 ProblemDetails-ით"
+  ],
+  "review": [
+    {
+      "q": "რა განსხვავებაა authentication-სა და authorization-ს შორის?",
+      "a": "authentication — ვინ ხარ? (token-ის შემოწმება → 401 თუ ვერ დავადგინეთ) · authorization — ეს შენ შეგიძლია? (როლი, policy → 403) · დღეს პირველი, 15-ში მეორე"
+    },
+    {
+      "q": "რატომ Options pattern და არა `builder.Configuration[\"Jwt:Key\"]` ყველგან?",
+      "a": "ტიპიზებული კლასი (`JwtOptions`) ერთ ადგილას · DataAnnotations-ით შემოწმება · `ValidateOnStart` — არასწორი კონფიგურაცია სტარტზე ჩანს და არა პირველ login-ზე · DI-ით `IOptions<JwtOptions>`"
+    },
+    {
+      "q": "სად ინახება `Jwt:Key` და რატომ არა `appsettings.json`-ში?",
+      "a": "Development-ში — User Secrets (`secrets.json` მომხმარებლის საქაღალდეში, პროექტის გარეთ) · production-ში — environment variable / secret manager · `appsettings.json` Git-ში მიდის: ვინც repo-ს ნახავს, ნებისმიერ token-ს მოაწერს ხელს"
+    },
+    {
+      "q": "რატომ Argon2id და არა SHA256 ან PBKDF2?",
+      "a": "SHA256 სწრაფია — GPU წამში მილიარდებს ამოწმებს · PBKDF2 ნელია, მაგრამ მეხსიერება არ სჭირდება — GPU / ASIC მაინც ეფექტურია · Argon2id memory-hard: ყოველ ცდას 19 MiB სჭირდება — ათასობით პარალელური ცდა ძვირდება · salt — ერთნაირი პაროლი სხვადასხვა hash"
+    },
+    {
+      "q": "რა წერია JWT-ში და შეიძლება თუ არა მისი წაკითხვა?",
+      "a": "სამი ნაწილი წერტილით: header (ალგორითმი) · payload (claims: sub, email, role, exp) · signature · payload მხოლოდ Base64-ია, დაშიფრული არ არის — ნებისმიერი წაიკითხავს (jwt.io) · ხელმოწერა მხოლოდ იცავს შეცვლისგან · ამიტომ token-ში პაროლი და საიდუმლო არ იწერება"
+    },
+    {
+      "q": "რატომ აბრუნებს login ერთსა და იმავე შეცდომას არარსებულ Email-ზე და არასწორ პაროლზე?",
+      "a": "სხვადასხვა შეცდომა გაამჟღავნებდა, რომელი Email არის სისტემაში (user enumeration) · თავდამსხმელი ჯერ Email-ებს შეაგროვებდა, მერე პაროლებს გადაარჩევდა"
+    },
+    {
+      "q": "რატომ არის `UseAuthentication` `UseAuthorization`-მდე?",
+      "a": "authentication token-ს ამოწმებს და `HttpContext.User`-ს ავსებს · authorization მას კითხულობს · პირიქით რომ იყოს, authorization ყოველთვის ანონიმურ მომხმარებელს დაინახავდა → 401"
+    }
+  ]
+}
