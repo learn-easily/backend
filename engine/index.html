@@ -41,6 +41,11 @@ h1{font-size:34px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em
 .course>h2 small{font:500 13px var(--mono);color:var(--muted)}
 .course>h2 .syl{margin-left:auto;font:700 14px var(--sans);color:var(--c);text-decoration:none;border:1.5px solid var(--c);border-radius:10px;padding:6px 14px}
 .course>h2 .syl:hover{background:var(--c);color:var(--on)}
+.vsw{display:inline-flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.vsw button{all:unset;cursor:pointer;font:700 14px var(--sans);padding:5px 14px;border-radius:9px;color:var(--muted)}
+.vsw button:hover{color:var(--ink);background:var(--bg)}
+.vsw button.on{background:var(--c);color:var(--on)}
+.course .tbl+.soon{margin-top:14px}
 .course .soon{color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:22px;text-align:center}
 .tbl{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(30,33,50,.04)}
 .tbl+.tbl{margin-top:14px}
@@ -69,7 +74,7 @@ h1{font-size:34px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em
 .themebtn{font:700 16px var(--sans);border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;cursor:pointer;line-height:1;vertical-align:middle}
 .themebtn .d{display:none}html[data-theme=dark] .themebtn .l{display:none}html[data-theme=dark] .themebtn .d{display:inline}
 .empty{display:none;color:var(--muted);text-align:center;padding:40px 0}
-.hidden{display:none!important}
+.hidden,.voff{display:none!important}
 footer{color:var(--muted);font-size:14px;margin-top:40px;border-top:1px solid var(--line);padding-top:16px}
 footer kbd{font:500 12px var(--mono);border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--card)}
 @media (max-width:640px){
@@ -95,11 +100,21 @@ footer kbd{font:500 12px var(--mono);border:1px solid var(--line);border-radius:
 <script>
 const CATALOG = /*CATALOG*/[];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const total = CATALOG.reduce((n, c) => n + c.lectures.length, 0);
-document.getElementById('sub').textContent = `${total} ლექცია`;
-
 const COLORS = ['var(--k1)', 'var(--k2)', 'var(--k3)', 'var(--k4)', 'var(--k5)'];   // light/dark
-const courses = CATALOG.map((c, i) => ({ ...c, color: c.color || COLORS[i % COLORS.length], count: c.lectures.length }));
+const courses = CATALOG.map((c, i) => ({ ...c, variants: c.variants || [], color: c.color || COLORS[i % COLORS.length] }));
+
+// ვარიანტები (მაგ. ASP.NET: LMS | KERA) — საერთო ლექციები (variant: null) ყველგან ჩანს, დანარჩენი მხოლოდ არჩეულში.
+// არჩევანი: URL (#aspnet/kera) → ბრაუზერში დამახსოვრებული → პირველი ვარიანტი
+const vsel = {};
+courses.forEach(c => {
+  if (!c.variants.length) return;
+  let v = null; try { v = localStorage.getItem('lectures:variant:' + c.slug); } catch (e) {}
+  vsel[c.slug] = c.variants.some(x => x.id === v) ? v : c.variants[0].id;
+});
+const visible = c => c.lectures.filter(l => !l.variant || l.variant === vsel[c.slug]);
+const countOf = c => visible(c).length;
+const totalCount = () => courses.reduce((n, c) => n + countOf(c), 0);
+const sylHref = c => { const v = c.variants.find(x => x.id === vsel[c.slug]); return v ? v.syllabus : c.syllabus; };
 
 const ICON = {
   study: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>',
@@ -111,7 +126,7 @@ const row = c => l => {
   const href = `${c.slug}/${l.slug}/`;
   const name = `${esc(c.title)} · ${l.num} — ${esc(l.title)}`;
   const mats = l.materials.length ? `<details class="mats"><summary>📎 მასალები · ${l.materials.length} ფაილი</summary>${l.materials.map(m => `<a href="${href}materials/${encodeURIComponent(m)}" download>${esc(m)}</a>`).join('')}</details>` : '';
-  return `<div class="row" data-text="${esc((c.title + ' ' + l.title + ' ' + l.materials.join(' ')).toLowerCase())}">
+  return `<div class="row" data-v="${esc(l.variant || '')}" data-text="${esc((c.title + ' ' + l.title + ' ' + l.materials.join(' ')).toLowerCase())}">
     <span class="no">${String(l.num).padStart(2, '0')}</span>
     <a class="title" href="${href}" data-open="${name}" title="${esc(l.title)}">${esc(l.title)}</a>
     <span class="sl">${l.slides} სლ.</span>
@@ -138,8 +153,9 @@ document.addEventListener('click', e => {
 const table = c => `<div class="tbl"><div class="th"><span>#</span><span>ლექცია</span><span class="r">სლაიდი</span><span></span></div>${c.lectures.map(row(c)).join('')}</div>`;
 document.getElementById('courses').innerHTML = courses.map(c => `
   <section class="course" data-cat="${esc(c.slug)}" style="--c:${c.color}">
-    <h2>${esc(c.title)}<small>${c.count} ლექცია</small>${c.syllabus ? `<a class="syl" href="${esc(c.slug)}/syllabus.html">📄 სილაბუსი</a>` : ``}</h2>
-    ${c.count ? table(c) : `<div class="soon">ლექციები მალე დაემატება</div>`}
+    <h2>${esc(c.title)}<small class="cnt">${countOf(c)} ლექცია</small>${c.variants.length ? `<span class="vsw">${c.variants.map(v =>
+      `<button type="button" data-v="${esc(v.id)}" title="პროექტი: ${esc(v.title)}">${esc(v.title)}</button>`).join('')}</span>` : ''}${c.syllabus ? `<a class="syl" href="${esc(c.slug)}/${esc(sylHref(c))}">📄 სილაბუსი</a>` : ``}</h2>
+    ${c.lectures.length ? table(c) : ``}<div class="soon hidden">ლექციები მალე დაემატება</div>
     ${(c.links || []).length ? `<div class="tbl"><div class="part">🔗 დამატებითი გვერდები<small>${c.links.length}</small></div>${c.links.map(linkRow(c)).join('')}</div>` : ''}
   </section>`).join('');
 
@@ -150,18 +166,43 @@ const EXTERNAL = [
 
 // category tabs — the choice lives in the URL (#devops), so a category can be linked directly
 const tabs = document.getElementById('tabs');
-tabs.innerHTML = [{ slug: '', title: 'ყველა', count: total, color: '' }, ...courses].map(k =>
-  `<button class="tab${k.count ? '' : ' none'}" data-cat="${k.slug}" style="${k.color ? `--c:${k.color}` : ''}">${esc(k.title)}<span class="n">${k.count}</span></button>`).join('')
+const renderTabs = () => tabs.innerHTML = [{ slug: '', title: 'ყველა', count: totalCount(), color: '' }, ...courses.map(c => ({ ...c, count: countOf(c) }))].map(k =>
+  `<button class="tab${k.count ? '' : ' none'}${k.slug === cur ? ' on' : ''}" data-cat="${k.slug}" style="${k.color ? `--c:${k.color}` : ''}">${esc(k.title)}<span class="n">${k.count}</span></button>`).join('')
   + EXTERNAL.map(x => `<a class="tab ext" href="${esc(x.href)}" target="_blank" rel="noopener" style="--c:${x.color}">${esc(x.title)}<span class="n">↗</span></a>`).join('');
 let cur = '';
-function showCat(slug) {
+function setVariant(slug, v, save) {
+  const c = courses.find(k => k.slug === slug);
+  if (!c || !c.variants.some(x => x.id === v)) return;
+  vsel[slug] = v;
+  if (save) try { localStorage.setItem('lectures:variant:' + slug, v); } catch (e) {}
+  const sec = document.querySelector(`.course[data-cat="${slug}"]`);
+  sec.querySelectorAll('.vsw button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  sec.querySelectorAll('.row[data-v]').forEach(r => r.classList.toggle('voff', !!r.dataset.v && r.dataset.v !== v));
+  sec.querySelector('.cnt').textContent = `${countOf(c)} ლექცია`;
+  const syl = sec.querySelector('.syl'); if (syl) syl.href = `${slug}/${sylHref(c)}`;
+}
+function showCat(hash) {
+  const [slug, v] = hash.split('/');
   cur = courses.some(k => k.slug === slug) ? slug : '';
-  tabs.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.cat === cur));
+  if (cur && v) setVariant(cur, v, true);
+  renderTabs();
+  document.getElementById('sub').textContent = `${totalCount()} ლექცია`;
   applyFilter();
 }
+courses.forEach(c => c.variants.length && setVariant(c.slug, vsel[c.slug]));
+document.getElementById('courses').addEventListener('click', e => {
+  const b = e.target.closest('.vsw button'); if (!b) return;
+  const slug = b.closest('.course').dataset.cat;
+  setVariant(slug, b.dataset.v, true);
+  if (cur === slug) history.replaceState(null, '', `#${slug}/${b.dataset.v}`);
+  renderTabs();
+  document.getElementById('sub').textContent = `${totalCount()} ლექცია`;
+  applyFilter();
+});
 tabs.addEventListener('click', e => {
   const t = e.target.closest('.tab'); if (!t || t.classList.contains('ext')) return;
-  history.replaceState(null, '', t.dataset.cat ? '#' + t.dataset.cat : location.pathname);
+  const slug = t.dataset.cat;
+  history.replaceState(null, '', slug ? '#' + slug + (vsel[slug] ? '/' + vsel[slug] : '') : location.pathname);
   showCat(t.dataset.cat);
 });
 
@@ -184,10 +225,16 @@ function applyFilter() {
   document.querySelectorAll('.course').forEach(sec => {
     const inCat = !cur || sec.dataset.cat === cur;
     let n = 0;
-    sec.querySelectorAll('.row').forEach(r => { const hit = words.every(w => r.dataset.text.includes(w)); r.classList.toggle('hidden', !hit); n += hit; });
-    sec.querySelectorAll('.tbl').forEach(t => t.classList.toggle('hidden', !t.querySelector('.row:not(.hidden)')));
+    sec.querySelectorAll('.row:not(.voff)').forEach(r => { const hit = words.every(w => r.dataset.text.includes(w)); r.classList.toggle('hidden', !hit); n += hit; });
+    sec.querySelectorAll('.tbl').forEach(t => t.classList.toggle('hidden', !t.querySelector('.row:not(.hidden):not(.voff)')));
     // an empty course shows its "soon" note only when its own tab is picked
-    const soon = !sec.querySelector('.row') && cur === sec.dataset.cat && !words.length;
+    // ვარიანტს საკუთარი ლექციები ჯერ არ აქვს → „მალე“ საერთო ლექციების ქვეშ
+    const c = courses.find(k => k.slug === sec.dataset.cat), v = c.variants.find(x => x.id === vsel[c.slug]);
+    const vEmpty = v && !c.lectures.some(l => l.variant === v.id);
+    const soon = (!sec.querySelector('.row:not(.voff)') || vEmpty) && cur === sec.dataset.cat && !words.length;
+    const soonEl = sec.querySelector('.soon');
+    soonEl.textContent = vEmpty ? `${v.title}${/[aeiou]$/i.test(v.title) ? '-ს' : '-ის'} ლექციები მალე დაემატება` : 'ლექციები მალე დაემატება';
+    soonEl.classList.toggle('hidden', !soon);
     sec.classList.toggle('hidden', !inCat || !(n || soon));
     if (inCat) any += n || soon;
   });

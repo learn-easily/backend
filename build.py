@@ -10,6 +10,13 @@
 #   materials/      ფაილები ჩამოსატვირთად
 # courses/<კურსი>/syllabus.md — კურსის სილაბუსი → /<კურსი>/syllabus.html (მთავარ გვერდზე „📄 სილაბუსი“)
 #
+# ვარიანტები (ერთი კურსი, ორი პროექტი — მაგ. ASP.NET: LMS | KERA):
+#   course.json  "variants": [{"id", "title", "syllabus"?, "code"?}, ...], "variants_from": N
+#     პირველი ვარიანტი — ნაგულისხმევი: syllabus.md + lms/; სხვა — syllabus.<id>.md + <id>/ (ან "syllabus" / "code" ველით)
+#   N-მდე ლექციები საერთოა; N-დან ლექცია ეკუთვნის ვარიანტს lecture.json-ის "variant"-ით (ველის გარეშე — პირველს)
+#   გამეორების ჯაჭვი ვარიანტის შიგნით მიდის: KERA-ს 07 → KERA-ს 06 → საერთო 05
+#   syllabus.<id>.md-ში ხაზი {{SHARED}} — იქ ჩაჯდება syllabus.md-ის საერთო ნაწილები (N-მდე), რომ ორჯერ არ დაიწეროს
+#
 # HTML გვერდები იშიფრება კოდით (.access-code ან LECTURES_CODE) — engine/gate.html კოდს ერთხელ ითხოვს.
 # გამონაკლისი: study.html (კონსპექტი) და materials/ — ღიაა, სტუდენტები კოდის გარეშე ხსნიან.
 #
@@ -432,10 +439,40 @@ def heading(sl):
     h = re.search(r'<h[12][^>]*>(.*?)</h[12]>', sl, re.S)
     return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', h.group(1)))).strip() if h else ''
 
-def build_lecture(course, cdir, ldir, meta, prev):
+# ---------- ვარიანტები ----------
+def course_variants(cdir, course):
+    vs = []
+    for i, v in enumerate(course.get('variants', [])):
+        vs.append({'id': v['id'], 'title': v['title'],
+                   'syllabus': v.get('syllabus', 'syllabus.md' if i == 0 else f'syllabus.{v["id"]}.md'),
+                   'code': v.get('code', 'lms' if i == 0 else v['id'])})
+    return vs
+
+def lecture_variant(course, meta, num):
+    vs = course.get('variants')
+    if meta.get('variant') or not vs:
+        return meta.get('variant')
+    return vs[0]['id'] if num >= course.get('variants_from', 1) else None
+
+def shared_syllabus(base, start):
+    # syllabus.md პირველი ნაწილიდან (## …) პირველ ლექციამდე, რომლის ნომერი ≥ start — ვარიანტის სილაბუსში {{SHARED}}-ის ადგილას.
+    # თუ ნაწილი შუაზე წყდება (მაგ. DevOps: 03–05 საერთოა, 06 ვარიანტისაა), ვარიანტის ფაილი ### 06.-ით აგრძელებს იმავე ნაწილს.
+    lines = base.splitlines()
+    first = next((i for i, l in enumerate(lines) if l.startswith('## ')), len(lines))
+    out = []
+    for line in lines[first:]:
+        m = re.match(r'### (\d+)\.', line)
+        if m and int(m.group(1)) >= start:
+            break
+        out.append(line)
+    while out and (not out[-1].strip() or out[-1].startswith('## ') or out[-1].strip() == '---'):
+        out.pop()   # ცარიელი ნაწილის სათაური (მისი ლექციები ვარიანტის ფაილშია)
+    return '\n'.join(out)
+
+def build_lecture(course, cdir, ldir, meta, prev, vtitle=None):
     src, problems = expand((ldir / 'deck.html').read_text(), meta, ldir, prev)
     num = int(ldir.name.split('-', 1)[0])
-    title = f'{course["title"]} · {num} — {meta["title"]}'   # also the BroadcastChannel key: must be unique
+    title = f'{course["title"]}{f" · {vtitle}" if vtitle else ""} · {num} — {meta["title"]}'   # also the BroadcastChannel key: must be unique
     out = OUT / cdir.name / ldir.name
     if problems:
         print(f'  {cdir.name}/{ldir.name}: ⚠ ' + '; '.join(problems))
@@ -531,9 +568,9 @@ FILE_FENCE = re.compile(r'^```(\w+) +(\S+\.\w+)\n(.*?)^```\s*$', re.M | re.S)
 def lms_files(text):
     return [(m.group(1), m.group(2), m.group(3).rstrip('\n')) for m in FILE_FENCE.finditer(text)]
 
-def write_lms_pages(cdir, course, briefs, titles):
-    out_dir = OUT / cdir.name / 'lms'
-    src_dir = cdir / 'lms'
+def write_lms_pages(cdir, course, briefs, titles, code='lms'):
+    out_dir = OUT / cdir.name / code
+    src_dir = cdir / code
     state = {}
     nums = sorted(briefs)
     if not nums:
@@ -600,23 +637,34 @@ def write_lms_pages(cdir, course, briefs, titles):
 
 # კურსის სილაბუსი: courses/<კურსი>/syllabus.md → /<კურსი>/syllabus.html
 #   "## ნაწილი (N ლექცია)" = ნაწილი; "### 01. სათაური" + აღწერა = ლექცია; აწყობილ ლექციას გვერდით ბმულები უჩნდება
-def write_syllabus(cdir, course):
-    src = cdir / 'syllabus.md'
-    out = OUT / cdir.name / 'syllabus.html'
+def syllabus_name(v, variants):
+    return 'syllabus.html' if not v or v is variants[0] else f'syllabus.{v["id"]}.html'
+
+def write_syllabus(cdir, course, v=None, variants=()):
+    # v — ვარიანტი ({"id", "title", "syllabus", "code"}) ან None (ვარიანტების გარეშე კურსი)
+    src = cdir / (v['syllabus'] if v else 'syllabus.md')
+    name = syllabus_name(v, variants)
+    out = OUT / cdir.name / name
+    code = v['code'] if v else 'lms'
     if not src.exists():
         out.unlink(missing_ok=True)
         return False
     out.parent.mkdir(parents=True, exist_ok=True)
+    text = src.read_text()
+    if '{{SHARED}}' in text:
+        text = text.replace('{{SHARED}}', shared_syllabus((cdir / 'syllabus.md').read_text(), course.get('variants_from', 1)))
     # სილაბუსის ლექცია ↔ დეკი: საქაღალდის ნომრით, ან lecture.json-ის "syllabus" ველით (თუ დეკი სხვა ნომერზეა)
     built = {}
     for d in sorted(cdir.iterdir()):
         if (d / 'deck.html').exists() and d.name[:2].isdigit():
             m = json.loads((d / 'lecture.json').read_text())
-            if not m.get('outside_series'):
-                built[m.get('syllabus', int(d.name.split('-', 1)[0]))] = d.name
+            num = int(d.name.split('-', 1)[0])
+            lv = lecture_variant(course, m, num)
+            if not m.get('outside_series') and (lv is None or (v and lv == v['id'])):
+                built[m.get('syllabus', num)] = d.name
     # "📚 …" = რას ისწავლის სტუდენტი, "🛠 [პროექტი |] …" = რას ვწერთ პროექტში (ერთი ხაზი = ერთი პუნქტი) → ლექციის ⓘ drawer (გვერდზე არ ჩანს)
     briefs, cur, lines = {}, None, []
-    for line in src.read_text().splitlines():
+    for line in text.splitlines():
         m = re.match(r'### (\d+)\.', line)
         if m:
             cur = int(m.group(1))
@@ -635,8 +683,8 @@ def write_syllabus(cdir, course):
         links = []   # ⋯ მენიუ: მხოლოდ ის, რაც ნამდვილად არსებობს
         if slug:
             links += [f'<a href="{slug}/">▶ პრეზენტაცია</a>', f'<a href="{slug}/study.html">📖 კონსპექტი</a>']
-        if (cdir / 'lms' / f'{num:02d}.md').exists():
-            links.append(f'<a href="lms/{num:02d}.html">💻 კოდი{f" · {esc(proj)}" if proj else ""}</a>')
+        if (cdir / code / f'{num:02d}.md').exists():
+            links.append(f'<a href="{code}/{num:02d}.html">💻 კოდი{f" · {esc(proj)}" if proj else ""}</a>')
         menu = (f'<span class="mw"><button class="more" type="button" title="გახსნა" aria-label="მენიუ">⋯</button>'
                 f'<span class="menu">{"".join(links)}</span></span>') if links else ''
         body = desc
@@ -649,19 +697,23 @@ def write_syllabus(cdir, course):
                 f'<span class="chev">›</span><h3>{m.group(1)}. {title}</h3>{tag}{menu}</div>'
                 f'<div class="lb">{body}</div></div>')
     h = re.sub(r'<h3>(\d+)\.\s*(.*?)</h3>\s*(<p>.*?</p>)?', lec, h, flags=re.S)
-    titles = {int(a): b_ for a, b_ in re.findall(r'^### (\d+)\.\s*(.+)$', src.read_text(), re.M)}
-    write_lms_pages(cdir, course, briefs, titles)
+    titles = {int(a): b_ for a, b_ in re.findall(r'^### (\d+)\.\s*(.+)$', text, re.M)}
+    write_lms_pages(cdir, course, briefs, titles, code)
+    switch = ''
+    if v:   # ვარიანტის გადამრთველი: LMS | KERA
+        switch = '<nav class="vsw">' + ''.join(
+            f'<a href="{syllabus_name(x, variants)}"{" class=on" if x is v else ""}>{esc(x["title"])}</a>' for x in variants) + '</nav>'
     page = (ENGINE / 'syllabus.html').read_text()
-    for k, v in {'{{TITLE}}': esc(course['title']), '{{COUNT}}': str(len(re.findall(r'class="lec', h))), '{{BODY}}': h, '{{FONTS}}': FONTS,
+    for k, v_ in {'{{VARIANTS}}': switch, '{{TITLE}}': esc(course['title'] + (f' · {v["title"]}' if v else '')), '{{COUNT}}': str(len(re.findall(r'class="lec', h))), '{{BODY}}': h, '{{FONTS}}': FONTS,
                  '{{THEME}}': PAGE_THEME, '{{THEME_BTN}}': THEME_BTN}.items():
-        page = page.replace(k, v)
+        page = page.replace(k, v_)
     write_page(out, themeify(page))
-    return True
+    return name
 
 # სტუდენტების გვერდი: /notes/ — მხოლოდ კონსპექტები (ღია, კოდის გარეშე). პრეზენტაციის ბმულები აქ არ არის.
 def write_notes(catalog):
-    notes = [{'slug': c['slug'], 'title': c['title'], 'color': c['color'],
-              'lectures': [{'num': l['num'], 'slug': l['slug'], 'title': l['title']} for l in c['lectures'] if l['study']]}
+    notes = [{'slug': c['slug'], 'title': c['title'], 'color': c['color'], 'variants': [{'id': v['id'], 'title': v['title']} for v in c['variants']],
+              'lectures': [{'num': l['num'], 'slug': l['slug'], 'title': l['title'], 'variant': l.get('variant')} for l in c['lectures'] if l['study']]}
              for c in catalog]
     notes = [c for c in notes if c['lectures']]
     page = (ENGINE / 'notes.html').read_text()
@@ -686,24 +738,39 @@ def main(filters):
         course = json.loads((cdir / 'course.json').read_text())
         if (cdir / 'materials').is_dir():   # კურსის საერთო გვერდები (მაგ. საფინალო პროექტი) — ღია, კოდის გარეშე
             shutil.copytree(cdir / 'materials', OUT / cdir.name / 'materials', dirs_exist_ok=True)
-        lectures, prev = [], None
+        variants = course_variants(cdir, course)
+        vtitles = {v['id']: v['title'] for v in variants}
+        lectures, prev, vprev = [], None, {}   # prev — საერთო ჯაჭვი, vprev — ჯაჭვი თითო ვარიანტში
         for ldir in sorted(p for p in cdir.iterdir() if (p / 'deck.html').exists()):
             meta = json.loads((ldir / 'lecture.json').read_text())
+            num = int(ldir.name.split('-', 1)[0])
+            var = lecture_variant(course, meta, num)
             if meta.get('starts_series'):   # e.g. a guest lecture for another group: no review of the previous lecture
-                prev = None
+                prev, vprev = None, {}
             outside = meta.get('outside_series')   # a standalone deck (e.g. an older version kept for a running group): not part of the review chain
+            before = vprev.get(var, prev) if var else prev
             rel = f'{cdir.name}/{ldir.name}'
             if not filters or any(f in rel for f in filters):
-                info, errs = build_lecture(course, cdir, ldir, meta, None if outside else prev)
+                info, errs = build_lecture(course, cdir, ldir, meta, None if outside else before, vtitles.get(var))
                 problems += errs
-                if info: lectures.append(info)
+                if info:
+                    info['variant'] = var
+                    lectures.append(info)
             if outside:
                 continue
-            prev = {'meta': meta, 'num': int(ldir.name.split('-', 1)[0]), 'homework': md_doc(ldir / 'homework.md'),
-                    'href': f'../{ldir.name}/'}
+            rec = {'meta': meta, 'num': num, 'homework': md_doc(ldir / 'homework.md'), 'href': f'../{ldir.name}/'}
+            if var:
+                vprev[var] = rec
+            else:
+                prev = rec
+        if variants:
+            vinfo = [{'id': v['id'], 'title': v['title'], 'syllabus': write_syllabus(cdir, course, v, variants)} for v in variants]
+            syllabus = vinfo[0]['syllabus']
+        else:
+            vinfo, syllabus = [], write_syllabus(cdir, course)
         catalog.append({'slug': cdir.name, 'title': course['title'], 'order': course.get('order', 99), 'lectures': lectures,
-                        'links': course.get('links', []), 'color': course.get('color'),
-                        'syllabus': write_syllabus(cdir, course)})   # extra pages (e.g. a roadmap), href relative to the course folder
+                        'links': course.get('links', []), 'color': course.get('color'),   # links: extra pages (e.g. a roadmap), href relative to the course folder
+                        'variants': vinfo, 'syllabus': syllabus})
     catalog.sort(key=lambda c: c['order'])
     if not filters:
         page = (ENGINE / 'index.html').read_text().replace('/*CATALOG*/[]', json.dumps(catalog, ensure_ascii=False))

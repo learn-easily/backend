@@ -37,6 +37,10 @@ h1{font-size:34px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em
 .row .t{min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .go{font:700 13px var(--sans);color:var(--c);border:1.5px solid var(--c);border-radius:10px;padding:5px 12px;white-space:nowrap}
 .row:hover .go{background:var(--c);color:var(--on)}
+.vsw{display:inline-flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-left:auto}
+.vsw button{all:unset;cursor:pointer;font:700 14px var(--sans);padding:5px 14px;border-radius:9px;color:var(--muted)}
+.vsw button:hover{color:var(--ink);background:var(--bg)}
+.vsw button.on{background:var(--c);color:var(--on)}
 .empty{color:var(--muted);text-align:center;padding:40px 0;display:none}
 @media (max-width:600px){h1{font-size:28px}.row{grid-template-columns:40px minmax(0,1fr)}.row .go{display:none}.row .t{white-space:normal}}
 {{THEME_BTN_CSS}}
@@ -61,24 +65,39 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const color = (c, i) => c.color || `var(--k${i % 5 + 1})`;
 const tabs = document.getElementById('tabs'), list = document.getElementById('list'), q = document.getElementById('q');
 let cur = null;
+// ვარიანტები (მაგ. ASP.NET: LMS | KERA) — იგივე არჩევანი, რაც მთავარ გვერდზე (ბრაუზერში დამახსოვრებული)
+const vsel = {};
+CATALOG.forEach(c => {
+  if (!(c.variants || []).length) return;
+  let v = null; try { v = new URLSearchParams(location.search).get('v') || localStorage.getItem('lectures:variant:' + c.slug); } catch (e) {}
+  vsel[c.slug] = c.variants.some(x => x.id === v) ? v : c.variants[0].id;
+});
+const vis = c => c.lectures.filter(l => !l.variant || l.variant === vsel[c.slug]);
 try { cur = new URLSearchParams(location.search).get('c') || localStorage.getItem('notes:tab'); } catch (e) {}
 if (!CATALOG.some(c => c.slug === cur)) cur = 'all';
 function render() {
   const term = q.value.trim().toLowerCase();
-  tabs.innerHTML = [{slug: 'all', title: 'ყველა', n: CATALOG.reduce((a, c) => a + c.lectures.length, 0)}, ...CATALOG.map((c, i) => ({...c, n: c.lectures.length, i}))]
+  tabs.innerHTML = [{slug: 'all', title: 'ყველა', n: CATALOG.reduce((a, c) => a + vis(c).length, 0)}, ...CATALOG.map((c, i) => ({...c, n: vis(c).length, i}))]
     .map(c => `<button class="tab${c.slug === cur ? ' on' : ''}" data-c="${c.slug}" style="--c:${c.slug === 'all' ? 'var(--accent)' : color(c, c.i)}">${esc(c.title)}<span class="n">${c.n}</span></button>`).join('');
   let shown = 0;
   list.innerHTML = CATALOG.map((c, i) => {
     if (cur !== 'all' && c.slug !== cur) return '';
-    const ls = c.lectures.filter(l => !term || l.title.toLowerCase().includes(term) || String(l.num).includes(term));
+    const ls = vis(c).filter(l => !term || l.title.toLowerCase().includes(term) || String(l.num).includes(term));
     if (!ls.length) return '';
     shown += ls.length;
-    return `<section class="course" style="--c:${color(c, i)}"><h2>${esc(c.title)}<small>${ls.length} კონსპექტი</small></h2><div class="tbl">` +
+    return `<section class="course" style="--c:${color(c, i)}"><h2>${esc(c.title)}<small>${ls.length} კონსპექტი</small>${(c.variants || []).length ? `<span class="vsw" data-c="${c.slug}">${c.variants.map(v =>
+      `<button type="button" data-v="${esc(v.id)}"${v.id === vsel[c.slug] ? ' class="on"' : ''}>${esc(v.title)}</button>`).join('')}</span>` : ''}</h2><div class="tbl">` +
       ls.map(l => `<a class="row" href="../${c.slug}/${l.slug}/study.html"><span class="no">${String(l.num).padStart(2, '0')}</span><span class="t">${esc(l.title)}</span><span class="go">📖 წაკითხვა</span></a>`).join('') +
       '</div></section>';
   }).join('');
   document.getElementById('empty').style.display = shown ? 'none' : 'block';
 }
+list.onclick = e => {
+  const b = e.target.closest('.vsw button'); if (!b) return;
+  const slug = b.parentElement.dataset.c; vsel[slug] = b.dataset.v;
+  try { localStorage.setItem('lectures:variant:' + slug, b.dataset.v); } catch (e) {}
+  render();
+};
 tabs.onclick = e => { const b = e.target.closest('.tab'); if (!b) return; cur = b.dataset.c; try { localStorage.setItem('notes:tab', cur); } catch (e) {} render(); };
 q.oninput = render;
 render();
