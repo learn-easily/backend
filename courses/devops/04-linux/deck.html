@@ -680,13 +680,13 @@ ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI...Qx7 giorgi@laptop
     <g class="in fade" style="--d:.5s" font-size="20"><text x="54" y="125" text-anchor="middle" class="tm">ტიპი</text><text x="183" y="125" text-anchor="middle" class="tg b">მფლობელი</text><text x="343" y="125" text-anchor="middle" class="ta b">ჯგუფი</text><text x="503" y="125" text-anchor="middle" class="to b">სხვები</text><text x="770" y="125" text-anchor="middle" class="tw">მფლობელი · ჯგუფი</text>
       <text x="54" y="158" text-anchor="middle" class="tm" font-size="15">- ფაილი · d საქაღ.</text></g>
   </svg>
-  <div class="grid2" style="grid-template-columns:1fr 1.1fr">
-    <table class="t in" style="--d:0.70s;font-size:21px">
-      <tr><th>ასო</th><th>ნიშნავს</th></tr>
-      <tr><td class="mono">r</td><td>read — წაკითხვა</td></tr>
-      <tr><td class="mono">w</td><td>write — ჩაწერა</td></tr>
-      <tr><td class="mono">x</td><td>execute — გაშვება</td></tr>
-      <tr><td class="mono">-</td><td>ეს უფლება არ აქვს</td></tr>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr">
+    <table class="t in" style="--d:0.70s;font-size:20px">
+      <tr><th>ასო</th><th>📄 ფაილზე</th><th>📁 საქაღალდეზე</th></tr>
+      <tr><td class="mono">r</td><td>შიგთავსის წაკითხვა (<code class="i">cat</code>)</td><td>სიის ნახვა (<code class="i">ls</code>)</td></tr>
+      <tr><td class="mono">w</td><td>შიგთავსის შეცვლა (<code class="i">nano</code>)</td><td>შიგნით შექმნა, წაშლა, გადარქმევა</td></tr>
+      <tr><td class="mono">x</td><td>გაშვება, როგორც პროგრამა</td><td>შესვლა (<code class="i">cd</code>)</td></tr>
+      <tr><td class="mono">-</td><td colspan="2">ეს უფლება არ აქვს</td></tr>
     </table>
     <div class="col">
       <div class="card accent step" style="--a:var(--mvc)"><h3>🗣️ ხმამაღლა ვკითხულობთ</h3><p>giorgi — კითხულობს და წერს. მისი ჯგუფი — კითხულობს და წერს. <b>ყველა სხვა</b> — კითხულობს</p></div>
@@ -709,12 +709,37 @@ $ ls -l ~/.ssh/authorized_keys
 - **შემდეგი 9 — სამ-სამად:** **მფლობელი** (`rw-`), **ჯგუფი** (`rw-`), **სხვები** — ყველა დანარჩენი user (`r--`).
 - **`giorgi giorgi`** — ფაილის მფლობელი user და ჯგუფი. ფაილი giorgi-მ შექმნა, ამიტომ მისია. Ubuntu-ზე `adduser` ყველა user-ს თავის, იმავე სახელის ჯგუფსაც უქმნის — ამიტომ ორივე `giorgi`-ა.
 
-| ასო | ნიშნავს |
-|---|---|
-| `r` | read — წაკითხვა |
-| `w` | write — ჩაწერა |
-| `x` | execute — გაშვება (როგორც პროგრამა) |
-| `-` | ეს უფლება არ აქვს |
+**ერთი და იგივე ასო ფაილზე და საქაღალდეზე სხვადასხვას ნიშნავს:**
+
+| ასო | 📄 ფაილზე | 📁 საქაღალდეზე |
+|---|---|---|
+| `r` read | შიგთავსის წაკითხვა (`cat`, `nano`-ში გახსნა) | შიგთავსის **სიის** ნახვა (`ls`) |
+| `w` write | შიგთავსის შეცვლა (`nano`-ში შენახვა, `echo >>`) | შიგნით ფაილის **შექმნა, წაშლა, გადარქმევა** (`touch`, `rm`, `mv`) |
+| `x` execute | **გაშვება** როგორც პროგრამა (`./hello.sh`) | საქაღალდეში **შესვლა** (`cd`) და მისი ფაილების გამოყენება |
+| `-` | ეს უფლება არ აქვს | ეს უფლება არ აქვს |
+
+საქაღალდე Linux-ისთვის „სიაა“ — მასში ჩაწერილია, რა ფაილები დევს. ამიტომ:
+
+- `r` საქაღალდეზე = სიის წაკითხვა → `ls`;
+- `w` საქაღალდეზე = სიის შეცვლა → ფაილის დამატება ან ამოშლა. ყურადღება: ფაილის **წაშლა** საქაღალდის `w`-ზეა დამოკიდებული და არა თვითონ ფაილის უფლებებზე;
+- `x` საქაღალდეზე = „კარის გაღება“ → `cd` და შიგნით ფაილებთან მისვლა. ამიტომ საქაღალდეს თითქმის ყოველთვის აქვს `x`.
+
+ნახე ტერმინალში — `ls -l` ფაილსაც და საქაღალდესაც აჩვენებს:
+
+```console Termius · giorgi@lms-server
+$ ls -l ~/practice-perms
+drwxrwxr-x 2 giorgi giorgi 4096 docs        ← d: საქაღალდე — x = შესვლა
+-rw-rw-r-- 1 giorgi giorgi   12 notes.txt   ← -: ფაილი — x არ აქვს, არ ეშვება
+
+$ chmod -x docs            # საქაღალდეს x წავართვით
+$ cd docs
+-bash: cd: docs: Permission denied
+
+$ chmod +x docs            # x დავუბრუნეთ — cd ისევ მუშაობს
+$ chmod -w docs            # ახლა w წავართვით
+$ touch docs/new.txt
+touch: cannot touch 'docs/new.txt': Permission denied
+```
 
 ანუ `-rw-rw-r--`: giorgi და მისი ჯგუფი კითხულობენ და წერენ, **ყველა სხვა** user-ს კი წაკითხვა შეუძლია. გასაღებების სიისთვის ეს ზედმეტია — ის მხოლოდ giorgi-ს უნდა ეხებოდეს. უფლებებს `chmod` ცვლის — შემდეგ სლაიდზე.
   </aside>
