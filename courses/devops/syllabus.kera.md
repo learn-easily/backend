@@ -20,7 +20,7 @@
 
 ### 06. KERA API სერვერზე — ხელით
 
-ASP.NET Core runtime და PostgreSQL სერვერზე; `dotnet publish` და მიგრაციები; systemd სერვისი; Nginx, როგორც reverse proxy; კერძების ფოტოების საქაღალდე სერვერზე: სად ინახება, ვის აქვს ჩაწერის უფლება (`chown`, systemd-ის `User=`), `client_max_body_size` ფოტოს ატვირთვისთვის; 502 Bad Gateway, 413 Request Entity Too Large და `journalctl`. ლექციის ბოლოს — რამდენი ხელით ნაბიჯი დაგვჭირდა და რატომ გვჭირდება Docker.
+swap 1 GB-იან სერვერზე (`free -h`, `htop`); ASP.NET Core runtime და PostgreSQL სერვერზე; `dotnet publish` და მიგრაციები; პროცესები (`ps aux | grep`, `kill`); systemd სერვისი; Nginx, როგორც reverse proxy; კერძების ფოტოების საქაღალდე სერვერზე: სად ინახება, ვის აქვს ჩაწერის უფლება (`chown`, systemd-ის `User=`), `client_max_body_size` ფოტოს ატვირთვისთვის; 502 Bad Gateway, 413 Request Entity Too Large და `journalctl`. ლექციის ბოლოს — რამდენი ხელით ნაბიჯი დაგვჭირდა და რატომ გვჭირდება Docker.
 
 ## კონტეინერები (2 ლექცია)
 

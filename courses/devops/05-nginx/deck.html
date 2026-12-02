@@ -1,5 +1,5 @@
 <!-- =========================================================
-     ლექცია 5 — Nginx · systemctl · rsync · server block · Angular SPA · ლოგები
+     ლექცია 5 — Nginx · ufw · systemctl · SSH-ის დაცვა · ~/.ssh/config · rsync · server block · Angular SPA · ლოგები
      ========================================================= -->
 
 <!-- 1. TITLE -->
@@ -57,13 +57,26 @@ LISTEN  0.0.0.0:22           sshd
   <aside class="study">
 ### პრობლემა: სერვერის IP → არაფერი
 
-ბრაუზერში `http://164.90.12.34` გახსენი — „This site can't be reached“. წინა ლექციის ბრძანებებით ვხედავთ მიზეზს:
+ბრაუზერში `http://164.90.12.34` გახსენი — „This site can't be reached“. ვნახოთ, ვინ უსმენს სერვერზე:
 
 ```console Termius · lms-server
 $ sudo ss -tlnp
 State   Local Address:Port   Process
 LISTEN  0.0.0.0:22           sshd
 ```
+
+**port** — „კარი“, რომელსაც პროგრამა ქსელიდან მოთხოვნებისთვის უსმენს. სტანდარტული port-ები: **22** — SSH, **80** — HTTP, **443** — HTTPS.
+
+`ss -tlnp` — ვინ რომელ port-ს უსმენს:
+
+| ოფცია | ნიშნავს |
+|---|---|
+| `-t` | TCP კავშირები |
+| `-l` | listening — მხოლოდ ისინი, ვინც **უსმენს** |
+| `-n` | port-ები რიცხვებით (`22` და არა `ssh`) |
+| `-p` | process — რომელი პროგრამა უსმენს (ამას `sudo` სჭირდება) |
+
+`0.0.0.0` — ყველასთვის ღიაა; `127.0.0.1` — მხოლოდ ამავე სერვერიდან.
 
 port **80**-ს (HTTP) **არავინ უსმენს** — მხოლოდ SSH (22).
 
@@ -205,6 +218,65 @@ Nginx **სერვისია** — პროგრამა, რომელ
 </section>
 
 <section class="slide" data-section="1 · Nginx">
+  <div class="kicker">სერვერის დაცვა · SSH</div>
+  <h2>root-ით და პაროლით — <span class="c-red">აკრძალულია</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr">
+    <div class="col">
+      <code-block lang="console" cls="in" title="Termius · lms-server" style="--d:0.20s">
+$ sudo nano /etc/ssh/sshd_config.d/00-hardening.conf
+      </code-block>
+      <code-block lang="ini" cls="big in" title="00-hardening.conf" style="--d:0.35s">
+PermitRootLogin no
+PasswordAuthentication no
+      </code-block>
+      <code-block lang="console" cls="in" title="Termius · lms-server" style="--d:0.50s">
+$ sudo sshd -t                    # შეცდომა არ არის?
+$ sudo systemctl restart ssh
+      </code-block>
+    </div>
+    <div class="col">
+      <div class="callout step" style="--a:var(--red);font-size:22px">⚠ <b>ეს tab არ დახურო!</b> ჯერ Termius-ის <b>ახალ</b> tab-ში შეამოწმე, რომ შენი user-ით შესვლა მუშაობს</div>
+      <div class="card accent step" style="--a:var(--net)"><h3>🧪 შემოწმება</h3><p class="mono" style="font-size:17px">Termius → root-ის Host → Connect<br>Permission denied (publickey).</p><p class="tiny mt">ასეც უნდა იყოს ✓ — root-ის Host ახლა წაშალე</p></div>
+      <div class="card step" style="padding:16px 22px"><p class="tiny"><b>SSH-იც სერვისია</b> — ამიტომ ცვლილება <code class="i">systemctl restart</code>-ით ამოქმედდება</p></div>
+    </div>
+  </div>
+  <aside class="study">
+### სერვერის დაცვა: root-ით და პაროლით — აკრძალულია
+
+firewall-ით ზედმეტი კარები დავკეტეთ. დარჩა ერთი კარი, რომელიც ჩვენ გვჭირდება — SSH (22). მასზე ბოტები მუდმივად ცდილობენ შესვლას — პირველ რიგში **root**-ით და **პაროლების** შერჩევით. მე-4 ლექციაზე შევქმენით საკუთარი user, რომელიც გასაღებით შედის — ახლა root-ს და პაროლს საერთოდ ვკეტავთ.
+
+SSH სერვერის (`sshd`) პარამეტრები `/etc/ssh/`-შია. მთავარ ფაილს არ ვეხებით — ვქმნით საკუთარს `sshd_config.d` საქაღალდეში:
+
+```console Termius · lms-server
+$ sudo nano /etc/ssh/sshd_config.d/00-hardening.conf
+```
+
+```ini 00-hardening.conf
+PermitRootLogin no
+PasswordAuthentication no
+```
+
+- `PermitRootLogin no` — root-ით შესვლა აკრძალულია (მის სახელს ყველა ბოტი იცის);
+- `PasswordAuthentication no` — პაროლით შესვლა აკრძალულია, მხოლოდ გასაღებით.
+
+```console Termius · lms-server
+$ sudo sshd -t                  # კონფიგის შემოწმება: ცარიელი პასუხი = OK
+$ sudo systemctl restart ssh    # ცვლილების ამოქმედება
+```
+
+SSH-იც **სერვისია**, როგორც Nginx — ამიტომ ახალი პარამეტრი `systemctl restart`-ის შემდეგ მოქმედებს. `sshd -t` ჯერ ამოწმებს, ფაილში შეცდომა ხომ არ არის — შეცდომიანი კონფიგით SSH შეიძლება საერთოდ ვერ ჩაირთოს.
+
+**რატომ `00-`?** SSH ერთ პარამეტრზე **პირველ** ნანახ მნიშვნელობას იღებს, `sshd_config.d`-ის ფაილებს კი ანბანის მიხედვით კითხულობს. DigitalOcean-ს იქ შეიძლება უკვე ედოს `50-cloud-init.conf` — `00` მასზე ადრე იკითხება.
+
+**შემოწმება:** Termius-ში root-ის Host → Connect → `Permission denied (publickey)`. ასეც უნდა იყოს — ახლა root-ის Host შეგიძლია წაშალო.
+
+```warn
+**მიმდინარე Termius-ის tab არ დახურო**, სანამ **ახალ** tab-ში არ შეამოწმებ, რომ შენი user-ით შესვლა მუშაობს. თუ რამე შეგეშალა, ძველი სესიით გაასწორებ. თუ მაინც ჩაიკეტე — DigitalOcean-ში Droplet-ის **Console** ბრაუზერიდან.
+```
+  </aside>
+</section>
+
+<section class="slide" data-section="1 · Nginx">
   <div class="kicker">სად რა დევს</div>
   <h2>Nginx-ის <span class="c-asp">რუკა</span></h2>
   <div class="grid2" style="grid-template-columns:1.1fr 1fr">
@@ -266,6 +338,63 @@ server block — ერთი საიტის კონფიგი Nginx-შ
 ## ნაწილი 2 · my-portfolio → სერვერზე
 
 სამი ნაბიჯი: ფაილების ატვირთვა, server block-ის დაწერა, ჩართვა.
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · portfolio">
+  <div class="kicker">ნაბიჯი 2 · ჯერ — მისამართი</div>
+  <h2><span class="mono c-mvc">~/.ssh/config</span> — სერვერი <span class="mono">lms</span> სახელით</h2>
+  <div class="grid2" style="grid-template-columns:1fr 1fr">
+    <div class="col">
+      <code-block lang="console" cls="in" title="WSL" style="--d:0.20s">
+$ nano ~/.ssh/config
+      </code-block>
+      <code-block lang="plain" cls="big in" title="~/.ssh/config" style="--d:0.35s">
+Host lms
+    HostName 164.90.12.34
+    User giorgi
+    IdentityFile ~/.ssh/id_ed25519
+      </code-block>
+    </div>
+    <div class="col">
+      <code-block lang="console" cls="big in" title="WSL" style="--d:0.50s">
+$ ssh lms
+giorgi@lms-server:~$ exit
+      </code-block>
+      <div class="callout step" style="--a:var(--net)">🖥️ <b>Termius</b> — შენთვის, სერვერზე მუშაობისას. 🐧 <b>~/.ssh/config</b> — ბრძანებებისთვის, რომლებიც შენი კომპიუტერიდან უკავშირდება სერვერს: <code class="i">rsync</code>, <code class="i">scp</code></div>
+    </div>
+  </div>
+  <aside class="study">
+### ჯერ — მისამართი: `~/.ssh/config`
+
+სერვერზე ჩვენ Termius-ით ვმუშაობთ. ახლა კი ფაილები **შენი კომპიუტერიდან** (WSL) უნდა ავიტანოთ სერვერზე — ბრძანებით, რომელიც სერვერს თვითონ უკავშირდება (`rsync`). Termius-ის Host-ებს ის ვერ ხედავს. ყოველ ჯერზე `giorgi@164.90.12.34`-ის და გასაღების წერა რომ არ მოგვიწიოს, WSL-ში ვქმნით SSH-ის „მისამართების წიგნს“:
+
+```console WSL
+$ nano ~/.ssh/config
+```
+
+```plain ~/.ssh/config
+Host lms
+    HostName 164.90.12.34
+    User giorgi
+    IdentityFile ~/.ssh/id_ed25519
+```
+
+| ხაზი | ნიშნავს |
+|---|---|
+| `Host lms` | მოკლე სახელი — შენ მოიფიქრე |
+| `HostName` | სერვერის IP |
+| `User` | ვისად შევიდეთ — შენი user (არა root) |
+| `IdentityFile` | რომელი პირადი გასაღები გამოიყენოს (მე-3 ლექციაზე შექმნილი) |
+
+შემოწმება — WSL-იდან:
+
+```console WSL
+$ ssh lms
+giorgi@lms-server:~$ exit
+```
+
+`lms` ახლა ყველა SSH-ზე დაფუძნებულ ბრძანებაში მუშაობს: `ssh lms`, `scp file lms:~`, `rsync ./ lms:/var/www/portfolio/`.
   </aside>
 </section>
 
@@ -500,6 +629,8 @@ open() "/var/www/portfolio/about" failed (2: No such file or directory)
 | **403** Forbidden | Nginx-ს (user `www-data`) წაკითხვის უფლება არ აქვს, ან `index.html` აკლია → `error.log` |
 | ძველი ვერსია | `rsync` გაუშვი? ბრაუზერის cache — `Ctrl+F5` |
 
+`tail` — ფაილის **ბოლო** ხაზები (ლოგში ყველაზე ახალი ბოლოშია): `-n 5` — ბოლო 5 ხაზი; `-f` (follow) — ფაილი ღიად რჩება და ახალი ხაზები ჩნდება იმ წამს, როცა იწერება. გაჩერება — `Ctrl+C`.
+
 ```tip
 `tail -f access.log` ერთ ფანჯარაში + საიტი ბრაუზერში = ხედავ ყოველ მოთხოვნას რეალურ დროში. ეს **მონიტორინგის** პირველი ნაბიჯია. ლოგების ნახვას sudo სჭირდება, რადგან ისინი `adm` ჯგუფს ეკუთვნის.
 ```
@@ -649,7 +780,7 @@ location / {
   <div class="kicker">შპარგალკა</div>
   <h2>სტატიკური საიტი — <span class="c-api">ხელით deploy</span></h2>
   <div class="grid2" style="gap:30px">
-    <div class="card accent in" style="--d:0.20s;--a:var(--net)"><h3>🛠️ ერთხელ (სერვერზე)</h3><p class="mono" style="font-size:17px;line-height:1.85">apt install nginx<br>ufw allow OpenSSH · 'Nginx HTTP' · enable<br>mkdir /var/www/site · chown<br>sites-available/site<br>ln -s → sites-enabled<br>nginx -t · reload</p></div>
+    <div class="card accent in" style="--d:0.20s;--a:var(--net)"><h3>🛠️ ერთხელ (სერვერზე)</h3><p class="mono" style="font-size:17px;line-height:1.85">apt install nginx<br>ufw allow OpenSSH · 'Nginx HTTP' · enable<br>00-hardening.conf → restart ssh<br>mkdir /var/www/site · chown<br>sites-available/site<br>ln -s → sites-enabled<br>nginx -t · reload</p></div>
     <div class="card accent in" style="--d:0.40s;--a:var(--mvc)"><h3>🔁 ყოველ ცვლილებაზე (შენთან)</h3><p class="mono" style="font-size:17px;line-height:1.85">ng build   (Angular)<br>rsync -avz --delete ./ lms:/var/www/site/<br><br>🔎 tail -f /var/log/nginx/access.log</p></div>
   </div>
   <aside class="study">
@@ -660,11 +791,15 @@ location / {
 ```console Termius · lms-server
 $ sudo apt install -y nginx
 $ sudo ufw allow OpenSSH && sudo ufw allow 'Nginx HTTP' && sudo ufw enable
+$ sudo nano /etc/ssh/sshd_config.d/00-hardening.conf   # PermitRootLogin no · PasswordAuthentication no
+$ sudo sshd -t && sudo systemctl restart ssh           # ძველი tab ღიაა!
 $ sudo mkdir -p /var/www/site && sudo chown -R $USER:$USER /var/www/site
 $ sudo nano /etc/nginx/sites-available/site
 $ sudo ln -s /etc/nginx/sites-available/site /etc/nginx/sites-enabled/
 $ sudo nginx -t && sudo systemctl reload nginx
 ```
+
+**🛠️ ერთხელ, შენთან (WSL):** `~/.ssh/config` → `Host lms` → `ssh lms`
 
 **🔁 ყოველ ცვლილებაზე, შენთან:**
 
@@ -691,6 +826,7 @@ $ rsync -avz --delete dist/my-app/browser/ lms:/var/www/app/   # Angular
   <h2>დღეს ვისწავლეთ</h2>
   <div class="col" style="gap:30px;margin-top:30px">
     <div class="row in left" style="--d:0.20s;gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">🌐</span><span style="font-size:29px"><b>Nginx</b> — ვებ-სერვერი; სერვისი, რომელსაც <code class="i">systemctl</code> მართავს</span></div>
+    <div class="row in left" style="--d:0.28s;gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">🛡️</span><span style="font-size:29px"><b>დაცვა</b> — <code class="i">ufw</code>: მხოლოდ 22 და 80; root-ით და პაროლით შესვლა აკრძალულია</span></div>
     <div class="row in left" style="--d:0.35s;gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">📄</span><span style="font-size:29px"><b>server block</b> — listen · root · index · try_files; <code class="i">nginx -t</code> → reload</span></div>
     <div class="row in left" style="--d:0.50s;gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">🅰️</span><span style="font-size:29px"><b>SPA</b> — <code class="i">try_files … /index.html</code>, თორემ refresh → 404</span></div>
     <div class="row in left" style="--d:0.65s;gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">🔎</span><span style="font-size:29px"><b>ლოგები</b> — access.log ყველა მოთხოვნა, error.log მიზეზი</span></div>
@@ -701,6 +837,8 @@ $ rsync -avz --delete dist/my-app/browser/ lms:/var/www/app/   # Angular
 
 - 🌐 **Nginx** — ვებ-სერვერი: port 80-ს უსმენს და ფაილებს აძლევს. ის **სერვისია** — `systemctl status/start/stop/restart/reload`.
 - 📄 **server block** — `sites-available`-ში ვწერთ, `sites-enabled`-ში symlink-ით ვრთავთ; `listen`, `server_name`, `root`, `index`, `try_files`. ყოველთვის `nginx -t` → `reload`.
+- 🛡️ **დაცვა** — `ufw`: ღიაა მხოლოდ 22 და 80; `00-hardening.conf`: `PermitRootLogin no`, `PasswordAuthentication no` → `sshd -t` → `systemctl restart ssh` (ძველი tab ღიაა, სანამ ახალში არ შეამოწმებ).
+- 📇 **`~/.ssh/config`** — WSL-ში `Host lms`: `ssh lms`, `rsync … lms:…`.
 - 📤 **rsync** — ფაილები სერვერზე SSH-ით; მეორედ მხოლოდ შეცვლილი.
 - 🅰️ **SPA** — Angular აპისთვის `try_files $uri $uri/ /index.html;`, თორემ შიდა გვერდზე refresh → 404.
 - 🔎 **ლოგები** — `access.log` (ყველა მოთხოვნა) და `error.log` (რატომ ჩავარდა).
@@ -708,7 +846,7 @@ $ rsync -avz --delete dist/my-app/browser/ lms:/var/www/app/   # Angular
 **შემდეგ ლექციაზე:** სტატიკური ფაილები ადვილია. ახლა — შენი **LMS API**: .NET, ბაზა, სერვისი და Nginx, როგორც reverse proxy.
 
 ```prompt გამოცდა მეხუთე ლექციაზე
-ვსწავლობ DevOps-ს. მეხუთე ლექციაზე გავიარეთ Nginx Ubuntu სერვერზე: დაყენება, systemctl (status/reload/restart/enable), sites-available და sites-enabled (symlink), server block (listen, server_name, root, index, try_files), nginx -t, ფაილების ატვირთვა rsync-ით, Angular SPA და try_files /index.html, access.log და error.log, შეცდომები 403/404.
+ვსწავლობ DevOps-ს. მეხუთე ლექციაზე გავიარეთ Nginx Ubuntu სერვერზე: დაყენება, port-ები და ss -tlnp, ufw firewall, SSH-ის დაცვა (PermitRootLogin no, PasswordAuthentication no), ~/.ssh/config, systemctl (status/reload/restart/enable), sites-available და sites-enabled (symlink), server block (listen, server_name, root, index, try_files), nginx -t, ფაილების ატვირთვა rsync-ით, Angular SPA და try_files /index.html, access.log და error.log, შეცდომები 403/404.
 დამისვი 8 კითხვა სათითაოდ, მარტივიდან რთულისკენ — ნაწილი სიტუაციური იყოს („საიტი 403-ს აბრუნებს, რას შეამოწმებ?“). ყოველ პასუხზე შემიფასე და ამიხსენი. ბოლოს მითხარი, რა გავიმეორო. ქართულად.
 ```
 

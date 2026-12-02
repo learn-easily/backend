@@ -4,6 +4,7 @@
 
 ## ნაბიჯები
 
+- სერვერზე: swap 2 GB (`fallocate` → `chmod 600` → `mkswap` → `swapon` → `/etc/fstab`) → `free -h`-ში `Swap: 2.0Gi`
 - სერვერზე: `aspnetcore-runtime-10.0` და `postgresql` → `psql`-ში user `lms` და ბაზა `lms`
 - შენთან: `dotnet publish -c Release -o ./publish` და `migrations script --idempotent -o migrate.sql`
 - `rsync` → `/var/www/lms-api/`, `scp migrate.sql` → სერვერზე `psql … -f migrate.sql`
@@ -15,6 +16,7 @@
 
 ## ⭐ ბონუსი
 
+- მეორე tab-იდან `ps aux | grep dotnet` → იპოვეთ API-ს PID → `sudo ss -tlnp | grep 5000` — იგივე PID? → `kill <PID>` → `curl` ახლა რას აბრუნებს?
 - `curl`-ით POST-ით დაამატეთ კურსი → `psql`-ში `SELECT * FROM "Courses";` — ჩანაწერი ბაზაშია
 
 ## 💡 მინიშნება

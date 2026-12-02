@@ -1,5 +1,5 @@
 <!-- =========================================================
-     ლექცია 6 — .NET runtime · PostgreSQL · publish · systemd · reverse proxy · ხელით deploy-ის ფასი
+     ლექცია 6 — swap · .NET runtime · PostgreSQL · publish · ps/kill · systemd · reverse proxy · ხელით deploy-ის ფასი
      ========================================================= -->
 
 <!-- 1. TITLE -->
@@ -68,6 +68,68 @@ portfolio-სთვის Nginx-ს მხოლოდ ფაილები ს
 
 ```warn
 დღეს ყველაფერს **განზრახ ხელით** ვაკეთებთ და ნაბიჯებს ვითვლით. ასე ნახავ, რა არის deploy „შიგნიდან“ — და რატომ გვჭირდება შემდეგ ლექციებზე Docker და CI/CD.
+```
+  </aside>
+</section>
+
+<section class="slide" data-section="1 · მომზადება">
+  <div class="kicker">ნაბიჯი 0 · მეხსიერება</div>
+  <h2>1 GB RAM — <span class="c-asp">და სათადარიგო 2 GB</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr">
+    <code-block lang="console" cls="in" title="Termius · lms-server" style="--d:0.20s">
+$ free -h
+       total   used   free
+Mem:   961Mi  310Mi  420Mi
+Swap:     0B     0B     0B     ← სათადარიგო არ არის
+
+$ sudo fallocate -l 2G /swapfile
+$ sudo chmod 600 /swapfile
+$ sudo mkswap /swapfile
+$ sudo swapon /swapfile
+$ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
+$ free -h
+Swap:  2.0Gi     0B  2.0Gi     ✓
+    </code-block>
+    <div class="col">
+      <div class="card accent in right" style="--d:0.40s;--a:var(--red)"><h3>😵 დღეს 1 GB-ზე</h3><p>Nginx + PostgreSQL + .NET API. RAM ამოიწურა → Linux პროცესს <b>კლავს</b></p></div>
+      <div class="card accent in right" style="--d:0.55s;--a:var(--asp)"><h3>💾 swap</h3><p>დისკის ნაწილი RAM-ად. ნელია — მაგრამ პროგრამა <b>არ კვდება</b></p></div>
+      <div class="callout step" style="--a:var(--net)"><code class="i">htop</code> — RAM და CPU ცოცხლად (<code class="i">q</code> — გასვლა)</div>
+    </div>
+  </div>
+  <aside class="study">
+### ნაბიჯი 0 · მეხსიერება: swap
+
+ჩვენს სერვერს 1 GB RAM აქვს. დღეს მასზე ერთდროულად სამი პროგრამა იმუშავებს: Nginx, PostgreSQL და .NET API. თუ RAM ამოიწურა, Linux-ს სხვა გზა არ აქვს — ის რომელიმე პროცესს **კლავს** (OOM killer — Out Of Memory). ყველაზე ხშირად სწორედ ყველაზე „მსუქანს“ — ჩვენს API-ს ან ბაზას.
+
+```console Termius · lms-server
+$ free -h
+       total   used   free
+Mem:   961Mi  310Mi  420Mi
+Swap:     0B     0B     0B
+```
+
+`free -h` — მეხსიერება ადამიანისთვის გასაგებ ერთეულებში (`-h` = human). `Swap: 0B` — სათადარიგო არ გვაქვს.
+
+**swap** — დისკზე გამოყოფილი ადგილი, რომელსაც სისტემა RAM-ად იყენებს, როცა ნამდვილი RAM ივსება. დისკი RAM-ზე ბევრად ნელია, მაგრამ პროგრამა არ კვდება:
+
+```console Termius · lms-server
+$ sudo fallocate -l 2G /swapfile                          # 2 GB ზომის ფაილი
+$ sudo chmod 600 /swapfile                                # მხოლოდ root — RAM-ის შიგთავსი სხვამ არ წაიკითხოს
+$ sudo mkswap /swapfile                                   # swap-ად მომზადება
+$ sudo swapon /swapfile                                   # ჩართვა ახლავე
+$ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab   # ჩაირთოს reboot-ის შემდეგაც
+
+$ free -h
+Swap:  2.0Gi     0B  2.0Gi
+```
+
+- `/etc/fstab` — ფაილი, რომელსაც სისტემა ჩართვისას კითხულობს: რა ჩართოს. უამისოდ swap reboot-ის შემდეგ გაქრებოდა.
+- `| sudo tee -a` — `echo`-ს ტექსტს `tee` root-ის უფლებით **ამატებს** (`-a`) ფაილის ბოლოს. `sudo echo ... >> /etc/fstab` არ იმუშავებდა: `>>`-ს შენი user აკეთებს და არა sudo.
+- `chmod 600` — მე-4 ლექციიდან: მხოლოდ მფლობელს (root) — წაკითხვა და ჩაწერა.
+
+```tip
+`htop` — ტერმინალის „Task Manager“: CPU, RAM, swap და ყველა პროცესი ცოცხლად. გასვლა — `q`. თუ არ არის: `sudo apt install -y htop`.
 ```
   </aside>
 </section>
@@ -178,6 +240,8 @@ postgres=# \q
 $ sudo ss -tlnp | grep 5432
 LISTEN  127.0.0.1:5432   postgres
 ```
+
+`| grep 5432` — `ss`-ის გრძელი სიიდან მხოლოდ ის ხაზი, რომელშიც `5432` წერია (`|` და `grep` ამ ლექციაში ცოტა მოგვიანებით, პროცესებთან ერთად დეტალურად).
 
 PostgreSQL ნაგულისხმევად მხოლოდ `127.0.0.1`-ზე უსმენს — ინტერნეტიდან ბაზა არ ჩანს. ასეც უნდა დარჩეს: ufw-ში 5432-ს **არ** ვხსნით.
   </aside>
@@ -378,6 +442,71 @@ API მუშაობს და ბაზას უკავშირდებ�
 
 ```note
 Production-ში Swagger ჩვეულებრივ გამორთულია (`if (app.Environment.IsDevelopment())`), ამიტომ ვამოწმებთ `curl`-ით. `curl` — HTTP მოთხოვნა ტერმინალიდან.
+```
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · გაშვება">
+  <div class="kicker">პროცესები</div>
+  <h2>რა <span class="c-asp">მუშაობს</span>? — ps · ss · <span class="c-red">kill</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr">
+    <code-block lang="console" cls="in" title="Termius · lms-server · tab 2" style="--d:0.20s">
+$ ps aux | grep dotnet
+giorgi  2481  3.1  9.4 ... dotnet Lms.Api.dll
+giorgi  2530  0.0  0.1 ... grep dotnet
+
+$ sudo ss -tlnp | grep 5000
+LISTEN  127.0.0.1:5000   dotnet(pid=2481)
+
+$ kill 2481
+$ curl http://127.0.0.1:5000/api/courses
+curl: (7) Failed to connect ... Connection refused
+    </code-block>
+    <div class="col">
+      <div class="card accent in right" style="--d:0.40s;--a:var(--asp)"><h3>⚙️ პროცესი · PID</h3><p>გაშვებული პროგრამა. ყველას თავისი <b>ნომერი</b> აქვს</p></div>
+      <div class="card accent in right" style="--d:0.55s;--a:var(--net)"><h3>🔗 | grep</h3><p>ერთის შედეგი → მეორეს. <code class="i">grep</code> — მხოლოდ საჭირო ხაზები</p></div>
+      <div class="callout step" style="--a:var(--red)">გაჩერება — ერთი ბრძანება. <b>ჩართვა თავიდან</b> — ისევ ხელით 😓</div>
+    </div>
+  </div>
+  <aside class="study">
+### რა მუშაობს? — ps · ss · kill
+
+API tab 1-ში მუშაობს. მეორე tab-იდან ვნახოთ, როგორ ჩანს ის სისტემისთვის.
+
+**პროცესი** — გაშვებული პროგრამა. ყველას აქვს უნიკალური ნომერი — **PID** (process ID).
+
+```console Termius · lms-server · tab 2
+$ ps aux | grep dotnet
+giorgi  2481  3.1  9.4 ... dotnet Lms.Api.dll
+giorgi  2530  0.0  0.1 ... grep dotnet
+```
+
+- `ps aux` — **ყველა** პროცესი სერვერზე (`a` — ყველა user-ის, `u` — დეტალურად: ვისია, CPU%, RAM%, `x` — terminal-ის გარეშე გაშვებულებიც). სია გრძელია —
+- `|` (pipe) — ერთი ბრძანების შედეგს მეორეს გადასცემს;
+- `grep dotnet` — ხაზებიდან მხოლოდ იმას ტოვებს, რომელშიც `dotnet` წერია. მეორე ხაზი თვითონ `grep`-ია — მას ყურადღებას არ ვაქცევთ.
+
+ხაზის მეორე სვეტი — **PID** (`2481`), მესამე და მეოთხე — CPU% და RAM%.
+
+```console Termius · lms-server · tab 2
+$ sudo ss -tlnp | grep 5000
+LISTEN  127.0.0.1:5000   users:(("dotnet",pid=2481,...))
+```
+
+იგივე PID port 5000-ს უსმენს — `ss -tlnp` მე-5 ლექციიდან, ოღონდ ახლა `grep`-ით გაფილტრული.
+
+**`kill` — პროცესის გაჩერება PID-ით:**
+
+```console Termius · lms-server · tab 2
+$ kill 2481                 # „გთხოვ, გაჩერდი“ — პროგრამა სწორად სრულდება
+$ kill -9 2481              # თუ არ ჩერდება — ძალით, მაშინვე
+$ curl http://127.0.0.1:5000/api/courses
+curl: (7) Failed to connect to 127.0.0.1 port 5000: Connection refused
+```
+
+tab 1-ში API-მ მუშაობა შეწყვიტა. გაჩერება ერთი ბრძანებაა — მაგრამ თავიდან **ვინ ჩართავს**? ამ მომენტში — მხოლოდ ჩვენ, ხელით. ზუსტად ეს არის შემდეგი ნაწილის თემა.
+
+```tip
+„საიტი არ იხსნება“ — DevOps-ის პირველი ორი კითხვა: პროცესი **გაშვებულია**? (`ps aux | grep`) და port-ს **უსმენს**? (`ss -tlnp`). ეს ორი ბრძანება პრობლემების ნახევარს პოულობს.
 ```
   </aside>
 </section>
@@ -726,16 +855,18 @@ Unhandled exception. Npgsql.PostgresException:
   <aside class="study">
 ## შეჯამება · დღეს ვისწავლეთ
 
+- 💾 **swap** — 1 GB RAM-ზე სათადარიგო 2 GB დისკიდან (`fallocate` · `chmod 600` · `mkswap` · `swapon` · `/etc/fstab`); `free -h`, `htop`.
 - ⚙️ **სერვერის მომზადება** — `aspnetcore-runtime-10.0` (არა SDK), PostgreSQL, ცალკე user და ბაზა; ბაზა მხოლოდ `127.0.0.1`-ზე.
 - 🔄 **LMS → PostgreSQL** — `Npgsql.EntityFrameworkCore.PostgreSQL`, `UseNpgsql`, მიგრაციები თავიდან.
 - 📦 **publish და მიგრაციები** — `dotnet publish -c Release`, `migrations script --idempotent`, `rsync`, `psql -f`.
+- 🔎 **პროცესები** — `ps aux | grep dotnet` → PID; `sudo ss -tlnp | grep 5000`; `kill` / `kill -9`.
 - ♾️ **systemd** — unit ფაილი: `Restart=always`, `User=www-data`, `Environment=`; `enable --now`; ლოგი — `journalctl -u`.
 - 🏨 **reverse proxy** — Nginx `proxy_pass`-ით API-ს გადასცემს მოთხოვნას; API თვითონ ინტერნეტიდან არ ჩანს.
 - 🔎 **502** — Nginx მუშაობს, API არა: `systemctl status` → `journalctl`.
 - 😓 **ხელით deploy** — 10+ ნაბიჯი, ვერსიები, დავიწყებული დეტალები. შემდეგ ლექციაზე — Docker.
 
 ```prompt გამოცდა მეექვსე ლექციაზე
-ვსწავლობ DevOps-ს. მეექვსე ლექციაზე ASP.NET Core API (.NET 10) ხელით გავუშვით Ubuntu სერვერზე: aspnetcore-runtime vs SDK, PostgreSQL (user, ბაზა, psql), UseNpgsql, dotnet publish, migrations script --idempotent, გარემოს ცვლადები (ASPNETCORE_URLS, ConnectionStrings__Default), systemd unit ფაილი (Restart=always, User, Environment, enable, journalctl), Nginx reverse proxy (proxy_pass, X-Forwarded-*), 502 Bad Gateway.
+ვსწავლობ DevOps-ს. მეექვსე ლექციაზე ASP.NET Core API (.NET 10) ხელით გავუშვით Ubuntu სერვერზე: swap და free -h, aspnetcore-runtime vs SDK, PostgreSQL (user, ბაზა, psql), UseNpgsql, dotnet publish, migrations script --idempotent, გარემოს ცვლადები (ASPNETCORE_URLS, ConnectionStrings__Default), პროცესები (ps aux | grep, kill, ss -tlnp), systemd unit ფაილი (Restart=always, User, Environment, enable, journalctl), Nginx reverse proxy (proxy_pass, X-Forwarded-*), 502 Bad Gateway.
 დამისვი 8 კითხვა სათითაოდ, მარტივიდან რთულისკენ — ნაწილი სიტუაციური იყოს („ბრაუზერში 502-ია, რას გააკეთებ?“). ყოველ პასუხზე შემიფასე და ამიხსენი. ბოლოს მითხარი, რა გავიმეორო. ქართულად.
 ```
 

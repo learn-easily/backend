@@ -34,15 +34,15 @@ Git-ის მოკლე გამეორება DevOps-ის კუთ�
 
 ### 04. Linux — სერვერის ენა
 
-საკუთარი sudo user root-ის ნაცვლად; `apt`; ფაილური სისტემა (`/`, `~`, `/etc`, `/var/log`, `/var/www`); ფაილებთან მუშაობა; უფლებები (`chmod`, `chown`); პროცესები და port-ები (`ps`, `htop`, `kill`, `ss -tlnp`); სერვერის მომზადება: root-ით და პაროლით შესვლის აკრძალვა, swap, `~/.ssh/config` — ყველაფერი სერვერზე, Termius-ში.
+ფაილური სისტემა (`/`, `~`, `/root`, `/home`, `/etc`, `/var/log`); ნავიგაცია (`pwd`, `ls -la`, `cd`, Tab, ↑); ფაილები (`mkdir -p`, `touch`, `echo >` / `>>`, `cat`, `nano`, `cp -r`, `mv`, `rm -r`); რატომ არა root — უსაფრთხოება და გუნდში როლები; საკუთარი user (`adduser`, `usermod -aG sudo`, `su -`, `sudo`) და მისთვის SSH გასაღების ჩადება ხელით (`~/.ssh/authorized_keys`); უფლებები გამოყენებაში (`ls -l`, `chmod 600/700`, `chmod +x`, Permission denied) — ყველაფერი სერვერზე, Termius-ში.
 
 ### 05. Nginx — საიტი შენს სერვერზე
 
-Nginx-ის დაყენება და `systemctl`; `ufw` firewall (22 და 80); ფაილების ატვირთვა `rsync`-ით; server block (`listen`, `root`, `index`, `try_files`); Angular SPA და „refresh → 404“; ლოგები და 403 / 404 / connection refused-ის მიზეზები.
+port-ები და `ss -tlnp`; Nginx-ის დაყენება და `systemctl`; `ufw` firewall (22 და 80); SSH-ის დაცვა (root-ით და პაროლით შესვლის აკრძალვა); `~/.ssh/config` და ფაილების ატვირთვა `rsync`-ით; server block (`listen`, `root`, `index`, `try_files`); Angular SPA და „refresh → 404“; ლოგები და 403 / 404 / connection refused-ის მიზეზები.
 
 ### 06. LMS API სერვერზე — ხელით
 
-ASP.NET Core runtime და PostgreSQL სერვერზე; `dotnet publish` და მიგრაციები; systemd სერვისი; Nginx, როგორც reverse proxy; 502 Bad Gateway და `journalctl`. ლექციის ბოლოს — რამდენი ხელით ნაბიჯი დაგვჭირდა და რატომ გვჭირდება Docker.
+swap 1 GB-იან სერვერზე (`free -h`, `htop`); ASP.NET Core runtime და PostgreSQL სერვერზე; `dotnet publish` და მიგრაციები; პროცესები (`ps aux | grep`, `kill`); systemd სერვისი; Nginx, როგორც reverse proxy; 502 Bad Gateway და `journalctl`. ლექციის ბოლოს — რამდენი ხელით ნაბიჯი დაგვჭირდა და რატომ გვჭირდება Docker.
 
 ## კონტეინერები (2 ლექცია)
 

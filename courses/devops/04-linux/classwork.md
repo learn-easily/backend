@@ -1,23 +1,23 @@
-# საიტის საქაღალდე სერვერზე
+# Linux-ის ქვესტი
 
-დავალება · my-portfolio „სერვერის სტილში“
+დავალება · საკუთარი user + ფაილები + სკრიპტი
 
 ## ნაბიჯები
 
-- root-ით: `adduser <სახელი>` → `usermod -aG sudo <სახელი>` → `rsync --archive --chown=<სახელი>:<სახელი> ~/.ssh /home/<სახელი>` → Termius-ში ახალი Host ამ user-ით → `sudo whoami`
-- `cd ~` → `git clone https://github.com/<username>/my-portfolio.git` → `cd my-portfolio` → `ls -la`
-- `sudo mkdir -p /var/www/portfolio` → `sudo cp -r ~/my-portfolio/* /var/www/portfolio/`
-- `ls -l /var/www/portfolio` — ვისია ფაილები? → `sudo chown -R $USER:$USER /var/www/portfolio` → ისევ `ls -l`
-- `nano /var/www/portfolio/index.html` — სათაურში დაამატეთ „(Linux-იდან)“ → შენახვა `Ctrl+O`, გასვლა `Ctrl+X` → `cat`-ით შეამოწმეთ
-- `sudo apt update && sudo apt install -y tree htop` → `tree /var/www`
+- თუ ლექციაზე ვერ მოასწარით: user + `sudo` + გასაღები (`~/.ssh/authorized_keys`, `chmod 600` / `700`) → Termius-ში ახალი Host თქვენი user-ით
+- თქვენი user-ით: `mkdir -p ~/linux-quest/notes` და `mkdir -p ~/linux-quest/scripts` → `cd ~/linux-quest`
+- `nano notes/commands.txt` — 5 ბრძანება, თითოეული თქვენი ახსნით → `cat`-ით შეამოწმეთ
+- `cp notes/commands.txt notes/backup.txt` → `mv notes/backup.txt notes/old.txt` → `ls notes`
+- `scripts/info.sh` (`echo "ვინ ვარ:"`, `whoami`, `date`) → `./scripts/info.sh` → Permission denied → გაასწორეთ
+- `ls -l scripts` — ახსენით გვერდით მჯდომს, რას ნიშნავს თითოეული ასო
 
 ## ✓ მზადაა, როცა
 
-ახალი user-ით შედიხართ და `sudo whoami` აბრუნებს `root`, `tree /var/www` აჩვენებს `portfolio`-ს ფაილებით, `ls -l`-ში მფლობელი თქვენი user-ია, `index.html`-ში ცვლილება ჩანს
+Termius-ით პირდაპირ თქვენი user-ით შედიხართ, `ls -la ~/linux-quest/notes` აჩვენებს `commands.txt`-ს და `old.txt`-ს, ხოლო `./scripts/info.sh` ბეჭდავს თქვენს სახელს და თარიღს
 
 ## ⭐ ბონუსი
 
-- `htop` გახსენით → იპოვეთ პროცესი `bash` → გამოდით `q`-თი. მეორე ტერმინალში `sleep 1000` → პირველიდან იპოვეთ მისი PID `ps aux | grep sleep`-ით და `kill`-ით გააჩერეთ
+- root-ით შექმენით user `intern` — **sudo-ს გარეშე**. `su - intern` → `sudo ls /root` → რას გპასუხობთ? → `ls /home/<თქვენი სახელი>` → რატომ ვერ ხედავს? → `exit` → `sudo deluser --remove-home intern`
 
 ## 💡 მინიშნება
 
@@ -25,6 +25,7 @@
 pwd                 # სად ვარ?
 ls -la              # რა არის აქ (ფარული ფაილებითაც)
 cd ~                # სახლში დაბრუნება
+ls -l <ფაილი>       # ვისია და რა უფლებებია
 ```
 
-`Tab` — სახელის ავტოშევსება. `↑` — წინა ბრძანება. დაიკარგეთ? `pwd`.
+`Tab` — სახელის ავტოშევსება. `↑` — წინა ბრძანება. დაიკარგეთ? `pwd`. Permission denied? `ls -l`.

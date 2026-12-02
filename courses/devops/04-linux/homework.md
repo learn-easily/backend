@@ -1,57 +1,54 @@
-# Linux-ის ქვესტი და სერვერის მომზადება
+# Linux-ის ქვესტი — გაგრძელება
 
-შემდეგ ლექციაზე სერვერზე Nginx-ს ვაყენებთ
+შემდეგ ლექციაზე სერვერზე Nginx-ს ვაყენებთ — თქვენი user-ით უნდა შეხვიდეთ
 
 ## მოთხოვნები
 
-- სერვერზე, `~/linux-quest`-ში: `logs/`, `scripts/`, `notes/`; `notes/commands.md` — 10 ბრძანება თქვენი ახსნით
-- `scripts/hello.sh` (`echo "გამარჯობა, $USER"`) → გასაშვები → `./scripts/hello.sh`
-- `logs/app.log` — 3 ხაზი, ერთში `ERROR` → `grep`-ით მხოლოდ ის
-- თუ კლასში ვერ მოასწარით: `00-hardening.conf` (root და პაროლი აკრძალულია → `restart ssh`, ჯერ ახალ tab-ში შეამოწმეთ!) · swap 2 GB (`/etc/fstab`-ითაც) · WSL-ში `~/.ssh/config` → `ssh lms`
+- Termius-ით სერვერზე **თქვენი user-ით** შედიხართ (არა root-ით); `~/.ssh` — `700`, `authorized_keys` — `600`
+- `~/linux-quest/notes/commands.txt` — 15 ბრძანება ამ ლექციიდან, თითოეულს თქვენი ახსნა (ოფციებიც: რას ნიშნავს `-p`, `-r`, `-a`, `-l`)
+- `~/linux-quest/logs/app.log` — `echo`-თი 3 ხაზი: პირველი `>`-ით, დანარჩენი `>>`-ით → `cat`-ით სამივე ჩანს
+- `~/linux-quest/scripts/backup.sh` — აკოპირებს `notes` საქაღალდეს `~/backup-notes`-ში და ბოლოს ბეჭდავს `შენახულია` → გასაშვები გახადეთ და გაუშვით
+- `notes/permissions.txt` — `ls -l ~/linux-quest/scripts` და `ls -ld ~/.ssh`-ის შედეგი ჩასვით და ქართულად ახსენით, ვის რისი უფლება აქვს
 
 ## ✓ მზადაა, როცა
 
-`hello.sh` ეშვება, `grep` ერთ ხაზს აბრუნებს, `sshd -T` — `no`/`no`, `free -h` — Swap 2.0Gi, `ssh lms` შედის
+`whoami` Termius-ის ახალ სესიაში თქვენს სახელს აბრუნებს, `cat logs/app.log` სამ ხაზს აჩვენებს, `./scripts/backup.sh` ბეჭდავს `შენახულია` და `ls ~/backup-notes` შეიცავს `commands.txt`-ს
 
 ## ⭐ ბონუსი
 
-- `tail -f ~/linux-quest/logs/app.log` ერთ ტერმინალში, მეორედან `echo "new line" >> logs/app.log` — ნახეთ, როგორ ჩნდება ხაზი „ცოცხლად“
+- `backup.sh` ორჯერ გაუშვით — რა მოხდა `~/backup-notes`-ში? სკრიპტის დასაწყისში დაამატეთ ხაზი, რომელიც ძველ `~/backup-notes`-ს ჯერ შლის
 
 ## ამოხსნა
 
 ```console Termius · giorgi@lms-server !
-$ mkdir -p ~/linux-quest/{logs,scripts,notes}
 $ cd ~/linux-quest
-$ nano notes/commands.md
-
-$ echo 'echo "გამარჯობა, $USER"' > scripts/hello.sh
-$ chmod +x scripts/hello.sh        # ან: chmod 755
-$ ./scripts/hello.sh
-გამარჯობა, giorgi
-
+$ mkdir -p logs
 $ echo "INFO app started"   >  logs/app.log
 $ echo "ERROR db not found" >> logs/app.log
 $ echo "INFO request done"  >> logs/app.log
-$ grep ERROR logs/app.log
+$ cat logs/app.log
+INFO app started
 ERROR db not found
+INFO request done
+
+$ nano scripts/backup.sh
+$ chmod +x scripts/backup.sh
+$ ./scripts/backup.sh
+შენახულია
 ```
 
-```console Termius · giorgi@lms-server
-$ sudo nano /etc/ssh/sshd_config.d/00-hardening.conf
-PermitRootLogin no
-PasswordAuthentication no
-$ sudo sshd -t && sudo systemctl restart ssh
-
-$ sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
-$ sudo mkswap /swapfile && sudo swapon /swapfile
-$ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```bash scripts/backup.sh
+rm -r ~/backup-notes          # ბონუსი: ძველი ასლი ჯერ იშლება (პირველად შეცდომას დაწერს — ეს ნორმალურია)
+cp -r ~/linux-quest/notes ~/backup-notes
+echo "შენახულია"
 ```
 
-```plain ~/.ssh/config (WSL-ში)
-Host lms
-    HostName 164.90.12.34
-    User giorgi
-    IdentityFile ~/.ssh/id_ed25519
+```plain notes/permissions.txt
+-rwxrwxr-x 1 giorgi giorgi 98 backup.sh
+  ფაილი; მე, ჩემი ჯგუფი — rwx (კითხვა, ჩაწერა, გაშვება); სხვები — r-x (კითხვა, გაშვება)
+
+drwx------ 2 giorgi giorgi 4096 .ssh
+  საქაღალდე; მხოლოდ მე — rwx; ჯგუფს და სხვებს — არაფერი
 ```
 
-`>` ფაილს თავიდან წერს, `>>` — ბოლოში ამატებს. `{logs,scripts,notes}` — სამი საქაღალდე ერთი ბრძანებით.
+სკრიპტში გზები `~`-ით არის დაწერილი — ასე ის მუშაობს, საიდანაც არ უნდა გაუშვათ. `>` ფაილს თავიდან წერს, `>>` — ბოლოში ამატებს.
