@@ -103,7 +103,7 @@
 
 📚 აკრძალავს „უბრალოდ პერსონაჟის“ შექმნას `abstract`-ით
 📚 დაწერს ინტერფეისს და გამოიყენებს მას ტიპად
-🛠 არენა | `abstract Character`, `IHealer`, `ILootable`
+🛠 არენა | `abstract Character`, `IHealer`
 
 ### 12. OOP შეჯამება: პროექტი ნულიდან
 
