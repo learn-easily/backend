@@ -1,16 +1,15 @@
-# Angular აპი სერვერზე + deploy სკრიპტი
+# Angular აპი სერვერზე
 
 ორი საიტი ერთ სერვერზე: portfolio — port 80, Angular — port 8080
 
 ## მოთხოვნები
 
-- Angular: `ng build` → `rsync` → `/var/www/app`; server block `listen 8080` + `try_files … /index.html`; `ufw allow 8080/tcp`
+- Angular: `ng build` → SFTP → `/var/www/app`; server block `listen 8080` + `try_files … /index.html`; `ufw allow 8080/tcp`
 - შიდა როუტზე **refresh** → გვერდი იხსნება, არა 404
-- my-portfolio-ში `deploy.sh` — ერთი ბრძანებით ატვირთავს საიტს
 
 ## ✓ მზადაა, როცა
 
-ორივე საიტი მუშაობს, refresh 404-ს არ აბრუნებს, `./deploy.sh` ცვლილებას ტვირთავს
+ორივე საიტი მუშაობს, refresh 404-ს არ აბრუნებს
 
 ## ⭐ ბონუსი
 
@@ -39,16 +38,8 @@ $ sudo nginx -t && sudo systemctl reload nginx
 $ sudo ufw allow 8080/tcp
 ```
 
-```console WSL (Angular-ის პროექტში)
+```console შენი კომპიუტერი (Angular-ის პროექტში)
 $ ng build
-$ rsync -avz --delete dist/my-app/browser/ lms:/var/www/app/
 ```
 
-```bash deploy.sh
-#!/bin/bash
-set -e
-rsync -avz --delete --exclude .git --exclude deploy.sh ./ lms:/var/www/portfolio/
-echo "✅ portfolio განახლდა"
-```
-
-`set -e` — თუ რომელიმე ბრძანება ჩავარდა, სკრიპტი ჩერდება. ეს სკრიპტი უკვე პატარა **ავტომატიზაციაა** — კურსის ბოლოს მას GitHub Actions შეცვლის.
+Termius → **SFTP** → `dist/my-app/browser`-ის **შიგთავსი** → `/var/www/app`. ბრაუზერში `http://<IP>:8080/courses` → refresh → გვერდი იხსნება.

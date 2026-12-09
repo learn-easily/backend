@@ -1,5 +1,5 @@
 <!-- =========================================================
-     ლექცია 5 — Nginx · ufw · systemctl · SSH-ის დაცვა · ~/.ssh/config · rsync · server block · Angular SPA · ლოგები
+     ლექცია 5 — Nginx · ufw · systemctl · Termius SFTP · server block · Angular SPA · ლოგები
      ========================================================= -->
 
 <!-- 1. TITLE -->
@@ -24,21 +24,6 @@
 <lecture-review/>
 <lecture-homework-review/>
 <lecture-intro/>
-
-<!-- ================= PART 1: NGINX ================= -->
-<section class="slide divider" data-section="1 · Nginx">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 1</div>
-    <h1 class="in" style="--d:.1s">ვებ-სერვერი <span class="grad">Nginx</span></h1>
-    <p class="lead mt in" style="--d:.3s">ვინ პასუხობს ბრაუზერს?</p>
-  </div>
-  <div class="big-num">01</div>
-  <aside class="study">
-## ნაწილი 1 · ვებ-სერვერი Nginx
-
-სერვერი გვაქვს. ახლა გვჭირდება პროგრამა, რომელიც ბრაუზერს უპასუხებს.
-  </aside>
-</section>
 
 <section class="slide" data-section="1 · Nginx">
   <div class="kicker">პრობლემა</div>
@@ -218,65 +203,6 @@ Nginx **სერვისია** — პროგრამა, რომელ
 </section>
 
 <section class="slide" data-section="1 · Nginx">
-  <div class="kicker">სერვერის დაცვა · SSH</div>
-  <h2>root-ით და პაროლით — <span class="c-red">აკრძალულია</span></h2>
-  <div class="grid2" style="grid-template-columns:1.2fr 1fr">
-    <div class="col">
-      <code-block lang="console" cls="in" title="Termius · lms-server" style="--d:0.20s">
-$ sudo nano /etc/ssh/sshd_config.d/00-hardening.conf
-      </code-block>
-      <code-block lang="ini" cls="big in" title="00-hardening.conf" style="--d:0.35s">
-PermitRootLogin no
-PasswordAuthentication no
-      </code-block>
-      <code-block lang="console" cls="in" title="Termius · lms-server" style="--d:0.50s">
-$ sudo sshd -t                    # შეცდომა არ არის?
-$ sudo systemctl restart ssh
-      </code-block>
-    </div>
-    <div class="col">
-      <div class="callout step" style="--a:var(--red);font-size:22px">⚠ <b>ეს tab არ დახურო!</b> ჯერ Termius-ის <b>ახალ</b> tab-ში შეამოწმე, რომ შენი user-ით შესვლა მუშაობს</div>
-      <div class="card accent step" style="--a:var(--net)"><h3>🧪 შემოწმება</h3><p class="mono" style="font-size:17px">Termius → root-ის Host → Connect<br>Permission denied (publickey).</p><p class="tiny mt">ასეც უნდა იყოს ✓ — root-ის Host ახლა წაშალე</p></div>
-      <div class="card step" style="padding:16px 22px"><p class="tiny"><b>SSH-იც სერვისია</b> — ამიტომ ცვლილება <code class="i">systemctl restart</code>-ით ამოქმედდება</p></div>
-    </div>
-  </div>
-  <aside class="study">
-### სერვერის დაცვა: root-ით და პაროლით — აკრძალულია
-
-firewall-ით ზედმეტი კარები დავკეტეთ. დარჩა ერთი კარი, რომელიც ჩვენ გვჭირდება — SSH (22). მასზე ბოტები მუდმივად ცდილობენ შესვლას — პირველ რიგში **root**-ით და **პაროლების** შერჩევით. მე-4 ლექციაზე შევქმენით საკუთარი user, რომელიც გასაღებით შედის — ახლა root-ს და პაროლს საერთოდ ვკეტავთ.
-
-SSH სერვერის (`sshd`) პარამეტრები `/etc/ssh/`-შია. მთავარ ფაილს არ ვეხებით — ვქმნით საკუთარს `sshd_config.d` საქაღალდეში:
-
-```console Termius · lms-server
-$ sudo nano /etc/ssh/sshd_config.d/00-hardening.conf
-```
-
-```ini 00-hardening.conf
-PermitRootLogin no
-PasswordAuthentication no
-```
-
-- `PermitRootLogin no` — root-ით შესვლა აკრძალულია (მის სახელს ყველა ბოტი იცის);
-- `PasswordAuthentication no` — პაროლით შესვლა აკრძალულია, მხოლოდ გასაღებით.
-
-```console Termius · lms-server
-$ sudo sshd -t                  # კონფიგის შემოწმება: ცარიელი პასუხი = OK
-$ sudo systemctl restart ssh    # ცვლილების ამოქმედება
-```
-
-SSH-იც **სერვისია**, როგორც Nginx — ამიტომ ახალი პარამეტრი `systemctl restart`-ის შემდეგ მოქმედებს. `sshd -t` ჯერ ამოწმებს, ფაილში შეცდომა ხომ არ არის — შეცდომიანი კონფიგით SSH შეიძლება საერთოდ ვერ ჩაირთოს.
-
-**რატომ `00-`?** SSH ერთ პარამეტრზე **პირველ** ნანახ მნიშვნელობას იღებს, `sshd_config.d`-ის ფაილებს კი ანბანის მიხედვით კითხულობს. DigitalOcean-ს იქ შეიძლება უკვე ედოს `50-cloud-init.conf` — `00` მასზე ადრე იკითხება.
-
-**შემოწმება:** Termius-ში root-ის Host → Connect → `Permission denied (publickey)`. ასეც უნდა იყოს — ახლა root-ის Host შეგიძლია წაშალო.
-
-```warn
-**მიმდინარე Termius-ის tab არ დახურო**, სანამ **ახალ** tab-ში არ შეამოწმებ, რომ შენი user-ით შესვლა მუშაობს. თუ რამე შეგეშალა, ძველი სესიით გაასწორებ. თუ მაინც ჩაიკეტე — DigitalOcean-ში Droplet-ის **Console** ბრაუზერიდან.
-```
-  </aside>
-</section>
-
-<section class="slide" data-section="1 · Nginx">
   <div class="kicker">სად რა დევს</div>
   <h2>Nginx-ის <span class="c-asp">რუკა</span></h2>
   <div class="grid2" style="grid-template-columns:1.1fr 1fr">
@@ -326,141 +252,70 @@ server block — ერთი საიტის კონფიგი Nginx-შ
   </aside>
 </section>
 
-<!-- ================= PART 2: PORTFOLIO ================= -->
-<section class="slide divider" data-section="2 · portfolio">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 2</div>
-    <h1 class="in" style="--d:.1s">my-portfolio → <span class="grad">სერვერზე</span></h1>
-    <p class="lead mt in" style="--d:.3s">ატვირთვა · კონფიგი · ჩართვა</p>
-  </div>
-  <div class="big-num">02</div>
-  <aside class="study">
-## ნაწილი 2 · my-portfolio → სერვერზე
-
-სამი ნაბიჯი: ფაილების ატვირთვა, server block-ის დაწერა, ჩართვა.
-  </aside>
-</section>
-
 <section class="slide" data-section="2 · portfolio">
-  <div class="kicker">ნაბიჯი 2 · ჯერ — მისამართი</div>
-  <h2><span class="mono c-mvc">~/.ssh/config</span> — სერვერი <span class="mono">lms</span> სახელით</h2>
-  <div class="grid2" style="grid-template-columns:1fr 1fr">
-    <div class="col">
-      <code-block lang="console" cls="in" title="WSL" style="--d:0.20s">
-$ nano ~/.ssh/config
-      </code-block>
-      <code-block lang="plain" cls="big in" title="~/.ssh/config" style="--d:0.35s">
-Host lms
-    HostName 164.90.12.34
-    User giorgi
-    IdentityFile ~/.ssh/id_ed25519
-      </code-block>
-    </div>
-    <div class="col">
-      <code-block lang="console" cls="big in" title="WSL" style="--d:0.50s">
-$ ssh lms
-giorgi@lms-server:~$ exit
-      </code-block>
-      <div class="callout step" style="--a:var(--net)">🖥️ <b>Termius</b> — შენთვის, სერვერზე მუშაობისას. 🐧 <b>~/.ssh/config</b> — ბრძანებებისთვის, რომლებიც შენი კომპიუტერიდან უკავშირდება სერვერს: <code class="i">rsync</code>, <code class="i">scp</code></div>
-    </div>
-  </div>
-  <aside class="study">
-### ჯერ — მისამართი: `~/.ssh/config`
-
-სერვერზე ჩვენ Termius-ით ვმუშაობთ. ახლა კი ფაილები **შენი კომპიუტერიდან** (WSL) უნდა ავიტანოთ სერვერზე — ბრძანებით, რომელიც სერვერს თვითონ უკავშირდება (`rsync`). Termius-ის Host-ებს ის ვერ ხედავს. ყოველ ჯერზე `giorgi@164.90.12.34`-ის და გასაღების წერა რომ არ მოგვიწიოს, WSL-ში ვქმნით SSH-ის „მისამართების წიგნს“:
-
-```console WSL
-$ nano ~/.ssh/config
-```
-
-```plain ~/.ssh/config
-Host lms
-    HostName 164.90.12.34
-    User giorgi
-    IdentityFile ~/.ssh/id_ed25519
-```
-
-| ხაზი | ნიშნავს |
-|---|---|
-| `Host lms` | მოკლე სახელი — შენ მოიფიქრე |
-| `HostName` | სერვერის IP |
-| `User` | ვისად შევიდეთ — შენი user (არა root) |
-| `IdentityFile` | რომელი პირადი გასაღები გამოიყენოს (მე-3 ლექციაზე შექმნილი) |
-
-შემოწმება — WSL-იდან:
-
-```console WSL
-$ ssh lms
-giorgi@lms-server:~$ exit
-```
-
-`lms` ახლა ყველა SSH-ზე დაფუძნებულ ბრძანებაში მუშაობს: `ssh lms`, `scp file lms:~`, `rsync ./ lms:/var/www/portfolio/`.
-  </aside>
-</section>
-
-<section class="slide" data-section="2 · portfolio">
-  <div class="kicker">ნაბიჯი 2 · ატვირთვა</div>
-  <h2>ფაილები სერვერზე — <span class="c-mvc">rsync</span></h2>
-  <div class="grid2" style="grid-template-columns:1.2fr 1fr">
+  <div class="kicker">ვაკეთებთ ერთად · ნაბიჯი 2</div>
+  <h2>ფაილები სერვერზე — <span class="c-mvc">Termius SFTP</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr">
     <div class="col">
       <code-block lang="console" cls="in" title="Termius · lms-server" style="--d:0.20s">
 $ sudo mkdir -p /var/www/portfolio
 $ sudo chown -R $USER:$USER /var/www/portfolio
+$ ls -ld /var/www/portfolio
+drwxr-xr-x 2 giorgi giorgi 4096 … /var/www/portfolio
       </code-block>
-      <code-block lang="console" cls="in" title="WSL · ~/my-portfolio" style="--d:0.40s">
-$ rsync -avz --delete --exclude .git ./ lms:/var/www/portfolio/
-sending incremental file list
-./
-index.html
-projects.html
-style.css
-sent 4,210 bytes  received 76 bytes
-      </code-block>
+      <svg viewBox="0 0 640 190" width="640" height="190" class="in" style="--d:.4s">
+        <rect x="10" y="10" width="250" height="170" rx="16" fill="#1d1640" stroke="#8b6cff" stroke-width="3"/><text x="135" y="45" text-anchor="middle" class="tn b" font-size="17">💻 შენი კომპიუტერი</text>
+        <text x="30" y="85" class="tw mono" font-size="15">📁 my-portfolio</text><text x="50" y="112" class="tw mono" font-size="14">index.html</text><text x="50" y="136" class="tw mono" font-size="14">projects.html</text><text x="50" y="160" class="tw mono" font-size="14">style.css</text>
+        <path d="M270 95 H370" stroke="#22c55e" stroke-width="4" class="flow"/><text x="320" y="80" text-anchor="middle" class="tg b" font-size="15">გადათრევა</text>
+        <rect x="380" y="10" width="250" height="170" rx="16" fill="#0e2a33" stroke="#22d3ee" stroke-width="3"/><text x="505" y="45" text-anchor="middle" class="ta b" font-size="17">🖥️ lms-server</text>
+        <text x="400" y="85" class="tw mono" font-size="15">📁 /var/www/portfolio</text><text x="420" y="112" class="tw mono" font-size="14">index.html</text><text x="420" y="136" class="tw mono" font-size="14">projects.html</text><text x="420" y="160" class="tw mono" font-size="14">style.css</text>
+      </svg>
     </div>
     <div class="col">
-      <table class="t in" style="--d:0.60s;font-size:19px">
-        <tr><th>ოფცია</th><th>რას ნიშნავს</th></tr>
-        <tr><td class="mono">-a</td><td>ყველაფერი, უფლებებით</td></tr>
-        <tr><td class="mono">-v -z</td><td>აჩვენე · შეკუმშე</td></tr>
-        <tr><td class="mono">--delete</td><td>სერვერზეც წაშალე, რაც შენთან წაშალე</td></tr>
-        <tr><td class="mono">./ lms:/…/</td><td>საიდან → სად</td></tr>
-      </table>
-      <div class="callout step" style="--a:var(--net)">მეორედ — მხოლოდ <b>შეცვლილი</b> ფაილები მიდის</div>
+      <div class="card accent in right" style="--d:0.50s;--a:var(--net)"><h3>📂 SFTP — Termius-ში</h3><p>მარცხნივ — <b>შენი</b> ფაილები, მარჯვნივ — <b>სერვერის</b>. ფაილს ან საქაღალდეს გადაათრევ — და აიტვირთა</p></div>
+      <div class="callout step" style="--a:var(--asp)">ვტვირთავთ საქაღალდის <b>შიგთავსს</b>, არა თვითონ <code class="i">my-portfolio</code>-ს — თორემ საიტი <code class="i">/var/www/portfolio/my-portfolio/</code>-ში აღმოჩნდება</div>
+      <div class="callout step" style="--a:var(--red)">⚠ <code class="i">chown</code>-ის გარეშე: <b>Permission denied</b> — <code class="i">/var/www</code> root-ს ეკუთვნის</div>
     </div>
   </div>
   <aside class="study">
-### ნაბიჯი 2 · ფაილები სერვერზე — rsync
+### ნაბიჯი 2 · ფაილები სერვერზე — Termius SFTP
 
-ჯერ სერვერზე საქაღალდე, რომელიც შენს user-ს ეკუთვნის (რომ ატვირთვას `sudo` არ სჭირდებოდეს):
+საიტის ფაილები შენს კომპიუტერზეა, Nginx-ს კი ისინი სერვერზე სჭირდება. Termius-ში ამისთვის ჩაშენებულია **SFTP** (SSH File Transfer Protocol) — ფაილების გადატანა იმავე SSH კავშირით, რომლითაც სერვერზე შედიხარ. იგივე Host, იგივე გასაღები — დამატებით არაფერი.
+
+**1. სერვერზე საქაღალდე, რომელიც შენს user-ს ეკუთვნის.** `/var/www` root-ისაა — SFTP კი შენი user-ით მუშაობს და იქ ჩაწერას ვერ შეძლებს:
 
 ```console Termius · lms-server
 $ sudo mkdir -p /var/www/portfolio
 $ sudo chown -R $USER:$USER /var/www/portfolio
+$ ls -ld /var/www/portfolio
+drwxr-xr-x 2 giorgi giorgi 4096 … /var/www/portfolio
 ```
 
-მერე **შენს კომპიუტერზე** (WSL), my-portfolio-ს საქაღალდეში:
-
-```console WSL · ~/my-portfolio
-$ rsync -avz --delete --exclude .git ./ lms:/var/www/portfolio/
-sending incremental file list
-./
-index.html
-projects.html
-style.css
-```
-
-| ოფცია | რას ნიშნავს |
+| ბრძანება | რას აკეთებს |
 |---|---|
-| `-a` | archive: ყველა ფაილი და საქაღალდე, უფლებებით |
-| `-v` / `-z` | აჩვენე რა მიდის / შეკუმშე გზაში |
-| `--delete` | რაც შენთან წაშალე, სერვერზეც წაიშალოს |
-| `--exclude .git` | Git-ის ისტორია სერვერზე არ გვჭირდება |
-| `./` → `lms:/var/www/portfolio/` | საიდან → სად (`lms` — `~/.ssh/config`-იდან) |
+| `mkdir -p` | ქმნის საქაღალდეს; `-p` — საჭიროების შემთხვევაში შუალედურებსაც, და შეცდომას არ აგდებს, თუ უკვე არსებობს |
+| `chown -R $USER:$USER` | მფლობელის შეცვლა: user **და** ჯგუფი — შენ (`$USER` = `giorgi`); `-R` — შიგნით არსებულ ყველაფერზეც |
+| `ls -ld` | საქაღალდის **თავისი** უფლებები (`-d` — შიგთავსი არა, თვითონ საქაღალდე): მფლობელი ახლა `giorgi` |
 
-**rsync** SSH-ით მუშაობს და ჭკვიანია: მეორედ მხოლოდ **შეცვლილ** ფაილებს აგზავნის.
+Nginx (user `www-data`) ფაილებს **კითხულობს** — `r-x` „სხვებისთვის“ ამისთვის საკმარისია.
+
+**2. ატვირთვა.** Termius → მარცხენა მენიუ **SFTP** → მარცხენა პანელში შენი კომპიუტერი, მარჯვენაში — სერვერი (აირჩიე Host `lms-server`).
+
+- მარჯვნივ გადადი `/var/www/portfolio`-ში;
+- მარცხნივ გახსენი `my-portfolio` საქაღალდე, მონიშნე მისი **შიგთავსი** (`index.html`, `projects.html`, `style.css`, …) — `.git` **არა**;
+- გადაათრიე მარჯვნივ.
 
 ```warn
-`./`-ის ბოლოს `/` მნიშვნელოვანია: `./` = საქაღალდის **შიგთავსი**. `--delete`-ით ფრთხილად: თუ დანიშნულება შეგეშალა, იქ არსებულ ფაილებს წაშლის.
+ტვირთავ საქაღალდის **შიგთავსს**, არა თვითონ საქაღალდეს. თუ `my-portfolio`-ს მთლიანად გადაათრევ, საიტი აღმოჩნდება `/var/www/portfolio/my-portfolio/`-ში და Nginx მას ვერ იპოვის.
+```
+
+**შეცვლისას:** შეცვლილ ფაილს ხელახლა გადაათრევ — Termius გკითხავს, ჩაანაცვლოს თუ არა (Replace). წაშლილი ფაილი სერვერზე თავისით არ წაიშლება — იქაც წაშალე.
+
+შემოწმება სერვერზე:
+
+```console Termius · lms-server
+$ ls /var/www/portfolio
+index.html  projects.html  style.css
 ```
   </aside>
 </section>
@@ -601,7 +456,7 @@ open() "/var/www/portfolio/about" failed
       <tr><td>Can't be reached</td><td><code class="i">systemctl status nginx</code> · <code class="i">ufw status</code></td></tr>
       <tr><td><b>404</b> Not Found</td><td>ფაილი არ არის — <code class="i">ls /var/www/…</code>, სახელის ასოები</td></tr>
       <tr><td><b>403</b> Forbidden</td><td>უფლებები ან <code class="i">index.html</code> აკლია — error.log</td></tr>
-      <tr><td>ძველი ვერსია</td><td>rsync გაუშვი? <code class="i">Ctrl+F5</code></td></tr>
+      <tr><td>ძველი ვერსია</td><td>ფაილი ჩაანაცვლე? <code class="i">Ctrl+F5</code></td></tr>
     </table>
   </div>
   <aside class="study">
@@ -627,7 +482,7 @@ open() "/var/www/portfolio/about" failed (2: No such file or directory)
 | This site can't be reached | Nginx მუშაობს? `systemctl status nginx` · port ღიაა? `ufw status` |
 | **404** Not Found | ფაილი არ არის: `ls /var/www/portfolio`, სახელის ასოები |
 | **403** Forbidden | Nginx-ს (user `www-data`) წაკითხვის უფლება არ აქვს, ან `index.html` აკლია → `error.log` |
-| ძველი ვერსია | `rsync` გაუშვი? ბრაუზერის cache — `Ctrl+F5` |
+| ძველი ვერსია | ახალი ფაილი SFTP-ით ჩაანაცვლე (Replace)? ბრაუზერის cache — `Ctrl+F5` |
 
 `tail` — ფაილის **ბოლო** ხაზები (ლოგში ყველაზე ახალი ბოლოშია): `-n 5` — ბოლო 5 ხაზი; `-f` (follow) — ფაილი ღიად რჩება და ახალი ხაზები ჩნდება იმ წამს, როცა იწერება. გაჩერება — `Ctrl+C`.
 
@@ -645,36 +500,20 @@ open() "/var/www/portfolio/about" failed (2: No such file or directory)
   </div>
 </section>
 
-<!-- ================= PART 3: ANGULAR ================= -->
-<section class="slide divider" data-section="3 · Angular">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 3</div>
-    <h1 class="in" style="--d:.1s"><span class="grad">Angular</span> აპი 🅰️</h1>
-    <p class="lead mt in" style="--d:.3s">მეორე საიტი იმავე სერვერზე — და SPA-ს ხაფანგი</p>
-  </div>
-  <div class="big-num">03</div>
-  <aside class="study">
-## ნაწილი 3 · Angular აპი
-
-Frontend კურსზე დაწერილი Angular აპიც სტატიკური ფაილებია — build-ის შემდეგ. ვაქვეყნებთ იმავე სერვერზე, მეორე საიტად.
-  </aside>
-</section>
-
 <section class="slide" data-section="3 · Angular">
   <div class="kicker">ნაბიჯი 5 · build და ატვირთვა</div>
   <h2><span class="mono c-asp">ng build</span> → ფაილები → სერვერი</h2>
   <div class="grid2" style="grid-template-columns:1.1fr 1fr">
     <div class="col">
-      <code-block lang="console" cls="in" title="WSL · Angular-ის პროექტი" style="--d:0.20s">
+      <code-block lang="console" cls="in" title="შენი კომპიუტერი · Angular-ის პროექტი" style="--d:0.20s">
 $ ng build
 Application bundle generation complete.
 Output location: dist/my-app
 
 $ ls dist/my-app/browser
 index.html  main-HX3K.js  styles-QZ2A.css  favicon.ico
-
-$ rsync -avz --delete dist/my-app/browser/ lms:/var/www/app/
       </code-block>
+      <div class="callout in" style="--d:0.30s;--a:var(--net)">📂 SFTP: <code class="i">dist/my-app/browser</code>-ის <b>შიგთავსი</b> → <code class="i">/var/www/app</code></div>
       <code-block lang="nginx" cls="in" title="sites-available/app" style="--d:0.40s">
 server {
     listen 8080;
@@ -697,7 +536,7 @@ server {
 
 Angular-ის კოდი (TypeScript, კომპონენტები) ბრაუზერისთვის პირდაპირ გამოუსადეგარია. `ng build` მას რამდენიმე **სტატიკურ ფაილად** აქცევს:
 
-```console WSL · Angular-ის პროექტი
+```console შენი კომპიუტერი · Angular-ის პროექტი
 $ ng build
 Application bundle generation complete.
 Output location: dist/my-app
@@ -713,9 +552,7 @@ $ sudo mkdir -p /var/www/app && sudo chown -R $USER:$USER /var/www/app
 $ sudo ufw allow 8080/tcp
 ```
 
-```console WSL
-$ rsync -avz --delete dist/my-app/browser/ lms:/var/www/app/
-```
+ატვირთვა — ისევე, როგორც portfolio: Termius → **SFTP** → მარცხნივ `dist/my-app/browser`-ის **შიგთავსი** (არა `dist` და არა `browser` საქაღალდე) → მარჯვნივ `/var/www/app`.
 
 port 80 portfolio-ს უკავია. სანამ დომენი გვექნება (მე-9 ლექცია), მეორე საიტი სხვა port-ზე — **8080** — დავსვათ:
 
@@ -776,48 +613,6 @@ location / {
   </aside>
 </section>
 
-<section class="slide" data-section="შეჯამება">
-  <div class="kicker">შპარგალკა</div>
-  <h2>სტატიკური საიტი — <span class="c-api">ხელით deploy</span></h2>
-  <div class="grid2" style="gap:30px">
-    <div class="card accent in" style="--d:0.20s;--a:var(--net)"><h3>🛠️ ერთხელ (სერვერზე)</h3><p class="mono" style="font-size:17px;line-height:1.85">apt install nginx<br>ufw allow OpenSSH · 'Nginx HTTP' · enable<br>00-hardening.conf → restart ssh<br>mkdir /var/www/site · chown<br>sites-available/site<br>ln -s → sites-enabled<br>nginx -t · reload</p></div>
-    <div class="card accent in" style="--d:0.40s;--a:var(--mvc)"><h3>🔁 ყოველ ცვლილებაზე (შენთან)</h3><p class="mono" style="font-size:17px;line-height:1.85">ng build   (Angular)<br>rsync -avz --delete ./ lms:/var/www/site/<br><br>🔎 tail -f /var/log/nginx/access.log</p></div>
-  </div>
-  <aside class="study">
-### შპარგალკა: სტატიკური საიტის ხელით deploy
-
-**🛠️ ერთხელ, სერვერზე:**
-
-```console Termius · lms-server
-$ sudo apt install -y nginx
-$ sudo ufw allow OpenSSH && sudo ufw allow 'Nginx HTTP' && sudo ufw enable
-$ sudo nano /etc/ssh/sshd_config.d/00-hardening.conf   # PermitRootLogin no · PasswordAuthentication no
-$ sudo sshd -t && sudo systemctl restart ssh           # ძველი tab ღიაა!
-$ sudo mkdir -p /var/www/site && sudo chown -R $USER:$USER /var/www/site
-$ sudo nano /etc/nginx/sites-available/site
-$ sudo ln -s /etc/nginx/sites-available/site /etc/nginx/sites-enabled/
-$ sudo nginx -t && sudo systemctl reload nginx
-```
-
-**🛠️ ერთხელ, შენთან (WSL):** `~/.ssh/config` → `Host lms` → `ssh lms`
-
-**🔁 ყოველ ცვლილებაზე, შენთან:**
-
-```console WSL
-$ ng build                                               # თუ Angular-ია
-$ rsync -avz --delete ./ lms:/var/www/site/              # portfolio
-$ rsync -avz --delete dist/my-app/browser/ lms:/var/www/app/   # Angular
-```
-
-**🔎 პრობლემისას:** `systemctl status nginx` · `sudo nginx -t` · `sudo tail -f /var/log/nginx/error.log`
-
-| საიტის ტიპი | `try_files`-ის ბოლო |
-|---|---|
-| ჩვეულებრივი (portfolio) | `=404` |
-| SPA (Angular, React) | `/index.html` |
-  </aside>
-</section>
-
 <lecture-classwork/>
 <lecture-check/>
 
@@ -826,8 +621,8 @@ $ rsync -avz --delete dist/my-app/browser/ lms:/var/www/app/   # Angular
   <h2>დღეს ვისწავლეთ</h2>
   <div class="col" style="gap:30px;margin-top:30px">
     <div class="row in left" style="--d:0.20s;gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">🌐</span><span style="font-size:29px"><b>Nginx</b> — ვებ-სერვერი; სერვისი, რომელსაც <code class="i">systemctl</code> მართავს</span></div>
-    <div class="row in left" style="--d:0.28s;gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">🛡️</span><span style="font-size:29px"><b>დაცვა</b> — <code class="i">ufw</code>: მხოლოდ 22 და 80; root-ით და პაროლით შესვლა აკრძალულია</span></div>
-    <div class="row in left" style="--d:0.35s;gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">📄</span><span style="font-size:29px"><b>server block</b> — listen · root · index · try_files; <code class="i">nginx -t</code> → reload</span></div>
+    <div class="row in left" style="--d:0.28s;gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">🛡️</span><span style="font-size:29px"><b>firewall</b> — <code class="i">ufw</code>: მხოლოდ 22 და 80</span></div>
+    <div class="row in left" style="--d:0.35s;gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">📄</span><span style="font-size:29px"><b>SFTP</b> → <b>server block</b> — listen · root · index · try_files; <code class="i">nginx -t</code> → reload</span></div>
     <div class="row in left" style="--d:0.50s;gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">🅰️</span><span style="font-size:29px"><b>SPA</b> — <code class="i">try_files … /index.html</code>, თორემ refresh → 404</span></div>
     <div class="row in left" style="--d:0.65s;gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">🔎</span><span style="font-size:29px"><b>ლოგები</b> — access.log ყველა მოთხოვნა, error.log მიზეზი</span></div>
   </div>
@@ -837,16 +632,15 @@ $ rsync -avz --delete dist/my-app/browser/ lms:/var/www/app/   # Angular
 
 - 🌐 **Nginx** — ვებ-სერვერი: port 80-ს უსმენს და ფაილებს აძლევს. ის **სერვისია** — `systemctl status/start/stop/restart/reload`.
 - 📄 **server block** — `sites-available`-ში ვწერთ, `sites-enabled`-ში symlink-ით ვრთავთ; `listen`, `server_name`, `root`, `index`, `try_files`. ყოველთვის `nginx -t` → `reload`.
-- 🛡️ **დაცვა** — `ufw`: ღიაა მხოლოდ 22 და 80; `00-hardening.conf`: `PermitRootLogin no`, `PasswordAuthentication no` → `sshd -t` → `systemctl restart ssh` (ძველი tab ღიაა, სანამ ახალში არ შეამოწმებ).
-- 📇 **`~/.ssh/config`** — WSL-ში `Host lms`: `ssh lms`, `rsync … lms:…`.
-- 📤 **rsync** — ფაილები სერვერზე SSH-ით; მეორედ მხოლოდ შეცვლილი.
+- 🛡️ **firewall** — `ufw`: ღიაა მხოლოდ 22 და 80.
+- 📂 **SFTP** — Termius-ში ფაილები შენი კომპიუტერიდან სერვერზე გადათრევით; საქაღალდე წინასწარ `chown`-ით შენს user-ს ეკუთვნის.
 - 🅰️ **SPA** — Angular აპისთვის `try_files $uri $uri/ /index.html;`, თორემ შიდა გვერდზე refresh → 404.
 - 🔎 **ლოგები** — `access.log` (ყველა მოთხოვნა) და `error.log` (რატომ ჩავარდა).
 
 **შემდეგ ლექციაზე:** სტატიკური ფაილები ადვილია. ახლა — შენი **LMS API**: .NET, ბაზა, სერვისი და Nginx, როგორც reverse proxy.
 
 ```prompt გამოცდა მეხუთე ლექციაზე
-ვსწავლობ DevOps-ს. მეხუთე ლექციაზე გავიარეთ Nginx Ubuntu სერვერზე: დაყენება, port-ები და ss -tlnp, ufw firewall, SSH-ის დაცვა (PermitRootLogin no, PasswordAuthentication no), ~/.ssh/config, systemctl (status/reload/restart/enable), sites-available და sites-enabled (symlink), server block (listen, server_name, root, index, try_files), nginx -t, ფაილების ატვირთვა rsync-ით, Angular SPA და try_files /index.html, access.log და error.log, შეცდომები 403/404.
+ვსწავლობ DevOps-ს. მეხუთე ლექციაზე გავიარეთ Nginx Ubuntu სერვერზე: დაყენება, port-ები და ss -tlnp, ufw firewall, systemctl (status/reload/restart/enable), sites-available და sites-enabled (symlink), server block (listen, server_name, root, index, try_files), nginx -t, ფაილების ატვირთვა Termius-ის SFTP-ით და chown, Angular SPA და try_files /index.html, access.log და error.log, შეცდომები 403/404.
 დამისვი 8 კითხვა სათითაოდ, მარტივიდან რთულისკენ — ნაწილი სიტუაციური იყოს („საიტი 403-ს აბრუნებს, რას შეამოწმებ?“). ყოველ პასუხზე შემიფასე და ამიხსენი. ბოლოს მითხარი, რა გავიმეორო. ქართულად.
 ```
 
