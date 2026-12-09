@@ -1,45 +1,48 @@
-# Angular აპი სერვერზე
+# portfolio — საკუთარი 404 და განახლება
 
-ორი საიტი ერთ სერვერზე: portfolio — port 80, Angular — port 8080
+საიტი სერვერზე უკვე მუშაობს. ახლა: არარსებულ გვერდზე — თქვენი 404, და ცვლილების ატვირთვა
 
 ## მოთხოვნები
 
-- Angular: `ng build` → SFTP → `/var/www/app`; server block `listen 8080` + `try_files … /index.html`; `ufw allow 8080/tcp`
-- შიდა როუტზე **refresh** → გვერდი იხსნება, არა 404
+- portfolio-ში საკუთარი `404.html` (თქვენი სტილით, ლინკით მთავარ გვერდზე) → SFTP-ით `/var/www/portfolio`-ში
+- server block-ში `error_page 404 /404.html;` → `nginx -t` → `reload`
+- portfolio-ში რამე შეცვალეთ (ტექსტი, ფერი, ახალი პროექტი) → შეცვლილი ფაილი SFTP-ით ჩაანაცვლეთ (Replace)
+- `access.log`-ში იპოვეთ ორი ხაზი: თქვენი 404 მოთხოვნა და შეცვლილი გვერდის მოთხოვნა
 
 ## ✓ მზადაა, როცა
 
-ორივე საიტი მუშაობს, refresh 404-ს არ აბრუნებს
+`http://<IP>/blabla` აჩვენებს **თქვენს** 404 გვერდს (არა Nginx-ის თეთრ გვერდს), ცვლილება ბრაუზერში ჩანს (`Ctrl+F5`), `access.log`-ში ჩანს `404`-იანი მოთხოვნა
 
 ## ⭐ ბონუსი
 
-- portfolio-ში საკუთარი `404.html` (მე-2 ლექციიდან) + Nginx-ში `error_page 404 /404.html;` — არარსებული გვერდი თქვენს 404-ს აჩვენებს
+- `404.html`-ის სტილი ცალკე CSS ფაილშია — დარწმუნდით, რომ `/blabla/xyz`-ზეც სწორად ჩანს (მინიშნება: CSS-ის ბმული `/style.css`, დახრილი ხაზით დასაწყისში)
 
 ## ამოხსნა
 
-```nginx /etc/nginx/sites-available/app !
+```nginx /etc/nginx/sites-available/portfolio !
 server {
-    listen 8080;
+    listen 80 default_server;
     server_name _;
 
-    root /var/www/app;
+    root /var/www/portfolio;
     index index.html;
 
+    error_page 404 /404.html;
+
     location / {
-        try_files $uri $uri/ /index.html;
+        try_files $uri $uri/ =404;
     }
 }
 ```
 
 ```console Termius · lms-server
-$ sudo mkdir -p /var/www/app && sudo chown -R $USER:$USER /var/www/app
-$ sudo ln -s /etc/nginx/sites-available/app /etc/nginx/sites-enabled/
+$ ls /var/www/portfolio
+404.html  index.html  projects.html  style.css
 $ sudo nginx -t && sudo systemctl reload nginx
-$ sudo ufw allow 8080/tcp
+$ sudo tail -n 5 /var/log/nginx/access.log
+85.117.x.x - - [..] "GET /blabla HTTP/1.1" 404 640
 ```
 
-```console შენი კომპიუტერი (Angular-ის პროექტში)
-$ ng build
-```
+`error_page 404 /404.html;` — როცა `try_files` 404-მდე მივა, Nginx ბრაუზერს `/404.html`-ის შიგთავსს აძლევს. სტატუსი ისევ **404** რჩება (ლოგში ჩანს) — ბრაუზერი და საძიებო სისტემები ხედავენ, რომ გვერდი არ არსებობს, მომხმარებელი კი — თქვენს ლამაზ გვერდს.
 
-Termius → **SFTP** → `dist/my-app/browser`-ის **შიგთავსი** → `/var/www/app`. ბრაუზერში `http://<IP>:8080/courses` → refresh → გვერდი იხსნება.
+CSS-ის ბმული `404.html`-ში `/style.css` უნდა იყოს (არა `style.css`): `/blabla/xyz`-ზე ფარდობითი `style.css` ბრაუზერს `/blabla/style.css`-ს მოაძებნინებს — და ის არ არსებობს.
