@@ -112,7 +112,7 @@ LMS-ის პროექტი; story №1 „მენეჯერი ქმ�
 🛠 LMS | პროექტი `Lms.Api`, `DataContext`, PostgreSQL, მიგრაციები
 🛠 `Course` (Title, Description, DurationWeeks 1–52) · `CoursesController` — სრული CRUD
 🛠 R1: კურსის სახელი უნიკალურია → 409
-🛠 `Student` და `Lecturer` (FirstName, LastName, Email) — CRUD · R2: Email უნიკალურია → 409
+🛠 `Student` (FirstName, LastName, Email) — CRUD · R2: Email უნიკალურია → 409
 
 
 ### 09. არქიტექტურა: Layers vs Vertical Slices
@@ -125,7 +125,7 @@ Layers და Vertical Slice Architecture; SRP და DIP; slice: Request · Han
 📚 გამოიყენებს Scalar-ს Swagger-ის ნაცვლად
 🛠 LMS | `Features/Courses/…` — Create, GetAll, GetById, Update, Delete slice-ები
 🛠 `CourseEndpoints`: handler-ების რეგისტრაცია + `MapGroup("/api/courses")`
-🛠 Students და Lecturers — იგივე slice-ებზე
+🛠 Students — იგივე slice-ებზე
 🛠 Controllers წაშლილია · `/scalar`
 
 
@@ -133,32 +133,35 @@ Layers და Vertical Slice Architecture; SRP და DIP; slice: Request · Han
 
 ### 10. Rich Entity, Value Object და Result
 
-**პრობლემა:** ერთი წესი Create-შიც და Update-შიც მეორდება, Email ოთხ ადგილას სუფთავდება, `course.DurationWeeks = -5` კი კომპილირდება. **თემები:** ანემიური vs rich entity (private set, private constructor, `Create` / `Update`); Result pattern (`Result`, `Result<T>`, `Error`: Code + Message) — მოსალოდნელი შეცდომა exception-ის გარეშე; რომელი წესი entity-ში და რომელი handler-ში (ბაზის საჭიროება: R1, R2); Value Object `Email` (`sealed record`, EF Core `HasConversion`). **LMS:** Course, Student, Lecturer → rich · ახალი entity Group (≤ 20 ადგილი, წარსულში ვერ დაიწყება): Create, GetById.
+**პრობლემა:** ერთი წესი Create-შიც და Update-შიც მეორდება, Email ორ ადგილას სუფთავდება, `course.DurationWeeks = -5` კი კომპილირდება; სტატუსს (400 / 404 / 409) ყოველი handler ხელით ირჩევს. **თემები:** ანემიური vs rich entity (private set, private constructor, `Create` / `Update`); Result pattern (`Result`, `Result<T>`, `Error`) — მოსალოდნელი შეცდომა exception-ის გარეშე; რომელი წესი entity-ში და რომელი handler-ში (ბაზის საჭიროება: R1, R2); Value Object `Email` (`sealed record`, EF Core `HasConversion`); `ErrorType` (Validation, NotFound, Conflict) → სტატუსი ერთ ადგილას; `ResultExtensions`: `ToOk()`, `ToCreated(uri)`, `ToNoContent()` — handler-ი HTTP-ს აღარ იცნობს. **LMS:** Course, Student → rich · ყველა handler Result-ზე.
 
 📚 გაარჩევს ანემიურ და rich entity-ს; იცის, რატომ უნდა იცავდეს entity თავის წესებს
 📚 გამოიყენებს Result pattern-ს: მოსალოდნელი შეცდომა exception-ის გარეშე
 📚 გაარჩევს Entity-ს და Value Object-ს
 📚 იცის, რომელი წესი ეკუთვნის entity-ს და რომელი handler-ს
-🛠 LMS | `Common/Result.cs` — `Error`, `Result`, `Result<T>`
+📚 თარგმნის Result-ს HTTP პასუხად ერთ ადგილას (ErrorType → სტატუსი)
+🛠 LMS | `Common/Result.cs` — `ErrorType`, `Error`, `Result`, `Result<T>`
 🛠 `Course.Create` / `Update` + `CourseErrors` — „1–52 კვირა“ ერთ ადგილას
-🛠 `Email` Value Object + `HasConversion` · Student, Lecturer → rich
-🛠 ახალი `Group` (CourseId, LecturerId, Name, StartDate, Capacity ≤ 20)
-🛠 `POST /api/groups` · `GET /api/groups/{id}`
+🛠 `Email` Value Object + `HasConversion` · Student → rich
+🛠 `ResultExtensions`: `ToOk()`, `ToCreated(uri)`, `ToNoContent()`, `ToProblem()` (`{ code, message }`)
+🛠 Course და Student slice-ები: handler → `Result`, endpoint → HTTP · 404 body-ით (`Course.NotFound`, `Student.NotFound`)
 
 
 ### 11. Aggregate და Concurrency
 
-**პრობლემა:** R3 მთელ ჯგუფს ეხება; handler-ში დაწერილ შემოწმებას სხვა slice გვერდს აუვლის, ორი ერთდროული მოთხოვნა კი 20-ადგილიან ჯგუფში 21-ე სტუდენტს რიცხავს. **თემები:** Aggregate და Aggregate Root (`Group` → `Enrollment`), ცვლილება მხოლოდ root-ით, `DbSet` შვილზე არ არის; 400 vs 409; Cascade aggregate-ის შიგნით, Restrict გარეთ (ჯგუფიანი კურსის წაშლა → 409); დავიწყებული `Include` და Repository pattern DDD-ში — რას ხსნის, როდის ღირს (კოდში 17-ში); race condition (ცოცხალი ცდა); pessimistic vs optimistic; `rowversion` + `DbUpdateConcurrencyException` → 409; unique index. **LMS:** ჩარიცხვა ჯგუფში (R3).
+**პრობლემა:** ჩასარიცხად ჯგუფი გვჭირდება, ჯგუფს კი ლექტორი; R3 მთელ ჯგუფს ეხება; handler-ში დაწერილ შემოწმებას სხვა slice გვერდს აუვლის, ორი ერთდროული მოთხოვნა კი 20-ადგილიან ჯგუფში 21-ე სტუდენტს რიცხავს. **თემები:** ლექტორი (Student-ის ფორმით — დომენის ადამიანი, არა ანგარიში); `Group` — rich entity თავიდანვე, კურსს და ლექტორს Id-ით იცნობს (≤ 20 ადგილი, წარსულში ვერ დაიწყება), არარსებული → 404; Aggregate და Aggregate Root (`Group` → `Enrollment`), ცვლილება მხოლოდ root-ით, `DbSet` შვილზე არ არის; 400 vs 409; Cascade aggregate-ის შიგნით, Restrict გარეთ (ჯგუფიანი კურსის / ლექტორის, ჩარიცხული სტუდენტის წაშლა → 409); დავიწყებული `Include` და Repository pattern DDD-ში — რას ხსნის, როდის ღირს (კოდში 17-ში); race condition (ცოცხალი ცდა); pessimistic vs optimistic; `rowversion` + `DbUpdateConcurrencyException` → 409; unique index. **LMS:** ლექტორები · ჯგუფები · ჩარიცხვა ჯგუფში (R3).
 
 📚 აუხსნის, რა არის Aggregate და Aggregate Root და რატომ იცვლება შვილი მხოლოდ root-ით
 📚 გაარჩევს 400-ს და 409-ს
 📚 დაინახავს race condition-ს და დაიცავს მისგან optimistic concurrency-ით
 📚 იცის, რას ხსნის Repository და როდის ღირს მისი დაწერა
-🛠 LMS | `Enrollment` ჯგუფის შიგნით · `group.Enroll(...)` — R3: ადგილი, ერთხელ, პირველი კვირა
+🛠 LMS | `Lecturer` (Student-ის ფორმით, `Email`) — ხუთი slice
+🛠 `Group` (CourseId, LecturerId, Name, StartDate, Capacity ≤ 20) · `POST /api/groups` · `GET /api/groups/{id}`
+🛠 `Enrollment` ჯგუფის შიგნით · `group.Enroll(...)` — R3: ადგილი, ერთხელ, პირველი კვირა
 🛠 `POST /api/groups/{id}/enrollments` → 409 (Full, AlreadyEnrolled, EnrollmentClosed)
 🛠 `EnrolledCount` + `RowVersion` · `DbUpdateConcurrencyException` → 409
 🛠 unique index (GroupId, StudentId)
-🛠 Restrict კურსზე და ლექტორზე · ჯგუფიანი კურსის წაშლა → 409
+🛠 Restrict კურსზე და ლექტორზე · ჯგუფიანი კურსის / ლექტორის, ჩარიცხული სტუდენტის წაშლა → 409
 
 
 ## პასუხები, შეცდომები და pipeline (2 ლექცია)
@@ -178,14 +181,12 @@ Layers და Vertical Slice Architecture; SRP და DIP; slice: Request · Han
 
 ### 13. შეცდომები და პასუხები: ერთი ფორმა ყველგან
 
-**პრობლემა:** ყოველი handler თვითონ წყვეტს სტატუსს და შეცდომის ფორმას; exception → stack trace, არარსებული მისამართი → ცარიელი 404 — frontend-ს ხუთი სხვადასხვა ფორმის გარჩევა უწევს. **თემები:** ProblemDetails (RFC 9457) — ერთი ფორმა ყველა შეცდომაზე, წყაროს მიუხედავად; `ErrorType` (Validation, NotFound, Conflict…) → სტატუსი ერთ ადგილას; `ResultExtensions`: `ToOk()`, `ToCreated(uri)`, `ToNoContent()`, შეცდომა → ProblemDetails; `AddProblemDetails`, `IExceptionHandler` + `UseExceptionHandler` (500 დეტალების გარეშე production-ში, ლოგი), `UseStatusCodePages` (404/405); concurrency ერთ ადგილას. **LMS:** ყველა handler ResultExtensions-ზე · try/catch handler-ებში აღარ არის.
+**პრობლემა:** ჩვენი შეცდომები `{ code, message }`-ია — საკუთარი, არასტანდარტული ფორმა; exception → stack trace, არარსებული მისამართი → ცარიელი 404 — frontend-ს ოთხი სხვადასხვა ფორმის გარჩევა უწევს. **თემები:** ProblemDetails (RFC 9457) — ერთი ფორმა ყველა შეცდომაზე, წყაროს მიუხედავად; `ToProblem()` → `Results.Problem(...)` — ერთი მეთოდის შეცვლა, ყველა endpoint ახალ ფორმაზე; `AddProblemDetails`, `IExceptionHandler` + `UseExceptionHandler` (500 დეტალების გარეშე production-ში, ლოგი), `UseStatusCodePages` (404/405); concurrency ერთ ადგილას. **LMS:** ყველა შეცდომა ProblemDetails-ით · try/catch handler-ებში აღარ არის.
 
 📚 აუხსნის, რატომ უნდა ბრუნდებოდეს ყველა შეცდომა ერთ ფორმაში (ProblemDetails)
-📚 თარგმნის Result-ს HTTP პასუხად ერთ ადგილას
+📚 იცის, რატომ ცვლის ერთი მეთოდი (`ToProblem`) მთელი API-ის შეცდომების ფორმას
 📚 დაამუშავებს მოულოდნელ exception-ს ცენტრალურად
-🛠 LMS | `ErrorType` (Validation, NotFound, Conflict…) `Error`-ში
-🛠 `ResultExtensions`: `ToOk()`, `ToCreated(uri)`, `ToNoContent()`, შეცდომა → ProblemDetails
-🛠 ყველა handler ResultExtensions-ზე — `if (IsFailure) return …` აღარ არის
+🛠 LMS | `ToProblem()` → `Results.Problem(...)`: `status`, `detail`, `code`, `traceId`
 🛠 `GlobalExceptionHandler` (500 + ლოგი + traceId) · concurrency → 409 ერთ ადგილას
 🛠 `AddProblemDetails` + `UseStatusCodePages` — 404/405 იგივე ფორმით
 

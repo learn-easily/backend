@@ -66,8 +66,8 @@ i.codestep{display:none}
 <section class="slide" data-section="შესავალი">
   <div class="vcenter" style="max-width:760px">
     <div class="kicker in" style="color:var(--core)">ASP.NET Core Web API · ლექცია 13</div>
-    <h1 class="in" style="--d:.15s">ხუთი შეცდომა —<br><span class="grad">ერთი ფორმა</span></h1>
-    <p class="lead in mt" style="--d:.35s"><b>ProblemDetails</b> · <b>ErrorType</b> · <b>ResultExtensions</b> · <b>IExceptionHandler</b></p>
+    <h1 class="in" style="--d:.15s">ოთხი ფორმა —<br><span class="grad">ერთი სტანდარტი</span></h1>
+    <p class="lead in mt" style="--d:.35s"><b>ProblemDetails</b> · <b>ToProblem</b> · <b>IExceptionHandler</b> · <b>StatusCodePages</b></p>
   </div>
   <div class="abs" style="right:100px;top:220px;width:440px">
     <div class="json in" style="--d:.5s">{
@@ -84,37 +84,38 @@ i.codestep{display:none}
 <lecture-intro/>
 <section class="slide" data-section="დღის თემა">
   <div class="kicker">frontend-ის დეველოპერის წერილი</div>
-  <h2>ჩვენი API-ს შეცდომები — <span class="c-red">ხუთი ფორმა</span></h2>
+  <h2>ჩვენი API-ს შეცდომები — <span class="c-red">ოთხი ფორმა</span></h2>
   <table class="data" style="font-size:15px">
     <tr><th style="width:26%">სიტუაცია</th><th style="width:10%">სტატუსი</th><th>body</th></tr>
     <tr class="step"><td>ცარიელი სახელი</td><td>400</td><td>{ "code": "Course.TitleRequired", "message": "…" }</td></tr>
-    <tr class="step"><td>არარსებული კურსი</td><td>404</td><td class="bad">ცარიელი</td></tr>
-    <tr class="step"><td>არარსებული ჯგუფი</td><td>404</td><td>{ "code": "Group.NotFound", "message": "…" }</td></tr>
+    <tr class="step"><td>არარსებული კურსი</td><td>404</td><td>{ "code": "Course.NotFound", "message": "…" }</td></tr>
+    <tr class="step"><td>GET /api/nothing</td><td>404</td><td class="bad">ცარიელი</td></tr>
     <tr class="step"><td>DELETE /api/groups</td><td>405</td><td class="bad">ცარიელი</td></tr>
     <tr class="step"><td>ბაზა გაითიშა</td><td>500</td><td class="bad">Npgsql.NpgsqlException … at Lms.Api.Features… (stack trace)</td></tr>
     <tr class="step"><td>ტექნიკური სამუშაოები</td><td>503</td><td>{ "message": "…" }</td></tr>
   </table>
   <div class="grid2 mt" style="gap:16px">
-    <div class="problem step" style="display:block;font-size:16px">ყოველი handler <b>თვითონ</b> ირჩევს სტატუსს: <code class="i">Results.NotFound()</code> აქ ცარიელია, იქ — body-ით</div>
+    <div class="problem step" style="display:block;font-size:16px"><code class="i">{ code, message }</code> — <b>ჩვენი</b> გამოგონილი ფორმაა. routing-ის 404/405 კი ცარიელია</div>
     <div class="problem step" style="display:block;font-size:16px">500 სტუდენტს <b>ჩვენს კოდს</b> აჩვენებს — თავდამსხმელისთვის საჩუქარია</div>
   </div>
   <aside class="study">
-### პრობლემა: ხუთი შეცდომა — ხუთი ფორმა
+### პრობლემა: ოთხი ფორმა
 
 frontend-ის დეველოპერმა ჩვენი API-ს შეცდომები შეაგროვა:
 
 | სიტუაცია | სტატუსი | body |
 |---|---|---|
 | ცარიელი სახელი | 400 | `{ "code": "Course.TitleRequired", "message": "…" }` |
-| არარსებული კურსი | 404 | ცარიელი |
-| არარსებული ჯგუფი | 404 | `{ "code": "Group.NotFound", "message": "…" }` |
+| არარსებული კურსი | 404 | `{ "code": "Course.NotFound", "message": "…" }` |
+| `GET /api/nothing` | 404 | ცარიელი |
 | `DELETE /api/groups` | 405 | ცარიელი |
 | ბაზა გაითიშა | 500 | stack trace: `Npgsql.NpgsqlException … at Lms.Api.Features…` |
 | ტექნიკური სამუშაოები | 503 | `{ "message": "…" }` |
 
-- **ყოველი handler თვითონ ირჩევს სტატუსს და ფორმას.** `Results.NotFound()` კურსზე ცარიელია, ჯგუფზე — body-ით. ახალ slice-ში ისევ ხელით ვირჩევთ — და ისევ ვცდებით.
-- **405 და 404 არარსებულ მისამართზე** ჩვენს კოდამდე ვერც მიდის — routing პასუხობს, ცარიელი body-ით.
+- **ჩვენი შეცდომები უკვე ერთნაირია** — 10 ლექციიდან `ToProblem()` ყველას `{ code, message }`-ად აბრუნებს. მაგრამ ეს **ჩვენი** გამოგონილი ფორმაა: სხვა API-ები, ბიბლიოთეკები და Scalar მას არ იცნობენ.
+- **404 არარსებულ მისამართზე და 405** ჩვენს კოდამდე ვერც მიდის — routing პასუხობს, ცარიელი body-ით.
 - **500** კლიენტს exception-ის ტექსტს და stack trace-ს აჩვენებს: ცხრილების, ფაილების, ბიბლიოთეკების სახელებს. კლიენტს ეს არ ეხმარება, თავდამსხმელს — ძალიან.
+- **503** (12 ლექციის middleware) საკუთარ `{ message }`-ს წერს.
 
 frontend-ს ერთი ფორმა უნდა: `if (!response.ok) showError(body.detail)` — და მორჩა.
   </aside>
@@ -125,13 +126,13 @@ frontend-ს ერთი ფორმა უნდა: `if (!response.ok) showE
   <div class="vcenter">
     <div class="kicker in">ნაწილი 1</div>
     <h1 class="in" style="--d:.1s"><span class="grad">ProblemDetails</span></h1>
-    <p class="lead mt in" style="--d:.3s">Result → HTTP ერთ ადგილას</p>
+    <p class="lead mt in" style="--d:.3s">სტანდარტული ფორმა — ერთი მეთოდის შეცვლით</p>
   </div>
   <div class="big-num">01</div>
   <aside class="study">
-## ნაწილი 1 · ProblemDetails და Result → HTTP
+## ნაწილი 1 · ProblemDetails
 
-ჯერ ავირჩევთ ერთ სტანდარტულ ფორმას. მერე ვასწავლით `Error`-ს, თვითონ თქვას, რა ტიპისაა, და Result-ის HTTP-ად თარგმნას ერთ ადგილას გადავიტანთ.
+ჯერ ავირჩევთ ერთ სტანდარტულ ფორმას. მერე ჩვენს შეცდომებს მასზე გადავიყვანთ — ამისთვის მხოლოდ `ToProblem()` უნდა შევცვალოთ.
   </aside>
 </section>
 <section class="slide" data-section="1 · ProblemDetails">
@@ -186,266 +187,105 @@ HTTP API-ის შეცდომისთვის სტანდარტუ
   </aside>
 </section>
 <section class="slide" data-section="1 · ProblemDetails">
-  <div class="kicker">⌨️ ერთად ვწერთ · ErrorType</div>
-  <h2>შეცდომამ <span class="grad">თავისი ტიპი</span> იცის</h2>
-  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:22px;align-items:start">
-    <code-block id="et" lang="csharp" cls="xs" title="Common/Result.cs · ნაწილი">
-public enum ErrorType
-{
-    Validation,   // 400
-    NotFound,     // 404
-    Conflict,     // 409
-    Failure       // 500
-}
-
-public record Error(string Code, string Message, ErrorType Type)
-{
-    public static readonly Error None = new("", "", ErrorType.Failure);
-
-    public static Error Validation(string code, string message) => new(code, message, ErrorType.Validation);
-    public static Error NotFound(string code, string message) => new(code, message, ErrorType.NotFound);
-    public static Error Conflict(string code, string message) => new(code, message, ErrorType.Conflict);
-}
-    </code-block>
-    <div class="col" style="gap:10px">
-      <i class="codestep" data-for="et" data-lines="1-7"></i>
-      <div class="callout step" data-with style="--a:var(--core);font-size:15px">ტიპი — <b>რა მოხდა</b> (არა სტატუსის რიცხვი): entity-ებმა HTTP არ იციან</div>
-      <i class="codestep" data-for="et" data-lines="13-15"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:15px">factory-ები — <code class="i">new(…)</code>-ის ნაცვლად: ტიპი <b>სახელშია</b></div>
-      <code-block lang="csharp" cls="xs" title="Entities/CourseErrors.cs · ნაწილი">
-public static readonly Error TitleRequired = Error.Validation(
-    "Course.TitleRequired", "კურსის სახელი სავალდებულოა");
-public static readonly Error NotFound = Error.NotFound(
-    "Course.NotFound", "კურსი ვერ მოიძებნა");
-public static readonly Error HasGroups = Error.Conflict(
-    "Course.HasGroups", "კურსს ჯგუფები აქვს და ვერ წაიშლება");
-      </code-block>
-      <div class="callout step" style="--a:var(--muted);font-size:14px">+ <code class="i">Course.NotFound</code>, <code class="i">Lecturer.NotFound</code> — 404-ს ახლა body აქვს</div>
-    </div>
-  </div>
-  <aside class="study">
-### ErrorType: შეცდომამ თავისი ტიპი იცის
-
-```csharp Common/Result.cs · ნაწილი
-public enum ErrorType
-{
-    Validation,   // 400 — მოთხოვნა თავისთავად არასწორია
-    NotFound,     // 404
-    Conflict,     // 409 — მიმდინარე მდგომარეობას ეწინააღმდეგება
-    Failure       // 500
-}
-
-public record Error(string Code, string Message, ErrorType Type)
-{
-    public static readonly Error None = new("", "", ErrorType.Failure);
-
-    public static Error Validation(string code, string message) => new(code, message, ErrorType.Validation);
-    public static Error NotFound(string code, string message) => new(code, message, ErrorType.NotFound);
-    public static Error Conflict(string code, string message) => new(code, message, ErrorType.Conflict);
-}
-```
-
-```csharp Entities/CourseErrors.cs · ნაწილი
-public static readonly Error TitleRequired = Error.Validation(
-    "Course.TitleRequired", "კურსის სახელი სავალდებულოა");
-public static readonly Error NotFound = Error.NotFound(
-    "Course.NotFound", "კურსი ვერ მოიძებნა");
-public static readonly Error HasGroups = Error.Conflict(
-    "Course.HasGroups", "კურსს ჯგუფები აქვს და ვერ წაიშლება");
-```
-
-- `ErrorType` ამბობს **რა მოხდა**, არა რომელი სტატუსი: entity-ები (`Course`, `Group`) HTTP-ს არ იცნობენ და არც უნდა იცნობდნენ. ტიპი → სტატუსი — ერთ ადგილას (შემდეგი სლაიდი).
-- factory-ები (`Error.Validation(...)`) — ტიპი სახელიდანვე ჩანს, `new(...)`-ს მესამე არგუმენტი არ გავიწყდება.
-- **ყველა** `…Errors` კლასი გადავიდა: 11-ის 400 / 409 გადაწყვეტილებები ახლა შეცდომაშია ჩაწერილი, handler-ში — არა.
-- დაემატა `Course.NotFound` და `Lecturer.NotFound` — 404-ს ახლა ყველგან body აქვს. `Group.CourseNotFound` / `LecturerNotFound` აღარ გვჭირდება.
-  </aside>
-</section>
-<section class="slide" data-section="1 · ProblemDetails">
-  <div class="kicker">⌨️ ერთად ვწერთ · ResultExtensions</div>
-  <h2>Result → HTTP — <span class="grad">ერთადერთი ადგილი</span></h2>
+  <div class="kicker">⌨️ ერთად ვწერთ · ToProblem</div>
+  <h2>ერთი მეთოდი — <span class="grad">ყველა endpoint</span></h2>
   <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:22px;align-items:start">
-    <code-block id="re" lang="csharp" cls="xs" title="Common/ResultExtensions.cs">
-public static class ResultExtensions
-{
-    public static IResult ToOk<T>(this Result<T> result)
-    {
-        return result.IsSuccess ? Results.Ok(result.Value) : result.Error.ToProblem();
-    }
-
-    public static IResult ToCreated<T>(this Result<T> result, Func<T, string> uri)
-    {
-        return result.IsSuccess
-            ? Results.Created(uri(result.Value), result.Value)
-            : result.Error.ToProblem();
-    }
-
-    public static IResult ToNoContent(this Result result)
-    {
-        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblem();
-    }
-
-    public static IResult ToProblem(this Error error)
-    {
-        int status = error.Type switch
-        {
-            ErrorType.Validation => StatusCodes.Status400BadRequest,
-            ErrorType.NotFound => StatusCodes.Status404NotFound,
-            ErrorType.Conflict => StatusCodes.Status409Conflict,
-            _ => StatusCodes.Status500InternalServerError
-        };
-
-        return Results.Problem(
-            statusCode: status,
-            detail: error.Message,
-            extensions: new Dictionary<string, object?> { ["code"] = error.Code });
-    }
-}
-    </code-block>
     <div class="col" style="gap:10px">
-      <i class="codestep" data-for="re" data-lines="3-6"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:15px">წარმატება → 200 · შეცდომა → ProblemDetails</div>
-      <i class="codestep" data-for="re" data-lines="8-13"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:15px">URI ახალი ობიექტიდან — <code class="i">c =&gt; $"/api/courses/{c.Id}"</code></div>
-      <i class="codestep" data-for="re" data-lines="22-28"></i>
-      <div class="solve step" data-with style="display:block;font-size:15px">ტიპი → სტატუსი: <b>მხოლოდ აქ</b>. ახალ slice-ში არჩევა აღარ გჭირდება</div>
-      <i class="codestep" data-for="re" data-lines="30-33"></i>
-      <div class="callout step" data-with style="--a:var(--core);font-size:15px"><code class="i">Results.Problem</code> — type, title, traceId ASP.NET-ისგან · <code class="i">code</code> — ჩვენგან</div>
-    </div>
-  </div>
-  <aside class="study">
-### ResultExtensions: Result → HTTP ერთ ადგილას
+      <code-block lang="csharp" cls="xs" title="ToProblem — 10 ლექციიდან">
+var body = new { code = error.Code, message = error.Message };
 
-```csharp Common/ResultExtensions.cs
-namespace Lms.Api.Common;
-
-public static class ResultExtensions
+return error.Type switch
 {
-    public static IResult ToOk<T>(this Result<T> result)
-    {
-        return result.IsSuccess ? Results.Ok(result.Value) : result.Error.ToProblem();
-    }
-
-    public static IResult ToCreated<T>(this Result<T> result, Func<T, string> uri)
-    {
-        return result.IsSuccess
-            ? Results.Created(uri(result.Value), result.Value)
-            : result.Error.ToProblem();
-    }
-
-    public static IResult ToNoContent(this Result result)
-    {
-        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblem();
-    }
-
-    public static IResult ToProblem(this Error error)
-    {
-        int status = error.Type switch
-        {
-            ErrorType.Validation => StatusCodes.Status400BadRequest,
-            ErrorType.NotFound => StatusCodes.Status404NotFound,
-            ErrorType.Conflict => StatusCodes.Status409Conflict,
-            _ => StatusCodes.Status500InternalServerError
-        };
-
-        return Results.Problem(
-            statusCode: status,
-            detail: error.Message,
-            extensions: new Dictionary<string, object?> { ["code"] = error.Code });
-    }
-}
-```
-
-- სამი გზა წარმატებისთვის: **200** (მონაცემით), **201** (მისამართით და მონაცემით), **204** (ცარიელი). შეცდომა სამივეში ერთნაირად → `ToProblem()`.
-- `ToCreated`-ს URI **ფუნქციად** გადაეცემა: Id მხოლოდ წარმატების შემდეგ არსებობს.
-- `ErrorType` → სტატუსი — **ერთადერთი ადგილი** მთელ პროექტში. ახალ slice-ში სტატუსს აღარ ვირჩევთ: `Error`-მა უკვე იცის.
-- `Results.Problem(...)` ProblemDetails-ს ქმნის: `type`, `title`, `traceId` ASP.NET ავსებს (`AddProblemDetails`, ნაწილი 2), `detail` და `code` — ჩვენ.
-  </aside>
-</section>
-<section class="slide" data-section="1 · ProblemDetails">
-  <div class="kicker">⌨️ ერთად ვწერთ · handler + endpoint</div>
-  <h2>handler-მა <span class="grad">HTTP აღარ იცის</span></h2>
-  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:22px;align-items:start">
-    <div class="col" style="gap:10px">
-      <code-block id="hd" lang="csharp" cls="xs" title="Features/Courses/CreateCourse/CreateCourseHandler.cs · HandleAsync">
-public async Task<Result<CourseResponse>> HandleAsync(CreateCourseRequest request)
-{
-    var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
-    if (result.IsFailure)
-        return Result<CourseResponse>.Failure(result.Error);
-
-    var course = result.Value;
-    if (await _db.Courses.AnyAsync(c => c.Title == course.Title))
-        return Result<CourseResponse>.Failure(CourseErrors.TitleTaken);
-
-    _db.Courses.Add(course);
-    await _db.SaveChangesAsync();
-    return Result<CourseResponse>.Success(course.ToResponse());
-}
+    ErrorType.Validation => Results.BadRequest(body),
+    ErrorType.NotFound => Results.NotFound(body),
+    ErrorType.Conflict => Results.Conflict(body),
+    _ => Results.Json(body, statusCode: StatusCodes.Status500InternalServerError)
+};
       </code-block>
-      <code-block id="ep" lang="csharp" cls="xs" title="Features/Courses/CreateCourse/CreateCourseEndpoint.cs · Map">
-app.MapPost("/", async (CreateCourseRequest request, CreateCourseHandler handler) =>
+      <code-block id="tp" lang="csharp" cls="xs step" title="ToProblem — ახლა">
+public static IResult ToProblem(this Error error)
 {
-    var result = await handler.HandleAsync(request);
-    return result.ToCreated(course => $"/api/courses/{course.Id}");
-});
+    int status = error.Type switch
+    {
+        ErrorType.Validation => StatusCodes.Status400BadRequest,
+        ErrorType.NotFound => StatusCodes.Status404NotFound,
+        ErrorType.Conflict => StatusCodes.Status409Conflict,
+        _ => StatusCodes.Status500InternalServerError
+    };
+
+    return Results.Problem(
+        statusCode: status,
+        detail: error.Message,
+        extensions: new Dictionary<string, object?> { ["code"] = error.Code });
+}
       </code-block>
     </div>
     <div class="col" style="gap:10px">
-      <i class="codestep" data-for="hd" data-lines="1"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:15px"><code class="i">Task&lt;IResult&gt;</code> → <code class="i">Task&lt;Result&lt;CourseResponse&gt;&gt;</code></div>
-      <i class="codestep" data-for="hd" data-lines="4-5,8-9"></i>
-      <div class="callout step" data-with style="--a:var(--core);font-size:15px"><code class="i">BadRequest</code> / <code class="i">Conflict</code>-ის არჩევა აღარ არის — მხოლოდ <b>რა მოხდა</b></div>
-      <i class="codestep" data-for="ep" data-lines="3-4"></i>
-      <div class="solve step" data-with style="display:block;font-size:15px">endpoint — HTTP-ის ერთადერთი ადგილი slice-ში</div>
-      <table class="data step" style="font-size:13px">
-        <tr><th>handler</th><th>endpoint</th></tr>
-        <tr><td>Result&lt;T&gt; (Create)</td><td>ToCreated(…)</td></tr>
-        <tr><td>Result&lt;T&gt; (GetById, Enroll)</td><td>ToOk()</td></tr>
-        <tr><td>Result (Update, Delete)</td><td>ToNoContent()</td></tr>
-        <tr><td>List&lt;T&gt; (GetAll)</td><td>Results.Ok(…)</td></tr>
-      </table>
+      <i class="codestep" data-for="tp" data-lines="3-9"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:15px">ტიპი → სტატუსი — <b>იგივე</b> ცხრილი, ახლა რიცხვად</div>
+      <i class="codestep" data-for="tp" data-lines="11-14"></i>
+      <div class="callout step" data-with style="--a:var(--core);font-size:15px"><code class="i">Results.Problem</code> — type, title, traceId ASP.NET-ისგან · <code class="i">detail</code>, <code class="i">code</code> — ჩვენგან</div>
+      <div class="solve step" style="display:block;font-size:15px">handler-ები და endpoint-ები <b>არ შეგვიცვლია</b> — ყველა შეცდომა უკვე ProblemDetails-ია</div>
+      <div class="callout step" style="--a:var(--muted);font-size:14px">ამიტომ ვწერდით 10-ში Result → HTTP-ს <b>ერთ</b> ადგილას</div>
     </div>
   </div>
   <aside class="study">
-### handler-მა HTTP აღარ იცის
+### ToProblem: ერთი მეთოდი — ყველა endpoint
 
-```csharp Features/Courses/CreateCourse/CreateCourseHandler.cs · HandleAsync
-public async Task<Result<CourseResponse>> HandleAsync(CreateCourseRequest request)
+10 ლექციიდან `Error`-მა თავისი ტიპი იცის (`ErrorType`), handler-ები `Result`-ს აბრუნებენ, endpoint-ები კი `ToOk` / `ToCreated` / `ToNoContent`-ით თარგმნიან. ყველა შეცდომა ერთ მეთოდში გადის: **`ToProblem()`**. ProblemDetails-ზე გადასასვლელად მხოლოდ მისი შიგთავსი უნდა შევცვალოთ.
+
+**იყო** (10 ლექცია):
+
+```csharp
+var body = new { code = error.Code, message = error.Message };
+
+return error.Type switch
 {
-    var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
-    if (result.IsFailure)
-        return Result<CourseResponse>.Failure(result.Error);
+    ErrorType.Validation => Results.BadRequest(body),
+    ErrorType.NotFound => Results.NotFound(body),
+    ErrorType.Conflict => Results.Conflict(body),
+    _ => Results.Json(body, statusCode: StatusCodes.Status500InternalServerError)
+};
+```
 
-    var course = result.Value;
-    if (await _db.Courses.AnyAsync(c => c.Title == course.Title))
-        return Result<CourseResponse>.Failure(CourseErrors.TitleTaken);
+**გახდა:**
 
-    _db.Courses.Add(course);
-    await _db.SaveChangesAsync();
-    return Result<CourseResponse>.Success(course.ToResponse());
+```csharp Common/ResultExtensions.cs · ToProblem
+public static IResult ToProblem(this Error error)
+{
+    int status = error.Type switch
+    {
+        ErrorType.Validation => StatusCodes.Status400BadRequest,
+        ErrorType.NotFound => StatusCodes.Status404NotFound,
+        ErrorType.Conflict => StatusCodes.Status409Conflict,
+        _ => StatusCodes.Status500InternalServerError
+    };
+
+    return Results.Problem(
+        statusCode: status,
+        detail: error.Message,
+        extensions: new Dictionary<string, object?> { ["code"] = error.Code });
 }
 ```
 
-```csharp Features/Courses/CreateCourse/CreateCourseEndpoint.cs · Map
-app.MapPost("/", async (CreateCourseRequest request, CreateCourseHandler handler) =>
+- ტიპის სტატუსად თარგმნა იგივე დარჩა, ოღონდ ახლა `Results.Problem`-ს რიცხვს ვაწვდით.
+- `Results.Problem(...)` ProblemDetails-ს ქმნის: `type`, `title`, `traceId` ASP.NET-ი ავსებს (`AddProblemDetails`, ნაწილი 2), `detail` და `code` — ჩვენ. `message` ახლა `detail`-ია: სტანდარტის ველი.
+- **არც ერთი handler და endpoint არ შეგვიცვლია.** ერთი მეთოდის შეცვლით მთელი API-ის შეცდომები ახალ ფორმაზე გადავიდა. სწორედ ამიტომ ვწერდით 10 ლექციაზე Result → HTTP-ს **ერთ ადგილას**.
+
+```json 400 · POST /api/courses (ცარიელი სახელი)
 {
-    var result = await handler.HandleAsync(request);
-    return result.ToCreated(course => $"/api/courses/{course.Id}");
-});
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "კურსის სახელი სავალდებულოა",
+  "code": "Course.TitleRequired",
+  "traceId": "00-4bf92f3577b34da6…-01"
+}
 ```
 
-- handler აბრუნებს **`Result<T>`** / **`Result`**-ს და არა `IResult`-ს. ის მხოლოდ ამბობს, **რა მოხდა**: წარმატება მონაცემით ან კონკრეტული `Error`. `Results.BadRequest`, `Results.Conflict` handler-ებში აღარ არის.
-- HTTP — **endpoint-ში**: ერთი ხაზი, `ToOk` / `ToCreated` / `ToNoContent`.
-- რას ვიგებთ: handler-ის ტესტს HTTP არ სჭირდება (`result.Error == CourseErrors.TitleTaken`); იგივე handler-ს სხვა ადგილიდანაც გამოვიძახებთ — 16-ში MediatR-ით.
-
-| handler აბრუნებს | endpoint |
-|---|---|
-| `Result<T>` — Create | `ToCreated(x => $"/api/…/{x.Id}")` |
-| `Result<T>` — GetById, Enroll | `ToOk()` |
-| `Result` — Update, Delete | `ToNoContent()` |
-| `List<T>` — GetAll (შეცდომა არ აქვს) | `Results.Ok(…)` |
-
-**ყველა** handler ასე გადავიდა — LMS / 13. Delete-ებში დაემატა Restrict-ის შემოწმება: ჯგუფიანი ლექტორი → 409 `Lecturer.HasGroups`, ჩარიცხული სტუდენტი → 409 `Student.HasEnrollments` (ადრე ორივე 500 იყო).
+```note
+`traceId` პასუხში მას შემდეგ გამოჩნდება, რაც ნაწილ 2-ში `AddProblemDetails()`-ს დავარეგისტრირებთ.
+```
   </aside>
 </section>
 <section class="slide" data-section="შესვენება">
@@ -622,7 +462,7 @@ app.UseMiddleware<MaintenanceMiddleware>();
 </section>
 <section class="slide" data-section="2 · Exception">
   <div class="kicker">შედეგი</div>
-  <h2>ხუთი შეცდომა — <span class="grad">ერთი ფორმა</span></h2>
+  <h2>ყველა შეცდომა — <span class="grad">ერთი ფორმა</span></h2>
   <table class="data" style="font-size:15px">
     <tr><th style="width:24%">სიტუაცია</th><th style="width:8%">სტატუსი</th><th style="width:30%">ვინ წერს</th><th>code</th></tr>
     <tr class="step"><td>ცარიელი სახელი</td><td>400</td><td>Result → <code class="i">ToProblem</code></td><td>Course.TitleRequired</td></tr>
@@ -657,7 +497,7 @@ app.UseMiddleware<MaintenanceMiddleware>();
     <tr class="step fade"><td class="mono" style="font-size:14px">An error occurred … no IExceptionHandler / ExceptionHandlingPath</td><td><code class="i">UseExceptionHandler()</code> რეგისტრაციის გარეშე</td><td><code class="i">AddExceptionHandler&lt;T&gt;()</code></td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">concurrency → „Duplicate“ ან 500</td><td>switch-ში <code class="i">DbUpdateException</code> პირველია</td><td>შვილი — მშობელზე ზემოთ</td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">500 ლოგში არ ჩანს</td><td>Timing ExceptionHandler-ზე ქვემოთაა / LogError აკლია</td><td>Timing — პირველი · <code class="i">LogError(exception, …)</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">cannot convert Result&lt;Course&gt; to Result&lt;CourseResponse&gt;</td><td>entity-ის Result პირდაპირ დააბრუნე</td><td><code class="i">Result&lt;CourseResponse&gt;.Failure(result.Error)</code></td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">400 ისევ { code, message }-ით მოდის</td><td>ToProblem შეცვალე, მაგრამ რომელიმე handler-ში <code class="i">Results.BadRequest</code> დარჩა</td><td>handler → <code class="i">Result</code> · endpoint → <code class="i">ToOk / ToCreated / ToNoContent</code></td></tr>
   </table>
   <aside class="study">
 ### ხშირი შეცდომები
@@ -668,10 +508,10 @@ app.UseMiddleware<MaintenanceMiddleware>();
 | `UseExceptionHandler` გაშვებისას exception-ს ისვრის | handler არ არის დარეგისტრირებული → `AddExceptionHandler<GlobalExceptionHandler>()` |
 | concurrency → „Duplicate“ ან 500 | switch-ში `DbUpdateException` პირველია → შვილი (`DbUpdateConcurrencyException`) მშობელზე ზემოთ |
 | 500 ლოგში არ ჩანს | Timing ExceptionHandler-ზე ქვემოთაა, ან `LogError` აკლია → Timing პირველი, `LogError(exception, …)` |
-| `cannot convert Result<Course> to Result<CourseResponse>` | entity-ის Result პირდაპირ დააბრუნე → `Result<CourseResponse>.Failure(result.Error)` |
+| 400 ისევ `{ code, message }`-ით მოდის | `ToProblem` შეცვალე, მაგრამ რომელიმე handler-ში `Results.BadRequest` დარჩა → handler `Result`-ს აბრუნებს, endpoint — `ToOk` / `ToCreated` / `ToNoContent` |
 
 ```prompt ჩემი შეცდომების ფორმა — შეამოწმე
-ვსწავლობ ASP.NET Core Web API-ს (.NET 10). შეცდომებს ProblemDetails-ით ვაბრუნებ: Error-ს აქვს ErrorType (Validation, NotFound, Conflict), handler-ები Result-ს აბრუნებენ, endpoint-ი ResultExtensions-ით თარგმნის (ToOk, ToCreated, ToNoContent), მოულოდნელ exception-ს IExceptionHandler იჭერს, 404/405-ს UseStatusCodePages.
+ვსწავლობ ASP.NET Core Web API-ს (.NET 10). შეცდომებს ProblemDetails-ით ვაბრუნებ: Error-ს აქვს ErrorType (Validation, NotFound, Conflict), handler-ები Result-ს აბრუნებენ, endpoint-ი ResultExtensions-ით თარგმნის (ToOk, ToCreated, ToNoContent), ToProblem კი Results.Problem-ს ქმნის; მოულოდნელ exception-ს IExceptionHandler იჭერს, 404/405-ს UseStatusCodePages.
 აი ჩემი კოდი: [ჩასვი Result.cs, ResultExtensions.cs, GlobalExceptionHandler.cs, Program.cs, ერთი handler და endpoint]
 შეამოწმე: რომელიმე შეცდომა ხომ არ ბრუნდება სხვა ფორმით? სწორ ტიპებს ვანიჭებ? 500 ხომ არ აჩენს დეტალებს? middleware-ების რიგი სწორია? მზა კოდი ნუ დამიწერე, მიმითითე და ამიხსენი რატომ. ქართულად.
 ```
@@ -683,8 +523,8 @@ app.UseMiddleware<MaintenanceMiddleware>();
   <h2 class="in" style="--d:.1s">ყველა შეცდომა — <span class="grad">ერთი ფორმით</span></h2>
   <div class="grid2" style="grid-template-columns:1fr 1.05fr;gap:36px;align-items:start">
     <div class="col" style="gap:16px">
-      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><b>ProblemDetails</b> — status · title · detail · traceId (+ code)</li><li><b>ErrorType</b> → სტატუსი <b>ერთ</b> ადგილას (ToProblem)</li><li>handler → <b>Result</b> · endpoint → <code class="i">ToOk / ToCreated / ToNoContent</code></li><li>Result — მოსალოდნელი · exception — <b>GlobalExceptionHandler</b></li><li>500 დეტალების გარეშე · <b>traceId</b> → ლოგი</li></ul></div>
-      <div class="card accent step" style="--a:var(--pink)"><h3><span class="ico">🏠</span>საშინაოზე</h3><p class="small"><b>შენი სფერო</b> — ყველა handler Result-ზე, ერთი ფორმა 400-იდან 503-მდე</p></div>
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><b>ProblemDetails</b> — status · title · detail · traceId (+ code)</li><li><code class="i">ToProblem</code> → <code class="i">Results.Problem</code> — <b>ერთი</b> მეთოდი, ყველა endpoint</li><li>Result — მოსალოდნელი · exception — <b>GlobalExceptionHandler</b></li><li>500 დეტალების გარეშე · <b>traceId</b> → ლოგი</li></ul></div>
+      <div class="card accent step" style="--a:var(--pink)"><h3><span class="ico">🏠</span>საშინაოზე</h3><p class="small"><b>შენი სფერო</b> — ერთი ფორმა 400-იდან 503-მდე</p></div>
     </div>
     <div class="pipe step" data-with>
       <div class="mw" style="--a:var(--core)">RequestTiming <small>დრო · სტატუსი</small></div>
@@ -698,8 +538,8 @@ app.UseMiddleware<MaintenanceMiddleware>();
 ## შეჯამება · ყველა შეცდომა ერთი ფორმით
 
 1. **ProblemDetails** (RFC 9457) — სტანდარტული ფორმა: `type`, `title`, `status`, `detail`, `traceId` + ჩვენი `code`.
-2. **`ErrorType`** `Error`-ში ამბობს, რა მოხდა (Validation, NotFound, Conflict). ტიპი → სტატუსი **ერთ ადგილას**: `ToProblem()`.
-3. handler აბრუნებს **`Result` / `Result<T>`**-ს და HTTP-ს აღარ იცნობს. endpoint თარგმნის: `ToOk()`, `ToCreated(uri)`, `ToNoContent()`.
+2. Result → HTTP 10 ლექციიდან **ერთ ადგილასაა** (`ToProblem()`), ამიტომ ProblemDetails-ზე გადასასვლელად მხოლოდ ის შევცვალეთ: `Results.Problem(statusCode, detail, code)`. handler-ები და endpoint-ები არ შეცვლილა.
+3. `message` → სტანდარტის `detail`; `type`, `title`, `traceId` ASP.NET ავსებს.
 4. **Result** — მოსალოდნელი შეცდომა; **exception** — მოულოდნელი. exception-ს handler-ებში არ ვიჭერთ: **`IExceptionHandler`** + `UseExceptionHandler()`.
 5. concurrency და unique-ის დარღვევა → **409** ერთ ადგილას; დანარჩენი → **500** დეტალების გარეშე, `LogError` stack trace-ით.
 6. **`UseStatusCodePages()`** — ცარიელი 404 / 405 / 400 → ProblemDetails. `AddProblemDetails()` ყველას `traceId`-ს უმატებს.

@@ -74,17 +74,19 @@ Layers და Vertical Slice Architecture; SRP და DIP; slice: Request · Han
 
 ### 10. Rich Entity, Value Object და Result
 
-**პრობლემა:** ფასის წესი (0.50–500 ₾) Create-შიც და Update-შიც მეორდება, Email ოთხ ადგილას სუფთავდება, `table.Seats = 0` კი კომპილირდება. **თემები:** ანემიური vs rich entity (private set, private constructor, `Create` / `Update`); Result pattern (`Result`, `Result<T>`, `Error`: Code + Message) — მოსალოდნელი შეცდომა exception-ის გარეშე; რომელი წესი entity-ში და რომელი handler-ში (ბაზის საჭიროება: R1, R2); Value Object `Email` (`sealed record`, EF Core `HasConversion`). **KERA:** MenuItem, Table, Guest, Waiter → rich · მაგიდას ემატება ზონა (დარბაზი, ტერასა, VIP) და მიმტანი.
+**პრობლემა:** ფასის წესი (0.50–500 ₾) Create-შიც და Update-შიც მეორდება, Email ოთხ ადგილას სუფთავდება, `table.Seats = 0` კი კომპილირდება; სტატუსს (400 / 404 / 409) ყოველი handler ხელით ირჩევს. **თემები:** ანემიური vs rich entity (private set, private constructor, `Create` / `Update`); Result pattern (`Result`, `Result<T>`, `Error`: Code + Message) — მოსალოდნელი შეცდომა exception-ის გარეშე; რომელი წესი entity-ში და რომელი handler-ში (ბაზის საჭიროება: R1, R2); Value Object `Email` (`sealed record`, EF Core `HasConversion`); `ErrorType` (Validation, NotFound, Conflict) → სტატუსი ერთ ადგილას; `ResultExtensions`: `ToOk()`, `ToCreated(uri)`, `ToNoContent()` — handler-ი HTTP-ს აღარ იცნობს. **KERA:** MenuItem, Table, Guest, Waiter → rich · მაგიდას ემატება ზონა (დარბაზი, ტერასა, VIP) და მიმტანი.
 
 📚 გაარჩევს ანემიურ და rich entity-ს; იცის, რატომ უნდა იცავდეს entity თავის წესებს
 📚 გამოიყენებს Result pattern-ს: მოსალოდნელი შეცდომა exception-ის გარეშე
 📚 გაარჩევს Entity-ს და Value Object-ს
 📚 იცის, რომელი წესი ეკუთვნის entity-ს და რომელი handler-ს
-🛠 KERA | `Common/Result.cs` — `Error`, `Result`, `Result<T>`
+📚 თარგმნის Result-ს HTTP პასუხად ერთ ადგილას (ErrorType → სტატუსი)
+🛠 KERA | `Common/Result.cs` — `ErrorType`, `Error`, `Result`, `Result<T>`
 🛠 `MenuItem.Create` / `Update` + `MenuErrors` — „0.50–500 ₾“ ერთ ადგილას
 🛠 `Email` Value Object + `HasConversion` · Guest, Waiter → rich
 🛠 `Table.Create` / `Update` — Seats 1–12, `Zone` (Hall, Terrace, Vip), `WaiterId`
 🛠 `PUT /api/tables/{id}/waiter` — მენეჯერი მაგიდას მიმტანს ანიჭებს
+🛠 `ResultExtensions` · ყველა handler → `Result`, endpoint → HTTP
 
 
 ### 11. Aggregate და Concurrency
@@ -119,14 +121,12 @@ Layers და Vertical Slice Architecture; SRP და DIP; slice: Request · Han
 
 ### 13. შეცდომები და პასუხები: ერთი ფორმა ყველგან
 
-**პრობლემა:** ყოველი handler თვითონ წყვეტს სტატუსს და შეცდომის ფორმას; exception → stack trace, არარსებული მისამართი → ცარიელი 404 — frontend-ს ხუთი სხვადასხვა ფორმის გარჩევა უწევს. **თემები:** ProblemDetails (RFC 9457) — ერთი ფორმა ყველა შეცდომაზე, წყაროს მიუხედავად; `ErrorType` (Validation, NotFound, Conflict…) → სტატუსი ერთ ადგილას; `ResultExtensions`: `ToOk()`, `ToCreated(uri)`, `ToNoContent()`, შეცდომა → ProblemDetails; `AddProblemDetails`, `IExceptionHandler` + `UseExceptionHandler` (500 დეტალების გარეშე production-ში, ლოგი), `UseStatusCodePages` (404/405); concurrency ერთ ადგილას. **KERA:** ყველა handler ResultExtensions-ზე · try/catch handler-ებში აღარ არის.
+**პრობლემა:** ჩვენი შეცდომები `{ code, message }`-ია — საკუთარი, არასტანდარტული ფორმა; exception → stack trace, არარსებული მისამართი → ცარიელი 404 — frontend-ს ოთხი სხვადასხვა ფორმის გარჩევა უწევს. **თემები:** ProblemDetails (RFC 9457) — ერთი ფორმა ყველა შეცდომაზე, წყაროს მიუხედავად; `ToProblem()` → `Results.Problem(...)` — ერთი მეთოდის შეცვლა, ყველა endpoint ახალ ფორმაზე; `AddProblemDetails`, `IExceptionHandler` + `UseExceptionHandler` (500 დეტალების გარეშე production-ში, ლოგი), `UseStatusCodePages` (404/405); concurrency ერთ ადგილას. **KERA:** ყველა შეცდომა ProblemDetails-ით · try/catch handler-ებში აღარ არის.
 
 📚 აუხსნის, რატომ უნდა ბრუნდებოდეს ყველა შეცდომა ერთ ფორმაში (ProblemDetails)
-📚 თარგმნის Result-ს HTTP პასუხად ერთ ადგილას
+📚 იცის, რატომ ცვლის ერთი მეთოდი (`ToProblem`) მთელი API-ის შეცდომების ფორმას
 📚 დაამუშავებს მოულოდნელ exception-ს ცენტრალურად
-🛠 KERA | `ErrorType` (Validation, NotFound, Conflict…) `Error`-ში
-🛠 `ResultExtensions`: `ToOk()`, `ToCreated(uri)`, `ToNoContent()`, შეცდომა → ProblemDetails
-🛠 ყველა handler ResultExtensions-ზე — `if (IsFailure) return …` აღარ არის
+🛠 KERA | `ToProblem()` → `Results.Problem(...)`: `status`, `detail`, `code`, `traceId`
 🛠 `GlobalExceptionHandler` (500 + ლოგი + traceId) · concurrency → 409 ერთ ადგილას
 🛠 `AddProblemDetails` + `UseStatusCodePages` — 404/405 იგივე ფორმით
 

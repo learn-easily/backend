@@ -4,12 +4,13 @@
 
 ## მოთხოვნები
 
+- **შენი „ჯგუფი“** [სფეროს ცხრილიდან](../07-lms-discovery/materials/domains.html): rich entity, ადგილების ლიმიტი შენი სფეროს წესით, წარსულში ვერ დაიწყება · კატალოგს და მეორე როლის ადამიანს **Id-ით** იცნობს · slice-ები **Create** და **GetById** (`Result` + `ToCreated` / `ToOk`) · არარსებული → **404**
 - შენი „ჩარიცხვის“ entity [სფეროს ცხრილიდან](../07-lms-discovery/materials/domains.html) — შენი „ჯგუფის“ **შიგნით**: `private List`, `IReadOnlyCollection`, `internal` constructor · `DbSet` **არ არის**
 - „ჯგუფის“ მეთოდი (`Enroll`-ის ანალოგი) — შენი სფეროს R3-ის **ყველა** ნაწილი, თითოს თავისი `Error`
 - slice: `POST /api/<ჯგუფები>/{id}/<ჩარიცხვები>` · არ არსებობს → **404** · R3 დაირღვა → **409**
 - `uint Version` + `IsRowVersion()` (PostgreSQL-ის `xmin`) · root-ის ველი, რომელიც ყოველ ჩარიცხვაზე იცვლება · `DbUpdateConcurrencyException` → **409**
 - unique index `(<ჯგუფის>Id, <ადამიანის>Id)` · მიგრაცია
-- „ჯგუფი“ → კატალოგი და ლექტორი: **Restrict** · კატალოგის Delete, თუ „ჯგუფები“ აქვს → **409**
+- „ჯგუფი“ → კატალოგი და მეორე როლის ადამიანი: **Restrict** · კატალოგის / ადამიანის Delete, რომელსაც Restrict ბლოკავს → **409**, არა 500
 
 ## ✓ მზადაა, როცა
 
@@ -38,17 +39,17 @@ public Result Unenroll(Guid studentId)
 ```
 
 ```csharp Features/Groups/UnenrollStudent/UnenrollStudentHandler.cs
-public async Task<IResult> HandleAsync(Guid groupId, Guid studentId)
+public async Task<Result> HandleAsync(Guid groupId, Guid studentId)
 {
     var group = await _db.Groups
         .Include(g => g.Enrollments)
         .FirstOrDefaultAsync(g => g.Id == groupId);
     if (group is null)
-        return Results.NotFound(GroupErrors.NotFound);
+        return Result.Failure(GroupErrors.NotFound);
 
     var result = group.Unenroll(studentId);
     if (result.IsFailure)
-        return Results.Conflict(result.Error);
+        return result;
 
     try
     {
@@ -56,18 +57,18 @@ public async Task<IResult> HandleAsync(Guid groupId, Guid studentId)
     }
     catch (DbUpdateConcurrencyException)
     {
-        return Results.Conflict(GroupErrors.ConcurrentChange);
+        return Result.Failure(GroupErrors.ConcurrentChange);
     }
 
-    return Results.NoContent();
+    return Result.Success();
 }
 ```
 
 ```csharp Features/Groups/GetGroupStudents/GetGroupStudentsHandler.cs
-public async Task<IResult> HandleAsync(Guid groupId)
+public async Task<Result<List<GroupStudentItem>>> HandleAsync(Guid groupId)
 {
     if (!await _db.Groups.AnyAsync(g => g.Id == groupId))
-        return Results.NotFound(GroupErrors.NotFound);
+        return Result<List<GroupStudentItem>>.Failure(GroupErrors.NotFound);
 
     var students = await _db.Groups
         .Where(g => g.Id == groupId)
@@ -77,7 +78,7 @@ public async Task<IResult> HandleAsync(Guid groupId)
         .OrderBy(x => x.LastName)
         .ToListAsync();
 
-    return Results.Ok(students);
+    return Result<List<GroupStudentItem>>.Success(students);
 }
 ```
 

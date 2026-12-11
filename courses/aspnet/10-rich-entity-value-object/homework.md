@@ -1,99 +1,86 @@
-# შენი სფერო: rich entity-ები, Email და „ჯგუფი“
+# შენი სფერო: rich entity-ები, Email და Result → HTTP
 
 საშინაო · HW-10 · შენი სფერო
 
 ## მოთხოვნები
 
-- `Common/Result.cs`: `Error`, `Result`, `Result<T>` — როგორც ლექციაზე
-- **კატალოგი** (შენი „კურსი“) — rich entity: `private set`, `private` constructor, `Create` და `Update` აბრუნებს Result-ს · ყველა შეცდომა `…Errors` კლასში
+- `Common/Result.cs`: `ErrorType`, `Error` (factory-ებით), `Result`, `Result<T>` — როგორც ლექციაზე
+- **კატალოგი** (შენი „კურსი“) — rich entity: `private set`, `private` constructor, `Create` და `Update` აბრუნებს Result-ს · ყველა შეცდომა `…Errors` კლასში, სწორი ტიპით (`Error.Validation` / `NotFound` / `Conflict`)
 - **`Email`** Value Object (`sealed record`) · ორივე როლის ადამიანი მას იყენებს · `HasConversion` DataContext-ში
 - ორივე როლის ადამიანები — rich entity (`Create` იღებს `Email`-ს, არა `string`-ს)
-- **შენი „ჯგუფი“** [სფეროს ცხრილიდან](../07-lms-discovery/materials/domains.html): rich entity, ადგილების ლიმიტი შენი სფეროს წესით, წარსულში ვერ დაიწყება · slice-ები: **Create** და **GetById** · მიგრაცია
-- handler-ებში შეცდომა: entity → **400**, „არ არსებობს“ → **404**, უნიკალურობა → **409**
+- `Common/ResultExtensions.cs`: `ToOk`, `ToCreated`, `ToNoContent`, `ToProblem`
+- **ყველა** handler აბრუნებს `Result` / `Result<T>`-ს (GetAll — სიას) · endpoint-ი თარგმნის ერთი ხაზით · არარსებული → `…Errors.NotFound` (404 body-ით)
 
 ## ✓ მზადაა, როცა
 
-handler-ებში აღარც `IsNullOrWhiteSpace`-ია და აღარც `Trim().ToLowerInvariant()` · Scalar-ში არასწორი Email, ლიმიტზე მეტი ადგილი და გუშინდელი თარიღი **400**-ს აბრუნებს თავისი `code`-ით
+handler-ებში აღარც `IsNullOrWhiteSpace`-ია, აღარც `Trim().ToLowerInvariant()` და აღარც `Results.` · Scalar-ში არასწორი Email → **400**, დაკავებული სახელი → **409**, არარსებული Id → **404** — სამივე თავისი `code`-ით
 
 ## ⭐ ბონუსი
 
-- ძებნა: სადმე ისევ ხომ არ წერია `new <შენი entity> {` entity-ის გარეთ? (`Ctrl+Shift+F`)
+- ძებნა: სადმე ისევ ხომ არ წერია `new <შენი entity> {` entity-ის გარეთ? ან `Results.BadRequest` handler-ში? (`Ctrl+Shift+F`)
 - R2 ორ ცხრილზე: შეიძლება თუ არა ორ სხვადასხვა როლის ადამიანს ერთი Email ჰქონდეს? თუ არა, დაამატე შემოწმება ორივე Create handler-ში
 
 ## ამოხსნა
 
-ლექტორის LMS-ში (ნიმუში): ლექტორი Email-ით და ჯგუფის წაკითხვა. შენს სფეროში იგივე ფორმა იქნება, შენი სახელებით.
+ლექტორის LMS-ში (ნიმუში): სტუდენტის slice-ები Result-ით. შენს სფეროში იგივე ფორმა იქნება, შენი სახელებით.
 
-```csharp Features/Lecturers/CreateLecturer/CreateLecturerHandler.cs !
-public async Task<IResult> HandleAsync(CreateLecturerRequest request)
+```csharp Features/Students/UpdateStudent/UpdateStudentHandler.cs · HandleAsync
+public async Task<Result> HandleAsync(Guid id, UpdateStudentRequest request)
 {
-    var email = Email.Create(request.Email);
-    if (email.IsFailure)
-        return Results.BadRequest(email.Error);
-
-    var result = Lecturer.Create(request.FirstName, request.LastName, email.Value);
-    if (result.IsFailure)
-        return Results.BadRequest(result.Error);
-
-    var lecturer = result.Value;
-    if (await _db.Lecturers.AnyAsync(l => l.Email == lecturer.Email))
-        return Results.Conflict(LecturerErrors.EmailTaken);
-
-    _db.Lecturers.Add(lecturer);
-    await _db.SaveChangesAsync();
-    return Results.Created($"/api/lecturers/{lecturer.Id}", lecturer.ToResponse());
-}
-```
-
-```csharp Features/Lecturers/UpdateLecturer/UpdateLecturerHandler.cs
-public async Task<IResult> HandleAsync(Guid id, UpdateLecturerRequest request)
-{
-    var lecturer = await _db.Lecturers.FindAsync(id);
-    if (lecturer is null)
-        return Results.NotFound();
+    var student = await _db.Students.FindAsync(id);
+    if (student is null)
+        return Result.Failure(StudentErrors.NotFound);
 
     var email = Email.Create(request.Email);
     if (email.IsFailure)
-        return Results.BadRequest(email.Error);
+        return Result.Failure(email.Error);
 
-    var result = lecturer.Update(request.FirstName, request.LastName, email.Value);
+    var result = student.Update(request.FirstName, request.LastName, email.Value);
     if (result.IsFailure)
-        return Results.BadRequest(result.Error);
+        return result;
 
-    if (await _db.Lecturers.AnyAsync(l => l.Email == lecturer.Email && l.Id != id))
-        return Results.Conflict(LecturerErrors.EmailTaken);
+    if (await _db.Students.AnyAsync(x => x.Email == student.Email && x.Id != id))
+        return Result.Failure(StudentErrors.EmailTaken);
 
     await _db.SaveChangesAsync();
-    return Results.NoContent();
+    return Result.Success();
 }
 ```
 
-```csharp Data/DataContext.cs · OnModelCreating
-modelBuilder.Entity<Lecturer>(lecturer =>
+```csharp Features/Students/UpdateStudent/UpdateStudentEndpoint.cs · Map
+app.MapPut("/{id:guid}", async (Guid id, UpdateStudentRequest request, UpdateStudentHandler handler) =>
 {
-    lecturer.Property(l => l.Email)
-        .HasConversion(
-            email => email.Value,
-            value => Email.FromDatabase(value))
-        .HasMaxLength(Email.MaxLength);
-    lecturer.HasIndex(l => l.Email).IsUnique();
+    var result = await handler.HandleAsync(id, request);
+    return result.ToNoContent();
 });
 ```
 
-```csharp Features/Groups/GetGroupById/GetGroupByIdHandler.cs
-public async Task<IResult> HandleAsync(Guid id)
+```csharp Features/Students/GetStudentById/GetStudentByIdHandler.cs · HandleAsync !
+public async Task<Result<StudentResponse>> HandleAsync(Guid id)
 {
-    var group = await _db.Groups.FindAsync(id);
-    if (group is null)
-        return Results.NotFound();
+    var student = await _db.Students.FindAsync(id);
+    if (student is null)
+        return Result<StudentResponse>.Failure(StudentErrors.NotFound);
 
-    return Results.Ok(group.ToResponse());
+    return Result<StudentResponse>.Success(student.ToResponse());
+}
+```
+
+```csharp Entities/StudentErrors.cs
+public static class StudentErrors
+{
+    public static readonly Error NameRequired = Error.Validation(
+        "Student.NameRequired", "სახელი და გვარი სავალდებულოა");
+    public static readonly Error NotFound = Error.NotFound(
+        "Student.NotFound", "სტუდენტი ვერ მოიძებნა");
+    public static readonly Error EmailTaken = Error.Conflict(
+        "Student.EmailTaken", "ამ Email-ით სტუდენტი უკვე არსებობს");
 }
 ```
 
 ```check
 ? Update-ში `Email.Create` რატომ არის `FindAsync`-ის შემდეგ და არა წინ?
-= ორივე სწორია: ჯერ არსებობის შემოწმება ჩვეულებრივ უფრო ლოგიკურია (არარსებულ ლექტორზე 404 უფრო ზუსტი პასუხია, ვიდრე 400 Email-ზე), მაგრამ ბაზასთან ერთი ზედმეტი მიმართვა ჯდება. მთავარია, ყველა handler-ში ერთნაირად წერდე
-? ჯგუფს ახლა `Capacity` აქვს, მაგრამ ჩარიცხვა ჯერ არ არის. „ჯგუფი სავსეა“ — ვინ უნდა შეამოწმოს: handler-მა თუ Group-მა? და რატომ?
-= Group-მა: წესი ჯგუფის ყველა ჩარიცხვას ერთად ეხება, ამიტომ ჩარიცხვები ჯგუფის ნაწილი უნდა იყოს და მხოლოდ ჯგუფის მეთოდით უნდა იცვლებოდეს. ეს შემდეგი ლექციის თემაა: Aggregate
+= ორივე სწორია: ჯერ არსებობის შემოწმება ჩვეულებრივ უფრო ლოგიკურია (არარსებულ სტუდენტზე 404 უფრო ზუსტი პასუხია, ვიდრე 400 Email-ზე), მაგრამ ბაზასთან ერთი ზედმეტი მიმართვა ჯდება. მთავარია, ყველა handler-ში ერთნაირად წერდე
+? `Student.EmailTaken` რატომ არის Conflict და არა Validation?
+= მოთხოვნა თავისთავად სწორია: Email-ის ფორმატი კარგია. ის ეწინააღმდეგება ბაზის **ახლანდელ** მდგომარეობას — ეს Email სხვას უკვე აქვს. ხვალ, თუ ის სტუდენტი წაიშლება, იგივე მოთხოვნა გავა → 409
 ```

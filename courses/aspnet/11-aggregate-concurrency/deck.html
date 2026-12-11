@@ -41,7 +41,7 @@ i.codestep{display:none}
   <div class="vcenter" style="max-width:760px">
     <div class="kicker in" style="color:var(--core)">ASP.NET Core Web API · ლექცია 11</div>
     <h1 class="in" style="--d:.15s">20 ადგილი.<br><span class="grad">21 სტუდენტი?</span></h1>
-    <p class="lead in mt" style="--d:.35s"><b>Aggregate</b> · <b>Aggregate Root</b> · race condition · <b>optimistic concurrency</b></p>
+    <p class="lead in mt" style="--d:.35s">ლექტორი და ჯგუფი · <b>Aggregate</b> · <b>Aggregate Root</b> · race condition · <b>optimistic concurrency</b></p>
   </div>
   <div class="abs" style="right:100px;top:240px;width:440px">
     <div class="seats in" style="--d:.5s"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="x"></span></div>
@@ -60,34 +60,320 @@ i.codestep{display:none}
     <div class="opt step" style="--a:#0d9488"><span class="n">3</span><div><h3>პირველი კვირა</h3><p>დაწყებულ ჯგუფში — მხოლოდ <b>პირველ 7 დღეში</b></p></div></div>
   </div>
   <div class="callout step mt" style="--a:var(--core)">სამივე წესი <b>მთელ ჯგუფს</b> ეხება: მის ყველა ჩარიცხვას ერთად. ვინ უნდა დაიცვას?</div>
+  <div class="problem step" style="font-size:17px;margin-top:12px">მაგრამ ჯერ <b>ჯგუფი</b> არ გვაქვს — ჯგუფს კი <b>ლექტორი</b> სჭირდება. იქიდან ვიწყებთ</div>
   <aside class="study">
 ### story: „მენეჯერი რიცხავს სტუდენტს ჯგუფში“
 
 07 ლექციის R3 სამ წესს შეიცავს:
 
-1. **ადგილი:** ჯგუფში მაქსიმუმ `Capacity` სტუდენტია (≤ 20, 10 ლექციიდან).
+1. **ადგილი:** ჯგუფში მაქსიმუმ `Capacity` სტუდენტია (≤ 20).
 2. **ერთხელ:** სტუდენტი ერთ ჯგუფში ორჯერ ვერ ჩაირიცხება.
 3. **პირველი კვირა:** თუ ჯგუფი უკვე დაიწყო, ჩარიცხვა მხოლოდ პირველ 7 დღეშია შესაძლებელი.
 
-10 ლექციის წესები ერთ ობიექტს ეხებოდა: კურსის სახელი, ჯგუფის ადგილები. R3 სხვანაირია: მის შესამოწმებლად **ჯგუფის ყველა ჩარიცხვა** უნდა ვიცოდეთ. ვინ უნდა დაიცვას ასეთი წესი?
+აქამდე წესები ერთ ობიექტს ეხებოდა: კურსის ხანგრძლივობა, სტუდენტის Email. R3 სხვანაირია: მის შესამოწმებლად **ჯგუფის ყველა ჩარიცხვა** უნდა ვიცოდეთ. ვინ უნდა დაიცვას ასეთი წესი?
+
+მაგრამ ჯერ **ჯგუფი** არ გვაქვს, ჯგუფს კი **ლექტორი** სჭირდება. ამიტომ ჯერ ამ ორს დავამატებთ (ნაწილი 1), მერე R3-ს (ნაწილი 2).
   </aside>
 </section>
 
 <!-- ================= PART 1 ================= -->
-<section class="slide divider" data-section="1 · Aggregate">
+<section class="slide divider" data-section="1 · ლექტორი და ჯგუფი">
   <div class="vcenter">
     <div class="kicker in">ნაწილი 1</div>
-    <h1 class="in" style="--d:.1s"><span class="grad">Aggregate</span></h1>
-    <p class="lead mt in" style="--d:.3s">რაც ერთად იცვლება — ერთი კარით</p>
+    <h1 class="in" style="--d:.1s">ლექტორი და <span class="grad">ჯგუფი</span></h1>
+    <p class="lead mt in" style="--d:.3s">story: „მენეჯერი ხსნის ჯგუფს და ნიშნავს ლექტორს“</p>
   </div>
   <div class="big-num">01</div>
   <aside class="study">
-## ნაწილი 1 · Aggregate
+## ნაწილი 1 · ლექტორი და ჯგუფი
+
+ჩასარიცხად ჯგუფი გვჭირდება, ჯგუფს კი ლექტორი. LMS-ში ჯერ არც ერთი გვაქვს. ჯერ ლექტორს დავამატებთ (ის სტუდენტის ფორმისაა), მერე ჯგუფს — თავიდანვე rich entity-დ და Result-ით, როგორც 10 ლექციაზე ვისწავლეთ.
+  </aside>
+</section>
+<section class="slide" data-section="1 · ლექტორი და ჯგუფი">
+  <div class="kicker">⌨️ ერთად ვწერთ · R2</div>
+  <h2>ლექტორი — <span class="grad">Student-ის ასლი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:26px;align-items:start">
+    <div class="col" style="gap:12px">
+      <code-block lang="csharp" cls="xs" title="Entities/Lecturer.cs · ნაწილი">
+public class Lecturer
+{
+    public Guid Id { get; private set; }
+    public string FirstName { get; private set; } = string.Empty;
+    public string LastName { get; private set; } = string.Empty;
+    public Email Email { get; private set; } = null!;
+
+    public static Result<Lecturer> Create(string firstName, string lastName,
+        Email email) { … }
+    public Result Update(string firstName, string lastName, Email email) { … }
+}
+      </code-block>
+      <div class="flowrow step">
+        <div class="fbox" style="--a:var(--core)"><div class="l">Student</div><div class="s">Entities · Errors · 5 slice</div></div><span class="farrow">Ctrl+H →</span>
+        <div class="fbox" style="--a:#0d9488"><div class="l">Lecturer</div><div class="s">/api/lecturers</div></div>
+      </div>
+    </div>
+    <div class="col" style="gap:10px">
+      <div class="reason step" style="--a:#0d9488"><b class="k">1</b><span><code class="i">Lecturer</code> + <code class="i">LecturerErrors</code> — <b>Email</b> Value Object თავიდანვე</span></div>
+      <div class="reason step" style="--a:#0d9488"><b class="k">2</b><span>DataContext: <code class="i">DbSet</code> · <code class="i">HasConversion</code> · unique Email</span></div>
+      <div class="reason step" style="--a:#0d9488"><b class="k">3</b><span>ხუთი slice — <code class="i">ToCreated</code> / <code class="i">ToOk</code> / <code class="i">ToNoContent</code></span></div>
+      <div class="callout step" style="--a:var(--muted);font-size:16px">ახალი არაფერია — ვაკოპირებთ <b>Student</b>-ს და სახელებს ვცვლით · კოდი: LMS / 11</div>
+    </div>
+  </div>
+  <aside class="study">
+### ლექტორი: Student-ის ასლი
+
+ლექტორი (R2) სტუდენტის ფორმისაა: სახელი, გვარი, უნიკალური Email. ამიტომ ახალს არაფერს ვწერთ — Student-ის ფაილებს ვაკოპირებთ და `Student` → `Lecturer` სახელებს ვცვლით:
+
+- `Entities/Lecturer.cs` — rich entity, `Email` Value Object-ით · `Entities/LecturerErrors.cs` — `NameRequired`, `NotFound`, `EmailTaken`;
+- `DataContext`: `DbSet<Lecturer> Lecturers`, `HasConversion` Email-ზე, unique index;
+- `Features/Lecturers/` — ხუთი slice (Create, GetAll, GetById, Update, Delete) და `LecturerEndpoints` (`AddLecturerHandlers`, `MapLecturerEndpoints`), handler-ები `Result`-ით, endpoint-ები `ToCreated` / `ToOk` / `ToNoContent`-ით.
+
+სრული კოდი — **LMS / 11**.
+
+```note
+**რატომ ცალკე ცხრილი და არა `User` როლით?** ლექტორი აქ **დომენის ადამიანია**: მენეჯერი მას ქმნის და ჯგუფზე ნიშნავს, login-ის გარეშე. `Group.LecturerId → Lecturers` FK ბაზის დონეზე იძლევა გარანტიას, რომ ჯგუფს მხოლოდ ლექტორი მიემაგრება — `Users` + `Role`-ში FK როლს ვერ შეამოწმებდა. სისტემაში შესვლა (ანგარიში, პაროლი, როლი) ცალკე რამეა და 14 ლექციაზე `Account`-ად შემოვა, ლექტორზე ან სტუდენტზე მიბმული.
+```
+  </aside>
+</section>
+<section class="slide" data-section="1 · ლექტორი და ჯგუფი">
+  <div class="kicker">⌨️ ერთად ვწერთ · Group</div>
+  <h2>ჯგუფი — <span class="grad">rich entity თავიდანვე</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:26px;align-items:start">
+    <code-block id="gr" lang="csharp" cls="xs" title="Entities/Group.cs">
+public class Group
+{
+    public const int MaxCapacity = 20;
+
+    public Guid Id { get; private set; }
+    public Guid CourseId { get; private set; }
+    public Guid LecturerId { get; private set; }
+    public string Name { get; private set; } = string.Empty;
+    public DateOnly StartDate { get; private set; }
+    public int Capacity { get; private set; }
+
+    private Group() { }   // EF Core-ისთვის
+
+    public static Result<Group> Create(Guid courseId, Guid lecturerId, string name,
+        DateOnly startDate, int capacity, DateOnly today)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return Result<Group>.Failure(GroupErrors.NameRequired);
+        if (capacity is < 1 or > MaxCapacity)
+            return Result<Group>.Failure(GroupErrors.InvalidCapacity);
+        if (startDate < today)
+            return Result<Group>.Failure(GroupErrors.StartInPast);
+
+        return Result<Group>.Success(new Group
+        {
+            Id = Guid.CreateVersion7(),
+            CourseId = courseId,
+            LecturerId = lecturerId,
+            Name = name.Trim(),
+            StartDate = startDate,
+            Capacity = capacity
+        });
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="gr" data-lines="6-7"></i>
+      <div class="reason step" data-with style="--a:#0d9488"><b class="k">1</b><span>კურსი და ლექტორი — <b>Id-ით</b> · FK და წაშლა — ნაწილ 2-ში</span></div>
+      <i class="codestep" data-for="gr" data-lines="9"></i>
+      <div class="reason step" data-with style="--a:#0d9488"><b class="k">2</b><span><code class="i">DateOnly</code> — მხოლოდ თარიღი, საათის გარეშე</span></div>
+      <i class="codestep" data-for="gr" data-lines="17-22"></i>
+      <div class="reason step" data-with style="--a:#0d9488"><b class="k">3</b><span>≤ 20 ადგილი · წარსულში ვერ დაიწყება → <b>Validation</b> (400)</span></div>
+      <div class="callout step" style="--a:var(--net);font-size:16px"><code class="i">today</code> — პარამეტრად: entity საათს <b>არ კითხულობს</b>, handler აწვდის</div>
+    </div>
+  </div>
+  <aside class="study">
+### Group: rich entity თავიდანვე
+
+07 ლექციაზე ბიზნესმა გვითხრა: სტუდენტი კურსზე კი არა, **ჯგუფში** ირიცხება. კურსი პროგრამაა, ჯგუფი კი ის ხალხია, ვინც მას ერთად გადის: ერთი ლექტორით, დაწყების თარიღით და ადგილების ლიმიტით (≤ 20).
+
+```csharp Entities/Group.cs
+using Lms.Api.Common;
+
+namespace Lms.Api.Entities;
+
+public class Group
+{
+    public const int MaxCapacity = 20;
+
+    public Guid Id { get; private set; }
+    public Guid CourseId { get; private set; }
+    public Guid LecturerId { get; private set; }
+    public string Name { get; private set; } = string.Empty;
+    public DateOnly StartDate { get; private set; }
+    public int Capacity { get; private set; }
+
+    private Group() { }   // EF Core-ისთვის
+
+    public static Result<Group> Create(Guid courseId, Guid lecturerId, string name,
+        DateOnly startDate, int capacity, DateOnly today)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return Result<Group>.Failure(GroupErrors.NameRequired);
+        if (capacity is < 1 or > MaxCapacity)
+            return Result<Group>.Failure(GroupErrors.InvalidCapacity);
+        if (startDate < today)
+            return Result<Group>.Failure(GroupErrors.StartInPast);
+
+        return Result<Group>.Success(new Group
+        {
+            Id = Guid.CreateVersion7(),
+            CourseId = courseId,
+            LecturerId = lecturerId,
+            Name = name.Trim(),
+            StartDate = startDate,
+            Capacity = capacity
+        });
+    }
+}
+```
+
+```csharp Entities/GroupErrors.cs
+public static class GroupErrors
+{
+    public static readonly Error NameRequired = Error.Validation("Group.NameRequired", "ჯგუფის სახელი სავალდებულოა");
+    public static readonly Error InvalidCapacity = Error.Validation("Group.InvalidCapacity", "ჯგუფში 1-დან 20 ადგილამდეა");
+    public static readonly Error StartInPast = Error.Validation("Group.StartInPast", "ჯგუფი წარსულში ვერ დაიწყება");
+    public static readonly Error NotFound = Error.NotFound("Group.NotFound", "ჯგუფი ვერ მოიძებნა");
+}
+```
+
+- **კურსი და ლექტორი Id-ით.** ჯგუფი ინახავს `CourseId`-ს და `LecturerId`-ს, navigation property-ს გარეშე. ბაზის კავშირს (FK) და წაშლის ქცევას ნაწილ 2-ში დავამატებთ.
+- **`DateOnly`**: ჯგუფი დღეში იწყება, საათს მნიშვნელობა არ აქვს. EF Core PostgreSQL-ში მას `date` სვეტად ინახავს.
+- **`today` პარამეტრად.** entity საათს თვითონ არ კითხულობს (`DateTime.UtcNow`), handler აწვდის. ასე წესი („წარსულში ვერ დაიწყება“) ნებისმიერ თარიღზე შემოწმებადია. 18 ლექციაზე ამისთვის `TimeProvider`-ს გამოვიყენებთ.
+- სამივე წესი **Validation**-ია: მოთხოვნა თავისთავად არასწორია → 400.
+  </aside>
+</section>
+<section class="slide" data-section="1 · ლექტორი და ჯგუფი">
+  <div class="kicker">⌨️ ერთად ვწერთ · slice · CreateGroup</div>
+  <h2>ბაზა → <span class="c-red">404</span> · entity → <span class="c-red">400</span> · <span class="grad">201</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:22px;align-items:start">
+    <div class="col" style="gap:10px">
+      <code-block id="cg" lang="csharp" cls="xs" title="Features/Groups/CreateGroup/CreateGroupHandler.cs · HandleAsync">
+public async Task<Result<GroupResponse>> HandleAsync(CreateGroupRequest request)
+{
+    if (!await _db.Courses.AnyAsync(c => c.Id == request.CourseId))
+        return Result<GroupResponse>.Failure(CourseErrors.NotFound);
+    if (!await _db.Lecturers.AnyAsync(l => l.Id == request.LecturerId))
+        return Result<GroupResponse>.Failure(LecturerErrors.NotFound);
+
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+    var result = Group.Create(request.CourseId, request.LecturerId, request.Name,
+        request.StartDate, request.Capacity, today);
+    if (result.IsFailure)
+        return Result<GroupResponse>.Failure(result.Error);
+
+    var group = result.Value;
+    _db.Groups.Add(group);
+    await _db.SaveChangesAsync();
+    return Result<GroupResponse>.Success(group.ToResponse());
+}
+      </code-block>
+      <code-block lang="csharp" cls="xs step" title="Request · Endpoint">
+public record CreateGroupRequest(Guid CourseId, Guid LecturerId,
+    string Name, DateOnly StartDate, int Capacity);
+
+var result = await handler.HandleAsync(request);
+return result.ToCreated(group => $"/api/groups/{group.Id}");
+      </code-block>
+    </div>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="cg" data-lines="3-6"></i>
+      <div class="reason step" data-with style="--a:var(--red)"><b class="k">1</b><span>კურსი და ლექტორი <b>არსებობს</b>? — ბაზის კითხვა, handler-ში → <b>404</b></span></div>
+      <i class="codestep" data-for="cg" data-lines="8-12"></i>
+      <div class="reason step" data-with style="--a:var(--red)"><b class="k">2</b><span>ჯგუფის <b>საკუთარი</b> წესები — entity → <b>400</b></span></div>
+      <i class="codestep" data-for="cg" data-lines="14-17"></i>
+      <div class="reason step" data-with style="--a:#16a34a"><b class="k">3</b><span>შენახვა → <code class="i">ToCreated</code> → <b>201</b></span></div>
+      <div class="callout step" style="--a:var(--net);font-size:15px">სტატუსს <b>არ ვირჩევთ</b> — <code class="i">CourseErrors.NotFound</code> უკვე NotFound-ია</div>
+      <div class="callout step" style="--a:var(--muted);font-size:14px">+ GetGroupById · <code class="i">DbSet&lt;Group&gt;</code> · Program: <code class="i">AddGroupHandlers()</code>, <code class="i">MapGroupEndpoints()</code></div>
+    </div>
+  </div>
+  <aside class="study">
+### CreateGroup slice
+
+```csharp Features/Groups/CreateGroup/CreateGroupRequest.cs
+public record CreateGroupRequest(Guid CourseId, Guid LecturerId,
+    string Name, DateOnly StartDate, int Capacity);
+```
+
+```csharp Features/Groups/CreateGroup/CreateGroupHandler.cs · HandleAsync
+public async Task<Result<GroupResponse>> HandleAsync(CreateGroupRequest request)
+{
+    if (!await _db.Courses.AnyAsync(c => c.Id == request.CourseId))
+        return Result<GroupResponse>.Failure(CourseErrors.NotFound);
+    if (!await _db.Lecturers.AnyAsync(l => l.Id == request.LecturerId))
+        return Result<GroupResponse>.Failure(LecturerErrors.NotFound);
+
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+    var result = Group.Create(request.CourseId, request.LecturerId, request.Name,
+        request.StartDate, request.Capacity, today);
+    if (result.IsFailure)
+        return Result<GroupResponse>.Failure(result.Error);
+
+    var group = result.Value;
+    _db.Groups.Add(group);
+    await _db.SaveChangesAsync();
+    return Result<GroupResponse>.Success(group.ToResponse());
+}
+```
+
+```csharp Features/Groups/CreateGroup/CreateGroupEndpoint.cs · Map
+app.MapPost("/", async (CreateGroupRequest request, CreateGroupHandler handler) =>
+{
+    var result = await handler.HandleAsync(request);
+    return result.ToCreated(group => $"/api/groups/{group.Id}");
+});
+```
+
+handler-ის თანმიმდევრობა:
+
+1. **არსებობს კურსი და ლექტორი?** ეს ბაზის კითხვაა, ამიტომ handler-შია. `CourseErrors.NotFound` და `LecturerErrors.NotFound` უკვე NotFound ტიპისაა → **404**, სტატუსს ხელით არ ვირჩევთ.
+2. **ჯგუფის საკუთარი წესები** (სახელი, 1–20 ადგილი, თარიღი) → entity → **400**.
+3. შენახვა → **201**.
+
+DataContext-ს `public DbSet<Group> Groups { get; set; }` ემატება. `GetGroupById` slice ზუსტად ისეთივეა, როგორიც `GetCourseById` (`GroupErrors.NotFound` → 404). მერე `Add-Migration AddLecturersAndGroups` → `Update-Database`.
+
+**ვცდით Scalar-ში** — ჯერ `POST /api/lecturers` და `POST /api/courses`, მათი Id-ები ჩასვი ჯგუფის მოთხოვნაში:
+
+```json POST /api/groups
+{
+  "courseId": "<კურსის Id>",
+  "lecturerId": "<ლექტორის Id>",
+  "name": "NET-01",
+  "startDate": "2027-01-11",
+  "capacity": 18
+}
+```
+
+| მოთხოვნა | პასუხი |
+|---|---|
+| `capacity: 25` | **400** · `Group.InvalidCapacity` |
+| `startDate` გუშინ | **400** · `Group.StartInPast` |
+| არარსებული `lecturerId` | **404** · `Lecturer.NotFound` |
+| არარსებული `courseId` | **404** · `Course.NotFound` |
+| ყველაფერი სწორია | **201** · ჯგუფი და მისი Id |
+  </aside>
+</section>
+
+<!-- ================= PART 2 ================= -->
+<section class="slide divider" data-section="2 · Aggregate">
+  <div class="vcenter">
+    <div class="kicker in">ნაწილი 2</div>
+    <h1 class="in" style="--d:.1s"><span class="grad">Aggregate</span></h1>
+    <p class="lead mt in" style="--d:.3s">რაც ერთად იცვლება — ერთი კარით</p>
+  </div>
+  <div class="big-num">02</div>
+  <aside class="study">
+## ნაწილი 2 · Aggregate
 
 ჯერ ჩარიცხვას ისე დავწერთ, როგორც დღემდე ვწერდით, და ვნახავთ, რატომ არის საშიში. მერე DDD-ის ერთ-ერთ მთავარ ცნებას გავიცნობთ: Aggregate.
   </aside>
 </section>
-<section class="slide" data-section="1 · Aggregate">
+<section class="slide" data-section="2 · Aggregate">
   <div class="kicker">პირველი მცდელობა</div>
   <h2>წესები handler-ში — <span class="c-red">კარი ღიაა</span></h2>
   <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:26px;align-items:start">
@@ -96,10 +382,10 @@ var group = await _db.Groups.FindAsync(groupId);
 
 var count = await _db.Enrollments.CountAsync(e => e.GroupId == groupId);
 if (count >= group.Capacity)
-    return Results.Conflict("ჯგუფი სავსეა");
+    return Result<EnrollmentResponse>.Failure(GroupErrors.Full);
 
 if (await _db.Enrollments.AnyAsync(e => e.GroupId == groupId && e.StudentId == studentId))
-    return Results.Conflict("უკვე ჩარიცხულია");
+    return Result<EnrollmentResponse>.Failure(GroupErrors.AlreadyEnrolled);
 
 // + პირველი კვირის შემოწმება …
 
@@ -120,10 +406,10 @@ var group = await _db.Groups.FindAsync(groupId);
 
 var count = await _db.Enrollments.CountAsync(e => e.GroupId == groupId);
 if (count >= group.Capacity)
-    return Results.Conflict("ჯგუფი სავსეა");
+    return Result<EnrollmentResponse>.Failure(GroupErrors.Full);
 
 if (await _db.Enrollments.AnyAsync(e => e.GroupId == groupId && e.StudentId == studentId))
-    return Results.Conflict("უკვე ჩარიცხულია");
+    return Result<EnrollmentResponse>.Failure(GroupErrors.AlreadyEnrolled);
 
 // + პირველი კვირის შემოწმება …
 
@@ -139,7 +425,7 @@ await _db.SaveChangesAsync();
 R3 **ჯგუფის** წესია. ჩარიცხვა ჯგუფის ნაწილი უნდა იყოს და მხოლოდ ჯგუფის გავლით უნდა იცვლებოდეს.
   </aside>
 </section>
-<section class="slide" data-section="1 · Aggregate">
+<section class="slide" data-section="2 · Aggregate">
   <div class="kicker">DDD</div>
   <h2>Aggregate — <span class="grad">ერთი ერთეული, ერთი კარი</span></h2>
   <div class="grid2" style="grid-template-columns:1fr 1fr;gap:30px;align-items:center">
@@ -180,7 +466,7 @@ Aggregate Root — aggregate-ის მთავარი entity; ერთა�
 ```
   </aside>
 </section>
-<section class="slide" data-section="1 · Aggregate">
+<section class="slide" data-section="2 · Aggregate">
   <div class="kicker">კოდი</div>
   <h2><span style="color:#0d9488">group.Enroll(...)</span> — R3 ერთ ადგილას</h2>
   <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:26px;align-items:start">
@@ -275,43 +561,42 @@ public class Enrollment
 ```
 
 ```csharp Entities/GroupErrors.cs · ახალი
-public static readonly Error NotFound = new("Group.NotFound", "ჯგუფი ვერ მოიძებნა");
-public static readonly Error AlreadyEnrolled = new("Group.AlreadyEnrolled", "სტუდენტი ამ ჯგუფში უკვე ჩარიცხულია");
-public static readonly Error Full = new("Group.Full", "ჯგუფში თავისუფალი ადგილი აღარ არის");
-public static readonly Error EnrollmentClosed = new("Group.EnrollmentClosed", "ჩარიცხვა მხოლოდ ჯგუფის პირველ კვირაშია შესაძლებელი");
+public static readonly Error AlreadyEnrolled = Error.Conflict("Group.AlreadyEnrolled", "სტუდენტი ამ ჯგუფში უკვე ჩარიცხულია");
+public static readonly Error Full = Error.Conflict("Group.Full", "ჯგუფში თავისუფალი ადგილი აღარ არის");
+public static readonly Error EnrollmentClosed = Error.Conflict("Group.EnrollmentClosed", "ჩარიცხვა მხოლოდ ჯგუფის პირველ კვირაშია შესაძლებელი");
 ```
 
 - ჩარიცხვები ჯგუფის **შიგნითაა** (`_enrollments`), გარედან მხოლოდ წასაკითხად ჩანს: `group.Enrollments.Add(...)` არ კომპილირდება.
 - **R3-ის სამივე ნაწილი** ერთ მეთოდშია, თითოს თავისი `Error` აქვს.
 - **„პირველი კვირა“:** `today >= StartDate.AddDays(7)` → დაკეტილია. თუ ჯგუფი ჯერ არ დაწყებულა, ეს პირობა თავისით არ სრულდება.
-- **`EnrolledCount`** ჩარიცხულთა რაოდენობაა. ჯერ ის `_enrollments.Count`-ის ტოლია და ზედმეტი ჩანს. რატომ გვჭირდება, ნაწილ 2-ში გამოჩნდება.
+- **`EnrolledCount`** ჩარიცხულთა რაოდენობაა. ჯერ ის `_enrollments.Count`-ის ტოლია და ზედმეტი ჩანს. რატომ გვჭირდება, ნაწილ 3-ში გამოჩნდება.
 - **`internal` constructor:** Enrollment-ის შექმნა მხოლოდ ამ პროექტის შიგნით შეიძლება. ერთ პროექტში C# ამას ბოლომდე ვერ აკრძალავს, ამიტომ მეორე დაცვაც გვაქვს: DataContext-ში **`DbSet<Enrollment>` არ არის** (შემდეგი სლაიდი).
-- `today` და `now` handler-იდან მოდის, როგორც 10 ლექციაზე.
+- `today` და `now` handler-იდან მოდის, როგორც `Group.Create`-ში.
   </aside>
 </section>
-<section class="slide" data-section="1 · Aggregate">
+<section class="slide" data-section="2 · Aggregate">
   <div class="kicker">handler + EF</div>
   <h2>ჩატვირთე <span class="grad">მთლიანად</span> — შეცვალე root-ით</h2>
   <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:26px;align-items:start">
     <code-block id="eh" lang="csharp" cls="xs" title="Features/Groups/EnrollStudent/EnrollStudentHandler.cs">
-public async Task<IResult> HandleAsync(Guid groupId, EnrollStudentRequest request)
+public async Task<Result<EnrollmentResponse>> HandleAsync(Guid groupId, EnrollStudentRequest request)
 {
     var group = await _db.Groups
         .Include(g => g.Enrollments)
         .FirstOrDefaultAsync(g => g.Id == groupId);
     if (group is null)
-        return Results.NotFound(GroupErrors.NotFound);
+        return Result<EnrollmentResponse>.Failure(GroupErrors.NotFound);
 
     if (!await _db.Students.AnyAsync(s => s.Id == request.StudentId))
-        return Results.NotFound(StudentErrors.NotFound);
+        return Result<EnrollmentResponse>.Failure(StudentErrors.NotFound);
 
     var now = DateTime.UtcNow;
     var result = group.Enroll(request.StudentId, DateOnly.FromDateTime(now), now);
     if (result.IsFailure)
-        return Results.Conflict(result.Error);
+        return Result<EnrollmentResponse>.Failure(result.Error);
 
     await _db.SaveChangesAsync();
-    return Results.Ok(new EnrollmentResponse(group.Id, request.StudentId,
+    return Result<EnrollmentResponse>.Success(new EnrollmentResponse(group.Id, request.StudentId,
         group.EnrolledCount, group.Capacity));
 }
     </code-block>
@@ -346,36 +631,39 @@ public record EnrollmentResponse(Guid GroupId, Guid StudentId, int EnrolledCount
 ```
 
 ```csharp Features/Groups/EnrollStudent/EnrollStudentHandler.cs
-public async Task<IResult> HandleAsync(Guid groupId, EnrollStudentRequest request)
+public async Task<Result<EnrollmentResponse>> HandleAsync(Guid groupId, EnrollStudentRequest request)
 {
     var group = await _db.Groups
         .Include(g => g.Enrollments)
         .FirstOrDefaultAsync(g => g.Id == groupId);
     if (group is null)
-        return Results.NotFound(GroupErrors.NotFound);
+        return Result<EnrollmentResponse>.Failure(GroupErrors.NotFound);
 
     if (!await _db.Students.AnyAsync(s => s.Id == request.StudentId))
-        return Results.NotFound(StudentErrors.NotFound);
+        return Result<EnrollmentResponse>.Failure(StudentErrors.NotFound);
 
     var now = DateTime.UtcNow;
     var result = group.Enroll(request.StudentId, DateOnly.FromDateTime(now), now);
     if (result.IsFailure)
-        return Results.Conflict(result.Error);
+        return Result<EnrollmentResponse>.Failure(result.Error);
 
     await _db.SaveChangesAsync();
-    return Results.Ok(new EnrollmentResponse(group.Id, request.StudentId,
+    return Result<EnrollmentResponse>.Success(new EnrollmentResponse(group.Id, request.StudentId,
         group.EnrolledCount, group.Capacity));
 }
 ```
 
 ```csharp Features/Groups/EnrollStudent/EnrollStudentEndpoint.cs
 app.MapPost("/{groupId:guid}/enrollments", async (Guid groupId,
-        EnrollStudentRequest request, EnrollStudentHandler handler) =>
-    await handler.HandleAsync(groupId, request));
+    EnrollStudentRequest request, EnrollStudentHandler handler) =>
+{
+    var result = await handler.HandleAsync(groupId, request);
+    return result.ToOk();
+});
 ```
 
 - **aggregate მთლიანად იტვირთება:** `Include(g => g.Enrollments)`. ჯგუფში ≤ 20 ჩარიცხვაა, ეს მცირეა. ამიტომაც უნდა იყოს aggregate პატარა.
-- **409, არა 400.** 10 ლექციაზე `Capacity = 25` იყო **400**: მოთხოვნა თავისთავად არასწორია, ნებისმიერ დროს. „ჯგუფი სავსეა“ კი **409 Conflict**-ია: მოთხოვნა სწორია, მაგრამ ეწინააღმდეგება ჯგუფის **ახლანდელ** მდგომარეობას. ხვალ, თუ ვინმე გაირიცხა, იგივე მოთხოვნა გავა.
+- **409, არა 400.** ნაწილ 1-ში `Capacity = 25` იყო **400** (Validation): მოთხოვნა თავისთავად არასწორია, ნებისმიერ დროს. „ჯგუფი სავსეა“ კი **Conflict**-ია (409): მოთხოვნა სწორია, მაგრამ ეწინააღმდეგება ჯგუფის **ახლანდელ** მდგომარეობას. ხვალ, თუ ვინმე გაირიცხა, იგივე მოთხოვნა გავა. ამიტომ R3-ის სამივე შეცდომა `Error.Conflict`-ით იქმნება, endpoint-ი კი `ToOk()`-ით თვითონ აბრუნებს სწორ სტატუსს.
 - `SaveChangesAsync` ერთ ტრანზაქციაში ჩაწერს ახალ Enrollment-ს და ჯგუფის `EnrolledCount`-ს.
 
 ```csharp Data/DataContext.cs · OnModelCreating (Group-ის კონფიგურაციაში)
@@ -402,7 +690,7 @@ modelBuilder.Entity<Enrollment>(e =>
   </aside>
 </section>
 
-<section class="slide" data-section="1 · Aggregate">
+<section class="slide" data-section="2 · Aggregate">
   <div class="kicker">aggregate-ის საზღვარი ბაზაში</div>
   <h2>ჯგუფი ↔ კურსი: <span class="c-red">Cascade</span> თუ <span class="grad">Restrict</span>?</h2>
   <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:26px;align-items:start">
@@ -415,14 +703,14 @@ group.HasOne<Lecturer>().WithMany()
       </code-block>
       <code-block lang="csharp" cls="xs step" title="Features/Courses/DeleteCourse/DeleteCourseHandler.cs">
 if (await _db.Groups.AnyAsync(g => g.CourseId == id))
-    return Results.Conflict(CourseErrors.HasGroups);
+    return Result.Failure(CourseErrors.HasGroups);
       </code-block>
     </div>
     <div class="col" style="gap:12px">
       <div class="reason step" style="--a:#0d9488"><b class="k">შიგნით</b><span>Enrollment — ჯგუფის <b>ნაწილი</b> → <b>Cascade</b></span></div>
       <div class="reason step" style="--a:var(--core)"><b class="k">გარეთ</b><span>Course, Lecturer — <b>სხვა</b> aggregate → <b>Restrict</b></span></div>
       <div class="problem step" style="font-size:17px">Restrict: ბაზა უარს ამბობს → <code class="i">DbUpdateException</code> → კლიენტს <b>500</b></div>
-      <div class="solve step" style="font-size:17px">handler წინასწარ ამოწმებს → <b>409</b> · <code class="i">Course.HasGroups</code></div>
+      <div class="solve step" style="font-size:17px">handler წინასწარ ამოწმებს → <b>409</b> · <code class="i">Course.HasGroups</code> · <code class="i">Lecturer.HasGroups</code> · <code class="i">Student.HasEnrollments</code></div>
     </div>
   </div>
   <aside class="study">
@@ -446,18 +734,20 @@ Restrict-ის გამო ჯგუფიანი კურსის წა�
 
 ```csharp Features/Courses/DeleteCourse/DeleteCourseHandler.cs
 if (await _db.Groups.AnyAsync(g => g.CourseId == id))
-    return Results.Conflict(CourseErrors.HasGroups);
+    return Result.Failure(CourseErrors.HasGroups);
 ```
 
 ```csharp Entities/CourseErrors.cs
-public static readonly Error HasGroups = new(
+public static readonly Error HasGroups = Error.Conflict(
     "Course.HasGroups", "კურსს ჯგუფები აქვს და ვერ წაიშლება");
 ```
 
 09 ლექციის SRP-ის მაგალითში ზუსტად ეს წესი იყო: „წაშლა აიკრძალა, თუ კურსს ჯგუფები აქვს“. ის მხოლოდ DeleteCourse slice-ში ემატება.
+
+იგივე ორ სხვა Delete-ს სჭირდება: ჯგუფიანი ლექტორი → **409** `Lecturer.HasGroups`, ჩარიცხული სტუდენტი (Enrollment → Student, Restrict) → **409** `Student.HasEnrollments`. კოდი — LMS / 11.
   </aside>
 </section>
-<section class="slide" data-section="1 · Aggregate">
+<section class="slide" data-section="2 · Aggregate">
   <div class="kicker">ერთი ხაზი დაგავიწყდა…</div>
   <h2><code class="i" style="font-size:.85em">Include</code> არ წერია — <span class="c-red">წესი ჩუმად აღარ მუშაობს</span></h2>
   <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:26px;align-items:start">
@@ -526,21 +816,21 @@ Repository (DDD) — კლასი, რომელიც ერთ aggregate-
   </div>
 </section>
 
-<!-- ================= PART 2 ================= -->
-<section class="slide divider" data-section="2 · Concurrency">
+<!-- ================= PART 3 ================= -->
+<section class="slide divider" data-section="3 · Concurrency">
   <div class="vcenter">
-    <div class="kicker in">ნაწილი 2</div>
+    <div class="kicker in">ნაწილი 3</div>
     <h1 class="in" style="--d:.1s"><span class="grad">Concurrency</span></h1>
     <p class="lead mt in" style="--d:.3s">როცა ორი მოთხოვნა ერთდროულად მოდის</p>
   </div>
-  <div class="big-num">02</div>
+  <div class="big-num">03</div>
   <aside class="study">
-## ნაწილი 2 · Concurrency
+## ნაწილი 3 · Concurrency
 
 `Enroll` ადგილს ამოწმებს. მაგრამ სერვერი ერთდროულად ბევრ მოთხოვნას ამუშავებს (05 ლექცია: async, thread pool). რა მოხდება, თუ ორი მოთხოვნა ერთსა და იმავე ჯგუფს ერთდროულად შეცვლის?
   </aside>
 </section>
-<section class="slide" data-section="2 · Concurrency">
+<section class="slide" data-section="3 · Concurrency">
   <div class="kicker">ცოცხალი ცდა</div>
   <h2>ორი მენეჯერი · <span class="c-red">ერთი ბოლო ადგილი</span></h2>
   <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:26px;align-items:start">
@@ -585,7 +875,7 @@ Concurrency — რამდენიმე ოპერაცია ერთ�
 ```
   </aside>
 </section>
-<section class="slide" data-section="2 · Concurrency">
+<section class="slide" data-section="3 · Concurrency">
   <div class="kicker">ორი მიდგომა</div>
   <h2>ჩაკეტვა <span class="muted">თუ</span> <span class="grad">შემოწმება შენახვისას</span>?</h2>
   <div class="grid2" style="grid-template-columns:1fr 1fr;gap:28px;align-items:start">
@@ -607,7 +897,7 @@ Concurrency — რამდენიმე ოპერაცია ერთ�
 ამისთვის ჩანაწერს **ვერსია** სჭირდება: წაკითხვისას ვიმახსოვრებთ, შენახვისას ვადარებთ.
   </aside>
 </section>
-<section class="slide" data-section="2 · Concurrency">
+<section class="slide" data-section="3 · Concurrency">
   <div class="kicker">კოდი</div>
   <h2><code class="i" style="font-size:.85em">xmin</code> — ბაზა თვითონ <span class="grad">ითვლის ვერსიას</span></h2>
   <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:26px;align-items:start">
@@ -671,14 +961,14 @@ Optimistic concurrency token — ველი, რომლითაც EF შ�
 ```
   </aside>
 </section>
-<section class="slide" data-section="2 · Concurrency">
+<section class="slide" data-section="3 · Concurrency">
   <div class="kicker">handler</div>
   <h2>კონფლიქტი → <span class="grad">409</span>, არა 500</h2>
   <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:26px;align-items:start">
     <code-block id="cc" lang="csharp" cls="xs" title="EnrollStudentHandler.cs · ბოლო ნაწილი">
 var result = group.Enroll(request.StudentId, DateOnly.FromDateTime(now), now);
 if (result.IsFailure)
-    return Results.Conflict(result.Error);
+    return Result<EnrollmentResponse>.Failure(result.Error);
 
 try
 {
@@ -686,10 +976,10 @@ try
 }
 catch (DbUpdateConcurrencyException)
 {
-    return Results.Conflict(GroupErrors.ConcurrentChange);
+    return Result<EnrollmentResponse>.Failure(GroupErrors.ConcurrentChange);
 }
 
-return Results.Ok(new EnrollmentResponse(group.Id, request.StudentId,
+return Result<EnrollmentResponse>.Success(new EnrollmentResponse(group.Id, request.StudentId,
     group.EnrolledCount, group.Capacity));
     </code-block>
     <div class="col" style="gap:12px">
@@ -707,7 +997,7 @@ return Results.Ok(new EnrollmentResponse(group.Id, request.StudentId,
 ```csharp Features/Groups/EnrollStudent/EnrollStudentHandler.cs · ბოლო ნაწილი
 var result = group.Enroll(request.StudentId, DateOnly.FromDateTime(now), now);
 if (result.IsFailure)
-    return Results.Conflict(result.Error);
+    return Result<EnrollmentResponse>.Failure(result.Error);
 
 try
 {
@@ -715,15 +1005,15 @@ try
 }
 catch (DbUpdateConcurrencyException)
 {
-    return Results.Conflict(GroupErrors.ConcurrentChange);
+    return Result<EnrollmentResponse>.Failure(GroupErrors.ConcurrentChange);
 }
 
-return Results.Ok(new EnrollmentResponse(group.Id, request.StudentId,
+return Result<EnrollmentResponse>.Success(new EnrollmentResponse(group.Id, request.StudentId,
     group.EnrolledCount, group.Capacity));
 ```
 
 ```csharp Entities/GroupErrors.cs
-public static readonly Error ConcurrentChange = new("Group.ConcurrentChange",
+public static readonly Error ConcurrentChange = Error.Conflict("Group.ConcurrentChange",
     "ჯგუფი ამ დროს სხვამ შეცვალა. სცადე თავიდან");
 ```
 
@@ -779,7 +1069,7 @@ e.HasIndex(x => new { x.GroupId, x.StudentId }).IsUnique();
   <h2 class="in" style="--d:.1s">ერთი კარი · <span class="grad">ერთი ვერსია</span></h2>
   <div class="grid2" style="grid-template-columns:1fr 1.05fr;gap:36px;align-items:start">
     <div class="col" style="gap:16px">
-      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><b>Aggregate</b> — ერთად იცვლება · <b>root</b> — ერთადერთი კარი</li><li>შვილები — private სია · <b>DbSet არ არის</b></li><li>400 — მოთხოვნა არასწორია · <b>409</b> — მდგომარეობას ეწინააღმდეგება</li><li><b>race condition</b>: შემოწმება ≠ ჩაწერა</li><li><b>optimistic</b>: <code class="i">IsRowVersion()</code> · root-ს <b>ეხები</b> · catch → 409</li></ul></div>
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>ჯგუფი — rich entity · კურსს და ლექტორს <b>Id-ით</b> იცნობს</li><li><b>Aggregate</b> — ერთად იცვლება · <b>root</b> — ერთადერთი კარი</li><li>შვილები — private სია · <b>DbSet არ არის</b></li><li>400 — მოთხოვნა არასწორია · <b>409</b> — მდგომარეობას ეწინააღმდეგება</li><li><b>race condition</b>: შემოწმება ≠ ჩაწერა</li><li><b>optimistic</b>: <code class="i">IsRowVersion()</code> · root-ს <b>ეხები</b> · catch → 409</li></ul></div>
       <div class="card accent step" style="--a:var(--pink)"><h3><span class="ico">🏠</span>საშინაოზე</h3><p class="small"><b>შენი სფერო</b> — შენი „ჩარიცხვა“ „ჯგუფის“ გავლით, ბოლო ადგილი → 409</p></div>
     </div>
     <div class="col step" data-with style="gap:12px">
@@ -796,13 +1086,14 @@ UPDATE "Groups" … WHERE "Id" = @id AND xmin = @old
   <aside class="study">
 ## შეჯამება · ერთი კარი, ერთი ვერსია
 
-1. **Aggregate** ობიექტების ჯგუფია, რომელიც ერთად იცვლება და ერთად იცავს წესს: `Group` + `Enrollment`-ები. **Root** (`Group`) ერთადერთი კარია.
-2. შვილები root-ის **private სიაშია**, იცვლება მხოლოდ root-ის მეთოდით (`group.Enroll`). DataContext-ს შვილებზე **`DbSet` არ აქვს**.
-3. aggregate **მთლიანად იტვირთება** (`Include`) და ერთ ტრანზაქციაში ინახება. ის **პატარაა**: სხვა aggregate-ებს Id-ით იცნობს.
-4. **400** — მოთხოვნა თავისთავად არასწორია. **409** — მოთხოვნა სწორია, მაგრამ მიმდინარე მდგომარეობას ეწინააღმდეგება (ჯგუფი სავსეა).
-5. **Race condition:** შემოწმება და ჩაწერა ორი ნაბიჯია; მათ შორის სხვა მოთხოვნამ შეიძლება მონაცემი შეცვალოს.
-6. **Optimistic concurrency:** `uint Version` + `IsRowVersion()` — PostgreSQL-ის `xmin`. EF შენახვისას ვერსიას ადარებს; თუ სხვამ შეცვალა → `DbUpdateConcurrencyException` → **409**. aggregate-ის ყოველმა ცვლილებამ root-ის რიგი უნდა შეცვალოს (`EnrolledCount++`).
-7. ბაზა ბოლო ზღუდეა: unique index `(GroupId, StudentId)`.
+1. **ლექტორი** Student-ის ფორმისაა (დომენის ადამიანი, არა ანგარიში). **ჯგუფი** rich entity-ა: კურსს და ლექტორს Id-ით იცნობს, ≤ 20 ადგილი, წარსულში ვერ დაიწყება; არარსებული კურსი / ლექტორი → 404.
+2. **Aggregate** ობიექტების ჯგუფია, რომელიც ერთად იცვლება და ერთად იცავს წესს: `Group` + `Enrollment`-ები. **Root** (`Group`) ერთადერთი კარია.
+3. შვილები root-ის **private სიაშია**, იცვლება მხოლოდ root-ის მეთოდით (`group.Enroll`). DataContext-ს შვილებზე **`DbSet` არ აქვს**.
+4. aggregate **მთლიანად იტვირთება** (`Include`) და ერთ ტრანზაქციაში ინახება. ის **პატარაა**: სხვა aggregate-ებს Id-ით იცნობს.
+5. **400** — მოთხოვნა თავისთავად არასწორია. **409** — მოთხოვნა სწორია, მაგრამ მიმდინარე მდგომარეობას ეწინააღმდეგება (ჯგუფი სავსეა).
+6. **Race condition:** შემოწმება და ჩაწერა ორი ნაბიჯია; მათ შორის სხვა მოთხოვნამ შეიძლება მონაცემი შეცვალოს.
+7. **Optimistic concurrency:** `uint Version` + `IsRowVersion()` — PostgreSQL-ის `xmin`. EF შენახვისას ვერსიას ადარებს; თუ სხვამ შეცვალა → `DbUpdateConcurrencyException` → **409**. aggregate-ის ყოველმა ცვლილებამ root-ის რიგი უნდა შეცვალოს (`EnrolledCount++`).
+8. ბაზა ბოლო ზღუდეა: unique index `(GroupId, StudentId)`.
 
 ```prompt Aggregate და concurrency — გასაუბრებისთვის
 ვემზადები .NET Junior გასაუბრებისთვის. დამისვი კითხვები: რა არის Aggregate და Aggregate Root, რატომ უნდა იყოს aggregate პატარა, aggregate-ებს შორის მიმართვა Id-ით, race condition, optimistic vs pessimistic concurrency, xmin / concurrency token EF Core-ში, DbUpdateConcurrencyException, 400 vs 409.

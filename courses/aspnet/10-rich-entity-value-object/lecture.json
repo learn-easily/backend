@@ -1,12 +1,12 @@
 {
   "title": "Rich Entity, Value Object და Result",
   "repo": "aspnet-api-10-rich-entity",
-  "why": "09-ის საშინაოში ერთი კითხვა დარჩა: Create-ისა და Update-ის შემოწმებები ისევ მეორდება, Email ოთხ ადგილას სუფთავდება, ნებისმიერ კოდს კი შეუძლია დაწეროს `course.DurationWeeks = -5`. Entity ჯერ მხოლოდ მონაცემების ყუთია და თავის წესებს ვერ იცავს. დღეს წესებს მათ ნამდვილ ადგილას გადავიტანთ: entity-ში და Value Object-ში. შეცდომას exception-ით კი არ ვისვრით, Result-ით დავაბრუნებთ. ბოლოს ამ ყველაფრით ახალ feature-ს ვწერთ: ჯგუფებს.",
+  "why": "09-ის საშინაოში ერთი კითხვა დარჩა: Create-ისა და Update-ის შემოწმებები ისევ მეორდება, Email ორ ადგილას სუფთავდება, ნებისმიერ კოდს კი შეუძლია დაწეროს `course.DurationWeeks = -5`. Entity ჯერ მხოლოდ მონაცემების ყუთია და თავის წესებს ვერ იცავს. დღეს წესებს მათ ნამდვილ ადგილას გადავიტანთ: entity-ში და Value Object-ში. შეცდომას exception-ით კი არ ვისვრით, Result-ით დავაბრუნებთ. ბოლოს Result-ის HTTP-ად თარგმნას ერთ ადგილას გადავიტანთ: შეცდომა თვითონ იტყვის, რა ტიპისაა, და ყოველ handler-ს სტატუსის არჩევა აღარ მოუწევს.",
   "outcomes": [
     "ანემიური და rich entity-ის განსხვავება: ვინ იცავს წესს და რატომ",
     "Result pattern: მოსალოდნელი შეცდომა დაბრუნებით, exception-ის გარეშე",
     "Value Object `Email`: ერთხელ შემოწმებული, ყველგან სანდო · EF Core-ის `HasConversion`",
-    "ახალი feature: ჯგუფი (Group), rich entity-დ, ≤ 20 ადგილით"
+    "`ErrorType` (Validation, NotFound, Conflict) · `ResultExtensions`: `ToOk()`, `ToCreated(uri)`, `ToNoContent()` — handler-ი HTTP-ს აღარ იცნობს"
   ],
   "review": [
     {
@@ -32,6 +32,14 @@
     {
       "q": "რას აძლევს `Email` ტიპი `string`-თან შედარებით?",
       "a": "შემოწმება და გასუფთავება (Trim, lower) ერთ ადგილასაა · თუ ცვლადის ტიპი `Email`-ია, ის უკვე სწორია: `Student.Create` მას აღარ ამოწმებს · ბაზაში `HasConversion`-ით ჩვეულებრივ სტრიქონად ინახება"
+    },
+    {
+      "q": "რატომ უნდა იცოდეს `Error`-მა თავისი ტიპი (`ErrorType`)?",
+      "a": "რომ სტატუსი ერთ ადგილას (`ToProblem`) განისაზღვროს და არა ყოველ handler-ში · `Course.TitleTaken` ყველგან 409 იქნება, `Course.NotFound` — ყველგან 404 · ახალ slice-ში სტატუსის არჩევა აღარ გჭირდება"
+    },
+    {
+      "q": "რა სარგებელი აქვს იმას, რომ handler-ი `Result`-ს აბრუნებს და არა `IResult`-ს?",
+      "a": "handler-ი HTTP-ს აღარ იცნობს: მხოლოდ ამბობს, რა მოხდა · HTTP-ად თარგმნა endpoint-შია (`ToOk`, `ToCreated`, `ToNoContent`) · handler-ის ტესტში HTTP არ გჭირდება · იგივე handler-ს სხვა ადგილიდანაც გამოიძახებ (MediatR — 16)"
     }
   ]
 }

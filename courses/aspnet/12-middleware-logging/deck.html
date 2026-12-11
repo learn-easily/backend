@@ -85,18 +85,18 @@ i.codestep{display:none}
   <h2>Stopwatch ყველა handler-ში — <span class="c-red">20 ასლი</span></h2>
   <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:26px;align-items:start">
     <code-block id="sw" lang="csharp" cls="xs" title="CreateCourseHandler.cs — ასე არა">
-public async Task<IResult> HandleAsync(CreateCourseRequest request)
+public async Task<Result<CourseResponse>> HandleAsync(CreateCourseRequest request)
 {
     var stopwatch = Stopwatch.StartNew();
 
     var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
     if (result.IsFailure)
-        return Results.BadRequest(result.Error);   // ← დრო არ დაილოგა
+        return Result<CourseResponse>.Failure(result.Error);   // ← დრო არ დაილოგა
 
     // …
 
     Console.WriteLine($"CreateCourse: {stopwatch.ElapsedMilliseconds} ms");
-    return Results.Created($"/api/courses/{course.Id}", course.ToResponse());
+    return Result<CourseResponse>.Success(course.ToResponse());
 }
     </code-block>
     <div class="col" style="gap:12px">
@@ -112,18 +112,18 @@ public async Task<IResult> HandleAsync(CreateCourseRequest request)
 მენეჯერები წუხან: „ხანდახან ნელა მუშაობს“. რომელი endpoint? რამდენი ms? პირველი აზრი — Stopwatch handler-ში:
 
 ```csharp CreateCourseHandler.cs — ასე არა
-public async Task<IResult> HandleAsync(CreateCourseRequest request)
+public async Task<Result<CourseResponse>> HandleAsync(CreateCourseRequest request)
 {
     var stopwatch = Stopwatch.StartNew();
 
     var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
     if (result.IsFailure)
-        return Results.BadRequest(result.Error);   // ← დრო არ დაილოგა
+        return Result<CourseResponse>.Failure(result.Error);   // ← დრო არ დაილოგა
 
     // …
 
     Console.WriteLine($"CreateCourse: {stopwatch.ElapsedMilliseconds} ms");
-    return Results.Created($"/api/courses/{course.Id}", course.ToResponse());
+    return Result<CourseResponse>.Success(course.ToResponse());
 }
 ```
 
@@ -631,7 +631,7 @@ if (result.IsFailure)
 {
     _logger.LogWarning("ჩარიცხვა უარყოფილია: {ErrorCode} · ჯგუფი {GroupId}, სტუდენტი {StudentId}",
         result.Error.Code, groupId, request.StudentId);
-    return Results.Conflict(result.Error);
+    return Result<EnrollmentResponse>.Failure(result.Error);
 }
 
 // … SaveChangesAsync, catch → LogWarning
@@ -662,7 +662,7 @@ if (result.IsFailure)
 {
     _logger.LogWarning("ჩარიცხვა უარყოფილია: {ErrorCode} · ჯგუფი {GroupId}, სტუდენტი {StudentId}",
         result.Error.Code, groupId, request.StudentId);
-    return Results.Conflict(result.Error);
+    return Result<EnrollmentResponse>.Failure(result.Error);
 }
 
 // … SaveChangesAsync, catch (DbUpdateConcurrencyException) → LogWarning

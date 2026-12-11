@@ -105,7 +105,6 @@ builder.Services.AddDbContext<DataContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 builder.Services.AddCourseHandlers();
 builder.Services.AddStudentHandlers();
-builder.Services.AddLecturerHandlers();
 
 var app = builder.Build();
 
@@ -118,7 +117,6 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.MapCourseEndpoints();
 app.MapStudentEndpoints();
-app.MapLecturerEndpoints();
 app.Run();
 ```
 

@@ -1,11 +1,10 @@
 {
   "title": "შეცდომები და პასუხები: ერთი ფორმა ყველგან",
   "repo": "aspnet-api-13-problem-details",
-  "why": "frontend-ის დეველოპერმა ჩვენი API-ს შეცდომები შეაგროვა და ხუთი სხვადასხვა ფორმა მიიღო: `{code, message}` Result-იდან, ცარიელი 404, ცარიელი 405, stack trace-იანი 500 და 503-ის `{message}`. ყოველი handler თვითონ წყვეტს, რომელი სტატუსი დააბრუნოს, და ერთი და იგივე შეცდომა სხვადასხვა slice-ში სხვადასხვა სტატუსით ბრუნდება. დღეს შეცდომებს ერთ სტანდარტულ ფორმაზე გადავიყვანთ: ProblemDetails (RFC 9457). შეცდომა თვითონ იტყვის, რა ტიპისაა, Result-ის HTTP-ად თარგმნა ერთ ადგილას მოხდება, ხოლო მოულოდნელ exception-ს ერთი handler დაიჭერს: კლიენტს უსაფრთხო პასუხს მისცემს, ჩვენ კი ლოგში ყველა დეტალს დაგვიტოვებს.",
+  "why": "frontend-ის დეველოპერმა ჩვენი API-ს შეცდომები შეაგროვა და ოთხი სხვადასხვა ფორმა მიიღო: ჩვენი `{code, message}`, routing-ის ცარიელი 404 და 405, stack trace-იანი 500 და 503-ის `{message}`. ჩვენი შეცდომები 10 ლექციიდან ერთ ადგილას (`ToProblem`) ითარგმნება, მაგრამ ფორმა ჩვენი გამოგონილია. დღეს ყველა შეცდომას ერთ სტანდარტულ ფორმაზე გადავიყვანთ: ProblemDetails (RFC 9457). ჩვენი შეცდომებისთვის საკმარისი იქნება ერთი მეთოდის შეცვლა, მოულოდნელ exception-ს კი ერთი handler დაიჭერს: კლიენტს უსაფრთხო პასუხს მისცემს, ჩვენ კი ლოგში ყველა დეტალს დაგვიტოვებს.",
   "outcomes": [
     "ProblemDetails (RFC 9457): ერთი ფორმა ყველა შეცდომაზე — status, title, detail, traceId + code",
-    "`ErrorType` (Validation, NotFound, Conflict) `Error`-ში → სტატუსი ერთ ადგილას",
-    "`ResultExtensions`: `ToOk()`, `ToCreated(uri)`, `ToNoContent()` · handler-ი HTTP-ს აღარ იცნობს",
+    "`ToProblem()` → `Results.Problem(...)`: ერთი მეთოდის შეცვლა — ყველა endpoint ახალ ფორმაზე",
     "`AddProblemDetails` · `IExceptionHandler` + `UseExceptionHandler`: 500 დეტალების გარეშე, ლოგი, traceId",
     "`UseStatusCodePages` (404/405) · concurrency და unique-ის დარღვევა → 409 ერთ ადგილას"
   ],
@@ -15,12 +14,8 @@
       "a": "სტანდარტული JSON ფორმა HTTP შეცდომისთვის (RFC 9457): `type`, `title`, `status`, `detail`, `instance` + დამატებითი ველები (`traceId`, `code`) · frontend-ი ერთ ფორმას არჩევს, შეცდომის წყაროს (Result, exception, routing) მიუხედავად"
     },
     {
-      "q": "რატომ უნდა იცოდეს `Error`-მა თავისი ტიპი (`ErrorType`)?",
-      "a": "რომ სტატუსი ერთ ადგილას (`ToProblem`) განისაზღვროს და არა ყოველ handler-ში · `Course.TitleTaken` ყველგან 409 იქნება, `Course.NotFound` — ყველგან 404 · ახალ slice-ში სტატუსის არჩევა აღარ გჭირდება"
-    },
-    {
-      "q": "რა სარგებელი აქვს იმას, რომ handler-ი `Result`-ს აბრუნებს და არა `IResult`-ს?",
-      "a": "handler-ი HTTP-ს აღარ იცნობს: მხოლოდ ამბობს, რა მოხდა · HTTP-ად თარგმნა endpoint-შია (`ToOk`, `ToCreated`) · handler-ის ტესტში HTTP არ გჭირდება · იგივე handler-ს სხვა ადგილიდანაც გამოიძახებ (MediatR — 16)"
+      "q": "ProblemDetails-ზე გადასასვლელად რატომ საკმარისი იყო მხოლოდ `ToProblem()`-ის შეცვლა?",
+      "a": "10 ლექციიდან Result → HTTP ერთ ადგილასაა: handler-ები `Result`-ს აბრუნებენ, endpoint-ები `ToOk` / `ToCreated` / `ToNoContent`-ს იძახებენ, სამივე კი შეცდომას `ToProblem()`-ს აბარებს · ერთი მეთოდის შიგთავსი შეიცვალა — ყველა endpoint-ის შეცდომა ახალ ფორმაზე გადავიდა"
     },
     {
       "q": "როდის Result და როდის exception?",

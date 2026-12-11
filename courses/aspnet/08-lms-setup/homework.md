@@ -49,11 +49,6 @@ modelBuilder.Entity<Student>(student =>
     student.Property(s => s.Email).HasMaxLength(200);
     student.HasIndex(s => s.Email).IsUnique();
 });
-modelBuilder.Entity<Lecturer>(lecturer =>
-{
-    lecturer.Property(l => l.Email).HasMaxLength(200);
-    lecturer.HasIndex(l => l.Email).IsUnique();
-});
 ```
 
 ```check

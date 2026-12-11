@@ -4,12 +4,10 @@
 
 ## მოთხოვნები
 
-- `ErrorType` + `Error.Validation / NotFound / Conflict` · **ყველა** `…Errors` კლასი — სწორი ტიპით · ყველა entity-ს `NotFound`
-- `Common/ResultExtensions.cs`: `ToOk()`, `ToCreated(uri)`, `ToNoContent()`, `ToProblem()`
-- **ყველა** handler აბრუნებს `Result` / `Result<T>`-ს (სიები — უბრალოდ `List<T>`) · handler-ებში `Results.` და `IResult` აღარ არის
+- `ToProblem()` (10-იდან) → `Results.Problem(...)`: `status`, `detail`, `code` — სხვა ფაილი ამისთვის არ იცვლება
+- შეამოწმე, რომ **ყველა** handler აბრუნებს `Result` / `Result<T>`-ს და handler-ებში `Results.` აღარ არის (11-ის „ჩარიცხვის“ slice-ებიც)
 - `GlobalExceptionHandler`: 500 დეტალების გარეშე + `LogError` · concurrency → 409 · unique (23505) → 409 · handler-ებში `try/catch` აღარ არის
 - `AddProblemDetails`, `UseExceptionHandler`, `UseStatusCodePages` — სწორი რიგით · 503-იც ProblemDetails-ით
-- Delete, რომელსაც Restrict ბლოკავს (ადამიანი „ჯგუფში“) → **409**, არა 500
 
 ## ✓ მზადაა, როცა
 
