@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📖 LINQ I — ციკლები ერთ ხაზში — კონსპექტი</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet"><script>(()=>{const d=document.documentElement,K="lectures:theme";try{d.dataset.theme=localStorage.getItem(K)||"light"}catch(e){d.dataset.theme="light"}window.toggleTheme=()=>{const t=d.dataset.theme==="dark"?"light":"dark";d.dataset.theme=t;try{localStorage.setItem(K,t)}catch(e){}};document.addEventListener("click",e=>{const b=e.target.closest(".themebtn");if(b){b.blur();toggleTheme()}});addEventListener("storage",e=>{if(e.key===K)d.dataset.theme=e.newValue||"light"})})()</script>
+<script>/* სტუდენტი (კოდი არ აქვს) → მხოლოდ კონსპექტი: პრეზენტაციის ბმულები იმალება, „უკან“ → /notes/ */try{if(!localStorage.getItem('lectures:code'))document.documentElement.classList.add('student')}catch(e){document.documentElement.classList.add('student')}</script>
+<style>
+:root{--bg:#fbf8f3;--card:#fff;--ink:#1e2132;--ink2:#3b3f54;--muted:#7b8096;--line:#e6dfd2;--accent:#6d28d9;--accent-soft:#f3effe;--teal:#0d9488;
+  --green:#15803d;--amber:#b45309;--mono:"JetBrains Mono",ui-monospace,monospace;--sans:"Noto Sans Georgian",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17.5px/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+/* top bar */
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .back{font:600 14px var(--mono);color:var(--muted);text-decoration:none;white-space:nowrap}
+.top .back:hover{color:var(--ink)}
+.top .ttl{flex:1;min-width:0;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .ttl small{font:500 13px var(--mono);color:var(--muted);margin-right:8px}
+.btn{font:700 14px var(--sans);text-decoration:none;border-radius:10px;padding:7px 14px;white-space:nowrap;border:1px solid var(--line);color:var(--ink);background:var(--card);cursor:pointer}
+.btn.play{background:var(--accent);border-color:var(--accent);color:var(--xc-fff,#fff)}
+.live{display:none;align-items:center;gap:8px;font:600 13px var(--mono);color:var(--teal);background:var(--xb-e6f6f4,#e6f6f4);border:1px solid var(--xb-bfe7e2,#bfe7e2);border-radius:999px;padding:5px 12px;cursor:pointer}
+.live.on{display:flex}
+.live .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);animation:pulse 1.6s infinite}
+.live.off{color:var(--muted);background:var(--card);border-color:var(--line)}.live.off .dot{background:var(--muted);animation:none}
+@keyframes pulse{50%{opacity:.3}}
+/* layout */
+.wrap{display:grid;grid-template-columns:230px minmax(0,1000px);gap:44px;justify-content:center;padding:32px 28px 120px}
+nav.toc{position:sticky;top:84px;align-self:start;font-size:14px;line-height:1.45}
+nav.toc .h{font:700 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+nav.toc a{display:block;color:var(--ink2);text-decoration:none;padding:6px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--accent)}
+nav.toc a.cur{color:var(--accent);border-left-color:var(--accent);font-weight:700}
+nav.toc .mats{margin-top:22px;display:flex;flex-direction:column;gap:6px}
+nav.toc .mats a{border:0;padding:2px 0;font:500 13px var(--mono);color:var(--teal);word-break:break-all}
+header.hero{margin-bottom:8px}
+header.hero .k{font:600 14px var(--mono);color:var(--accent)}
+header.hero h1{font-size:38px;line-height:1.2;margin:6px 0 10px;letter-spacing:-.01em}
+header.hero p{color:var(--muted);margin:0;font-size:15.5px}
+header.hero kbd{font:500 12px var(--mono);border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--card)}
+h2.sec{font-size:15px;font:700 13px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:48px 0 6px;padding-top:18px;border-top:1px solid var(--line)}
+/* blocks */
+.blk{position:relative;padding:14px 0 6px 22px;margin-left:-22px;border-left:3px solid transparent;transition:border-color .3s,background .3s;border-radius:0 12px 12px 0}
+.blk.cur{border-left-color:var(--accent);background:linear-gradient(90deg,var(--accent-soft),transparent 70%)}
+.anchor{position:absolute;top:0}
+.bh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.bh h3{font-size:22px;line-height:1.35;margin:4px 0 6px}
+.chip{flex:none;font:600 12px var(--mono);color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--card)}
+.chip:hover{color:var(--accent);border-color:var(--accent)}
+.blk h2{font-size:26px;line-height:1.3;margin:6px 0 10px}
+.blk h3:not(.bh h3){font-size:19px;margin:22px 0 6px}
+.blk h4{font-size:17px;margin:18px 0 4px}
+.blk p{margin:10px 0}
+.blk ul,.blk ol{padding-left:24px;margin:8px 0}
+.blk li{margin:4px 0}
+.blk strong{color:var(--ink)}
+.blk :not(pre)>code{font:600 .86em var(--mono);background:var(--xb-f1ece3,#f1ece3);border-radius:6px;padding:1px 6px;color:var(--xc-5b21b6,#5b21b6)}
+.blk table{border-collapse:collapse;margin:14px 0;font-size:15.5px;width:100%;display:block;overflow-x:auto}
+.blk th,.blk td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+.blk th{background:var(--xb-f6f1e8,#f6f1e8)}
+/* code */
+.codebox{margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--xb-fffdf9,#fffdf9)}
+.codebox .ch,.prompt .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 14px;font:600 12.5px var(--mono);color:var(--muted);background:var(--xb-f6f1e8,#f6f1e8);border-bottom:1px solid var(--line)}
+.copy{font:600 12px var(--mono);border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:7px;padding:3px 10px;cursor:pointer}
+.copy:hover{border-color:var(--ink)}
+.copy.ok{color:var(--green);border-color:var(--green)}
+pre.code{margin:0;padding:12px 0;overflow-x:auto;font:14px/1.65 var(--mono)}
+pre.code .ln{display:block;padding:0 16px;white-space:pre}
+.code .ttl{background:var(--bg2);color:var(--muted)}
+.code .ln.hl{background:rgba(109,40,217,.07);box-shadow:inset 3px 0 0 var(--net)}
+.code .ln.dim{opacity:.42}
+.code .k,.code .kd,.code .kn,.code .kr,.code .kc{color:#7c3aed}
+.code .kt{color:#2563eb}
+.code .s,.code .s1,.code .s2,.code .sa,.code .se,.code .si,.code .sd{color:var(--xc-15803d,#15803d)}
+.code .c,.code .c1,.code .cm,.code .cp,.code .ch{color:#8b8fa3}
+.code .m,.code .mi,.code .mf,.code .mh{color:var(--xc-c2410c,#c2410c)}
+.code .nf,.code .fm{color:#1d4ed8}
+.code .nc,.code .nn,.code .nt,.code .nd{color:var(--xc-b45309,#b45309)}
+.code .na{color:#7c3aed} .code .nb{color:var(--xc-0e7490,#0e7490)}
+.code .o,.code .p{color:var(--xc-64748b,#64748b)}
+.code .nv,.code .nx{color:var(--ink)}
+.code .go{color:var(--xc-64748b,#64748b)}
+/* prompt */
+.prompt{margin:16px 0;border:1px solid var(--xb-ddd2fb,#ddd2fb);border-radius:12px;overflow:hidden;background:var(--accent-soft)}
+.prompt .ph{background:var(--xb-ebe3fd,#ebe3fd);border-color:var(--xb-ddd2fb,#ddd2fb);color:var(--accent)}
+.prompt .pb{padding:12px 16px;white-space:pre-wrap;font-size:15.5px;line-height:1.6;color:var(--ink2)}
+/* self check */
+.selfcheck{margin:16px 0;border:1px solid var(--xb-cfe9d6,#cfe9d6);border-radius:12px;background:var(--xb-f3fbf5,#f3fbf5);padding:12px 16px}
+.selfcheck .sh{font-weight:700;color:var(--green);margin-bottom:6px}
+.selfcheck .sh small{font-weight:400;color:var(--muted);font-size:13.5px;margin-left:6px}
+.selfcheck details{border-top:1px solid var(--xb-dcefe1,#dcefe1);padding:8px 0}
+.selfcheck summary{cursor:pointer;font-weight:600;list-style:none;padding-left:26px;position:relative}
+.selfcheck summary::-webkit-details-marker{display:none}
+.selfcheck summary::before{content:"?";position:absolute;left:0;top:2px;width:18px;height:18px;border-radius:50%;background:var(--green);color:var(--xc-fff,#fff);font:700 12px/18px var(--mono);text-align:center}
+.selfcheck details[open] summary::before{content:"✓"}
+.selfcheck .ans{padding:6px 0 2px 26px;color:var(--ink2)}
+/* terms */
+.terms{margin:16px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 16px}
+.terms .th{font-weight:700;margin-bottom:6px}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0}
+.terms dt{font:600 14.5px var(--mono);color:var(--accent)}
+.terms dd{margin:0;color:var(--ink2)}
+/* callouts */
+.callout{display:flex;gap:12px;margin:14px 0;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.callout .ci{font-size:20px;line-height:1.6}
+.callout>div>p:first-child{margin-top:0}.callout>div>p:last-child{margin-bottom:0}
+.callout.warn{background:var(--xb-fff8eb,#fff8eb);border-color:var(--xb-f6dfb5,#f6dfb5)}
+.callout.note{background:var(--xb-eef5ff,#eef5ff);border-color:var(--xb-cfe0fb,#cfe0fb)}
+@media (max-width:980px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:0;padding:20px 16px 100px}
+  nav.toc{position:static;margin-bottom:12px}
+  nav.toc details{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px}
+  nav.toc details>summary{cursor:pointer;font-weight:700}
+  nav.toc .h{display:none}
+  header.hero h1{font-size:30px}
+  .blk{padding-left:14px;margin-left:-14px}
+  .top .ttl small{display:none}
+  .terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:8px}
+}
+@media (min-width:981px){nav.toc details>summary{display:none}}
+@media print{.top,nav.toc,.copy,.chip,.live{display:none}.wrap{display:block;padding:0}.selfcheck details{display:block}.blk.cur{background:none}}
+/* მუქი თემა — დანარჩენ ფერებს build.py-ის themeify() ცვლის */
+html[data-theme=dark]{color-scheme:dark;--bg:#16181d;--card:#1e2128;--ink:#e6e2da;--ink2:#bebab1;--muted:#8a8e98;--line:#2d313b;
+  --accent:#ab9ff2;--accent-soft:#272439;--teal:#72bfb3;--green:#8fc8a1;--amber:#dfa96e}
+html[data-theme=dark] .codebox{background:#1a1d23}
+.themebtn .d{display:none}html[data-theme=dark] .themebtn .l{display:none}html[data-theme=dark] .themebtn .d{display:inline}
+html.student .for-lecturer,html:not(.student) .for-student,html.student .btn.play,html.student .chip,html.student .live{display:none!important}
+/* phones: long paths, namespaces and code wrap instead of widening the page; a wide table scrolls on its own */
+p code,li code,summary code,.ans code,.callout code,h1 code,h2 code,h3 code{overflow-wrap:anywhere}
+main table,article table{display:block;overflow-x:auto;max-width:100%}
+td code,th code{white-space:nowrap}
+.callout>div{min-width:0}
+main p,main li,main td,article p,article li{overflow-wrap:break-word}
+@media (max-width:640px){.toc{columns:1;overflow-wrap:anywhere}}
+</style><style>html[data-theme=dark]{--xb-bfe7e2:#2d5d57;--xb-cfe0fb:#2d3f5d;--xb-cfe9d6:#2d5d3a;--xb-dcefe1:#2d5d39;--xb-ddd2fb:#3a2d5d;--xb-e6f6f4:#1d3532;--xb-ebe3fd:#241d35;--xb-eef5ff:#1d2735;--xb-f1ece3:#3c414d;--xb-f3fbf5:#1d3523;--xb-f6dfb5:#5d4c2d;--xb-f6f1e8:#1d2027;--xb-fff8eb:#352c1d;--xb-fffdf9:#1e2128;--xc-0e7490:#adddeb;--xc-15803d:#adebc4;--xc-5b21b6:#c5adeb;--xc-64748b:#c4cbd4;--xc-b45309:#ebc8ad;--xc-c2410c:#ebbfad;--xc-fff:#16181d}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" id="back" href="../../">← ლექციები</a>
+  <script>if(document.documentElement.classList.contains('student')){const b=document.getElementById('back');b.href='../../notes/';b.textContent='← კონსპექტები'}</script>
+  <div class="ttl"><small>C# · 24</small>LINQ I — ციკლები ერთ ხაზში</div>
+  <button class="live" id="live" type="button" title="ჩართული: ტექსტი პრეზენტაციას მიჰყვება"><span class="dot"></span><span class="lt">მიჰყვება სლაიდებს</span></button>
+  <button class="themebtn btn" type="button" title="ღია / მუქი თემა (T)"><span class="l">🌙</span><span class="d">☀️</span></button>
+  <a class="btn play" href="index.html">▶ პრეზენტაცია</a>
+</div>
+<div class="wrap">
+  <nav class="toc"><details id="tocd"><summary>სარჩევი</summary><div class="h">სარჩევი</div><a href="#sec-1">გამეორება</a><a href="#sec-2">საშინაოს განხილვა</a><a href="#sec-3">დღის თემა</a><a href="#sec-4">დემო</a><a href="#sec-5">1 · Where</a><a href="#sec-6">2 · ძებნა</a><a href="#sec-7">3 · Select და OrderBy</a><a href="#sec-8">4 · ჯამები</a><a href="#sec-9">შეჯამება</a><a href="#sec-10">პრაქტიკა</a><a href="#sec-11">შეჯამება</a><a href="#sec-12">საშინაო</a><div class="mats"></div></details></nav>
+  <main>
+    <header class="hero">
+      <div class="k">📖 კონსპექტი · C# · ლექცია 24</div>
+      <h1>LINQ I — ციკლები ერთ ხაზში</h1>
+      <p class="for-student">წაიკითხე ლექციის შემდეგ ან სახლში. კოდი და AI-ს პრომპტები კოპირდება ერთი დაჭერით.</p>
+      <p class="for-lecturer">წაიკითხე ლექციის შემდეგ, ან პრეზენტაციასთან ერთად: პრეზენტაციაში დააჭირე <kbd>P</kbd> და ეს გვერდი სლაიდებს გაჰყვება. კოდი და AI-ს პრომპტები კოპირდება ერთი დაჭერით.</p>
+    </header>
+    <h2 class="sec" id="sec-1">გამეორება</h2>
+<article class="blk" data-slides="1,2"><span class="anchor" id="s-1"></span><span class="anchor" id="s-2"></span><div class="bh"><h3>გავიხსენოთ წინა ლექცია</h3><a class="chip" href="index.html#/1" data-go="1" title="პრეზენტაციაში გახსნა">სლაიდი 1</a></div>
+<p>ლექცია 23 — <strong>დელეგატები და lambda — წესი, როგორც მნიშვნელობა</strong>. ახალ თემამდე ვამოწმებთ, რა დაგვამახსოვრდა. ჯერ თვითონ უპასუხე, მერე გახსენი პასუხი. თუ რომელიმე გაგიჭირდა, <a href="../23-delegates-shop/study.html">წინა ლექციის კონსპექტს</a> გადახედე.</p>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary>დელეგატი რა არის?</summary><div class="ans">ტიპი, რომლის მნიშვნელობა მეთოდია. ცვლადში ინახავ მეთოდს, მერე იძახებ: <code>rule(p)</code></div></details><details><summary><code>Func&lt;Product, bool&gt;</code> — რას ნიშნავს ორი ტიპი?</summary><div class="ans">იღებს <code>Product</code>-ს, აბრუნებს <code>bool</code>-ს. ბოლო ტიპი ყოველთვის დასაბრუნებელია</div></details><details><summary><code>Func</code> და <code>Action</code> — რა განსხვავებაა?</summary><div class="ans"><code>Func</code> მნიშვნელობას აბრუნებს, <code>Action</code> — არაფერს (void)</div></details><details><summary><code>p =&gt; p.Price &lt; 50</code> — წაიკითხე სიტყვებით</summary><div class="ans">„მომეცი პროდუქტი p, დაგიბრუნებ: ნაკლებია თუ არა მისი ფასი 50-ზე“. lambda — უსახელო მეთოდი</div></details><details><summary><code>ShopSettings.Discount</code> რატომ არის <code>Func&lt;decimal, decimal&gt;</code> და არა <code>decimal</code> (პროცენტი)?</summary><div class="ans">წესი შეიძლება ნებისმიერი იყოს: პროცენტი, ფიქსირებული თანხა, პირობით (200 ₾-ზე მეტზე). ერთი რიცხვით ამას ვერ აღწერ</div></details><details><summary>lambda-ში <code>category</code> ცვლადი გარედან როგორ ჩანს?</summary><div class="ans">lambda ხედავს იმ ცვლადებს, რომლებიც მის გარშემოა (closure). ფილტრი იყენებს მომხმარებლის არჩეულ კატეგორიას</div></details></div></article>
+<h2 class="sec" id="sec-2">საშინაოს განხილვა</h2>
+<article class="blk" data-slides="3"><span class="anchor" id="s-3"></span><div class="bh"><h3>საშინაოს განხილვა</h3><a class="chip" href="index.html#/3" data-go="3" title="პრეზენტაციაში გახსნა">სლაიდი 3</a></div>
+<p>წინა ლექციის საშინაო: <strong>📋 HW-23 · შენი პროექტი: წესები lambda-თი</strong>. ქვემოთ არის ერთ-ერთი სწორი ამოხსნა. შენი კოდი შეიძლება სხვანაირად იყოს დაწერილი — მთავარია, მოთხოვნები სრულდებოდეს.</p>
+<h3>მოთხოვნები</h3>
+<ul>
+<li><strong><code>Filter(Func&lt;T, bool&gt; rule)</code></strong> შენი კატალოგის სერვისში (Shop-ში <code>Filter(Func&lt;Product, bool&gt; rule)</code>), რომელიც <code>List</code>-ს აბრუნებს</li>
+<li><strong>3 ფილტრი lambda-თი</strong> — შენი სფეროს სამი ფილტრი, ერთი მათგანი მომხმარებლის არჩეულ მნიშვნელობას იყენებს (კატეგორია, ავტორი, დღე…)</li>
+<li><strong>წესი <code>Func</code>-ით</strong> — შენი სფეროს წესი (ფასდაკლება, ჯარიმა, ფასი) <code>Func&lt;decimal, decimal&gt;</code>-ად <code>Settings</code>-ში; ადმინს შეუძლია მისი შეცვლა მენიუდან (მინიმუმ 2 ვარიანტი)</li>
+<li><strong><code>FindAll</code> + <code>ForEach</code></strong> — ერთი ანგარიში, სადაც <code>Predicate</code> და <code>Action</code> lambda-თი გადაეცემა</li>
+</ul>
+<h3>ამოხსნა</h3>
+<p>ერთ-ერთი სფერო, <strong>ბიბლიოთეკა</strong>: ფილტრები და ჯარიმის წესი.</p>
+<div class="codebox"><div class="ch"><span>Library/Services/BookService.cs · ShowFiltered</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">ShowFiltered</span><span class="p">(</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">"1. თავისუფალი  2. 2000-ის შემდეგ  3. ავტორით"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">Console</span><span class="p">.</span><span class="n">ReadLine</span><span class="p">(</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="s">"1"</span><span class="p">:</span><span class="w"> </span><span class="n">Print</span><span class="p">(</span><span class="n">Filter</span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">AvailableCopies</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="s">"📗 თავისუფალი"</span><span class="p">)</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="s">"2"</span><span class="p">:</span><span class="w"> </span><span class="n">Print</span><span class="p">(</span><span class="n">Filter</span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">Year</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">2000</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="s">"🆕 2000-ის შემდეგ"</span><span class="p">)</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="s">"3"</span><span class="p">:</span></span><span class="ln"><span class="w">            </span><span class="n">Console</span><span class="p">.</span><span class="n">Write</span><span class="p">(</span><span class="s">"ავტორი: "</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">            </span><span class="kt">string</span><span class="w"> </span><span class="n">author</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">Console</span><span class="p">.</span><span class="n">ReadLine</span><span class="p">(</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s">""</span><span class="p">)</span><span class="p">.</span><span class="n">ToLower</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">            </span><span class="n">Print</span><span class="p">(</span><span class="n">Filter</span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">Author</span><span class="p">.</span><span class="n">ToLower</span><span class="p">(</span><span class="p">)</span><span class="p">.</span><span class="n">Contains</span><span class="p">(</span><span class="n">author</span><span class="p">)</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="s">"✍️ ავტორით"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">            </span><span class="k">break</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Library/LibrarySettings.cs · ჯარიმის წესი</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">Func</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">decimal</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Fine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lateDays</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="n">Min</span><span class="p">(</span><span class="n">lateDays</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.5m</span><span class="p">,</span><span class="w"> </span><span class="mf">20m</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="c1">// ადმინი: „ჯარიმის გარეშე კვირა“</span></span><span class="ln"><span class="o">/</span><span class="o">/</span><span class="w"> </span><span class="n">LibrarySettings</span><span class="p">.</span><span class="n">Fine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lateDays</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Library/Services/BookService.cs · Filter</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">private</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Book</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Filter</span><span class="p">(</span><span class="n">Func</span><span class="o">&lt;</span><span class="n">Book</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">rule</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Book</span><span class="o">&gt;</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Book</span><span class="o">&gt;</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="n">Book</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">Database</span><span class="p">.</span><span class="n">Books</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rule</span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="p">)</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">result</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span></code></pre></div></article>
+<h2 class="sec" id="sec-3">დღის თემა</h2>
+<article class="blk" data-slides="4"><span class="anchor" id="s-4"></span><div class="bh"><h3>დღის თემა: LINQ I — ციკლები ერთ ხაზში</h3><a class="chip" href="index.html#/4" data-go="4" title="პრეზენტაციაში გახსნა">სლაიდი 4</a></div>
+<p>Shop-ში უკვე ათამდე ციკლია: პროდუქტის ძებნა id-ით, მომხმარებლის ძებნა email-ით, შეკვეთის ჯამი, ფილტრები, ანგარიშები. ყველა მათგანი ერთსა და იმავეს აკეთებს: გაივლის სიას და რაღაცას არჩევს, დაალაგებს ან დაითვლის. წინა ლექციაზე <code>Filter</code> დავწერეთ და წესი lambda-თი გადავეცით. <strong>LINQ</strong> ზუსტად ასეთი მზა მეთოდების ნაკრებია: <code>Where</code>, <code>Select</code>, <code>OrderBy</code>, <code>Sum</code>… ციკლი ერთ, წასაკითხ ხაზად იქცევა. EF Core-შიც მონაცემთა ბაზასთან ზუსტად ამ მეთოდებით ვილაპარაკებთ.</p>
+<p><strong>ლექციის ბოლოს შეძლებ:</strong></p>
+<ul>
+<li><code>Where</code> და <code>IEnumerable&lt;T&gt;</code>: ჩვენი <code>Filter</code> — მზა</li>
+<li><code>First</code> / <code>FirstOrDefault</code>, <code>Any</code>, <code>All</code></li>
+<li><code>Select</code> — მხოლოდ საჭირო ნაწილი</li>
+<li><code>OrderBy</code> / <code>ThenBy</code> / <code>OrderByDescending</code></li>
+<li><code>Count</code>, <code>Sum</code>, <code>Average</code>, <code>Min</code>, <code>Max</code> და მეთოდების ჯაჭვი</li>
+</ul></article>
+<h2 class="sec" id="sec-4">დემო</h2>
+<article class="blk" data-slides="5"><span class="anchor" id="s-5"></span><div class="bh"><h3>🎬 დემო: ციკლები ერთ ხაზში: დალაგება და სტატისტიკა</h3><a class="chip" href="index.html#/5" data-go="5" title="პრეზენტაციაში გახსნა">სლაიდი 5</a></div>
+<p>ლექციის ბოლოს პროგრამა ასე იმუშავებს (რასაც მომხმარებელი წერს, ისიც აქ ჩანს):</p>
+<div class="codebox"><div class="ch"><span>text</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln">$ dotnet run</span><span class="ln">🛒 Shop</span><span class="ln"> </span><span class="ln">1. შესვლა  2. რეგისტრაცია  0. გასვლა</span><span class="ln">&gt; 2</span><span class="ln">სახელი: ნინო</span><span class="ln">Email: nino@mail.ge</span><span class="ln">პაროლი (მინიმუმ 6 სიმბოლო): nino2026</span><span class="ln">✅ მოგესალმებით, ნინო!</span><span class="ln"> </span><span class="ln">🙂 ნინო · 1. კატალოგი  2. 🛒 კალათაში  3. კალათა  4. გაფორმება  5. ფილტრები  6. დალაგებული  9. გამოსვლა</span><span class="ln">&gt; 6</span><span class="ln"> </span><span class="ln">↕️ კატეგორიით, მერე ფასით (4)</span><span class="ln">• ლეპტოპი · 1899 ₾ · მარაგი 5</span><span class="ln">• C# წიგნი · 45 ₾ · მარაგი 12</span><span class="ln">• ჰუდი · 79.90 ₾ · მარაგი 8</span><span class="ln">• ყავა 1 კგ · 32 ₾ · მარაგი 20</span><span class="ln"> </span><span class="ln">&gt; 2</span><span class="ln"> </span><span class="ln">📦 პროდუქტები: 4 · კატეგორიები: 4</span><span class="ln">⋮</span><span class="ln"> </span><span class="ln">პროდუქტის ნომერი: 4</span><span class="ln">რაოდენობა: 2</span><span class="ln">🛒 კალათაში: ყავა 1 კგ × 2</span><span class="ln"> </span><span class="ln">&gt; 2</span><span class="ln"> </span><span class="ln">📦 პროდუქტები: 4 · კატეგორიები: 4</span><span class="ln">⋮</span><span class="ln"> </span><span class="ln">პროდუქტის ნომერი: 2</span><span class="ln">რაოდენობა: 1</span><span class="ln">🛒 კალათაში: C# წიგნი × 1</span><span class="ln"> </span><span class="ln">&gt; 4</span><span class="ln">✅ შეკვეთა გაფორმდა · 2 პოზიცია · გადასახდელი 109 ₾</span><span class="ln"> </span><span class="ln">&gt; 9</span><span class="ln">👋 ნახვამდის!</span><span class="ln"> </span><span class="ln">&gt; 1</span><span class="ln">Email: admin@shop.ge</span><span class="ln">პაროლი: admin123</span><span class="ln">✅ გამარჯობა, ადმინი!</span><span class="ln"> </span><span class="ln">👑 ადმინი · 1. პროდუქტები  2. დამატება  3. გაყიდვა  4. შეკვეთები  6. მარაგი იწურება  7. აქცია  8. სტატისტიკა  9. გამოსვლა</span><span class="ln">&gt; 8</span><span class="ln"> </span><span class="ln">📊 სტატისტიკა</span><span class="ln">პროდუქტები: 4</span><span class="ln">მარაგის ღირებულება: 11205.20 ₾</span><span class="ln">საშუალო ფასი: 513.98 ₾</span><span class="ln">ყველაზე იაფი: ყავა 1 კგ · ყველაზე ძვირი: ლეპტოპი</span><span class="ln">✅ ყველა პროდუქტს ფასი აქვს</span><span class="ln">შეკვეთები: 1 · შემოსავალი 109 ₾</span><span class="ln"> </span><span class="ln">&gt; 9</span><span class="ln">👋 ნახვამდის!</span><span class="ln"> </span><span class="ln">&gt; 0</span></code></pre></div>
+<p><strong>დღეს ემატება:</strong></p>
+<ul>
+<li><code>Where</code>, <code>First</code>, <code>Any</code> — ჩვენი ციკლების ნაცვლად</li>
+<li><code>Select</code>, <code>OrderBy</code> — „დალაგებული“ მენიუში</li>
+<li><code>Count</code>, <code>Sum</code>, <code>Average</code> — ადმინის სტატისტიკა</li>
+</ul></article>
+<h2 class="sec" id="sec-5">1 · Where</h2>
+<article class="blk" data-slides="6"><span class="anchor" id="s-6"></span><div class="bh"><h3>💥 პრობლემა: ერთი და იგივე ციკლი — ხუთ ადგილას</h3><a class="chip" href="index.html#/6" data-go="6" title="პრეზენტაციაში გახსნა">სლაიდი 6</a></div>
+<div class="codebox"><div class="ch"><span>Database.cs · FindProduct</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="n">Product</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">Products</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">Id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">p</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span><span class="ln"><span class="k">return</span><span class="w"> </span><span class="k">null</span><span class="p">;</span></span></code></pre></div>
+<div class="codebox"><div class="ch"><span>Order.cs · Total</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="kt">decimal</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span></span><span class="ln"><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="n">OrderItem</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">Items</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">total</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">item</span><span class="p">.</span><span class="n">Total</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span><span class="ln"><span class="k">return</span><span class="w"> </span><span class="n">total</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li><code>FindUserByEmail</code>, <code>Filter</code>, ანგარიშები — ყველგან იგივე ციკლები.</li>
+<li>5 ხაზი, რომ თქვა: „იპოვე პირველი, ვისი id ემთხვევა“.</li>
+</ul>
+<p>23-ე ლექციაზე ვისწავლეთ: წესს lambda-თი ვაძლევთ, ციკლი კი ერთხელ წერია. <strong>LINQ</strong> — ასეთი მზა მეთოდების ნაკრებია ყველა ტიპური ციკლისთვის.</p></article>
+<article class="blk" data-slides="7"><span class="anchor" id="s-7"></span><div class="bh"><h3>⌨️ ჩვენი Filter → Where</h3><a class="chip" href="index.html#/7" data-go="7" title="პრეზენტაციაში გახსნა">სლაიდი 7</a></div>
+<div class="codebox"><div class="ch"><span>ProductService.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="c1">// იყო:  Print(Filter(p =&gt; p.Price &lt; 50), "💸 იაფი");</span></span><span class="ln"><span class="n">Print</span><span class="p">(</span><span class="n">Database</span><span class="p">.</span><span class="n">Products</span><span class="p">.</span><span class="n">Where</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">50</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="s">"💸 იაფი"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">private</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">Print</span><span class="p">(</span><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="n">Product</span><span class="o">&gt;</span><span class="w"> </span><span class="n">products</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">title</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"\n{title} ({products.Count()})"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="n">Product</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">products</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"• {p.Name} · {p.Price} ₾ · მარაგი {p.Stock}"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="n">List</span><span class="o">&lt;</span><span class="n">Product</span><span class="o">&gt;</span><span class="w"> </span><span class="n">cheap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Database</span><span class="p">.</span><span class="n">Products</span><span class="p">.</span><span class="n">Where</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">50</span><span class="p">)</span><span class="p">.</span><span class="n">ToList</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span></code></pre></div>
+<ul>
+<li><code>Where(წესი)</code> — ზუსტად ჩვენი <code>Filter</code>: აბრუნებს მხოლოდ იმას, რისთვისაც წესი <code>true</code>-ა. ჩვენი <code>Filter</code> იშლება.</li>
+<li><code>Where</code> აბრუნებს <code>IEnumerable&lt;T&gt;</code>-ს — ეს interface-ია (13): „ყველაფერი, რაც <code>foreach</code>-ით გაივლება“. <code>List</code>, მასივი, <code>Where</code>-ის შედეგი — ყველა <code>IEnumerable</code>-ია. ამიტომ <code>Print</code>-ს ახლა <code>IEnumerable&lt;Product&gt;</code> გადაეცემა და რაოდენობას <code>Count()</code> ითვლის.</li>
+<li><code>ToList()</code> — როცა ნამდვილი <code>List</code> გვჭირდება (<code>Add</code>, <code>[i]</code>, შენახვა).</li>
+<li>LINQ-ის მეთოდები <code>System.Linq</code>-შია — .NET 12-ის პროექტში ის ავტომატურად ჩართულია.</li>
+</ul>
+<div class="terms"><div class="th">📘 ტერმინები</div><dl><dt>LINQ</dt><dd>Language Integrated Query: მეთოდები სიებთან სამუშაოდ (Where, Select, OrderBy, Sum…)</dd><dt>IEnumerable<T></dt><dd>interface: ყველაფერი, რაც foreach-ით გაივლება</dd></dl></div></article>
+<h2 class="sec" id="sec-6">2 · ძებნა</h2>
+<article class="blk" data-slides="8"><span class="anchor" id="s-8"></span><div class="bh"><h3>⌨️ First, Any, All: ერთის პოვნა და „არის თუ არა?“</h3><a class="chip" href="index.html#/8" data-go="8" title="პრეზენტაციაში გახსნა">სლაიდი 8</a></div>
+<div class="codebox"><div class="ch"><span>Database.cs + მაგალითები</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">Product</span><span class="o">?</span><span class="w"> </span><span class="n">FindProduct</span><span class="p">(</span><span class="n">Guid</span><span class="w"> </span><span class="n">id</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Products</span><span class="p">.</span><span class="n">FirstOrDefault</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">User</span><span class="o">?</span><span class="w"> </span><span class="n">FindUserByEmail</span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">email</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Users</span><span class="p">.</span><span class="n">FirstOrDefault</span><span class="p">(</span><span class="n">u</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">u</span><span class="p">.</span><span class="n">Email</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">email</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="n">Product</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Products</span><span class="p">.</span><span class="n">First</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">5000</span><span class="p">)</span><span class="p">;</span><span class="w">   </span><span class="c1">// 💥 არ არის</span></span><span class="ln"><span class="kt">bool</span><span class="w"> </span><span class="n">hasEmpty</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Products</span><span class="p">.</span><span class="n">Any</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Stock</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="p">;</span><span class="w">        </span><span class="c1">// false</span></span><span class="ln"><span class="kt">bool</span><span class="w"> </span><span class="n">allPriced</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Products</span><span class="p">.</span><span class="n">All</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="p">;</span><span class="w">        </span><span class="o">/</span><span class="o">/</span><span class="w"> </span><span class="k">true</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>მეთოდი</th>
+<th>რას აბრუნებს</th>
+<th>ვერ იპოვა</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FirstOrDefault(წესი)</code></td>
+<td>პირველს, ვინც ემთხვევა</td>
+<td><code>null</code></td>
+</tr>
+<tr>
+<td><code>First(წესი)</code></td>
+<td>პირველს, ვინც ემთხვევა</td>
+<td>💥 exception</td>
+</tr>
+<tr>
+<td><code>Any(წესი)</code></td>
+<td>ერთი მაინც ემთხვევა?</td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>All(წესი)</code></td>
+<td>ყველა ემთხვევა?</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>FirstOrDefault</code> — როცა შეიძლება არ იყოს (ძებნა id-ით, email-ით). <code>First</code> — მხოლოდ როცა აუცილებლად არის.</li>
+<li><code>Any</code> პირველივე დამთხვევაზე ჩერდება — <code>Count(...) &gt; 0</code>-ზე სწრაფია.</li>
+</ul></article>
+<article class="blk" data-slides="9,10"><span class="anchor" id="s-9"></span><span class="anchor" id="s-10"></span><div class="bh"><h3>🛠 პრაქტიკა 1 · LINQ — თქვენ წერთ</h3><a class="chip" href="index.html#/9" data-go="9" title="პრეზენტაციაში გახსნა">სლაიდი 9</a></div>
+<p>იმავე Shop-ში, Program.cs-ში (დროებით), დაწერე სამი LINQ ხაზი: პროდუქტები მარაგით &lt; 10 (<code>Where</code>); არის თუ არა ერთი წიგნი მაინც (<code>Any</code>); პირველი პროდუქტი 1000 ₾-ზე ძვირი (<code>FirstOrDefault</code> + null-ის შემოწმება). ⭐ ყველა მარაგშია? (<code>All</code>). ✓ სამივე ციკლის გარეშეა; არარსებულზე — „ვერ მოიძებნა“.</p></article>
+<h2 class="sec" id="sec-7">3 · Select და OrderBy</h2>
+<article class="blk" data-slides="11"><span class="anchor" id="s-11"></span><div class="bh"><h3>⌨️ Select და OrderBy: რა ნაწილი და რა რიგით</h3><a class="chip" href="index.html#/11" data-go="11" title="პრეზენტაციაში გახსნა">სლაიდი 11</a></div>
+<div class="codebox"><div class="ch"><span>მაგალითები + ProductService.ShowSorted</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="n">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Products</span><span class="p">.</span><span class="n">Select</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Name</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="kt">string</span><span class="p">.</span><span class="n">Join</span><span class="p">(</span><span class="s">", "</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="c1">// ლეპტოპი, C# წიგნი, ჰუდი, ყავა 1 კგ</span></span><span class="ln"> </span><span class="ln"><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="kt">decimal</span><span class="o">&gt;</span><span class="w"> </span><span class="n">withTax</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Products</span><span class="p">.</span><span class="n">Select</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">ShopSettings</span><span class="p">.</span><span class="n">WithTax</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">ShowSorted</span><span class="p">(</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="n">Product</span><span class="o">&gt;</span><span class="w"> </span><span class="n">sorted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Database</span><span class="p">.</span><span class="n">Products</span></span><span class="ln"><span class="w">        </span><span class="p">.</span><span class="n">OrderBy</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Category</span><span class="p">)</span></span><span class="ln"><span class="w">        </span><span class="p">.</span><span class="n">ThenBy</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">Print</span><span class="p">(</span><span class="n">sorted</span><span class="p">,</span><span class="w"> </span><span class="s">"↕️ კატეგორიით, მერე ფასით"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="n">Products</span><span class="p">.</span><span class="n">OrderByDescending</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="p">)</span><span class="p">;</span><span class="w">   </span><span class="o">/</span><span class="o">/</span><span class="w"> </span><span class="n">ძვირიდან</span></span></code></pre></div>
+<ul>
+<li><code>Select(p =&gt; p.Name)</code> — ყოველ ელემენტს სხვა რამედ აქცევს: პროდუქტების სიიდან — სახელების სია. <code>string.Join(", ", ...)</code> — ერთ ტექსტად.</li>
+<li><code>OrderBy(გასაღები)</code> — ზრდადობით; <code>OrderByDescending</code> — კლებადობით.</li>
+<li><code>ThenBy</code> — მეორე დონე: ჯერ კატეგორია, იმავე კატეგორიაში — ფასი. მეორე <code>OrderBy</code> პირველს გადაფარავდა.</li>
+<li>LINQ ორიგინალ სიას არ ცვლის — ახალს აბრუნებს. ამიტომ <code>Pick</code>-ის ნომრები იგივე რჩება.</li>
+</ul></article>
+<h2 class="sec" id="sec-8">4 · ჯამები</h2>
+<article class="blk" data-slides="12"><span class="anchor" id="s-12"></span><div class="bh"><h3>⌨️ Count, Sum, Average: დათვლა — ერთ ხაზში</h3><a class="chip" href="index.html#/12" data-go="12" title="პრეზენტაციაში გახსნა">სლაიდი 12</a></div>
+<div class="codebox"><div class="ch"><span>Order.cs · Total + მაგალითები</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="kt">decimal</span><span class="w"> </span><span class="nf">Total</span><span class="p">(</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Items</span><span class="p">.</span><span class="n">Sum</span><span class="p">(</span><span class="n">item</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">item</span><span class="p">.</span><span class="n">Total</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Products</span><span class="p">.</span><span class="n">Count</span><span class="p">(</span><span class="p">)</span><span class="p">;</span><span class="w">                       </span><span class="c1">// 4</span></span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="n">cheap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Products</span><span class="p">.</span><span class="n">Count</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">50</span><span class="p">)</span><span class="p">;</span><span class="w">      </span><span class="c1">// 2</span></span><span class="ln"><span class="kt">decimal</span><span class="w"> </span><span class="n">stockValue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Products</span><span class="p">.</span><span class="n">Sum</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Stock</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="kt">decimal</span><span class="w"> </span><span class="n">avg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Products</span><span class="p">.</span><span class="n">Average</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="kt">decimal</span><span class="w"> </span><span class="n">max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Products</span><span class="p">.</span><span class="n">Max</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="p">)</span><span class="p">;</span><span class="w">           </span><span class="o">/</span><span class="o">/</span><span class="w"> </span><span class="mi">1899</span><span class="w"> </span><span class="err">—</span><span class="w"> </span><span class="n">რიცხვი</span><span class="o">!</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>მეთოდი</th>
+<th>რას აბრუნებს</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Count()</code> / <code>Count(წესი)</code></td>
+<td>რამდენია / რამდენი ემთხვევა</td>
+</tr>
+<tr>
+<td><code>Sum(გასაღები)</code></td>
+<td>ჯამი</td>
+</tr>
+<tr>
+<td><code>Average(გასაღები)</code></td>
+<td>საშუალო</td>
+</tr>
+<tr>
+<td><code>Min</code> / <code>Max(გასაღები)</code></td>
+<td>ყველაზე პატარა / დიდი <strong>მნიშვნელობა</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>Order.Total()</code> — 6 ხაზი გახდა 1.</li>
+<li><code>Max(p =&gt; p.Price)</code> აბრუნებს რიცხვს (1899), არა პროდუქტს. ყველაზე ძვირი <strong>პროდუქტი</strong> — <code>OrderByDescending(p =&gt; p.Price).First()</code>.</li>
+<li>ცარიელ სიაზე <code>Average</code>, <code>Max</code>, <code>First</code> exception-ს ისვრის — ჯერ <code>if (!list.Any()) return;</code>.</li>
+</ul></article>
+<article class="blk" data-slides="13"><span class="anchor" id="s-13"></span><div class="bh"><h3>⌨️ ადმინის სტატისტიკა</h3><a class="chip" href="index.html#/13" data-go="13" title="პრეზენტაციაში გახსნა">სლაიდი 13</a></div>
+<div class="codebox"><div class="ch"><span>Services/ReportService.cs</span><button class="copy" type="button">კოპირება</button></div><pre class="code"><code><span class="ln"><span class="k">public</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">ShowStats</span><span class="p">(</span><span class="p">)</span></span><span class="ln"><span class="p">{</span></span><span class="ln"><span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Product</span><span class="o">&gt;</span><span class="w"> </span><span class="n">products</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Database</span><span class="p">.</span><span class="n">Products</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">products</span><span class="p">.</span><span class="n">Any</span><span class="p">(</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">"📭 პროდუქტები არ არის"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="n">Product</span><span class="w"> </span><span class="n">cheapest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">products</span><span class="p">.</span><span class="n">OrderBy</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="p">)</span><span class="p">.</span><span class="n">First</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">Product</span><span class="w"> </span><span class="n">priciest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">products</span><span class="p">.</span><span class="n">OrderByDescending</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Price</span><span class="p">)</span><span class="p">.</span><span class="n">First</span><span class="p">(</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">"\n📊 სტატისტიკა"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"პროდუქტები: {products.Count}"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"მარაგის ღირებულება: {products.Sum(p =&gt; p.Price * p.Stock)} ₾"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"საშუალო ფასი: {products.Average(p =&gt; p.Price):0.00} ₾"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"ყველაზე იაფი: {cheapest.Name} · ყველაზე ძვირი: {priciest.Name}"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">products</span><span class="p">.</span><span class="n">Any</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Stock</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="p">)</span></span><span class="ln"><span class="w">    </span><span class="p">{</span></span><span class="ln"><span class="w">        </span><span class="kt">string</span><span class="w"> </span><span class="n">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span><span class="p">.</span><span class="n">Join</span><span class="p">(</span><span class="s">", "</span><span class="p">,</span><span class="w"> </span><span class="n">products</span><span class="p">.</span><span class="n">Where</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Stock</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="p">.</span><span class="n">Select</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">Name</span><span class="p">)</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">        </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"⚠️ ამოწურულია: {names}"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="p">}</span></span><span class="ln"> </span><span class="ln"><span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Database</span><span class="p">.</span><span class="n">Orders</span><span class="p">;</span></span><span class="ln"><span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"შეკვეთები: {orders.Count} · შემოსავალი {orders.Sum(o =&gt; o.Total())} ₾"</span><span class="p">)</span><span class="p">;</span></span><span class="ln"><span class="p">}</span></span></code></pre></div>
+<ul>
+<li>ჯერ <code>Any()</code> — ცარიელ სიაზე <code>First</code> და <code>Average</code> არ ჩავარდება.</li>
+<li><strong>ჯაჭვი:</strong> <code>Where(...).Select(...)</code> — იკითხება როგორც წინადადება: „ამოწურული პროდუქტების სახელები“.</li>
+<li><code>{...:0.00}</code> — ორი ციფრი მძიმის შემდეგ.</li>
+<li>ადმინის მენიუში: <code>8. სტატისტიკა</code>. არცერთი ციკლი — და ყველაფერი იკითხება.</li>
+</ul></article>
+<h2 class="sec" id="sec-9">შეჯამება</h2>
+<article class="blk" data-slides="14"><span class="anchor" id="s-14"></span><div class="bh"><h3>❓ რომელი მეთოდი?</h3><a class="chip" href="index.html#/14" data-go="14" title="პრეზენტაციაში გახსნა">სლაიდი 14</a></div>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary>A — მომხმარებელი email-ით (შეიძლება არ იყოს)</summary><div class="ans">FirstOrDefault</div></details><details><summary>B — არის თუ არა Pending შეკვეთა?</summary><div class="ans">Any(o =&gt; o.Status == OrderStatus.Pending)</div></details><details><summary>C — ყველა მომხმარებლის email-ები</summary><div class="ans">Select(u =&gt; u.Email)</div></details><details><summary>D — ძვირიდან იაფისკენ</summary><div class="ans">OrderByDescending(p =&gt; p.Price)</div></details><details><summary>E — <code>Products.Max(p =&gt; p.Price)</code> რა ტიპს აბრუნებს?</summary><div class="ans">decimal — მნიშვნელობას, არა პროდუქტს</div></details><details><summary>F — <code>new List&lt;Product&gt;().Average(p =&gt; p.Price)</code></summary><div class="ans">💥 InvalidOperationException — სია ცარიელია</div></details></div></article>
+<article class="blk" data-slides="15"><span class="anchor" id="s-15"></span><div class="bh"><h3>📸 TS → C# · LINQ</h3><a class="chip" href="index.html#/15" data-go="15" title="პრეზენტაციაში გახსნა">სლაიდი 15</a></div>
+<table>
+<thead>
+<tr>
+<th>TypeScript</th>
+<th>C# LINQ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>xs.filter(p =&gt; ...)</code></td>
+<td><code>xs.Where(p =&gt; ...)</code></td>
+</tr>
+<tr>
+<td><code>xs.map(p =&gt; p.name)</code></td>
+<td><code>xs.Select(p =&gt; p.Name)</code></td>
+</tr>
+<tr>
+<td><code>xs.find(p =&gt; ...)</code></td>
+<td><code>xs.FirstOrDefault(p =&gt; ...)</code></td>
+</tr>
+<tr>
+<td><code>xs.some(...)</code> · <code>xs.every(...)</code></td>
+<td><code>xs.Any(...)</code> · <code>xs.All(...)</code></td>
+</tr>
+<tr>
+<td><code>xs.reduce((s, p) =&gt; s + p.price, 0)</code></td>
+<td><code>xs.Sum(p =&gt; p.Price)</code></td>
+</tr>
+<tr>
+<td><code>[...xs].sort((a, b) =&gt; a.price - b.price)</code></td>
+<td><code>xs.OrderBy(p =&gt; p.Price)</code></td>
+</tr>
+</tbody>
+</table></article>
+<h2 class="sec" id="sec-10">პრაქტიკა</h2>
+<article class="blk" data-slides="16"><span class="anchor" id="s-16"></span><div class="bh"><h3>კლასში დავალება: Shop: ძებნა და ანგარიშები LINQ-ით — აირჩიე დონე</h3><a class="chip" href="index.html#/16" data-go="16" title="პრეზენტაციაში გახსნა">სლაიდი 16</a></div>
+<p>ყველაფერი იმავე Shop-ში. ყოველი დავალება — ერთი LINQ ჯაჭვი</p>
+<h3>ნაბიჯები</h3>
+<ul>
+<li>⭐ <strong>ძებნა სახელით</strong> — <code>ProductService</code>-ში <code>Search()</code>: ტექსტი → <code>Where(p =&gt; p.Name.ToLower().Contains(text))</code> → <code>Print</code>. მყიდველის მენიუში: <code>7. ძებნა</code></li>
+<li>⭐⭐ <strong>ყველაზე დიდი შეკვეთა</strong> — <code>ReportService.ShowStats</code>-ში: <code>OrderByDescending(o =&gt; o.Total()).FirstOrDefault()</code>. შეკვეთა არ არის → „შეკვეთები ჯერ არ არის“</li>
+<li>⭐⭐⭐ <strong>ჩემი შეკვეთები</strong> — <code>OrderService</code>-ში <code>void ShowMine()</code>: მხოლოდ შესული მომხმარებლის შეკვეთები — <code>Database.Orders.Where(o =&gt; o.UserId == Session.CurrentUser.Id)</code> — და ბოლოს „სულ დახარჯული“ <code>Sum</code>-ით. მყიდველის მენიუში: <code>8. ჩემი შეკვეთები</code></li>
+</ul>
+<h3>✓ მზადაა, როცა</h3>
+<p>„ყავ“ → ყავა; „ი“ → ყველა, ვისაც სახელში „ი“ აქვს; ორი შეკვეთის შემდეგ სტატისტიკა დიდს აჩვენებს; „ჩემი შეკვეთები“ მხოლოდ შესული მყიდველის შეკვეთებს აჩვენებს — <code>if</code> ციკლში არ წერია</p>
+<h3>⭐ ბონუსი</h3>
+<ul>
+<li>🧮 <strong>ერთი ჯაჭვით</strong> — „რამდენი ელექტრონიკაა მარაგში 1000 ₾-მდე“: <code>Count(p =&gt; ...)</code> სამი პირობით <code>&amp;&amp;</code>-ით, ან <code>Where(...).Where(...).Count()</code></li>
+</ul>
+<h3>💡 მინიშნება</h3>
+<p><code>ShowMine</code>-ში ჯერ: <code>User? user = Session.CurrentUser; if (user == null) return;</code> — მერე <code>Where(o =&gt; o.UserId == user.Id)</code>. <code>ToLower()</code> ორივე მხარეს: ძებნაში და სახელში — თორემ „ყავა“ და „ყავა“ ქართულად კი ერთია, მაგრამ „Laptop“ და „laptop“ — არა. <code>FirstOrDefault</code>-ის შედეგი <code>Order?</code>-ია: ჯერ null-ის შემოწმება.</p></article>
+<h2 class="sec" id="sec-11">შეჯამება</h2>
+<article class="blk" data-slides="17"><span class="anchor" id="s-17"></span><div class="bh"><h3>შეამოწმე, რა დაგამახსოვრდა</h3><a class="chip" href="index.html#/17" data-go="17" title="პრეზენტაციაში გახსნა">სლაიდი 17</a></div>
+<p>ეს კითხვები შემდეგი ლექციის დასაწყისშიც დაისმება.</p>
+<div class="selfcheck"><div class="sh">✅ შეამოწმე თავი <small>დაფიქრდი, მერე გახსენი პასუხი</small></div><details><summary><code>Where</code> და წინა ლექციის <code>Filter</code> — რა განსხვავებაა?</summary><div class="ans">იდეა იგივეა: წესს lambda-თი იღებს და შესაფერისებს აბრუნებს. <code>Where</code> უკვე დაწერილია და ნებისმიერ სიაზე მუშაობს</div></details><details><summary><code>First</code> და <code>FirstOrDefault</code> — როდის რომელი?</summary><div class="ans"><code>First</code> — როცა აუცილებლად უნდა იყოს (ვერ იპოვა → exception). <code>FirstOrDefault</code> — როცა შეიძლება არ იყოს (ვერ იპოვა → null)</div></details><details><summary><code>Where</code> რას აბრუნებს და როდის გვჭირდება <code>ToList()</code>?</summary><div class="ans"><code>IEnumerable&lt;T&gt;</code> — „რაც foreach-ით გაივლება“. <code>ToList()</code> — როცა ნამდვილი <code>List</code> გვჭირდება (<code>Add</code>, <code>[i]</code>, შენახვა)</div></details><details><summary><code>Select(p =&gt; p.Name)</code> — რას აბრუნებს პროდუქტების სიიდან?</summary><div class="ans">მხოლოდ სახელებს: <code>IEnumerable&lt;string&gt;</code>. Select ყოველ ელემენტს სხვა რამედ აქცევს</div></details><details><summary><code>Any(p =&gt; p.Stock == 0)</code> და <code>Count(p =&gt; p.Stock == 0) &gt; 0</code> — რომელი ჯობია?</summary><div class="ans"><code>Any</code> — პირველივე დამთხვევაზე ჩერდება. <code>Count</code> ყველას ითვლის, პასუხი კი იგივეა</div></details><details><summary>კატეგორიით, მერე ფასით დალაგება — როგორ?</summary><div class="ans"><code>OrderBy(p =&gt; p.Category).ThenBy(p =&gt; p.Price)</code>. მეორე <code>OrderBy</code> პირველს გადაფარავდა</div></details></div></article>
+<article class="blk" data-slides="18"><span class="anchor" id="s-18"></span><div class="bh"><h3>შეჯამება · თქვი, რა გინდა — არა როგორ</h3><a class="chip" href="index.html#/18" data-go="18" title="პრეზენტაციაში გახსნა">სლაიდი 18</a></div>
+<p><strong>დაიმახსოვრე:</strong></p>
+<ol>
+<li><strong>LINQ</strong> — მზა მეთოდები ტიპური ციკლებისთვის; წესს lambda-თი ვაძლევთ (23).</li>
+<li><code>Where</code> — ფილტრი; აბრუნებს <code>IEnumerable&lt;T&gt;</code>-ს („რაც foreach-ით გაივლება“); <code>ToList()</code> — როცა ნამდვილი სია გვჭირდება.</li>
+<li><code>FirstOrDefault</code> → ვერ იპოვა: null; <code>First</code> → ვერ იპოვა: exception. <code>Any</code> / <code>All</code> → bool.</li>
+<li><code>Select</code> — ყოველ ელემენტს სხვა რამედ აქცევს. <code>OrderBy</code> / <code>OrderByDescending</code> / <code>ThenBy</code> — დალაგება.</li>
+<li><code>Count</code>, <code>Sum</code>, <code>Average</code>, <code>Min</code>, <code>Max</code> — დათვლა; ცარიელ სიაზე ჯერ <code>Any()</code>.</li>
+<li>მეთოდები ჯაჭვად: <code>Where(...).OrderBy(...).Select(...)</code> — იკითხება როგორც წინადადება. ორიგინალი სია არ იცვლება.</li>
+</ol>
+<h3>⏭️ შემდეგ</h3>
+<p>📊 LINQ II: დაჯგუფება (შემოსავალი კატეგორიით), გვერდები, <code>record</code> და საკუთარი extension-ები.</p></article>
+<h2 class="sec" id="sec-12">საშინაო</h2>
+<article class="blk" data-slides="19"><span class="anchor" id="s-19"></span><div class="bh"><h3>საშინაო დავალება: 📋 HW-24 · შენი პროექტი: LINQ</h3><a class="chip" href="index.html#/19" data-go="19" title="პრეზენტაციაში გახსნა">სლაიდი 19</a></div>
+<p>ყველა ციკლი, რომელიც ეძებს, ფილტრავს ან ითვლის — LINQ-ით. და ადმინის „სტატისტიკა“. შენი სფეროს დეტალები — <a href="../materials/project.html#hw-24">„📋 საფინალო პროექტის“ გვერდზე, HW-24-ში</a>.</p>
+<h3>მოთხოვნები</h3>
+<ul>
+<li><strong>ძებნა</strong> — <code>Find...</code> მეთოდები <code>FirstOrDefault</code>-ით; ჯამები (<code>Total</code>) — <code>Sum</code>-ით</li>
+<li><strong>ფილტრები</strong> — HW-23-ის <code>Filter</code> → <code>Where</code>; <code>Print</code> იღებს <code>IEnumerable&lt;T&gt;</code>-ს</li>
+<li><strong>დალაგებული სია</strong> მეორე როლისთვის — <code>OrderBy</code> + <code>ThenBy</code> (მაგ. ჟანრით, მერე სათაურით)</li>
+<li><strong>სტატისტიკა</strong> ადმინისთვის — მინიმუმ: რაოდენობა (<code>Count</code>), ჯამი (<code>Sum</code>), საშუალო (<code>Average</code>), ყველაზე დიდი/პატარა (<code>OrderBy</code> + <code>First</code>), ერთი <code>Any</code> და ერთი <code>Select</code></li>
+</ul>
+<h3>✓ მზადაა, როცა</h3>
+<p>კოდში აღარ არის <code>foreach</code> + <code>if</code>, რომელიც მხოლოდ ეძებს ან ფილტრავს (ბეჭდვის <code>foreach</code> რჩება); სტატისტიკა ცარიელ სიაზე არ ვარდება</p>
+<h3>⭐ ბონუსი</h3>
+<ul>
+<li>ძებნა სახელით (<code>Contains</code>) და „ყველაზე დიდი შეკვეთა“, როგორც საკლასოში</li>
+</ul>
+<h3>💡 მინიშნება</h3>
+<p><code>Average</code>, <code>First</code> ცარიელ სიაზე exception-ს ისვრის — ჯერ <code>if (!list.Any()) return;</code>. LINQ ჯაჭვი ბევრ ხაზზე ჩაწერე, ყოველი მეთოდი ახალ ხაზზე წერტილით — ასე წინადადებასავით იკითხება.</p></article>
+  </main>
+</div>
+<script>
+const DECK = "C# · 24 — LINQ I — ციკლები ერთ ხაზში";
+if (matchMedia('(min-width:981px)').matches) document.getElementById('tocd').open = true;
+const blocks = [...document.querySelectorAll('.blk')];
+const tocLinks = [...document.querySelectorAll('nav.toc a[href^="#sec-"]')];
+const secOf = b => { let e = b; while (e && !(e.matches && e.matches('h2.sec'))) e = e.previousElementSibling; return e; };
+function mark(b, toc_only) {
+  if (!toc_only) blocks.forEach(x => x.classList.toggle('cur', x === b));
+  const s = b && secOf(b); tocLinks.forEach(a => a.classList.toggle('cur', s && a.getAttribute('href') === '#' + s.id));
+}
+const blockFor = n => blocks.find(b => b.dataset.slides.split(',').includes(String(n)));
+
+// copy buttons (code: one line per .ln)
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.copy'); if (!btn) return;
+  const box = btn.closest('.codebox, .prompt');
+  const text = box.matches('.prompt') ? box.querySelector('.pb').textContent : [...box.querySelectorAll('.ln')].map(l => l.textContent).join('\n');
+  navigator.clipboard.writeText(text).then(() => { btn.textContent = '✓ დაკოპირდა'; btn.classList.add('ok'); setTimeout(() => { btn.textContent = 'კოპირება'; btn.classList.remove('ok'); }, 1600); });
+});
+
+// live mode: opened from the deck with P — follow the projector
+const live = new URLSearchParams(location.search).has('live');
+let follow = true, bc = null;
+const liveBtn = document.getElementById('live');
+if (live) {
+  try { bc = new BroadcastChannel('deck-' + DECK); } catch (e) {}
+  liveBtn.classList.add('on');
+  liveBtn.onclick = () => { follow = !follow; liveBtn.classList.toggle('off', !follow); liveBtn.querySelector('.lt').textContent = follow ? 'მიჰყვება სლაიდებს' : 'თავისუფლად ვკითხულობ'; };
+  if (bc) {
+    bc.onmessage = ({ data }) => {
+      if (data.t !== 'state' || !follow) return;
+      const b = blockFor(data.i + 1); if (!b || b.classList.contains('cur')) return;
+      mark(b); b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    bc.postMessage({ t: 'hello' });
+  }
+  document.addEventListener('click', e => {   // slide chip → move the projector deck
+    const c = e.target.closest('.chip[data-go]'); if (!c || !bc) return;
+    e.preventDefault(); bc.postMessage({ t: 'go', n: +c.dataset.go - 1 });
+  });
+}
+// deep link #s-12
+const h = location.hash.match(/^#s-(\d+)$/);
+if (h) { const b = blockFor(+h[1]); if (b) { mark(b); setTimeout(() => b.scrollIntoView({ block: 'start' }), 50); } }
+// highlight section in the TOC while reading
+const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting && !(live && follow)) mark(x.target, true); }), { rootMargin: '-30% 0px -60% 0px' });
+blocks.forEach(b => io.observe(b));
+</script>
+</body></html>
