@@ -1,0 +1,835 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+.lane{display:flex;align-items:center;gap:12px;padding:22px 22px;border-radius:16px;border:2px solid color-mix(in srgb,var(--a) 40%,#fff);background:color-mix(in srgb,var(--a) 6%,#fff)}
+.lane .lh{font:800 19px var(--mono);color:var(--a);min-width:150px}
+.lane .lc{font:600 22px var(--mono);background:#fff;border:1px solid var(--line2);border-radius:10px;padding:8px 12px;color:var(--ink);min-width:52px;text-align:center}
+.lane .lc.ok{border-color:var(--mvc);color:var(--mvc)}
+</style>
+<!-- =========================================================
+     C# · ლექცია 20 — Generics: ზრდადი სია → copy-paste/object → MyList<T> → Entity + where → Pick<T> → Shop
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">C# · ლექცია 20</div>
+    <h1 class="in" style="--d:.15s">Generics —<br><span class="grad">ერთი სია ყველასთვის</span></h1>
+    <p class="lead in mt" style="--d:.35s">სია, რომელიც იზრდება, და კოდი, რომელსაც ერთხელ ვწერთ ნებისმიერი ტიპისთვის 🧩</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">🧩</div><div class="l">MyList&lt;T&gt;</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--mvc);--d:.6s;min-width:130px"><div class="e">📦</div><div class="l">&lt;Product&gt;</div></div>
+        <div class="bx in" style="--a:var(--asp);--d:.75s;min-width:130px"><div class="e">🧾</div><div class="l">&lt;Order&gt;</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · ზრდადი სია">
+  <div class="kicker c-red">💥 პრობლემა კოდში · 101-ე პროდუქტი</div>
+  <h2>მაღაზია გაიზარდა — <span class="c-red">ბაზა არა</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.15fr;gap:26px;align-items:start;margin-top:10px">
+    <code-block id="full" lang="csharp" cls="sm" title="Program.cs · ტესტი">
+for (int i = 1; i <= 101; i++)
+{
+    Database.AddProduct(
+        new Product($"ტესტი {i}", 1m, 1, Category.Food));
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="term in"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body" style="font-size:15px"><span class="r">Unhandled exception. System.IndexOutOfRangeException:<br>Index was outside the bounds of the array.<br>&nbsp;&nbsp;at Shop.Data.Database.AddProduct(Product product)</span></div></div>
+      <div class="problem step" style="display:block;font-size:19px"><code class="i">new Product[100]</code> — 100 ადგილი <b>სამუდამოდ</b>. 101-ე → 💥</div>
+      <div class="problem step" style="display:block;font-size:19px">დიდი მასივი (<code class="i">[100000]</code>)? მეხსიერება <b>ფუჭად</b>, და მაინც შეიძლება გაივსოს</div>
+      <div class="solve step" style="display:block;font-size:19px">გვინდა სია, რომელიც <b>პატარით იწყება</b> და საჭიროებისამებრ <b>იზრდება</b></div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 1 · სია, რომელიც იზრდება
+
+მასივი ზომას ვერ იცვლის — მაშ, როგორ?
+
+### 💥 პრობლემა: 101-ე პროდუქტი
+
+```csharp Program.cs · ტესტი
+for (int i = 1; i <= 101; i++)
+{
+    Database.AddProduct(
+        new Product($"ტესტი {i}", 1m, 1, Category.Food));
+}
+```
+
+```text
+Unhandled exception. System.IndexOutOfRangeException:
+Index was outside the bounds of the array.
+  at Shop.Data.Database.AddProduct(Product product)
+```
+
+- `new Product[100]` — 100 ადგილი სამუდამოდ. 101-ე პროდუქტი → `IndexOutOfRangeException`.
+- დიდი მასივი (`[100000]`)? მეხსიერება ფუჭად იხარჯება და მაინც შეიძლება გაივსოს.
+
+გვინდა სია, რომელიც პატარით იწყება და საჭიროებისამებრ იზრდება.
+  </aside>
+</section>
+<section class="slide" data-section="1 · ზრდადი სია">
+  <div class="kicker">💡 ახსნა · როგორ „იზრდება“ მასივი</div>
+  <h2>მასივს ვერ <span class="c-red">გაზრდი</span> — <span class="grad">ახალს</span> ქმნი</h2>
+  <div class="col" style="gap:16px;margin-top:20px;align-items:center">
+    <div class="flowrow in" style="gap:10px">
+      <div class="lane" style="--a:var(--net)"><span class="lh">items [4]</span><span class="lc">🍎</span><span class="lc">📚</span><span class="lc">👕</span><span class="lc">💻</span></div>
+      <div class="farrow" style="--a:var(--red);min-width:140px"><span class="ar">+ ☕</span>სავსეა!</div>
+    </div>
+    <div class="flowrow step" style="gap:10px">
+      <div class="lane" style="--a:var(--mvc)"><span class="lh">bigger [8]</span><span class="lc ok">🍎</span><span class="lc ok">📚</span><span class="lc ok">👕</span><span class="lc ok">💻</span><span class="lc">☕</span><span class="lc"> </span><span class="lc"> </span><span class="lc"> </span></div>
+    </div>
+  </div>
+  <div class="grid3 mt" style="gap:16px">
+    <div class="callout step" style="--a:var(--net);font-size:18px">1️⃣ ორჯერ <b>დიდი</b> მასივი</div>
+    <div class="callout step" style="--a:var(--asp);font-size:18px">2️⃣ ძველი ელემენტების <b>კოპირება</b> ციკლით</div>
+    <div class="callout step" style="--a:var(--mvc);font-size:18px">3️⃣ <code class="i">items = bigger;</code> — ძველს <b>ვცვლით</b></div>
+  </div>
+  <aside class="study">
+### 💡 მასივს ვერ გაზრდი — ახალს ქმნი
+
+მასივის ზომა შექმნისას ფიქსირდება და მერე აღარ იცვლება. „ზრდა“ ასე მუშაობს:
+
+1. მასივი სავსეა (`Count == items.Length`) → ვქმნით **ორჯერ დიდ** მასივს.
+2. ძველ ელემენტებს ციკლით ვაკოპირებთ ახალში.
+3. `items = bigger;` — ძველი მასივის ნაცვლად ახლა ახალს ვიყენებთ.
+
+რატომ ორჯერ და არა +1? ასე კოპირება იშვიათად ხდება: 4 → 8 → 16 → 32… 1000 ელემენტისთვის სულ რამდენიმეჯერ.
+
+```terms
+Count — რამდენი ელემენტია ჩადებული (≠ მასივის ზომა)
+Length — მასივის ზომა: რამდენი ადგილია
+```
+  </aside>
+</section>
+<section class="slide" data-section="1 · ზრდადი სია">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Data/ProductList.cs</div>
+  <h2><span class="grad">ProductList</span> — ზრდადი სია პროდუქტებისთვის</h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:24px;align-items:start;margin-top:6px">
+    <code-block id="plist" lang="csharp" cls="xs" title="Data/ProductList.cs">
+internal class ProductList
+{
+    private Product[] items = new Product[4];
+    public int Count { get; private set; }
+
+    public void Add(Product item)
+    {
+        if (Count == items.Length)
+        {
+            Product[] bigger = new Product[items.Length * 2];
+            for (int i = 0; i < Count; i++)
+            {
+                bigger[i] = items[i];
+            }
+            items = bigger;
+        }
+        items[Count] = item;
+        Count++;
+    }
+
+    public Product? Get(int index)
+    {
+        if (index < 0 || index >= Count) return null;
+        return items[index];
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="plist" data-lines="3-4"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px">იწყება <b>4 ადგილით</b>. <code class="i">Count</code> — რამდენია დაკავებული</div>
+      <i class="codestep" data-for="plist" data-lines="8-16"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:18px">სავსეა → ორჯერ დიდი, კოპირება, <b>ჩანაცვლება</b></div>
+      <i class="codestep" data-for="plist" data-lines="17-18"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px">ახლა ადგილი <b>ყოველთვის</b> არის</div>
+      <i class="codestep" data-for="plist" data-lines="21-25"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:18px"><code class="i">Get</code> — 18-ის <code class="i">GetProduct</code>, ახლა <b>სიის შიგნით</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ProductList — ზრდადი სია პროდუქტებისთვის
+
+```csharp Data/ProductList.cs
+internal class ProductList
+{
+    private Product[] items = new Product[4];
+    public int Count { get; private set; }
+
+    public void Add(Product item)
+    {
+        if (Count == items.Length)
+        {
+            Product[] bigger = new Product[items.Length * 2];
+            for (int i = 0; i < Count; i++)
+            {
+                bigger[i] = items[i];
+            }
+            items = bigger;
+        }
+        items[Count] = item;
+        Count++;
+    }
+
+    public Product? Get(int index)
+    {
+        if (index < 0 || index >= Count) return null;
+        return items[index];
+    }
+}
+```
+
+- სია 4 ადგილით იწყება. `Count` — რამდენი ადგილია დაკავებული.
+- `Add`: თუ სავსეა — ორჯერ დიდი მასივი, კოპირება, ჩანაცვლება. ამის შემდეგ ადგილი ყოველთვის არის.
+- `Get` — 18-ე ლექციის `GetProduct`, ახლა სიის შიგნით: არარსებულ ინდექსზე `null`.
+- `items` `private`-ია: გარედან ვერავინ შეცვლის მასივს ან `Count`-ს.
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · რატომ generic">
+  <div class="kicker c-red">💥 პრობლემა კოდში · copy-paste</div>
+  <h2><span class="grad">OrderList</span> — <span class="c-red">იგივე კოდი, სხვა სახელი</span></h2>
+  <div class="grid2" style="gap:22px;align-items:start;margin-top:6px">
+    <code-block id="pl2" lang="csharp" cls="xs" title="ProductList.cs">
+internal class ProductList
+{
+    private Product[] items = new Product[4];
+    public int Count { get; private set; }
+
+    public void Add(Product item) { ... }
+    public Product? Get(int index) { ... }
+}
+    </code-block>
+    <code-block id="ol" lang="csharp" cls="xs" title="OrderList.cs">
+internal class OrderList
+{
+    private Order[] items = new Order[4];
+    public int Count { get; private set; }
+
+    public void Add(Order item) { ... }
+    public Order? Get(int index) { ... }
+}
+    </code-block>
+  </div>
+  <div class="grid3 mt" style="gap:16px">
+    <div class="problem step" style="display:block;font-size:18px">30 ხაზი <b>ორჯერ</b>. განსხვავება — მხოლოდ <code class="i">Product</code> ↔ <code class="i">Order</code></div>
+    <div class="problem step" style="display:block;font-size:18px">22-ზე — <code class="i">UserList</code>, მერე <code class="i">CartList</code>… <b>ოთხი ასლი</b></div>
+    <div class="problem step" style="display:block;font-size:18px"><code class="i">Add</code>-ში ბაგი? უნდა გაასწორო <b>ოთხ ადგილას</b></div>
+  </div>
+  <aside class="study">
+## ნაწილი 2 · შეკვეთებსაც იგივე სჭირდება
+
+და მერე მომხმარებლებს, კალათებს…
+
+### 💥 პრობლემა: OrderList — იგივე კოდი, სხვა სახელი
+
+```csharp ProductList.cs
+internal class ProductList
+{
+    private Product[] items = new Product[4];
+    public int Count { get; private set; }
+
+    public void Add(Product item) { ... }
+    public Product? Get(int index) { ... }
+}
+```
+
+```csharp OrderList.cs
+internal class OrderList
+{
+    private Order[] items = new Order[4];
+    public int Count { get; private set; }
+
+    public void Add(Order item) { ... }
+    public Order? Get(int index) { ... }
+}
+```
+
+- 30 ხაზი ორჯერ — განსხვავება მხოლოდ ტიპის სახელია: `Product` ↔ `Order`.
+- 22-ე ლექციაზე `UserList`, მერე კიდევ… ოთხი ასლი.
+- `Add`-ში ბაგი? უნდა გაასწორო ოთხ ადგილას — და ერთი აუცილებლად დაგავიწყდება.
+  </aside>
+</section>
+<section class="slide" data-section="2 · რატომ generic">
+  <div class="kicker c-red">💥 მცდელობა · object</div>
+  <h2>ყველაფერი <code class="i" style="font-size:1em">object</code>-ია — <span class="c-red">მაშ, ერთი ObjectList?</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:24px;align-items:start;margin-top:6px">
+    <code-block id="objl" lang="csharp" cls="xs" title="ObjectList.cs + გამოყენება">
+internal class ObjectList
+{
+    private object[] items = new object[4];
+    public void Add(object item) { ... }
+    public object? Get(int index) { ... }
+}
+
+ObjectList products = new ObjectList();
+products.Add(new Product("ჰუდი", 79.90m, 8, Category.Clothing));
+products.Add(new Order(userId));          // 😬 კომპილირდება
+
+Product p = (Product)products.Get(1);     // 💥 გაშვებისას
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:18px">ყველა კლასი <code class="i">object</code>-ის <b>შვილია</b> (11) — ამიტომ <code class="i">object[]</code>-ში ყველაფერი ეტევა</div>
+      <i class="codestep" data-for="objl" data-lines="10"></i>
+      <div class="problem step" data-with style="display:block;font-size:18px">პროდუქტების სიაში <b>შეკვეთა</b> ჩავარდა — კომპილატორი ჩუმადაა</div>
+      <i class="codestep" data-for="objl" data-lines="12"></i>
+      <div class="problem step" data-with style="display:block;font-size:18px">ამოღებისას — <b>cast</b> ყოველ ჯერზე და <code class="i">InvalidCastException</code></div>
+      <div class="solve step" style="display:block;font-size:18px">გვინდა: კოდი <b>ერთხელ</b>, მაგრამ ტიპი — <b>ზუსტი</b>. ტიპი ავირჩიოთ <b>გამოყენებისას</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 მცდელობა: ერთი ObjectList
+
+```csharp ObjectList.cs + გამოყენება
+internal class ObjectList
+{
+    private object[] items = new object[4];
+    public void Add(object item) { ... }
+    public object? Get(int index) { ... }
+}
+
+ObjectList products = new ObjectList();
+products.Add(new Product("ჰუდი", 79.90m, 8, Category.Clothing));
+products.Add(new Order(userId));          // 😬 კომპილირდება
+
+Product p = (Product)products.Get(1);     // 💥 გაშვებისას
+```
+
+- C#-ში ყველა კლასი `object`-ის შვილია (11-ე ლექცია), ამიტომ `object[]`-ში ყველაფერი ეტევა — ერთი კლასი საკმარისი ჩანს.
+- მაგრამ პროდუქტების სიაში შეკვეთაც ჩავარდა, კომპილატორი კი ჩუმადაა.
+- ამოღებისას ყოველ ჯერზე cast გვჭირდება, ხოლო არასწორ ტიპზე — `InvalidCastException`, მხოლოდ გაშვებისას.
+
+გვინდა: კოდი ერთხელ, მაგრამ ტიპი ზუსტი. ტიპი ავირჩიოთ **სიის გამოყენებისას**.
+  </aside>
+</section>
+
+<section class="slide" data-section="3 · MyList&lt;T&gt;">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Data/MyList.cs</div>
+  <h2><code class="i" style="font-size:1em">Product</code> → <span class="grad">T</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:24px;align-items:start;margin-top:6px">
+    <code-block id="mylist" lang="csharp" cls="xs" title="Data/MyList.cs">
+internal class MyList<T>
+{
+    private T[] items = new T[4];
+    public int Count { get; private set; }
+
+    public void Add(T item)
+    {
+        if (Count == items.Length)
+        {
+            T[] bigger = new T[items.Length * 2];
+            for (int i = 0; i < Count; i++)
+            {
+                bigger[i] = items[i];
+            }
+            items = bigger;
+        }
+        items[Count] = item;
+        Count++;
+    }
+
+    public T Get(int index)
+    {
+        return items[index];
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="mylist" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">&lt;T&gt;</code> — <b>ტიპის პარამეტრი</b>: „ტიპს მერე გეტყვი“</div>
+      <i class="codestep" data-for="mylist" data-lines="3-10"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:18px">ყველგან, სადაც <code class="i">Product</code> ეწერა — ახლა <code class="i">T</code>. ლოგიკა <b>იგივეა</b></div>
+      <i class="codestep" data-for="mylist" data-lines="21-24"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:18px">ჯერ — უბრალო <code class="i">Get</code>. <code class="i">null</code> აქ ჯერ <b>არ შეგვიძლია</b> — ნახავთ რატომ</div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 3 · generic კლასი MyList&lt;T&gt;
+
+ტიპი — როგორც პარამეტრი.
+
+### ⌨️ generic კლასი: Product → T
+
+```csharp Data/MyList.cs
+internal class MyList<T>
+{
+    private T[] items = new T[4];
+    public int Count { get; private set; }
+
+    public void Add(T item)
+    {
+        if (Count == items.Length)
+        {
+            T[] bigger = new T[items.Length * 2];
+            for (int i = 0; i < Count; i++)
+            {
+                bigger[i] = items[i];
+            }
+            items = bigger;
+        }
+        items[Count] = item;
+        Count++;
+    }
+
+    public T Get(int index)
+    {
+        return items[index];
+    }
+}
+```
+
+- `<T>` — **ტიპის პარამეტრი**. როგორც მეთოდის პარამეტრი იღებს მნიშვნელობას, `T` იღებს **ტიპს**: „ტიპს მერე გეტყვი“.
+- ყველგან, სადაც `ProductList`-ში `Product` ეწერა, ახლა `T` წერია. ლოგიკა არ შეცვლილა.
+- `Get` ჯერ უბრალოა: `null`-ის დაბრუნება აქ ჯერ არ შეგვიძლია — ამას ნაწილ 4-ში ვნახავთ.
+
+```terms
+generic — კლასი ან მეთოდი, რომელიც ტიპს პარამეტრად იღებს
+T — ტიპის პარამეტრი (სახელი პირობითია, T = Type)
+```
+
+### 💡 ერთი კლასი — ბევრი ზუსტი ტიპი
+
+```csharp Program.cs
+MyList<Product> products = new MyList<Product>();
+MyList<Order> orders = new MyList<Order>();
+
+products.Add(new Product("ჰუდი", 79.90m, 8, Category.Clothing));
+orders.Add(new Order(userId));
+
+products.Add(new Order(userId));   // ❌ CS1503
+
+Product p = products.Get(0);       // cast არ სჭირდება
+```
+
+- `MyList<Product>` — C# ყველა `T`-ს `Product`-ით ცვლის. `MyList<Order>`-ში კი `Order`-ით. კლასი ერთია.
+- შეკვეთის ჩადება პროდუქტების სიაში — კომპილაციის შეცდომა (წითელი ხაზი), გაშვებამდე.
+- ამოღებისას ტიპი უკვე `Product`-ია — cast აღარ გვჭირდება.
+
+TypeScript-ში იგივე გინახავთ: `Array<string>`, `Promise<User>`, Angular-ში `Signal<number>`.
+  </aside>
+</section>
+<section class="slide" data-section="4 · where">
+  <div class="kicker c-red">💥 პრობლემა კოდში · GetById</div>
+  <h2><code class="i" style="font-size:1em">T</code>-მ <span class="c-red">არაფერი იცის</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:24px;align-items:start;margin-top:6px">
+    <code-block id="byid" lang="csharp" cls="sm" title="Data/MyList.cs · class MyList&lt;T&gt;">
+public T? GetById(Guid id)
+{
+    for (int i = 0; i < Count; i++)
+    {
+        if (items[i].Id == id)     // ❌ CS1061
+        {
+            return items[i];
+        }
+    }
+    return null;                   // ❌ CS0403
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:18px">შეკვეთას 21-ზე პროდუქტს <b>id-ით</b> მივაბამთ — <code class="i">GetById</code> გვჭირდება</div>
+      <i class="codestep" data-for="byid" data-lines="5"></i>
+      <div class="problem step" data-with style="display:block;font-size:18px"><code class="i">T</code> შეიძლება <code class="i">int</code> იყოს, <code class="i">string</code>… — <b>Id</b> ყველას არ აქვს</div>
+      <i class="codestep" data-for="byid" data-lines="10"></i>
+      <div class="problem step" data-with style="display:block;font-size:18px"><code class="i">int</code> ვერ იქნება <code class="i">null</code> — ამიტომ <code class="i">T</code>-ზე null <b>აკრძალულია</b></div>
+      <div class="solve step" style="display:block;font-size:18px">უნდა ვუთხრათ: „T ყოველთვის <b>ისეთი კლასია, რომელსაც Id აქვს</b>“</div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 4 · Entity და where
+
+id-ით ძებნა — და რას „იცის“ T.
+
+### 💥 პრობლემა: GetById — T-მ არაფერი იცის
+
+```csharp Data/MyList.cs · class MyList<T>
+public T? GetById(Guid id)
+{
+    for (int i = 0; i < Count; i++)
+    {
+        if (items[i].Id == id)     // ❌ CS1061
+        {
+            return items[i];
+        }
+    }
+    return null;                   // ❌ CS0403
+}
+```
+
+21-ე ლექციაზე შეკვეთას პროდუქტს id-ით მივაბამთ, ამიტომ `GetById` გვჭირდება. მაგრამ:
+
+- `items[i].Id` — შეცდომა CS1061: `T` შეიძლება `int` იყოს ან `string` — `Id` ყველას არ აქვს. კომპილატორმა არ იცის, რა იქნება `T`.
+- `return null` — შეცდომა CS0403: `T` შეიძლება `int` იყოს, `int` კი null ვერ იქნება.
+
+უნდა ვუთხრათ კომპილატორს: „`T` ყოველთვის ისეთი კლასია, რომელსაც `Id` აქვს“.
+  </aside>
+</section>
+<section class="slide" data-section="4 · where">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Models/Entity.cs</div>
+  <h2>საერთო მშობელი — <span class="grad">Entity</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.05fr;gap:24px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:14px">
+      <code-block id="entity" lang="csharp" cls="sm" title="Models/Entity.cs">
+namespace Shop.Models
+{
+    internal abstract class Entity
+    {
+        public Guid Id { get; private set; } = Guid.NewGuid();
+    }
+}
+      </code-block>
+      <code-block id="inherit" lang="csharp" cls="xs" title="Product.cs · Order.cs">
+internal class Product : Entity
+{
+    // Id და Guid.NewGuid() აქ აღარ წერია
+}
+
+internal class Order : Entity { ... }
+      </code-block>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:18px"><code class="i">Product</code>-საც და <code class="i">Order</code>-საც <b>ერთი და იგივე</b> Id აქვს — ისევ copy-paste</div>
+      <i class="codestep" data-for="entity" data-lines="3"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:18px"><code class="i">abstract</code> (13) — „უბრალოდ Entity“ არ არსებობს, მხოლოდ პროდუქტი, შეკვეთა…</div>
+      <i class="codestep" data-for="entity" data-lines="5"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px"><code class="i">= Guid.NewGuid()</code> — id <b>დაბადებისას</b>, ყველა შვილისთვის</div>
+      <div class="solve step" style="display:block;font-size:18px">22-ზე <code class="i">User : Entity</code> — და id <b>თავისით</b> ექნება</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ საერთო მშობელი — Entity
+
+```csharp Models/Entity.cs
+namespace Shop.Models
+{
+    internal abstract class Entity
+    {
+        public Guid Id { get; private set; } = Guid.NewGuid();
+    }
+}
+```
+
+```csharp Product.cs · Order.cs
+internal class Product : Entity
+{
+    // Id და Guid.NewGuid() აქ აღარ წერია
+}
+
+internal class Order : Entity { ... }
+```
+
+- `Product`-საც და `Order`-საც ერთი და იგივე `Id` ჰქონდა — ესეც copy-paste იყო. საერთოს მშობელში ვიტანთ (09 · მემკვიდრეობა).
+- `abstract` (13) — „უბრალოდ Entity“ არ არსებობს: ყოველთვის პროდუქტია, შეკვეთა ან მომხმარებელი.
+- `= Guid.NewGuid()` — id ობიექტის შექმნისას ენიჭება, ყველა შვილს.
+- 22-ე ლექციაზე `User : Entity` — და id თავისით ექნება.
+
+```terms
+Entity — ობიექტი, რომელსაც საკუთარი id აქვს და ბაზაში ინახება
+```
+  </aside>
+</section>
+<section class="slide" data-section="4 · where">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · constraint</div>
+  <h2><span class="grad">where T : Entity</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:24px;align-items:start;margin-top:6px">
+    <code-block id="where" lang="csharp" cls="xs" title="Data/MyList.cs">
+internal class MyList<T> where T : Entity
+{
+    // ... items, Count, Add — იგივე
+
+    public T? Get(int index)
+    {
+        if (index < 0 || index >= Count) return null;
+        return items[index];
+    }
+
+    public T? GetById(Guid id)
+    {
+        for (int i = 0; i < Count; i++)
+        {
+            if (items[i].Id == id) return items[i];
+        }
+        return null;
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="where" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">where</code> — <b>შეზღუდვა</b> (constraint): T მხოლოდ <code class="i">Entity</code> ან მისი შვილი</div>
+      <i class="codestep" data-for="where" data-lines="14"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px">ახლა კომპილატორმა <b>იცის</b>: ყველა T-ს აქვს <code class="i">Id</code></div>
+      <i class="codestep" data-for="where" data-lines="5-9"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:18px">T — კლასია, ამიტომ <code class="i">T?</code> და <code class="i">null</code> — <b>შეიძლება</b>. Get-იც დაცულია</div>
+      <div class="callout step" style="--a:var(--red);font-size:17px"><code class="i">new MyList&lt;string&gt;()</code> → ❌ string <b>არ არის</b> Entity</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ where T : Entity
+
+```csharp Data/MyList.cs
+internal class MyList<T> where T : Entity
+{
+    // ... items, Count, Add — იგივე
+
+    public T? Get(int index)
+    {
+        if (index < 0 || index >= Count) return null;
+        return items[index];
+    }
+
+    public T? GetById(Guid id)
+    {
+        for (int i = 0; i < Count; i++)
+        {
+            if (items[i].Id == id) return items[i];
+        }
+        return null;
+    }
+}
+```
+
+- `where T : Entity` — **შეზღუდვა** (constraint): `T` შეიძლება იყოს მხოლოდ `Entity` ან მისი შვილი.
+- სანაცვლოდ კომპილატორმა იცის, რომ ყველა `T`-ს აქვს `Id` — `items[i].Id` აღარ არის შეცდომა.
+- `T` ახლა ყოველთვის კლასია, ამიტომ `T?` და `return null` დაშვებულია. `Get`-იც დაცულია, როგორც 18-ზე.
+- `new MyList<string>()` — შეცდომა: `string` `Entity` არ არის.
+
+```terms
+constraint (where) — შეზღუდვა: რა ტიპი შეიძლება იყოს T
+```
+  </aside>
+</section>
+
+<section class="slide" data-section="5 · generic მეთოდი">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Services/ConsoleHelper.cs</div>
+  <h2>„აირჩიე ნომრით“ — <span class="grad">ნებისმიერი სიიდან</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:24px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:14px">
+      <code-block id="pick" lang="csharp" cls="xs" title="Services/ConsoleHelper.cs">
+internal static class ConsoleHelper
+{
+    public static T? Pick<T>(MyList<T> list, string title) where T : Entity
+    {
+        Console.Write($"\n{title} ნომერი: ");
+        int.TryParse(Console.ReadLine(), out int number);
+        return list.Get(number - 1);
+    }
+}
+      </code-block>
+      <code-block id="pickuse" lang="csharp" cls="xs" title="ProductService.cs · Sell">
+Product? product = ConsoleHelper.Pick(Database.Products, "პროდუქტის");
+// 21-ზე: Order? order = ConsoleHelper.Pick(Database.Orders, "შეკვეთის");
+      </code-block>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:18px"><code class="i">Sell</code>-ში ნომრის წაკითხვა — 21-ზე შეკვეთებსაც <b>იგივე</b> დასჭირდება</div>
+      <i class="codestep" data-for="pick" data-lines="3"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:18px"><code class="i">Pick&lt;T&gt;</code> — <code class="i">&lt;T&gt;</code> <b>მეთოდის სახელის შემდეგ</b>: კლასი ჩვეულებრივია, მეთოდია generic</div>
+      <div class="callout step" style="--a:var(--pink);font-size:18px"><code class="i">where</code> აქაც: <code class="i">MyList&lt;T&gt;</code> სხვას <b>არ იღებს</b></div>
+      <div class="solve step" style="display:block;font-size:18px"><code class="i">&lt;Product&gt;</code> არ დაგვიწერია — კომპილატორი <b>თვითონ</b> ხვდება სიიდან</div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 5 · generic მეთოდი
+
+არა მთელი კლასი — მხოლოდ ერთი მეთოდი.
+
+### ⌨️ generic მეთოდი: „აირჩიე ნომრით“ ნებისმიერი სიიდან
+
+```csharp Services/ConsoleHelper.cs
+internal static class ConsoleHelper
+{
+    public static T? Pick<T>(MyList<T> list, string title) where T : Entity
+    {
+        Console.Write($"\n{title} ნომერი: ");
+        int.TryParse(Console.ReadLine(), out int number);
+        return list.Get(number - 1);
+    }
+}
+```
+
+```csharp ProductService.cs · Sell
+Product? product = ConsoleHelper.Pick(Database.Products, "პროდუქტის");
+// 21-ზე: Order? order = ConsoleHelper.Pick(Database.Orders, "შეკვეთის");
+```
+
+- `Sell`-ში ნომრის წაკითხვა და ელემენტის ამოღება 21-ე ლექციაზე შეკვეთებსაც დასჭირდება — ვწერთ ერთხელ.
+- `Pick<T>` — `<T>` მეთოდის სახელის შემდეგაა: კლასი ჩვეულებრივი (static) კლასია, generic მხოლოდ მეთოდია.
+- `where T : Entity` აქაც საჭიროა: `MyList<T>` სხვა ტიპს არ იღებს.
+- `ConsoleHelper.Pick<Product>(...)` შეგვეძლო დაგვეწერა, მაგრამ კომპილატორი ტიპს თვითონ ხვდება არგუმენტიდან: `MyList<Product>` → `T` = `Product`.
+
+```terms
+generic მეთოდი — მეთოდი საკუთარი ტიპის პარამეტრით: Pick<T>(...)
+type inference — კომპილატორი T-ს არგუმენტებიდან თვითონ ადგენს
+```
+  </aside>
+</section>
+
+<section class="slide" data-section="6 · Shop">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Database და სერვისი</div>
+  <h2>ბაზა — <span class="grad">ორი სია</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:14px">
+      <code-block id="db" lang="csharp" cls="xs" title="Data/Database.cs">
+internal static class Database
+{
+    public static MyList<Product> Products { get; private set; } = new MyList<Product>();
+    public static MyList<Order> Orders { get; private set; } = new MyList<Order>();
+}
+      </code-block>
+      <code-block id="svc" lang="csharp" cls="xs" title="ProductService.cs · ShowAll">
+Console.WriteLine($"\n📦 პროდუქტები ({Database.Products.Count})");
+for (int i = 0; i < Database.Products.Count; i++)
+{
+    Product? p = Database.Products.Get(i);
+    if (p == null) continue;
+    // ... ბეჭდვა იგივეა
+}
+      </code-block>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:18px"><code class="i">AddProduct</code> / <code class="i">GetProduct</code> აღარ არის — ეს ახლა <b>სიის</b> საქმეა</div>
+      <div class="callout step" style="--a:var(--asp);font-size:18px"><code class="i">Orders</code> — მზადაა. 21-ზე კალათა მასში <b>ჩაწერს</b></div>
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console · 150 ტესტ-პროდუქტი</span></div><div class="body" style="font-size:15px">📦 პროდუქტები (154)<br>1. ლეპტოპი 🆕 · 1899 ₾ …<br>…<br><span class="g">154. ტესტი 150 🆕 · 1 ₾ (დღგ-ით 1.18 ₾)</span></div></div>
+      <div class="solve step" style="display:block;font-size:18px">4 → 8 → 16 → … → 256: სია <b>თვითონ</b> გაიზარდა</div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 6 · Shop — ახალ სიებზე
+
+Database, სერვისი, ტესტი 150 პროდუქტით.
+
+### ⌨️ ბაზა — ორი სია
+
+```csharp Data/Database.cs
+internal static class Database
+{
+    public static MyList<Product> Products { get; private set; } = new MyList<Product>();
+    public static MyList<Order> Orders { get; private set; } = new MyList<Order>();
+}
+```
+
+```csharp ProductService.cs · ShowAll
+Console.WriteLine($"\n📦 პროდუქტები ({Database.Products.Count})");
+for (int i = 0; i < Database.Products.Count; i++)
+{
+    Product? p = Database.Products.Get(i);
+    if (p == null) continue;
+    // ... ბეჭდვა იგივეა
+}
+```
+
+- `AddProduct` / `GetProduct` აღარ გვჭირდება — დამატება და ამოღება ახლა სიის საქმეა: `Database.Products.Add(...)`, `Database.Products.Get(i)`.
+- `Orders` მზადაა: 21-ე ლექციაზე კალათა მასში ჩაწერს შეკვეთებს.
+- 150 ტესტ-პროდუქტი: სია თვითონ გაიზარდა 4 → 8 → 16 → … → 256.
+  </aside>
+</section>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker">❓ შევამოწმოთ · ერთად</div>
+  <h2>დაკომპილირდება <span class="grad">თუ არა</span>?</h2>
+  <div class="grid3" style="gap:16px;margin-top:14px"><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">A · new MyList&lt;Order&gt;()</p><p class="step c-mvc b" style="margin-top:8px">✅ Order : Entity</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">B · new MyList&lt;int&gt;()</p><p class="step c-red b" style="margin-top:8px">❌ int არ არის Entity</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">C · products.Add(new Order(id))</p><p class="step c-red b" style="margin-top:8px">❌ ელოდება Product-ს</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">D · Product? p = products.GetById(id);</p><p class="step c-mvc b" style="margin-top:8px">✅ ვერ იპოვა → null</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">E · new Entity()</p><p class="step c-red b" style="margin-top:8px">❌ abstract</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">F · ConsoleHelper.Pick(Database.Orders, "შეკვეთის")</p><p class="step c-mvc b" style="margin-top:8px">✅ T = Order — თვითონ</p></div></div>
+  <aside class="study">
+### ❓ დაკომპილირდება თუ არა?
+
+```check
+? A — `new MyList<Order>()`
+= ✅ — Order : Entity
+? B — `new MyList<int>()`
+= ❌ — int არ არის Entity
+? C — `products.Add(new Order(id))`
+= ❌ — MyList<Product> ელოდება Product-ს
+? D — `Product? p = products.GetById(id);`
+= ✅ — ვერ იპოვა → null
+? E — `new Entity()`
+= ❌ — abstract კლასის ობიექტს ვერ შექმნი
+? F — `ConsoleHelper.Pick(Database.Orders, "შეკვეთის")`
+= ✅ — T = Order, კომპილატორი თვითონ ხვდება
+```
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">დაწერე ერთხელ —<br><span class="grad">გამოიყენე ყველგან</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>ზრდა: ორჯერ დიდი მასივი + კოპირება</li><li><code class="i">MyList&lt;T&gt;</code> — ტიპი პარამეტრად, cast-ის გარეშე</li><li><code class="i">where T : Entity</code> — T-მ „იცის“ <code class="i">Id</code>, შეუძლია <code class="i">null</code></li><li>generic მეთოდი: <code class="i">Pick&lt;T&gt;(...)</code></li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">📚 <b>კოლექციები</b>: რაც დღეს დავწერეთ, .NET-ს უკვე აქვს — <code class="i">List&lt;T&gt;</code>, <code class="i">Dictionary</code>. და კალათა!</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🧩</div>
+  <aside class="study">
+## შეჯამება · დაწერე ერთხელ — გამოიყენე ყველგან
+
+**დაიმახსოვრე:**
+
+1. მასივის ზომა ფიქსირებულია. „ზრდა“ — ორჯერ დიდი მასივი, ძველის კოპირება, ჩანაცვლება. `Count` — რამდენია ჩადებული, `Length` — რამდენი ადგილია.
+2. ერთნაირი კლასები სხვადასხვა ტიპისთვის — copy-paste. `object` ყველაფერს იღებს, მაგრამ ტიპის დაცვა იკარგება (cast, `InvalidCastException`).
+3. **generic კლასი** `MyList<T>` — ტიპი პარამეტრად: `MyList<Product>`, `MyList<Order>`. კომპილატორი ტიპს ამოწმებს, cast არ სჭირდება.
+4. **`where T : Entity`** — შეზღუდვა: T მხოლოდ `Entity` ან მისი შვილი. სანაცვლოდ კლასში შეგვიძლია `item.Id` და `return null`.
+5. **`Entity`** — abstract მშობელი `Guid Id`-ით: საერთო კოდი ერთ ადგილას.
+6. **generic მეთოდი** `Pick<T>(...)` — T-ს კომპილატორი არგუმენტიდან ხვდება.
+
+### ⏭️ შემდეგ
+
+📚 კოლექციები: რაც დღეს დავწერეთ, .NET-ს უკვე აქვს — `List<T>`, `Dictionary`. და კალათა!
+
+### 📸 TS → C# · Generics
+
+| TypeScript | C# | |
+|---|---|---|
+| `class MyList<T> { }` | `class MyList<T> { }` | generic კლასი |
+| `function pick<T>(list: T[])` | `T? Pick<T>(MyList<T> list)` | generic მეთოდი |
+| `<T extends Entity>` | `where T : Entity` | შეზღუდვა |
+| `const xs: Product[] = []; xs.push(p)` | `MyList<Product>` — 21-ზე `List<Product>` | ზრდადი სია |
+| `any` | `object` | „ყველაფერი“ — ტიპის დაცვის გარეშე |
+  </aside>
+</section>
+<lecture-homework/>

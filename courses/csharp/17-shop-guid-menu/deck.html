@@ -1,0 +1,512 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     C# · ლექცია 17 — Shop იწყება: დაგეგმვა → პროექტი → static → enum → Guid → მენიუ
+     ========================================================= -->
+<!-- TITLE -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:900px">
+    <div class="kicker in" style="color:var(--net)">C# · ლექცია 17</div>
+    <h1 class="in" style="--d:.15s">Shop<br><span class="grad">ცოცხლდება</span></h1>
+    <p class="lead in mt" style="--d:.35s"><code class="i">Guid</code> id-სთვის, <code class="i">Database</code>, სერვისი და პირველი მენიუ 🛒</p>
+  </div>
+  <div class="abs in" style="--d:.4s;right:140px;top:250px;font-size:150px">🆔</div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+<section class="slide" data-section="4 · Guid">
+  <div class="kicker c-red">💥 პრობლემა კოდში · id-ის დათვლა</div>
+  <h2>id <span class="c-red">მთვლელით</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:26px;align-items:start;margin-top:6px">
+    <code-block id="counter" lang="csharp" cls="sm" title="Product.cs · ცუდი ვარიანტი">
+private static int nextId = 1;
+
+public int Id { get; private set; }
+
+public Product(string name)
+{
+    Id = nextId;
+    nextId++;
+    Name = name;
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--asp);font-size:18px">static მთვლელი — ერთი ყველასთვის. <b>ამ გაშვებაში</b> მუშაობს: 1, 2, 3…</div>
+      <div class="problem step" style="display:block;font-size:19px">28-ზე პროდუქტებს <b>ფაილში</b> შევინახავთ. პროგრამა თავიდან ჩაირთო — <code class="i">nextId</code> ისევ <b>1</b>-ია</div>
+      <div class="problem step" style="display:block;font-size:19px">ახალი პროდუქტი იღებს id 1-ს — ფაილში <b>უკვე არის</b> id 1. ორი პროდუქტი ერთი id-ით</div>
+      <div class="solve step" style="display:block;font-size:19px">გვინდა id, რომელიც <b>არავის ახსოვს</b> და მაინც არასდროს მეორდება</div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 4 · Guid
+
+id, რომელსაც არ ითვლი და რომელიც არასდროს მეორდება.
+
+### 💥 პრობლემა: id მთვლელით
+
+```csharp Product.cs · ცუდი ვარიანტი
+private static int nextId = 1;
+
+public int Id { get; private set; }
+
+public Product(string name)
+{
+    Id = nextId;
+    nextId++;
+    Name = name;
+}
+```
+
+- static მთვლელი ერთია ყველა პროდუქტისთვის — ამ გაშვებაში მუშაობს: 1, 2, 3…
+- 28-ე ლექციაზე პროდუქტებს ფაილში შევინახავთ. პროგრამა თავიდან ჩაირთო — `nextId` ისევ 1-ია.
+- ახალი პროდუქტი id 1-ს იღებს, ფაილში კი id 1 უკვე არის: ორი პროდუქტი ერთი id-ით.
+
+გვინდა id, რომელიც არავის „ახსოვს“ და მაინც არასდროს მეორდება.
+  </aside>
+</section>
+<section class="slide" data-section="4 · Guid">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Product.cs</div>
+  <h2><span class="grad">Guid.NewGuid()</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:24px;align-items:start;margin-top:6px">
+    <code-block id="guid" lang="csharp" cls="sm" title="Models/Product.cs · class Product">
+public Guid Id { get; private set; }
+
+public Product(string name, decimal price, int stock, Category category)
+{
+    Id = Guid.NewGuid();
+    Name = name;
+    Price = price;
+    Stock = stock;
+    Category = category;
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="guid" data-lines="5"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">Guid.NewGuid()</code> — static მეთოდი, ყოველ ჯერზე <b>ახალ</b> id-ს აბრუნებს</div>
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body" style="font-size:16px">3f2b8c1e-9a4d-4b7f-8e21-6c0d5a9f1b33<br>a71c04d2-5e8b-41f6-9c3a-2b7e8d6f0a15</div></div>
+      <div class="callout step" style="--a:var(--asp);font-size:18px">128 ბიტი — დამთხვევის შანსი <b>პრაქტიკულად ნულია</b>, მსოფლიოს ყველა კომპიუტერზეც</div>
+      <div class="callout step" style="--a:var(--pink);font-size:18px"><code class="i">private set</code> — id დაბადებისას ენიჭება და <b>აღარასდროს</b> იცვლება</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Guid.NewGuid()
+
+```csharp Models/Product.cs · class Product
+public Guid Id { get; private set; }
+
+public Product(string name, decimal price, int stock, Category category)
+{
+    Id = Guid.NewGuid();
+    Name = name;
+    Price = price;
+    Stock = stock;
+    Category = category;
+}
+```
+
+- `Guid.NewGuid()` — static მეთოდი, რომელიც ყოველ ჯერზე ახალ id-ს აბრუნებს, მაგალითად `3f2b8c1e-9a4d-4b7f-8e21-6c0d5a9f1b33`.
+- Guid 128 ბიტიანი რიცხვია. ორი ერთნაირის მიღების შანსი პრაქტიკულად ნულია — მსოფლიოს ყველა კომპიუტერზეც კი. ამიტომ მთვლელი აღარ გვჭირდება.
+- `private set` — id ობიექტის შექმნისას ენიჭება და აღარასდროს იცვლება.
+
+```terms
+Guid — 128-ბიტიანი უნიკალური იდენტიფიკატორი; Guid.NewGuid() ქმნის ახალს
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · Guid">
+  <div class="kicker c-mvc">🛠 პრაქტიკა 1 · ~10 წუთი · თქვენ წერთ</div>
+  <h2>შეკვეთასაც — <span class="grad">Guid</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:28px;align-items:start;margin-top:10px">
+    <div class="col" style="gap:12px">
+      <div class="card accent" style="--a:var(--mvc);padding:16px 20px"><p style="font-size:20px;line-height:1.5"><code class="i">Models/Order.cs</code>: <code class="i">Guid Id</code> და <code class="i">Guid UserId</code> (<code class="i">private set</code>), <code class="i">OrderStatus Status</code>. კონსტრუქტორი <code class="i">Order(Guid userId)</code>:</p></div>
+      <ul class="check"><li class="step"><code class="i">Id = Guid.NewGuid()</code>, <code class="i">Status = OrderStatus.Pending</code></li><li class="step">Program.cs-ში ორი შეკვეთა და ორივეს <code class="i">Id</code> და სტატუსი</li><li class="step">⭐ <code class="i">Guid.Empty</code> — როგორ გამოიყურება?</li></ul>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="solve step" style="display:block;font-size:19px">✓ მზადაა, როცა: ორ შეკვეთას სხვადასხვა Id აქვს, სტატუსი — Pending</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">ვინც ადრე მორჩა — ⭐ ნაწილი. მერე ერთად ვნახავთ ერთ-ორ ამოხსნას</div>
+    </div>
+  </div>
+  <aside class="study">
+### 🛠 პრაქტიკა 1 · შეკვეთასაც — Guid
+
+`Models/Order.cs`: `Guid Id` და `Guid UserId` (`private set`), `OrderStatus Status`. კონსტრუქტორი `Order(Guid userId)`: `Id = Guid.NewGuid()`, `Status = OrderStatus.Pending`. Program.cs-ში შექმენი ორი შეკვეთა და დაბეჭდე ორივეს `Id` და სტატუსი. ⭐ დაბეჭდე `Guid.Empty` — როგორ გამოიყურება?
+  </aside>
+</section>
+<section class="slide" data-section="6 · მენიუ">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Data/Database.cs</div>
+  <h2>ერთი მაღაზია — <span class="grad">ერთი ბაზა</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:24px;align-items:start;margin-top:6px">
+    <code-block id="db" lang="csharp" cls="xs" title="Data/Database.cs">
+using Shop.Models;
+
+namespace Shop.Data
+{
+    internal static class Database
+    {
+        private static Product[] products = new Product[100];
+        public static int ProductCount { get; private set; }
+
+        public static void AddProduct(Product product)
+        {
+            products[ProductCount] = product;
+            ProductCount++;
+        }
+
+        public static Product GetProduct(int index)
+        {
+            return products[index];
+        }
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="db" data-lines="5"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:18px">static — პროდუქტების სია <b>ერთია</b> მთელი პროგრამისთვის</div>
+      <i class="codestep" data-for="db" data-lines="7-8"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px">მასივი <b>დამალულია</b> (08 · ინკაფსულაცია). <code class="i">ProductCount</code> — რამდენი ადგილია დაკავებული</div>
+      <i class="codestep" data-for="db" data-lines="10-14"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px">ახალი პროდუქტი — <b>შემდეგ თავისუფალ</b> ადგილზე</div>
+      <div class="problem step" style="display:block;font-size:17px">101-ე პროდუქტი? 💥 მასივი სავსეა. ამ პრობლემას <b>20–21</b>-ზე მოვაგვარებთ</div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 6 · Shop ცოცხლდება
+
+მონაცემი, სერვისი და მენიუ.
+
+### ⌨️ Data/Database.cs: ერთი მაღაზია — ერთი ბაზა
+
+```csharp Data/Database.cs
+using Shop.Models;
+
+namespace Shop.Data
+{
+    internal static class Database
+    {
+        private static Product[] products = new Product[100];
+        public static int ProductCount { get; private set; }
+
+        public static void AddProduct(Product product)
+        {
+            products[ProductCount] = product;
+            ProductCount++;
+        }
+
+        public static Product GetProduct(int index)
+        {
+            return products[index];
+        }
+    }
+}
+```
+
+- `static` — პროდუქტების სია ერთია მთელი პროგრამისთვის: მენიუც და სერვისიც ერთსა და იმავე მონაცემს ხედავს.
+- მასივი `private`-ია (ინკაფსულაცია): გარედან მხოლოდ `AddProduct` და `GetProduct`.
+- `ProductCount` — რამდენი ადგილია დაკავებული. ახალი პროდუქტი შემდეგ თავისუფალ ადგილზე იწერება.
+- 101-ე პროდუქტი? მასივი სავსეა და პროგრამა ვარდება. ამ პრობლემას 20–21 ლექციებზე მოვაგვარებთ.
+  </aside>
+</section>
+<section class="slide" data-section="6 · მენიუ">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Services/ProductService.cs</div>
+  <h2>სერვისი: <span class="grad">ნახვა და დამატება</span></h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <code-block id="svc" lang="csharp" cls="xs" title="Services/ProductService.cs · class ProductService">
+public void ShowAll()
+{
+    Console.WriteLine("\n📦 პროდუქტები");
+    for (int i = 0; i < Database.ProductCount; i++)
+    {
+        Product p = Database.GetProduct(i);
+        Console.WriteLine($"{i + 1}. {p.Name} · {p.Price} ₾ (დღგ-ით {ShopSettings.WithTax(p.Price)} ₾)");
+        Console.WriteLine($"   {CategoryName(p.Category)} · მარაგი {p.Stock}");
+    }
+}
+
+public void Add()
+{
+    Console.Write("სახელი: ");
+    string name = Console.ReadLine();
+    Console.Write("ფასი: ");
+    decimal price = decimal.Parse(Console.ReadLine());
+    Console.Write("მარაგი: ");
+    int stock = int.Parse(Console.ReadLine());
+
+    Console.WriteLine("კატეგორია: 1. ელექტრონიკა  2. წიგნები  3. ტანსაცმელი  4. საკვები");
+    int number = int.Parse(Console.ReadLine());
+    if (number < 1 || number > 4)
+    {
+        Console.WriteLine("❌ ასეთი კატეგორია არ არსებობს");
+        return;
+    }
+
+    Product product = new Product(name, price, stock, (Category)number);
+    Database.AddProduct(product);
+    Console.WriteLine($"✅ დაემატა: {product.Name} · id {product.Id}");
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px">მეთოდები <b>პარამეტრებს არ იღებს</b>: შეყვანა და გამოტანა სერვისის შიგნითაა. მენიუ უბრალოდ იძახებს</div>
+      <i class="codestep" data-for="svc" data-lines="6-8"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px">ორ ხაზში დღევანდელი თემები: დღგ <b>static</b>-ით, <b>enum</b> ქართულად</div>
+      <i class="codestep" data-for="svc" data-lines="21-28"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:17px">ჯერ <b>ვამოწმებთ</b> ნომერს, მერე — <code class="i">(Category)number</code></div>
+      <div class="problem step" style="display:block;font-size:16px">ფასში „აბც“? <code class="i">Parse</code> ვარდება 💥 — ეს <b>15</b>-ის თემაა</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ProductService: ნახვა და დამატება
+
+```csharp Services/ProductService.cs · class ProductService
+public void ShowAll()
+{
+    Console.WriteLine("\n📦 პროდუქტები");
+    for (int i = 0; i < Database.ProductCount; i++)
+    {
+        Product p = Database.GetProduct(i);
+        Console.WriteLine($"{i + 1}. {p.Name} · {p.Price} ₾ (დღგ-ით {ShopSettings.WithTax(p.Price)} ₾)");
+        Console.WriteLine($"   {CategoryName(p.Category)} · მარაგი {p.Stock}");
+    }
+}
+
+public void Add()
+{
+    Console.Write("სახელი: ");
+    string name = Console.ReadLine();
+    Console.Write("ფასი: ");
+    decimal price = decimal.Parse(Console.ReadLine());
+    Console.Write("მარაგი: ");
+    int stock = int.Parse(Console.ReadLine());
+
+    Console.WriteLine("კატეგორია: 1. ელექტრონიკა  2. წიგნები  3. ტანსაცმელი  4. საკვები");
+    int number = int.Parse(Console.ReadLine());
+    if (number < 1 || number > 4)
+    {
+        Console.WriteLine("❌ ასეთი კატეგორია არ არსებობს");
+        return;
+    }
+
+    Product product = new Product(name, price, stock, (Category)number);
+    Database.AddProduct(product);
+    Console.WriteLine($"✅ დაემატა: {product.Name} · id {product.Id}");
+}
+```
+
+- სერვისის მეთოდები პარამეტრებს არ იღებს და არაფერს აბრუნებს: შეყვანა და გამოტანა სერვისის შიგნითაა, მენიუ მხოლოდ იძახებს.
+- `ShowAll`-ში დღევანდელი თემებია: დღგ (`static`), კატეგორია ქართულად (`enum` + switch expression).
+- `Add`: ჯერ ვამოწმებთ კატეგორიის ნომერს (1–4), მერე ვაკეთებთ cast-ს `(Category)number`.
+- ფასის ნაცვლად „აბც“ თუ შეიყვანე, `Parse` პროგრამას აგდებს. ამას 18-ე ლექციაზე მოვაგვარებთ.
+
+```note
+`Console.ReadLine()`-ზე Visual Studio ყვითელ ხაზს აჩვენებს. ეს nullable-ის გაფრთხილებაა: ისიც 19-ე ლექციის თემაა.
+```
+  </aside>
+</section>
+<section class="slide" data-section="6 · მენიუ">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Program.cs</div>
+  <h2>მენიუ — <span class="grad">Shop მუშაობს</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <code-block id="prog" lang="csharp" cls="xs" title="Program.cs">
+using Shop;
+using Shop.Data;
+using Shop.Enums;
+using Shop.Models;
+using Shop.Services;
+
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+Database.AddProduct(new Product("ლეპტოპი", 1899m, 5, Category.Electronics));
+Database.AddProduct(new Product("C# წიგნი", 45m, 12, Category.Books));
+Database.AddProduct(new Product("ჰუდი", 79.90m, 8, Category.Clothing));
+Database.AddProduct(new Product("ყავა 1 კგ", 32m, 20, Category.Food));
+
+ProductService productService = new ProductService();
+
+Console.WriteLine("🛒 Shop");
+
+while (true)
+{
+    Console.WriteLine("\n1. პროდუქტები  2. დამატება  0. გასვლა");
+    Console.Write("> ");
+    string choice = Console.ReadLine();
+
+    if (choice == "0") break;
+
+    switch (choice)
+    {
+        case "1": productService.ShowAll(); break;
+        case "2": productService.Add(); break;
+        default: Console.WriteLine("❌ ასეთი პუნქტი არ არის"); break;
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="prog" data-lines="1-5"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:17px">ყოველი საქაღალდე — თავისი <code class="i">using</code></div>
+      <i class="codestep" data-for="prog" data-lines="9-12"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px">4 მზა პროდუქტი — რომ ცარიელი მაღაზიით არ დავიწყოთ</div>
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body" style="font-size:14px">🛒 Shop<br><br>1. პროდუქტები  2. დამატება  0. გასვლა<br>&gt; 1<br><br>📦 პროდუქტები<br>1. ლეპტოპი · 1899 ₾ (დღგ-ით 2240.82 ₾)<br>&nbsp;&nbsp;&nbsp;💻 ელექტრონიკა · მარაგი 5<br>2. C# წიგნი · 45 ₾ (დღგ-ით 53.10 ₾)<br>&nbsp;&nbsp;&nbsp;📚 წიგნები · მარაგი 12<br>…</div></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Program.cs: მენიუ
+
+```csharp Program.cs
+using Shop;
+using Shop.Data;
+using Shop.Enums;
+using Shop.Models;
+using Shop.Services;
+
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+Database.AddProduct(new Product("ლეპტოპი", 1899m, 5, Category.Electronics));
+Database.AddProduct(new Product("C# წიგნი", 45m, 12, Category.Books));
+Database.AddProduct(new Product("ჰუდი", 79.90m, 8, Category.Clothing));
+Database.AddProduct(new Product("ყავა 1 კგ", 32m, 20, Category.Food));
+
+ProductService productService = new ProductService();
+
+Console.WriteLine("🛒 Shop");
+
+while (true)
+{
+    Console.WriteLine("\n1. პროდუქტები  2. დამატება  0. გასვლა");
+    Console.Write("> ");
+    string choice = Console.ReadLine();
+
+    if (choice == "0") break;
+
+    switch (choice)
+    {
+        case "1": productService.ShowAll(); break;
+        case "2": productService.Add(); break;
+        default: Console.WriteLine("❌ ასეთი პუნქტი არ არის"); break;
+    }
+}
+```
+
+- ყოველი საქაღალდის კლასებისთვის — თავისი `using`.
+- 4 მზა პროდუქტი, რომ ცარიელი მაღაზიით არ დავიწყოთ.
+- მენიუ: `while (true)` + `switch`. Program.cs მხოლოდ იძახებს სერვისს — ლოგიკა სერვისშია.
+  </aside>
+</section>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker">❓ შევამოწმოთ · ერთად</div>
+  <h2>რა <span class="grad">ჯობია</span>?</h2>
+  <div class="grid3" style="gap:16px;margin-top:14px"><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">A · მინიმალური შეკვეთის თანხა (30 ₾)</p><p class="step c-mvc b" style="margin-top:8px">static ველი ShopSettings-ში</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">B · მომხმარებლის როლი: Admin / Customer</p><p class="step c-mvc b" style="margin-top:8px">enum Role</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">C · პროდუქტის ფასი</p><p class="step c-mvc b" style="margin-top:8px">ჩვეულებრივი property — ყველას თავისი</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">D · მომხმარებლის id</p><p class="step c-mvc b" style="margin-top:8px">Guid, Guid.NewGuid()</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">E · შეკვეთის სტატუსი: ახალი / გაგზავნილი / მიტანილი</p><p class="step c-mvc b" style="margin-top:8px">enum OrderStatus</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">F · ფასი დღგ-ით: WithTax(price)</p><p class="step c-mvc b" style="margin-top:8px">static მეთოდი — ობიექტი არ სჭირდება</p></div></div>
+  <aside class="study">
+### ❓ რა ჯობია?
+
+```check
+? A — მინიმალური შეკვეთის თანხა (30 ₾)
+= static ველი ShopSettings-ში — ერთია მთელი მაღაზიისთვის
+? B — მომხმარებლის როლი: Admin / Customer
+= enum Role — მხოლოდ ორი შესაძლო მნიშვნელობა
+? C — პროდუქტის ფასი
+= ჩვეულებრივი property — ყველა პროდუქტს თავისი ფასი აქვს
+? D — მომხმარებლის id
+= Guid — Guid.NewGuid() კონსტრუქტორში
+? E — შეკვეთის სტატუსი: ახალი / გაგზავნილი / მიტანილი
+= enum OrderStatus — სტრინგის ნაცვლად, შეცდომა ტექსტში აღარ მოხდება
+? F — ფასი დღგ-ით: WithTax(price)
+= static მეთოდი ShopSettings-ში — ობიექტი არ სჭირდება
+```
+  </aside>
+</section>
+<lecture-classwork/>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker">📸 სურათი გადაუღეთ</div>
+  <h2>TS <span class="muted">→</span> C# · <span class="grad">დღევანდელი თემები</span></h2>
+  <table class="t" style="font-size:19px;margin-top:6px">
+    <tr><th style="width:38%">TypeScript</th><th style="width:42%">C#</th><th></th></tr>
+    <tr><td class="mono">static taxRate = 0.18;</td><td class="mono">public static decimal TaxRate = 0.18m;</td><td>static ველი</td></tr>
+    <tr><td class="mono">enum OrderStatus { Pending, Paid }</td><td class="mono">enum OrderStatus { Pending, Paid }</td><td>თითქმის იგივე</td></tr>
+    <tr><td class="mono">crypto.randomUUID()</td><td class="mono">Guid.NewGuid()</td><td>უნიკალური id</td></tr>
+    <tr><td class="mono">import { Product } from './models'</td><td class="mono">using Shop.Models;</td><td>სხვა საქაღალდე</td></tr>
+  </table>
+  <aside class="study">
+### 📸 TS → C# · დღევანდელი თემები
+
+| TypeScript | C# | |
+|---|---|---|
+| `static taxRate = 0.18;` | `public static decimal TaxRate = 0.18m;` | static ველი |
+| `enum OrderStatus { Pending, Paid }` | `enum OrderStatus { Pending, Paid }` | თითქმის იგივე |
+| `crypto.randomUUID()` | `Guid.NewGuid()` | უნიკალური id |
+| `import { Product } from './models'` | `using Shop.Models;` | სხვა საქაღალდე |
+  </aside>
+</section>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">მაღაზია<br><span class="grad">გაიხსნა</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>ჯერ <b>სქემა</b>, მერე კოდი; საქაღალდე = namespace</li><li><code class="i">static</code> — ერთი ასლი, კლასს ეკუთვნის</li><li><code class="i">enum</code> — მხოლოდ ჩამოთვლილი მნიშვნელობები</li><li><code class="i">Guid.NewGuid()</code> — id დათვლის გარეშე</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">💥 <b>Exceptions და null</b>: ფასში „აბც“ და მარაგზე მეტის ყიდვა პროგრამას აღარ ჩამოაგდებს</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🛒</div>
+  <aside class="study">
+## შეჯამება · მაღაზია გაიხსნა
+
+**დაიმახსოვრე:**
+
+1. დიდ პროექტს **ჯერ ვგეგმავთ**: მოდელები, ვინ ვის ეკუთვნის. მერე — საქაღალდეები (საქაღალდე = namespace) და კოდი.
+2. `static` — წევრი კლასს ეკუთვნის და ერთია: `ShopSettings.TaxRate`. static მეთოდი ობიექტის წევრებს ვერ ხედავს. static კლასის ობიექტს ვერ შექმნი.
+3. `enum` — მხოლოდ ჩამოთვლილი მნიშვნელობები. შიგნით რიცხვია: `(Category)3`, `(int)c`. ქართული სახელი — switch expression-ით.
+4. `Guid.NewGuid()` — უნიკალური id დათვლის გარეშე.
+5. Program.cs Main-ის გარეშე (top-level statements) — მხოლოდ მენიუ.
+
+### ⏭️ შემდეგ
+
+💥 Exceptions და null: ფასში „აბც“ და მარაგზე მეტის ყიდვა პროგრამას აღარ ჩამოაგდებს.
+  </aside>
+</section>
+<lecture-homework/>

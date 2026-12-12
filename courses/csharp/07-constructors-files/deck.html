@@ -1,0 +1,661 @@
+<style>
+.stepper{position:absolute;right:90px;top:calc(72px + (var(--h,900px) - 900px) / 2);display:flex;gap:8px;z-index:3}
+.stepper span{font:600 14px var(--mono);padding:6px 13px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);background:#fff}
+.stepper span.done{color:var(--mvc);border-color:color-mix(in srgb,var(--mvc) 45%,#fff)}
+.stepper span.on{background:var(--core);border-color:var(--core);color:#fff;box-shadow:0 6px 16px -8px var(--core)}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.late{opacity:0}
+.shown .late,.shown.late{animation:inFade .6s var(--ease) var(--ld,.9s) forwards}
+.term .pm::before{content:"PM> ";color:var(--core)}
+.term .ok{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err{color:#f87171}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}.tree .lvl3{padding-left:90px}.tree .lvl4{padding-left:120px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:190px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.check li{list-style:none;position:relative;padding-left:44px;margin:11px 0;font-size:21px}
+.check li::before{content:"";position:absolute;left:0;top:.2em;width:26px;height:26px;border-radius:8px;border:2px solid var(--line2);background:#fff}
+.check li.shown::before{content:"✓";color:#fff;background:var(--mvc);border-color:var(--mvc);font:800 18px/26px var(--font);text-align:center}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.phase{text-align:center}
+.phase .em{font-size:72px;line-height:1.1}
+.phase .tt{font:700 15px var(--mono);color:var(--a)}
+/* lecture 2 */
+.crown{font-size:44px;line-height:1}
+.who{display:flex;align-items:center;justify-content:center;gap:26px;margin:26px 0 22px}
+.who .bx{border-radius:16px;padding:20px 26px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:200px}
+.who .bx .e{font-size:52px;line-height:1.2}
+.who .bx .l{font-size:20px;font-weight:700;color:var(--ink)}
+.who .bx.copy{border-style:dashed;opacity:.75}
+.who .ar{font:700 34px var(--mono);color:var(--a)}
+.lane{display:flex;align-items:center;gap:12px;padding:26px 22px;border-radius:16px;border:2px solid color-mix(in srgb,var(--a) 40%,#fff);background:color-mix(in srgb,var(--a) 6%,#fff)}
+.lane .lh{font:800 19px var(--mono);color:var(--a);min-width:180px}
+.lane .lc{font:600 17.5px var(--mono);background:#fff;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;color:var(--ink);white-space:nowrap}
+.lane .la{font:700 22px var(--mono);color:var(--a)}
+.lane .lc.ok{border-color:var(--mvc);color:var(--mvc)}
+.lane .lc.bad{border-color:var(--red);color:var(--red);background:#fef2f2}
+.myth{display:grid;grid-template-columns:1fr 1.35fr;gap:18px;align-items:stretch;margin-bottom:20px}
+.myth .m,.myth .f{border-radius:12px;padding:18px 20px 18px 54px;font-size:21px;line-height:1.45;position:relative}
+.myth .m{background:#fef2f2;border:1px solid #fca5a5;color:#991b1b}
+.myth .f{background:#f0fdf4;border:1px solid #86efac;color:#166534}
+.myth .m::before,.myth .f::before{position:absolute;left:18px;top:19px;font-size:19px}
+.myth .m::before{content:"❌"} .myth .f::before{content:"✅"}
+.scn{display:flex;flex-direction:column;gap:12px}
+.scn{padding:30px 30px!important}
+.scn .e{font-size:56px;line-height:1}
+.card.scn p{font-size:23px;color:var(--ink2);line-height:1.5}
+.ans{align-self:flex-start;font:800 18px var(--mono);padding:8px 16px;border-radius:99px;color:#fff;background:var(--a)}
+.card .rule{font-size:34px;line-height:1.5;text-align:center;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data caption{caption-side:top;text-align:left;font:700 17px var(--mono);color:var(--a,var(--asp));padding:0 0 8px}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .fk{background:color-mix(in srgb,var(--api) 10%,#fff);color:var(--api);font-weight:700}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.data .empty{color:var(--muted);font-style:italic;text-align:center}
+.tlx{position:relative}
+.dot{width:26px;height:26px;border-radius:50%;background:var(--a);border:4px solid #fff;box-shadow:0 0 0 2px var(--a)}
+.gold{display:flex;gap:16px;align-items:flex-start}
+.gold .verb{font-size:46px;line-height:1}
+</style>
+<!-- =========================================================
+     C# · ლექცია 7 — კლასები და ობიექტები: კლასი Program.cs-ში → მეთოდი კლასში → კონსტრუქტორი(ები) → ცალკე ფაილი
+     აუდიტორია: პროფესიული და შუალედური ჯგუფები — Frontend (JS/TS/Angular) უკვე გავლილი
+     ფერები: Frontend / JS = ვარდისფერი · Backend / C# = იისფერი · ბაზა = ქარვისფერი
+             Unity / თამაშები = ზღვისფერი (teal) · წარმატება = მწვანე · შეცდომა = წითელი
+     ========================================================= -->
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.same,.diff{display:inline-block;font:800 15px var(--mono);padding:5px 12px;border-radius:99px;white-space:nowrap}
+.same{background:#dcfce7;color:#166534}
+.diff{background:#fef3c7;color:#92400e}
+.chips{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
+.chip2{font:700 22px var(--mono);padding:10px 18px;border-radius:12px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);color:var(--a);text-align:center}
+.chip2 small{display:block;font:600 15px var(--font);color:var(--muted);margin-top:2px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.term .usr{color:#fbbf24}
+.term .g{color:#4ade80}
+.term .cy{color:#22d3ee}
+.term .r{color:#f87171}
+.term .body{font-size:19px;line-height:1.6}
+.stars{color:#ca8a04;font-size:20px;letter-spacing:2px}
+.big{font-size:30px}
+table.t code.i{font-size:.95em}
+table.t td.mono,table.t th.mono{font-family:var(--mono)}
+.answer{font:800 44px var(--mono);color:var(--red)}
+.vsline{display:grid;grid-template-columns:1fr 60px 1fr;align-items:center;gap:10px;margin:10px 0}
+.vsline .js,.vsline .cs{font:600 21px var(--mono);padding:12px 16px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.vsline .js{border-left:5px solid var(--pink)} .vsline .cs{border-left:5px solid var(--net)}
+.vsline .ar{text-align:center;font:800 26px var(--mono);color:var(--muted)}
+</style>
+<!-- TITLE -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:900px">
+    <div class="kicker in" style="color:var(--net)">C# · ლექცია 7</div>
+    <h1 class="in" style="--d:.15s">კონსტრუქტორი,<br><span class="grad">ფაილები და Student[]</span></h1>
+    <p class="lead in mt" style="--d:.35s">ობიექტი ნახევრად შევსებული ვეღარ დაიბადება · კლასი — ცალკე ფაილში · 30 მოსწავლე ერთ მასივში</p>
+  </div>
+  <div class="abs in" style="--d:.4s;right:140px;top:250px;font-size:150px">🏗️</div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+<section class="slide" data-section="3 · კონსტრუქტორი">
+  <div class="kicker c-red">🧩 პრობლემა · 💥 კოდში</div>
+  <h2>ობიექტი <span class="c-red">ნახევრად შევსებული</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:30px;align-items:start;margin-top:8px">
+    <code-block id="half" lang="csharp" cls="big" title="Program.cs · Main">
+Student luka = new Student();
+luka.Name = "ლუკა";
+// Age და Average დაგვავიწყდა 😬
+luka.Introduce();
+
+Student x = new Student();
+x.Introduce();
+    </code-block>
+    <div class="col" style="gap:14px">
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body">გამარჯობა, მე ვარ ლუკა, <span class="r">0</span> წლის<br>გამარჯობა, მე ვარ <span class="r">  </span>, <span class="r">0</span> წლის</div></div>
+      <div class="problem step" style="display:block;font-size:20px">კომპილატორი <b>არაფერს</b> ამბობს — ასაკის გარეშე მოსწავლე მშვიდად შეიქმნა</div>
+      <div class="problem step" style="display:block;font-size:20px">ყოველ ობიექტზე <b>4 ხაზი</b> — ერთი რომ გამოგრჩეს, ვერავინ შეგახსენებს</div>
+      <div class="solve step" style="display:block;font-size:20px">გვინდა: მოსწავლე <b>ვერ შეიქმნას</b> სახელისა და ასაკის გარეშე</div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 3 · კონსტრუქტორი: ობიექტის დაბადება
+
+რა უნდა ჰქონდეს ობიექტს პირველივე წამიდან.
+
+### 🧩 პრობლემა: ობიექტი ნახევრად შევსებული
+
+```csharp Program.cs · Main
+Student luka = new Student();
+luka.Name = "ლუკა";
+// Age და Average დაგვავიწყდა 😬
+luka.Introduce();     // გამარჯობა, მე ვარ ლუკა, 0 წლის
+
+Student x = new Student();
+x.Introduce();        // გამარჯობა, მე ვარ , 0 წლის
+```
+
+- კომპილატორი არაფერს ამბობს — ასაკის გარეშე მოსწავლე მშვიდად შეიქმნა.
+- ყოველ ობიექტზე 4 ხაზია — ერთი რომ გამოგრჩეს, ვერავინ შეგახსენებს.
+
+გვინდა: მოსწავლე **ვერ შეიქმნას** სახელისა და ასაკის გარეშე.
+  </aside>
+</section>
+<section class="slide" data-section="3 · კონსტრუქტორი">
+  <div class="kicker">💡 ახსნა · რა არის კონსტრუქტორი</div>
+  <h2>სპეციალური მეთოდი, რომელიც <span class="grad">new-ზე</span> სრულდება</h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:30px;align-items:start;margin-top:8px">
+    <code-block id="ctor1" lang="csharp" cls="sm" title="class Student">
+class Student
+{
+    public string Name { get; set; }
+    public int Age { get; set; }
+    public double Average { get; set; }
+
+    public Student(string name, int age, double average)
+    {
+        Name = name;
+        Age = age;
+        Average = average;
+    }
+}
+    </code-block>
+    <div class="col" style="gap:10px">
+      <div class="card step" style="padding:14px 18px"><p class="small"><b>1.</b> სახელი = <b>კლასის სახელი</b>, ზუსტად: <code class="i">Student</code></p></div>
+      <div class="card step" style="padding:14px 18px"><p class="small"><b>2.</b> დასაბრუნებელი ტიპი <b>არ აქვს</b> — <code class="i">void</code>-იც კი</p></div>
+      <div class="card step" style="padding:14px 18px"><p class="small"><b>3.</b> სრულდება <b>თავისით</b>, <code class="i">new</code>-ის დროს — ყოველ ობიექტზე <b>ერთხელ</b></p></div>
+      <div class="card step" style="padding:14px 18px"><p class="small"><b>4.</b> პარამეტრები — როგორც ჩვეულებრივ მეთოდს. მათ property-ებში ვდებთ: <code class="i">name</code> → <code class="i">Name</code></p></div>
+      <div class="vsline step" style="grid-template-columns:1fr 40px 1fr"><div class="js" style="font-size:15px">constructor(name: string)</div><div class="ar">→</div><div class="cs" style="font-size:15px">public Student(string name)</div></div>
+    </div>
+  </div>
+  <aside class="study">
+### რა არის კონსტრუქტორი
+
+**კონსტრუქტორი** — სპეციალური მეთოდი, რომელიც ობიექტის „დაბადებისას“ სრულდება და მას საჭირო მონაცემებით ავსებს.
+
+```csharp class Student
+class Student
+{
+    public string Name { get; set; }
+    public int Age { get; set; }
+    public double Average { get; set; }
+
+    public Student(string name, int age, double average)
+    {
+        Name = name;
+        Age = age;
+        Average = average;
+    }
+}
+```
+
+**წესები:**
+
+1. სახელი = **კლასის სახელი**, ზუსტად: `Student`.
+2. დასაბრუნებელი ტიპი **არ აქვს** — `void`-იც კი. `void Student(...)` უკვე კონსტრუქტორი აღარ არის.
+3. სრულდება **თავისით**, `new`-ის დროს — ყოველ ობიექტზე **ერთხელ**. ხელით ვერ გამოიძახებ.
+4. პარამეტრები — როგორც ჩვეულებრივ მეთოდს. პარამეტრს (`name` — პატარა ასოთი) property-ში ვდებთ (`Name` — დიდი ასოთი).
+
+TypeScript-ში: `constructor(name: string) { … }` — იდეა იგივეა, C#-ში სახელად კლასის სახელი იწერება.
+  </aside>
+</section>
+<section class="slide" data-section="3 · კონსტრუქტორი">
+  <div class="kicker c-mvc">⌨️ ვწერთ</div>
+  <h2>ახლა მოსწავლე <span class="grad">ცარიელი ვერ დაიბადება</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:30px;align-items:start;margin-top:8px">
+    <code-block id="ctoruse" lang="csharp" cls="big" title="Program.cs · Main">
+Student nika = new Student("ნიკა", 16, 8.5);
+Student ana = new Student("ანა", 15, 9.2);
+
+nika.Introduce();
+ana.Introduce();
+
+Student x = new Student();   // ❌
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="ctoruse" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:19px"><code class="i">new Student(...)</code> — ფრჩხილებში <b>კონსტრუქტორის</b> პარამეტრები. 4 ხაზის ნაცვლად — <b>ერთი</b></div>
+      <i class="codestep" data-for="ctoruse" data-lines="7"></i>
+      <div class="term step" data-with><div class="bar"><i></i><i></i><i></i><span>Error List</span></div><div class="body" style="font-size:16px"><span class="r">CS7036: There is no argument given that corresponds to the required parameter 'name'</span></div></div>
+      <div class="solve step" style="display:block;font-size:19px">რაც ადრე <b>გვავიწყდებოდა</b>, ახლა კომპილატორი <b>მოგვთხოვს</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ახლა მოსწავლე ცარიელი ვერ დაიბადება
+
+```csharp Program.cs · Main
+Student nika = new Student("ნიკა", 16, 8.5);
+Student ana = new Student("ანა", 15, 9.2);
+
+nika.Introduce();
+ana.Introduce();
+
+Student x = new Student();   // ❌
+```
+
+```plain Error List
+CS7036: There is no argument given that corresponds to the required parameter 'name'
+```
+
+- `new Student(...)` — ფრჩხილებში კონსტრუქტორის პარამეტრები. 4 ხაზის ნაცვლად — ერთი.
+- რაც ადრე გვავიწყდებოდა, ახლა კომპილატორი გვთხოვს — სახელისა და ასაკის გარეშე მოსწავლეს ვეღარ შექმნი.
+- `= ""` აღარ გვჭირდება: სახელს ახლა ყოველთვის კონსტრუქტორი ავსებს.
+  </aside>
+</section>
+<section class="slide" data-section="3 · კონსტრუქტორი">
+  <div class="kicker">💡 ახსნა · ⚠ ხაფანგი</div>
+  <h2>რატომ მუშაობდა <code class="i" style="font-size:1em">new Student()</code> <span class="grad">აქამდე?</span></h2>
+  <div class="grid2" style="gap:28px;align-items:start;margin-top:10px">
+    <div class="col" style="gap:12px">
+      <div class="lang" style="--a:var(--mvc)">კონსტრუქტორი არ დაგვიწერია</div>
+      <code-block id="def1" lang="csharp" cls="sm" title="რასაც C# „ჩუმად“ ამატებს">
+class Student
+{
+    public string Name { get; set; } = "";
+
+    // public Student() { }   ← უხილავი
+}
+      </code-block>
+      <div class="callout step" style="--a:var(--mvc);font-size:19px">თუ <b>არცერთი</b> კონსტრუქტორი არ გაქვს, C# თვითონ ამატებს <b>ცარიელს</b> — ამიტომ მუშაობდა <code class="i">new Student()</code></div>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="lang step" style="--a:var(--red)">ერთი მაინც დავწერეთ</div>
+      <code-block id="def2" lang="csharp" cls="sm step" title="უხილავი აღარ არის">
+class Student
+{
+    public Student(string name, int age, double average)
+    {
+        ...
+    }
+}
+      </code-block>
+      <div class="callout step" style="--a:var(--red);font-size:19px"><b>ერთიც</b> რომ დაწერო — უხილავი ცარიელი <b>ქრება</b>. ორივე გინდა? ცარიელიც <b>შენ</b> დაწერე</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⚠ ხაფანგი: რატომ მუშაობდა `new Student()` აქამდე?
+
+- თუ კლასში **არცერთი** კონსტრუქტორი არ დაგიწერია, C# თვითონ ამატებს **ცარიელს** — `public Student() { }`. ის კოდში არ ჩანს, მაგრამ არსებობს. ამიტომ მუშაობდა `new Student()`.
+- **ერთიც** რომ დაწერო, უხილავი ცარიელი კონსტრუქტორი **ქრება**. ამის შემდეგ `new Student()` → შეცდომა.
+- ორივე გზა გინდა (პარამეტრებითაც და ცარიელიც)? ცარიელი კონსტრუქტორიც თვითონ დაწერე — ამას შემდეგ სლაიდზე ვნახავთ.
+  </aside>
+</section>
+<section class="slide" data-section="3 · კონსტრუქტორი">
+  <div class="kicker">💡 ახსნა → ⌨️ ვწერთ · რამდენიმე კონსტრუქტორი</div>
+  <h2>შექმნის <span class="grad">რამდენიმე გზა</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:26px;align-items:start;margin-top:4px">
+    <code-block id="many3" lang="csharp" cls="xs" title="class Student">
+class Student
+{
+    public string Name { get; set; }
+    public int Age { get; set; }
+    public double Average { get; set; }
+
+    public Student()
+    {
+        Name = "უცნობი";
+    }
+
+    public Student(string name)
+    {
+        Name = name;
+    }
+
+    public Student(string name, int age, double average)
+    {
+        Name = name;
+        Age = age;
+        Average = average;
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <table class="t step" style="font-size:17px">
+        <tr><th>გამოძახება</th><th>რომელი</th></tr>
+        <tr><td class="mono">new Student()</td><td>1 · ცარიელი</td></tr>
+        <tr><td class="mono">new Student("ანა")</td><td>2 · string</td></tr>
+        <tr><td class="mono">new Student("ნიკა", 16, 8.5)</td><td>3 · სამი</td></tr>
+        <tr><td class="mono c-red">new Student(16)</td><td class="c-red">❌ ასეთი არ არის</td></tr>
+      </table>
+      <div class="callout step" style="--a:var(--net);font-size:19px">C# <b>ფრჩხილებში რა წერია</b>, იმის მიხედვით ირჩევს. გახსოვთ <b>overloading</b> ლექცია 5-დან? იგივეა!</div>
+    </div>
+  </div>
+  <aside class="study">
+### რამდენიმე კონსტრუქტორი — შექმნის რამდენიმე გზა
+
+```csharp class Student
+class Student
+{
+    public string Name { get; set; }
+    public int Age { get; set; }
+    public double Average { get; set; }
+
+    public Student()
+    {
+        Name = "უცნობი";
+    }
+
+    public Student(string name)
+    {
+        Name = name;
+    }
+
+    public Student(string name, int age, double average)
+    {
+        Name = name;
+        Age = age;
+        Average = average;
+    }
+}
+```
+
+| გამოძახება | რომელი კონსტრუქტორი |
+|---|---|
+| `new Student()` | 1 · ცარიელი → სახელი „უცნობი“ |
+| `new Student("ანა")` | 2 · მხოლოდ სახელი |
+| `new Student("ნიკა", 16, 8.5)` | 3 · სამივე |
+| `new Student(16)` | ❌ int-ის მიმღები კონსტრუქტორი არ არსებობს |
+
+C# ფრჩხილებში ჩაწერილის მიხედვით ირჩევს — ზუსტად ისე, როგორც მეთოდების **overloading**-ში (ლექცია 5).
+  </aside>
+</section>
+<section class="slide" data-section="2 · კონსტრუქტორი">
+  <div class="kicker c-mvc">🛠 პრაქტიკა 1 · ~10 წუთი · თქვენ წერთ</div>
+  <h2><span class="grad">Book</span> — ცარიელი ვერ დაიბადება</h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:28px;align-items:start;margin-top:10px">
+    <div class="col" style="gap:12px">
+      <div class="card accent" style="--a:var(--mvc);padding:16px 20px"><p style="font-size:20px;line-height:1.5">დაწერე <code class="i">class Book</code>: <code class="i">Title</code>, <code class="i">Author</code>, <code class="i">Pages</code> და კონსტრუქტორი სამივე პარამეტრით.</p></div>
+      <ul class="check"><li class="step">შექმენი ორი წიგნი კონსტრუქტორით და დაბეჭდე</li><li class="step">დაამატე მეორე კონსტრუქტორი <code class="i">Book(string title)</code> → ავტორი „უცნობი“</li><li class="step">⭐ სცადე <code class="i">new Book()</code> — რატომ აღარ მუშაობს?</li></ul>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="solve step" style="display:block;font-size:19px">✓ მზადაა, როცა: ორივე კონსტრუქტორი მუშაობს; <code class="i">new Book()</code> წითელ ხაზს აჩენს</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">ვინც ადრე მორჩა — ⭐ ნაწილი. მერე ერთად ვნახავთ ერთ-ორ ამოხსნას</div>
+    </div>
+  </div>
+  <aside class="study">
+### 🛠 პრაქტიკა 1 · Book — ცარიელი ვერ დაიბადება
+
+დაწერე `class Book`: `Title`, `Author`, `Pages` და კონსტრუქტორი სამივე პარამეტრით. შექმენი ორი წიგნი და დაბეჭდე. დაამატე მეორე კონსტრუქტორი `Book(string title)` → ავტორი „უცნობი“. ⭐ სცადე `new Book()` — რატომ აღარ მუშაობს?
+  </aside>
+</section>
+<section class="slide" data-section="3 · კონსტრუქტორი">
+  <div class="kicker">❓ შევამოწმოთ · ერთად</div>
+  <h2>რომელი <span class="grad">დაკომპილირდება?</span></h2>
+  <p class="small muted" style="margin-top:4px">თითოეულში — ორი კონსტრუქტორი ერთ <code class="i">class Book</code>-ში · წესი: უნდა განსხვავდებოდეს <b>რაოდენობით, ტიპით ან რიგით</b> — სახელი არ ითვლება</p>
+  <div class="grid2" style="gap:18px;margin-top:14px">
+    <div class="card" style="padding:18px 22px"><p style="font:600 19px var(--mono)">A · Book()<br>&nbsp;&nbsp;&nbsp;&nbsp;Book(string title)</p><p class="step c-mvc b" style="margin-top:8px">✅ რაოდენობა განსხვავდება</p></div>
+    <div class="card" style="padding:18px 22px"><p style="font:600 19px var(--mono)">B · Book(string title)<br>&nbsp;&nbsp;&nbsp;&nbsp;Book(string author)</p><p class="step c-red b" style="margin-top:8px">❌ მხოლოდ სახელი განსხვავდება</p></div>
+    <div class="card" style="padding:18px 22px"><p style="font:600 19px var(--mono)">C · Book(string title, int pages)<br>&nbsp;&nbsp;&nbsp;&nbsp;Book(int pages, string title)</p><p class="step c-mvc b" style="margin-top:8px">✅ რიგი განსხვავდება</p></div>
+    <div class="card" style="padding:18px 22px"><p style="font:600 19px var(--mono)">D · void Book(string title)</p><p class="step c-red b" style="margin-top:8px">❌ void — კონსტრუქტორს ტიპი არ აქვს</p></div>
+  </div>
+  <aside class="study">
+### ❓ რომელი დაკომპილირდება?
+
+კონსტრუქტორი შეიძლება რამდენიც გინდა, ოღონდ ყოველი უნდა განსხვავდებოდეს პარამეტრების **რაოდენობით**, **ტიპით** ან **რიგით**. პარამეტრის **სახელი არ ითვლება** — `Student(string name)` და `Student(string city)` C#-ისთვის ერთი და იგივეა (CS0111). ზუსტად მეთოდების overloading-ის წესებია (ლექცია 5).
+
+თითოეულში — ორი კონსტრუქტორი ერთ `class Book`-ში:
+
+```check
+? A — `Book()` და `Book(string title)`
+= ✅ — პარამეტრების რაოდენობა განსხვავდება
+? B — `Book(string title)` და `Book(string author)`
+= ❌ — განსხვავდება მხოლოდ სახელი; ორივე ერთ string-ს იღებს
+? C — `Book(string title, int pages)` და `Book(int pages, string title)`
+= ✅ — ტიპების რიგი განსხვავდება
+? D — `void Book(string title)`
+= ❌ — კონსტრუქტორს დასაბრუნებელი ტიპი არ აქვს, void-იც კი
+```
+  </aside>
+</section>
+<section class="slide" data-section="4 · ცალკე ფაილი">
+  <div class="kicker c-red">🧩 პრობლემა · 💥 კოდში</div>
+  <h2>Program.cs <span class="c-red">იზრდება</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:34px;align-items:start;margin-top:10px">
+    <div class="mock in" style="--d:.2s"><div class="mh">Program.cs · 186 ხაზი 😩</div><div class="mb">
+      <div class="tree">
+        <span class="n">namespace SchoolApp</span>
+        <span class="n lvl1">class Program <span class="muted">· Main · 40 ხაზი</span></span>
+        <span class="n lvl1 hi">class Student <span class="muted">· 45 ხაზი</span></span>
+        <span class="n lvl1 hi">class Teacher <span class="muted">· 38 ხაზი</span></span>
+        <span class="n lvl1 hi">class Hero <span class="muted">· 33 ხაზი</span></span>
+        <span class="n lvl1 hi">class Monster <span class="muted">· 30 ხაზი</span></span>
+      </div></div></div>
+    <div class="col" style="gap:14px">
+      <div class="problem step" style="display:block;font-size:21px">სადაა <code class="i">Hero</code>-ს <code class="i">TakeDamage</code>? <b>სქროლავ და ეძებ</b></div>
+      <div class="problem step" style="display:block;font-size:21px">ორი ადამიანი ერთ ფაილზე მუშაობს — <b>ერთმანეთს უშლიან</b></div>
+      <div class="solve step" style="display:block;font-size:21px">გამოსავალი: ყოველ კლასს — <b>თავისი ფაილი</b>, სახელით <code class="i">Student.cs</code>. Angular-შიც ყოველ კომპონენტს თავისი ფაილი ჰქონდა</div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 4 · ერთი კლასი — ერთი ფაილი
+
+კლასებს ცალკე ფაილებში გადავიტანთ.
+
+### 🧩 პრობლემა: Program.cs იზრდება
+
+Program.cs-ში უკვე `Program`, `Student`, `Teacher`, `Hero`, `Monster` — 186 ხაზი. სადაა `Hero`-ს `TakeDamage`? სქროლავ და ეძებ. ორი ადამიანი ერთ ფაილზე მუშაობს — ერთმანეთს უშლიან.
+
+გამოსავალი: ყოველ კლასს — **თავისი ფაილი**, კლასის სახელით: `Student.cs`. Angular-შიც ყოველ კომპონენტს თავისი ფაილი ჰქონდა.
+  </aside>
+</section>
+<section class="slide" data-section="4 · ცალკე ფაილი">
+  <div class="kicker c-mvc">⌨️ ვწერთ · Visual Studio</div>
+  <h2>კლასი — <span class="grad">ცალკე ფაილში</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:30px;align-items:start;margin-top:8px">
+    <div class="col" style="gap:14px">
+      <ul class="check">
+        <li class="step">Solution Explorer → <b>პროექტზე</b> მარჯვენა ღილაკი</li>
+        <li class="step"><b>Add</b> → <b>Class…</b> → სახელი <b class="mono">Student.cs</b></li>
+        <li class="step"><code class="i">class Student</code>-ის შიგთავსი Program.cs-დან <b>გადმოიტანე</b></li>
+        <li class="step">Program.cs-ში ძველი <code class="i">class Student</code> <b>წაშალე</b></li>
+      </ul>
+      <div class="mock in" style="--d:.3s"><div class="mh">Solution Explorer</div><div class="mb">
+        <div class="tree">
+          <span class="n lvl1 hi">💜 SchoolApp</span>
+          <span class="n lvl2">📄 Program.cs</span>
+          <span class="n lvl2 hi">📄 Student.cs <span class="c-mvc">← ახალი</span></span>
+        </div></div></div>
+    </div>
+    <div class="col" style="gap:12px">
+      <code-block id="stfile" lang="csharp" cls="sm" title="Student.cs">
+namespace SchoolApp
+{
+    internal class Student
+    {
+        public string Name { get; set; }
+        public int Age { get; set; }
+        public double Average { get; set; }
+
+        public Student(string name, int age, double average)
+        {
+            Name = name;
+            Age = age;
+            Average = average;
+        }
+
+        public void Introduce() { ... }
+    }
+}
+      </code-block>
+      <div class="callout step" style="--a:var(--mvc);font-size:18px"><code class="i">namespace SchoolApp</code> — <b>იგივე</b>, რაც Program.cs-ში. ამიტომ Main-ში <code class="i">new Student(...)</code> <b>უცვლელად</b> მუშაობს</div>
+    </div>
+  </div>
+  <aside class="study">
+### კლასი — ცალკე ფაილში
+
+1. Solution Explorer → **პროექტზე** მარჯვენა ღილაკი
+2. **Add** → **Class…** → სახელი **Student.cs**
+3. `class Student`-ის შიგთავსი Program.cs-დან გადმოიტანე
+4. Program.cs-ში ძველი `class Student` წაშალე
+
+```csharp Student.cs
+namespace SchoolApp
+{
+    internal class Student
+    {
+        public string Name { get; set; }
+        public int Age { get; set; }
+        public double Average { get; set; }
+
+        public Student(string name, int age, double average)
+        {
+            Name = name;
+            Age = age;
+            Average = average;
+        }
+
+        public void Introduce() { ... }
+    }
+}
+```
+
+- ფაილის სახელი = კლასის სახელი.
+- VS-მა ფაილის თავში დაწერა `namespace SchoolApp` — **იგივე**, რაც Program.cs-ში. ამიტომ Main-ში `new Student(...)` უცვლელად მუშაობს.
+- `internal` — VS თვითონ წერს; ჯერ უბრალოდ ვტოვებთ.
+  </aside>
+</section>
+<section class="slide" data-section="5 · ობიექტების მასივი">
+  <div class="kicker c-mvc">🧩 30 მოსწავლე — 30 ცვლადი? · ⌨️ ვწერთ</div>
+  <h2>ობიექტების მასივი — <span class="grad">Student[]</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:28px;align-items:start;margin-top:6px">
+    <code-block id="starr" lang="csharp" cls="sm" title="Program.cs · Main">
+Student[] students =
+{
+    new Student("ნიკა", 16, 8.5),
+    new Student("ანა", 15, 9.4),
+    new Student("ლუკა", 17, 7.1)
+};
+
+foreach (Student s in students)
+{
+    s.Introduce();
+}
+
+Student best = students[0];
+foreach (Student s in students)
+{
+    if (s.Average > best.Average)
+    {
+        best = s;
+    }
+}
+Console.WriteLine($"🏆 საუკეთესო: {best.Name} — {best.Average}");
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="starr" data-lines="1-6"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:19px"><code class="i">int[]</code>-ის მსგავსად — <code class="i">Student[]</code>: მასივი, რომლის ყოველი ელემენტი <b>მოსწავლეა</b></div>
+      <i class="codestep" data-for="starr" data-lines="8-11"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:19px">ერთი ციკლი — <b>ყველა</b> წარდგება. მეოთხე მოსწავლე? ერთი ხაზი მასივში, ციკლი არ იცვლება</div>
+      <i class="codestep" data-for="starr" data-lines="13-21"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:19px">მაქსიმუმის ძებნა ლექცია 4-დან — ოღონდ ვადარებთ <code class="i">s.Average</code>-ს და ვიმახსოვრებთ <b>მთელ მოსწავლეს</b></div>
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body" style="font-size:16px">გამარჯობა, მე ვარ ნიკა, 16 წლის<br>გამარჯობა, მე ვარ ანა, 15 წლის<br>გამარჯობა, მე ვარ ლუკა, 17 წლის<br><span class="g">🏆 საუკეთესო: ანა — 9.4</span></div></div>
+    </div>
+  </div>
+  <aside class="study">
+### ობიექტების მასივი — Student[]
+
+30 მოსწავლე — 30 ცალკე ცვლადი? ლექცია 4-ში ამ პრობლემას მასივით ვხსნიდით. მასივი ობიექტებსაც იტევს:
+
+```csharp Program.cs · Main
+Student[] students =
+{
+    new Student("ნიკა", 16, 8.5),
+    new Student("ანა", 15, 9.4),
+    new Student("ლუკა", 17, 7.1)
+};
+
+foreach (Student s in students)
+{
+    s.Introduce();
+}
+
+Student best = students[0];
+foreach (Student s in students)
+{
+    if (s.Average > best.Average)
+    {
+        best = s;
+    }
+}
+Console.WriteLine($"🏆 საუკეთესო: {best.Name} — {best.Average}");
+```
+
+- `Student[]` — მასივი, რომლის ყოველი ელემენტი მოსწავლეა (როგორც `int[]` — რიცხვების).
+- ერთი `foreach` — ყველა წარდგება. ახალი მოსწავლე = ერთი ხაზი მასივში, ციკლი არ იცვლება.
+- მაქსიმუმის ძებნა ნაცნობია (ლექცია 4), ოღონდ ვადარებთ `s.Average`-ს და ვიმახსოვრებთ **მთელ ობიექტს** — ასე სახელიც და საშუალოც ერთად გვაქვს.
+  </aside>
+</section>
+<lecture-classwork/>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker">📸 სურათი გადაუღეთ</div>
+  <h2>TS <span class="muted">→</span> C# · <span class="grad">კლასები</span></h2>
+  <table class="t" style="font-size:20px;margin-top:6px">
+    <tr><th style="width:40%">TypeScript</th><th style="width:40%">C#</th><th></th></tr>
+    <tr><td class="mono">class Student { }</td><td class="mono">class Student { }</td><td>კლასი · ცალკე ფაილი</td></tr>
+    <tr><td class="mono">name: string;</td><td class="mono">public string Name { get; set; }</td><td>property</td></tr>
+    <tr><td class="mono">constructor(name: string)</td><td class="mono">public Student(string name)</td><td>კონსტრუქტორი</td></tr>
+    <tr><td class="muted">— ერთი constructor —</td><td class="mono">Student() · Student(string) · Student(string, int)</td><td>რამდენიმე კონსტრუქტორი</td></tr>
+    <tr><td class="mono">this.name</td><td class="mono">Name</td><td>this არ სჭირდება</td></tr>
+    <tr><td class="mono">new Student("ანა")</td><td class="mono">new Student("ანა", 15)</td><td><span class="same">იგივეა ✓</span></td></tr>
+  </table>
+  <aside class="study">
+### 📸 TS → C# · კლასები
+
+| TypeScript | C# | |
+|---|---|---|
+| `class Student { }` | `class Student { }` | კლასი — ცალკე ფაილში |
+| `name: string;` | `public string Name { get; set; }` | property |
+| `constructor(name: string)` | `public Student(string name)` | კონსტრუქტორი |
+| — მხოლოდ ერთი constructor — | `Student()` · `Student(string)` · `Student(string, int)` | რამდენიმე კონსტრუქტორი |
+| `this.name` | `Name` | `this` არ სჭირდება |
+| `new Student("ანა")` | `new Student("ანა", 15)` | იგივეა ✓ |
+  </aside>
+</section>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">საკუთარი ტიპები —<br><span class="grad">საკუთარი სამყარო</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><b>კლასი</b> — ნახაზი · <b>ობიექტი</b> — <code class="i">new</code>-ით შექმნილი</li><li>კონსტრუქტორი: სახელი = კლასის, <b>ტიპის გარეშე</b>; ერთის დაწერისას ცარიელი ქრება</li><li>ბევრი კონსტრუქტორი — <b>განსხვავებული პარამეტრებით</b></li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">C#-ის საფუძველი მზადაა ✓. შემდეგ — <b>OOP-ის პრინციპები</b>: როგორ ვიცავთ ობიექტის მონაცემებს და როგორ ვაშენებთ კლასებს ერთმანეთზე</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🏰</div>
+  <aside class="study">
+## შეჯამება · საკუთარი ტიპები — საკუთარი სამყარო
+
+**დაიმახსოვრე:**
+
+1. **კლასი** — ნახაზი; **ობიექტი** — ამ ნახაზით `new`-ით შექმნილი „რამ“ საკუთარი მონაცემებით.
+2. **property** — მონაცემი (`Name { get; set; }`), **მეთოდი** — მოქმედება (`Introduce()`). კლასის მეთოდი თავისი ობიექტის მონაცემებს იცნობს და `static` არ არის.
+3. **კონსტრუქტორი**: სახელი = კლასის სახელი, დასაბრუნებელი ტიპი არ აქვს (`void`-იც არა), სრულდება `new`-ზე.
+4. თუ კონსტრუქტორი არ დაწერე, C# ცარიელს ამატებს; ერთიც რომ დაწერო — ცარიელი ქრება.
+5. კონსტრუქტორი შეიძლება ბევრი იყოს — თუ პარამეტრები განსხვავდება რაოდენობით, ტიპით ან რიგით (სახელები არ ითვლება).
+6. ერთი კლასი — ერთი ფაილი.
+
+### ⏭️ შემდეგ
+
+OOP-ის პრინციპები: როგორ ვიცავთ ობიექტის მონაცემებს და როგორ ვაშენებთ კლასებს ერთმანეთზე.
+  </aside>
+</section>
+<lecture-homework/>

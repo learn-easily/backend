@@ -1,0 +1,558 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     C# · ლექცია 23 — დელეგატები: სამი ფილტრი-ასლი → delegate → Func/Action/Predicate → lambda → Filter → Discount
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">C# · ლექცია 23</div>
+    <h1 class="in" style="--d:.15s">დელეგატები<br><span class="grad">და lambda</span></h1>
+    <p class="lead in mt" style="--d:.35s">წესი, როგორც მნიშვნელობა: ერთი ფილტრი — ბევრი პირობა 🎯</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">🎯</div><div class="l">Func&lt;T, bool&gt;</div></div>
+      <div class="bx in" style="--a:var(--mvc);--d:.6s"><div class="e">⚡</div><div class="l">p =&gt; p.Price &lt; 50</div></div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · დელეგატი">
+  <div class="kicker c-red">💥 პრობლემა კოდში · სამი ფილტრი</div>
+  <h2>სამი მეთოდი — <span class="c-red">ერთი განსხვავება</span></h2>
+  <div class="grid3" style="gap:14px;margin-top:8px">
+    <code-block id="f1" lang="csharp" cls="xs" title="ShowCheap">
+foreach (Product p in Database.Products)
+{
+    if (p.Price < 50)
+    {
+        Console.WriteLine(p.Name);
+    }
+}
+    </code-block>
+    <code-block id="f2" lang="csharp" cls="xs" title="ShowInStock">
+foreach (Product p in Database.Products)
+{
+    if (p.Stock > 0)
+    {
+        Console.WriteLine(p.Name);
+    }
+}
+    </code-block>
+    <code-block id="f3" lang="csharp" cls="xs" title="ShowByCategory">
+foreach (Product p in Database.Products)
+{
+    if (p.Category == category)
+    {
+        Console.WriteLine(p.Name);
+    }
+}
+    </code-block>
+  </div>
+  <div class="grid3 mt" style="gap:14px">
+    <div class="problem step" style="display:block;font-size:18px">ციკლი, ბეჭდვა — <b>სამჯერ</b>. განსხვავება მხოლოდ <code class="i">if</code>-ის <b>პირობაში</b></div>
+    <div class="problem step" style="display:block;font-size:18px">მეოთხე ფილტრი? <b>მეოთხე</b> ასლი</div>
+    <div class="solve step" style="display:block;font-size:18px">ერთი მეთოდი, <b>პირობა კი გარედან</b> გადავცეთ — როგორც პარამეტრი</div>
+  </div>
+  <aside class="study">
+## ნაწილი 1 · მეთოდი — ცვლადში
+
+რიცხვს და ტექსტს ვინახავთ. მეთოდს?
+
+### 💥 პრობლემა: სამი ფილტრი — ერთი განსხვავება
+
+```csharp ShowCheap
+foreach (Product p in Database.Products)
+{
+    if (p.Price < 50)
+    {
+        Console.WriteLine(p.Name);
+    }
+}
+```
+
+`ShowInStock`-ში იგივე კოდია `p.Stock > 0`-ით, `ShowByCategory`-ში — `p.Category == category`-ით.
+
+- ციკლი და ბეჭდვა სამჯერ წერია. განსხვავება მხოლოდ `if`-ის პირობაშია.
+- მეოთხე ფილტრი? მეოთხე ასლი.
+
+გვინდა ერთი მეთოდი, პირობა კი გარედან გადავცეთ — როგორც პარამეტრი. მაგრამ პირობა კოდია, არა რიცხვი.
+  </aside>
+</section>
+<section class="slide" data-section="1 · დელეგატი">
+  <div class="kicker">💡 ახსნა · delegate</div>
+  <h2><span class="grad">დელეგატი</span> — ტიპი, რომლის მნიშვნელობა მეთოდია</h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:24px;align-items:start;margin-top:6px">
+    <code-block id="dlg" lang="csharp" cls="sm" title="მაგალითი">
+delegate bool ProductRule(Product p);
+
+bool IsCheap(Product p)
+{
+    return p.Price < 50;
+}
+
+ProductRule rule = IsCheap;     // მეთოდი ცვლადში — () არ არის!
+
+bool cheap = rule(coffee);      // იძახებს IsCheap(coffee) → true
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="dlg" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px">ახალი ტიპი: „მეთოდი, რომელიც იღებს <b>Product</b>-ს და აბრუნებს <b>bool</b>-ს“</div>
+      <i class="codestep" data-for="dlg" data-lines="8"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:18px"><code class="i">IsCheap</code> — <b>ფრჩხილების გარეშე</b>: არ ვიძახებთ, ვინახავთ</div>
+      <i class="codestep" data-for="dlg" data-lines="10"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px"><code class="i">rule(coffee)</code> — ცვლადი <b>მეთოდივით</b> იძახება</div>
+      <div class="solve step" style="display:block;font-size:18px">ახლა წესი შეგვიძლია <b>პარამეტრად</b> გადავცეთ</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 დელეგატი — ტიპი, რომლის მნიშვნელობა მეთოდია
+
+```csharp მაგალითი
+delegate bool ProductRule(Product p);
+
+bool IsCheap(Product p)
+{
+    return p.Price < 50;
+}
+
+ProductRule rule = IsCheap;     // მეთოდი ცვლადში — () არ არის!
+
+bool cheap = rule(coffee);      // იძახებს IsCheap(coffee) → true
+```
+
+- `delegate bool ProductRule(Product p);` — ახალი ტიპი: „ნებისმიერი მეთოდი, რომელიც იღებს `Product`-ს და აბრუნებს `bool`-ს“.
+- `ProductRule rule = IsCheap;` — მეთოდს ვინახავთ ცვლადში. ფრჩხილები არ არის: მეთოდს არ ვიძახებთ, ვინახავთ.
+- `rule(coffee)` — ცვლადი მეთოდივით იძახება და შიგნით `IsCheap` სრულდება.
+
+ახლა წესი შეგვიძლია სხვა მეთოდს პარამეტრად გადავცეთ.
+
+```terms
+delegate — ტიპი, რომლის მნიშვნელობა მეთოდია (მისი „ხელმოწერით“: რას იღებს, რას აბრუნებს)
+```
+  </aside>
+</section>
+<section class="slide" data-section="1 · დელეგატი">
+  <div class="kicker">💡 ახსნა · მზა დელეგატები</div>
+  <h2><span class="grad">Func</span>, <span class="grad">Action</span>, <span class="grad">Predicate</span></h2>
+  <table class="data" style="font-size:18px;margin-top:16px">
+    <tr><th>ტიპი</th><th>რას იღებს → რას აბრუნებს</th><th>მაგალითი</th></tr>
+    <tr><td class="new">Func&lt;Product, bool&gt;</td><td>Product → <b>bool</b> (ბოლო ტიპი — დასაბრუნებელი)</td><td>ფილტრის წესი</td></tr>
+    <tr><td class="new">Func&lt;decimal, decimal&gt;</td><td>decimal → decimal</td><td>ფასდაკლება: ჯამი → ახალი ჯამი</td></tr>
+    <tr><td class="new">Action&lt;Product&gt;</td><td>Product → <b>არაფერი</b> (void)</td><td>ბეჭდვა</td></tr>
+    <tr><td class="new">Predicate&lt;Product&gt;</td><td>Product → bool — <code class="i">Func&lt;Product, bool&gt;</code>-ის ტყუპი</td><td>List-ის <code class="i">FindAll</code>, <code class="i">Find</code></td></tr>
+  </table>
+  <div class="grid2 mt" style="gap:16px">
+    <div class="callout step" style="--a:var(--net);font-size:18px">საკუთარ <code class="i">delegate</code>-ს თითქმის <b>არასდროს</b> ვწერთ — მზა ტიპები ყველაფერს ფარავს</div>
+    <div class="callout step" style="--a:var(--asp);font-size:18px"><code class="i">Func&lt;Product, bool&gt; rule = IsCheap;</code> — იგივე, ოღონდ <b>მზა</b> ტიპით</div>
+  </div>
+  <aside class="study">
+### 💡 მზა დელეგატები: Func, Action, Predicate
+
+| ტიპი | რას იღებს → რას აბრუნებს | მაგალითი |
+|---|---|---|
+| `Func<Product, bool>` | Product → bool (ბოლო ტიპი ყოველთვის დასაბრუნებელია) | ფილტრის წესი |
+| `Func<decimal, decimal>` | decimal → decimal | ფასდაკლება: ჯამი → ახალი ჯამი |
+| `Action<Product>` | Product → არაფერი (void) | ბეჭდვა |
+| `Predicate<Product>` | Product → bool | `List`-ის `FindAll`, `Find` |
+
+- საკუთარ `delegate` ტიპს თითქმის არასდროს ვწერთ: .NET-ის მზა ტიპები ყველაფერს ფარავს. `Func<Product, bool> rule = IsCheap;` — იგივეა, რაც `ProductRule`.
+- `Func`-ს შეიძლება ჰქონდეს რამდენიმე შესავალი: `Func<int, int, int>` — ორი int შედის, int გამოდის.
+- `Predicate<T>` — `Func<T, bool>`-ის „ტყუპი“, ძველი დროიდან `List`-ის მეთოდებში დარჩა.
+
+```terms
+Func — დელეგატი, რომელიც მნიშვნელობას აბრუნებს (ბოლო ტიპი)
+Action — დელეგატი, რომელიც არაფერს აბრუნებს
+Predicate — Func<T, bool>-ის ტოლფასი
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · lambda">
+  <div class="kicker">💡 ახსნა · lambda</div>
+  <h2>IsCheap → <span class="grad">p =&gt; p.Price &lt; 50</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:24px;align-items:start;margin-top:6px">
+    <code-block id="lam" lang="csharp" cls="sm" title="ერთი და იგივე — სამნაირად">
+// 1. ჩვეულებრივი მეთოდი
+bool IsCheap(Product p) { return p.Price < 50; }
+Func<Product, bool> a = IsCheap;
+
+// 2. lambda ტანით
+Func<Product, bool> b = (Product p) => { return p.Price < 50; };
+
+// 3. მოკლე lambda
+Func<Product, bool> c = p => p.Price < 50;
+
+Action<Product> print = p => Console.WriteLine(p.Name);
+Func<decimal, decimal> minus10 = total => total * 0.9m;
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="lam" data-lines="9"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">p</code> — პარამეტრი, <code class="i">=&gt;</code> — „აბრუნებს“, მარჯვნივ — <b>შედეგი</b></div>
+      <div class="callout step" style="--a:var(--asp);font-size:18px">ტიპი არ წერია — C# <b>ხვდება</b> <code class="i">Func&lt;Product, bool&gt;</code>-იდან</div>
+      <i class="codestep" data-for="lam" data-lines="11-12"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px">Action-იც და ნებისმიერი Func-იც — <b>იგივე</b> ჩანაწერით</div>
+      <div class="solve step" style="display:block;font-size:18px">TS-ის arrow function: <code class="i">p =&gt; p.price &lt; 50</code> — <b>ზუსტად</b> იგივე</div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 2 · lambda
+
+მეთოდი სახელის გარეშე — ერთ ხაზში.
+
+### 💡 lambda: IsCheap → p => p.Price < 50
+
+```csharp ერთი და იგივე — სამნაირად
+// 1. ჩვეულებრივი მეთოდი
+bool IsCheap(Product p) { return p.Price < 50; }
+Func<Product, bool> a = IsCheap;
+
+// 2. lambda ტანით
+Func<Product, bool> b = (Product p) => { return p.Price < 50; };
+
+// 3. მოკლე lambda
+Func<Product, bool> c = p => p.Price < 50;
+
+Action<Product> print = p => Console.WriteLine(p.Name);
+Func<decimal, decimal> minus10 = total => total * 0.9m;
+```
+
+- **lambda** — მეთოდი სახელის გარეშე, პირდაპირ იქ, სადაც გვჭირდება.
+- `p => p.Price < 50`: მარცხნივ პარამეტრი, `=>` — „აბრუნებს“, მარჯვნივ — შედეგი. ერთ ხაზზე `return` და `{ }` არ სჭირდება.
+- პარამეტრის ტიპი არ იწერება — C# მას `Func<Product, bool>`-იდან ხვდება.
+- TypeScript-ის arrow function ზუსტად იგივეა: `p => p.price < 50`.
+
+```terms
+lambda — უსახელო მეთოდი: (პარამეტრები) => შედეგი
+```
+  </aside>
+</section>
+<section class="slide" data-section="3 · Shop">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ProductService.Filter</div>
+  <h2>ერთი <span class="grad">Filter</span> — სამი წესი</h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <code-block id="filter" lang="csharp" cls="xs" title="Services/ProductService.cs">
+private List<Product> Filter(Func<Product, bool> rule)
+{
+    List<Product> result = new List<Product>();
+    foreach (Product p in Database.Products)
+    {
+        if (rule(p))
+        {
+            result.Add(p);
+        }
+    }
+    return result;
+}
+
+public void ShowFiltered()
+{
+    Console.WriteLine("1. იაფი (< 50 ₾)  2. მარაგში არსებული  3. კატეგორიით");
+    switch (Console.ReadLine())
+    {
+        case "1": Print(Filter(p => p.Price < 50), "💸 იაფი"); break;
+        case "2": Print(Filter(p => p.Stock > 0), "📦 მარაგში"); break;
+        case "3":
+            Console.WriteLine("კატეგორია: 1. ელექტრონიკა  2. წიგნები  3. ტანსაცმელი  4. საკვები");
+            int.TryParse(Console.ReadLine(), out int number);
+            Category category = (Category)number;
+            Print(Filter(p => p.Category == category), CategoryName(category));
+            break;
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="filter" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:17px">პარამეტრი — <b>წესი</b>: <code class="i">Func&lt;Product, bool&gt;</code></div>
+      <i class="codestep" data-for="filter" data-lines="6"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px">ციკლი <b>ერთხელ</b> წერია. პირობა — <code class="i">rule(p)</code></div>
+      <i class="codestep" data-for="filter" data-lines="18-19"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:17px">ფილტრი = <b>ერთი lambda</b></div>
+      <i class="codestep" data-for="filter" data-lines="24"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:17px">lambda <b>ხედავს</b> გარე ცვლადს <code class="i">category</code> — closure</div>
+      <div class="callout step" style="--a:var(--muted);font-size:16px"><code class="i">Print(list, title)</code> — ბეჭდვა ერთ ადგილას. მყიდველის მენიუში: <b>5. ფილტრები</b></div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 3 · Shop: წესები გარედან
+
+ფილტრი, ფასდაკლება, ანგარიში.
+
+### ⌨️ ერთი Filter — სამი წესი
+
+```csharp Services/ProductService.cs
+private List<Product> Filter(Func<Product, bool> rule)
+{
+    List<Product> result = new List<Product>();
+    foreach (Product p in Database.Products)
+    {
+        if (rule(p))
+        {
+            result.Add(p);
+        }
+    }
+    return result;
+}
+
+public void ShowFiltered()
+{
+    Console.WriteLine("1. იაფი (< 50 ₾)  2. მარაგში არსებული  3. კატეგორიით");
+    switch (Console.ReadLine())
+    {
+        case "1": Print(Filter(p => p.Price < 50), "💸 იაფი"); break;
+        case "2": Print(Filter(p => p.Stock > 0), "📦 მარაგში"); break;
+        case "3":
+            Console.WriteLine("კატეგორია: 1. ელექტრონიკა  2. წიგნები  3. ტანსაცმელი  4. საკვები");
+            int.TryParse(Console.ReadLine(), out int number);
+            Category category = (Category)number;
+            Print(Filter(p => p.Category == category), CategoryName(category));
+            break;
+    }
+}
+```
+
+- `Filter` პარამეტრად **წესს** იღებს: `Func<Product, bool>`. ციკლი ერთხელ წერია, პირობა — `rule(p)`.
+- ყოველი ფილტრი ახლა ერთი lambda-ა. მეოთხე ფილტრი = მეოთხე ხაზი.
+- `p => p.Category == category` — lambda ხედავს გარე ცვლადს `category` (მომხმარებლის არჩევანს). ამას **closure** ჰქვია.
+- `Print(List<Product> products, string title)` — ბეჭდვა ერთ ადგილას. მყიდველის მენიუში: `5. ფილტრები`.
+  </aside>
+</section>
+<section class="slide" data-section="3 · Shop">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ფასდაკლების აქცია</div>
+  <h2>წესი, რომელიც <span class="grad">მუშაობისას იცვლება</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:14px">
+      <code-block id="disc" lang="csharp" cls="xs" title="ShopSettings.cs">
+public static Func<decimal, decimal> Discount = total => total;
+      </code-block>
+      <code-block id="promo" lang="csharp" cls="xs" title="Services/PromoService.cs · ChangeDiscount">
+Console.WriteLine("1. ფასდაკლების გარეშე  2. ყველაფერზე −10%  3. 200 ₾-ზე მეტზე −5%");
+switch (Console.ReadLine())
+{
+    case "1": ShopSettings.Discount = total => total; break;
+    case "2": ShopSettings.Discount = total => total * 0.9m; break;
+    case "3": ShopSettings.Discount = total => total > 200 ? total * 0.95m : total; break;
+    default: Console.WriteLine("❌ ასეთი აქცია არ არის"); return;
+}
+      </code-block>
+      <code-block id="use" lang="csharp" cls="xs" title="CartService.cs · Show">
+decimal toPay = ShopSettings.Discount(total);
+Console.WriteLine($"სულ: {total} ₾ · ფასდაკლებით {toPay} ₾");
+      </code-block>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px">static ველი (16), ოღონდ მნიშვნელობა — <b>წესია</b>. საწყისი: „არაფერი იცვლება“</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">ადმინი ირჩევს — ველში <b>სხვა lambda</b> იწერება</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:17px">კალათამ <b>არ იცის</b>, რომელი აქციაა — უბრალოდ იძახებს</div>
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body" style="font-size:15px">👑 &gt; 7 → 3<br><span class="g">✅ აქცია შეიცვალა</span><br>🙂 &gt; 3<br>სულ: 205 ₾ · ფასდაკლებით 194.75 ₾</div></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ფასდაკლება: წესი, რომელიც მუშაობისას იცვლება
+
+```csharp ShopSettings.cs
+public static Func<decimal, decimal> Discount = total => total;
+```
+
+```csharp Services/PromoService.cs · ChangeDiscount
+Console.WriteLine("1. ფასდაკლების გარეშე  2. ყველაფერზე −10%  3. 200 ₾-ზე მეტზე −5%");
+switch (Console.ReadLine())
+{
+    case "1": ShopSettings.Discount = total => total; break;
+    case "2": ShopSettings.Discount = total => total * 0.9m; break;
+    case "3": ShopSettings.Discount = total => total > 200 ? total * 0.95m : total; break;
+    default: Console.WriteLine("❌ ასეთი აქცია არ არის"); return;
+}
+```
+
+```csharp CartService.cs · Show
+decimal toPay = ShopSettings.Discount(total);
+Console.WriteLine($"სულ: {total} ₾ · ფასდაკლებით {toPay} ₾");
+```
+
+- `Discount` — static ველი (16), მაგრამ მისი მნიშვნელობა **წესია**: `Func<decimal, decimal>`. საწყისი წესი — „ჯამი არ იცვლება“.
+- ადმინი მენიუდან („7. აქცია“) ირჩევს და ველში სხვა lambda იწერება — პროგრამის გადატვირთვის გარეშე.
+- კალათამ არ იცის, რომელი აქციაა: უბრალოდ იძახებს `ShopSettings.Discount(total)`.
+- ერთი რიცხვი (პროცენტი) ამას ვერ შეძლებდა: „200 ₾-ზე მეტზე“ პირობაა, და არა რიცხვი.
+  </aside>
+</section>
+<section class="slide" data-section="3 · Shop">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Predicate და Action</div>
+  <h2>List უკვე <span class="grad">იღებს წესებს</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-top:10px">
+    <code-block id="low" lang="csharp" cls="sm" title="ProductService.cs · ShowLowStock (ადმინი: 6)">
+public void ShowLowStock()
+{
+    List<Product> low = Database.Products.FindAll(p => p.Stock < 5);
+    Console.WriteLine($"\n⚠️ მარაგი იწურება ({low.Count})");
+    low.ForEach(p => Console.WriteLine($"• {p.Name} · დარჩა {p.Stock}"));
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="low" data-lines="3"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">FindAll(Predicate)</code> — <b>ჩვენი Filter</b>, უკვე დაწერილი</div>
+      <i class="codestep" data-for="low" data-lines="5"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:18px"><code class="i">ForEach(Action)</code> — ყოველ ელემენტზე <b>მოქმედება</b></div>
+      <div class="callout step" style="--a:var(--mvc);font-size:18px"><code class="i">Find</code>, <code class="i">Exists</code>, <code class="i">RemoveAll</code>, <code class="i">Sort</code> — ყველა <b>წესს</b> იღებს</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ List უკვე იღებს წესებს: Predicate და Action
+
+```csharp ProductService.cs · ShowLowStock (ადმინი: 6)
+public void ShowLowStock()
+{
+    List<Product> low = Database.Products.FindAll(p => p.Stock < 5);
+    Console.WriteLine($"\n⚠️ მარაგი იწურება ({low.Count})");
+    low.ForEach(p => Console.WriteLine($"• {p.Name} · დარჩა {p.Stock}"));
+}
+```
+
+- `FindAll(Predicate<Product>)` — ზუსტად ჩვენი `Filter`, უკვე დაწერილი `List`-ში.
+- `ForEach(Action<Product>)` — ყოველ ელემენტზე მოქმედება.
+- `List`-ის სხვა მეთოდებიც წესს იღებს: `Find` (პირველი), `Exists` (არის თუ არა), `RemoveAll` (წაშლა წესით), `Sort` (დალაგება).
+  </aside>
+</section>
+<section class="slide" data-section="3 · Shop">
+  <div class="kicker">💡 ახსნა · რატომ ასე მნიშვნელოვანია</div>
+  <h2>დელეგატი — <span class="grad">ყველგან</span></h2>
+  <div class="grid3" style="gap:16px;margin-top:20px">
+    <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">🔎</span>LINQ · 20</h3><p class="small"><code class="i">products.Where(p =&gt; p.Price &lt; 50)</code> — ჩვენი <b>Filter</b></p></div>
+    <div class="card accent step" style="--a:var(--asp)"><h3><span class="ico">🌐</span>Minimal API</h3><p class="small"><code class="i">app.MapGet("/products", () =&gt; ...)</code> — endpoint <b>lambda-ა</b></p></div>
+    <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🗄️</span>EF Core</h3><p class="small"><code class="i">e.HasKey(p =&gt; p.Id)</code> — კონფიგურაცია <b>lambda-თი</b></p></div>
+  </div>
+  <div class="solve step mt" style="display:block;font-size:19px">ყველა მათგანი ერთსა და იმავეს აკეთებს: <b>„მომეცი წესი — მე გამოვიყენებ, როცა საჭიროა“</b></div>
+  <aside class="study">
+### 💡 დელეგატი — ყველგან
+
+დღევანდელი იდეა („მომეცი წესი — მე გამოვიყენებ, როცა საჭიროა“) .NET-ში ყველგანაა:
+
+- **LINQ (შემდეგი ლექცია):** `products.Where(p => p.Price < 50)` — ეს ჩვენი `Filter`-ია.
+- **ASP.NET Minimal API:** `app.MapGet("/products", () => ...)` — endpoint lambda-ა.
+- **EF Core:** `e.HasKey(p => p.Id)` — კონფიგურაცია lambda-თი.
+  </aside>
+</section>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker">❓ შევამოწმოთ · ერთად</div>
+  <h2>რომელი <span class="grad">ტიპი</span>?</h2>
+  <div class="grid3" style="gap:16px;margin-top:14px"><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">A · p =&gt; p.Stock &gt; 0</p><p class="step c-mvc b" style="margin-top:8px">Func&lt;Product, bool&gt;</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">B · p =&gt; Console.WriteLine(p.Name)</p><p class="step c-mvc b" style="margin-top:8px">Action&lt;Product&gt;</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">C · total =&gt; total - 15</p><p class="step c-mvc b" style="margin-top:8px">Func&lt;decimal, decimal&gt;</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">D · (a, b) =&gt; a + b <span class="muted">(int)</span></p><p class="step c-mvc b" style="margin-top:8px">Func&lt;int, int, int&gt;</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">E · rule = IsCheap()</p><p class="step c-red b" style="margin-top:8px">❌ () იძახებს — შედეგი bool</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">F · list.FindAll(...)</p><p class="step c-mvc b" style="margin-top:8px">Predicate&lt;T&gt;</p></div></div>
+  <aside class="study">
+### ❓ რომელი ტიპი?
+
+```check
+? A — `p => p.Stock > 0`
+= Func<Product, bool>
+? B — `p => Console.WriteLine(p.Name)`
+= Action<Product> — არაფერს აბრუნებს
+? C — `total => total - 15`
+= Func<decimal, decimal>
+? D — `(a, b) => a + b` (int-ებით)
+= Func<int, int, int> — ორი შესავალი, ბოლო — შედეგი
+? E — `rule = IsCheap()`
+= ❌ — ფრჩხილები მეთოდს იძახებს და bool-ს აბრუნებს; სწორია `rule = IsCheap`
+? F — `list.FindAll(...)` რას იღებს?
+= Predicate<T>
+```
+  </aside>
+</section>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker">📸 სურათი გადაუღეთ</div>
+  <h2>TS <span class="muted">→</span> C# · <span class="grad">ფუნქცია, როგორც მნიშვნელობა</span></h2>
+  <table class="t" style="font-size:19px;margin-top:6px">
+    <tr><th style="width:42%">TypeScript</th><th style="width:42%">C#</th><th></th></tr>
+    <tr><td class="mono">(p: Product) =&gt; boolean</td><td class="mono">Func&lt;Product, bool&gt;</td><td>ტიპი</td></tr>
+    <tr><td class="mono">(p: Product) =&gt; void</td><td class="mono">Action&lt;Product&gt;</td><td></td></tr>
+    <tr><td class="mono">p =&gt; p.price &lt; 50</td><td class="mono">p =&gt; p.Price &lt; 50</td><td>იგივე!</td></tr>
+    <tr><td class="mono">items.filter(p =&gt; ...)</td><td class="mono">items.FindAll(p =&gt; ...)</td><td>24-ზე: Where</td></tr>
+    <tr><td class="mono">items.forEach(p =&gt; ...)</td><td class="mono">items.ForEach(p =&gt; ...)</td><td></td></tr>
+  </table>
+  <aside class="study">
+### 📸 TS → C# · ფუნქცია, როგორც მნიშვნელობა
+
+| TypeScript | C# | |
+|---|---|---|
+| `(p: Product) => boolean` | `Func<Product, bool>` | ტიპი |
+| `(p: Product) => void` | `Action<Product>` | |
+| `p => p.price < 50` | `p => p.Price < 50` | იგივე! |
+| `items.filter(p => ...)` | `items.FindAll(p => ...)` | 24-ზე: `Where` |
+| `items.forEach(p => ...)` | `items.ForEach(p => ...)` | |
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">წესი —<br><span class="grad">მნიშვნელობაა</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>დელეგატი — მეთოდი ცვლადში</li><li><code class="i">Func</code> აბრუნებს, <code class="i">Action</code> — არა</li><li>lambda: <code class="i">p =&gt; p.Price &lt; 50</code></li><li>ერთი <code class="i">Filter</code> — ბევრი წესი</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🔎 <b>LINQ</b>: Where, Select, OrderBy, Sum… — ციკლები ერთ ხაზში</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🎯</div>
+  <aside class="study">
+## შეჯამება · წესი — მნიშვნელობაა
+
+**დაიმახსოვრე:**
+
+1. **დელეგატი** — ტიპი, რომლის მნიშვნელობა მეთოდია. მეთოდს ვინახავთ ცვლადში (ფრჩხილების გარეშე) და მერე ვიძახებთ: `rule(p)`.
+2. მზა დელეგატები: `Func<..., TResult>` — აბრუნებს (ბოლო ტიპი); `Action<...>` — არაფერს აბრუნებს; `Predicate<T>` — `Func<T, bool>`-ის ტოლფასი.
+3. **lambda** — უსახელო მეთოდი: `p => p.Price < 50`. ხედავს გარე ცვლადებს (closure).
+4. წესი პარამეტრად: ერთი `Filter(Func<Product, bool> rule)` ბევრი ასლის ნაცვლად.
+5. წესი ველში: `ShopSettings.Discount` — ადმინი ცვლის პროგრამის მუშაობისას.
+6. `List`-ის `FindAll`, `Find`, `ForEach`, `Sort` — წესებს იღებს.
+
+### ⏭️ შემდეგ
+
+🔎 LINQ: Where, Select, OrderBy, Sum… — ციკლები ერთ ხაზში.
+  </aside>
+</section>
+<lecture-homework/>

@@ -1,0 +1,604 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     C# · ლექცია 29 — async: პროგრამა იყინება → sync vs async → Task/async/await → async ფაილები → HttpClient (ეროვნული ბანკი) → WhenAll → შეცდომები → NuGet + MailKit
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">C# · ლექცია 29</div>
+    <h1 class="in" style="--d:.15s">async / await,<br><span class="grad">NuGet და მეილი</span></h1>
+    <p class="lead in mt" style="--d:.35s">არ ველოდოთ უქმად: კურსი ეროვნული ბანკიდან და დადასტურება მეილზე ⏳</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">⏳</div><div class="l">await</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">💵</div><div class="l">HttpClient</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">📧</div><div class="l">MailKit</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · async">
+  <div class="kicker c-red">💥 პრობლემა · ლოდინი</div>
+  <h2>ინტერნეტი <span class="c-red">ნელია</span> — და პროგრამა იყინება</h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:24px;align-items:start;margin-top:8px">
+    <code-block id="slow" lang="csharp" cls="sm" title="Program.cs · ექსპერიმენტი">
+Console.WriteLine("⏳ კურსს ვითხოვ...");
+Thread.Sleep(3000);          // „სერვერი“ 3 წამი პასუხობს
+Console.WriteLine("💵 2.59");
+
+Console.WriteLine("⏳ მეილს ვგზავნი...");
+Thread.Sleep(2000);
+Console.WriteLine("📧 გაიგზავნა");
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="problem step" style="display:block;font-size:18px">5 წამი პროგრამა <b>არაფერს</b> აკეთებს — უბრალოდ ელოდება</div>
+      <div class="problem step" style="display:block;font-size:18px">ASP.NET-ში: ერთი მომხმარებლის ლოდინი <b>სხვებს</b> აჩერებს</div>
+      <div class="callout step" style="--a:var(--net);font-size:18px">ფაილი, ქსელი, ბაზა — <b>I/O</b>: მუშაობს არა პროცესორი, არამედ დისკი / სერვერი. პროცესორი უქმად დგას</div>
+      <div class="solve step" style="display:block;font-size:18px">„დაიწყე, და სანამ პასუხი მოვა — <b>ნაკადი გაათავისუფლე</b>“</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: ინტერნეტი ნელია — და პროგრამა იყინება
+
+```csharp Program.cs · ექსპერიმენტი
+Console.WriteLine("⏳ კურსს ვითხოვ...");
+Thread.Sleep(3000);          // „სერვერი“ 3 წამი პასუხობს
+Console.WriteLine("💵 2.59");
+
+Console.WriteLine("⏳ მეილს ვგზავნი...");
+Thread.Sleep(2000);
+Console.WriteLine("📧 გაიგზავნა");
+```
+
+- 5 წამი პროგრამა არაფერს აკეთებს — უბრალოდ ელოდება.
+- ASP.NET-ში ერთი მომხმარებლის ლოდინი სხვებსაც აჩერებს: სერვერს ნაკადები ეწურება.
+- ფაილი, ქსელი, ბაზა — **I/O** (input/output). ამ დროს მუშაობს არა პროცესორი, არამედ დისკი ან სხვა სერვერი; პროცესორი უქმად დგას.
+
+გვინდა: „დაიწყე, და სანამ პასუხი მოვა — ნაკადი სხვა საქმისთვის გაათავისუფლე“.
+  </aside>
+</section>
+<section class="slide" data-section="1 · async">
+  <div class="kicker">💡 ახსნა · sync vs async</div>
+  <h2>რესტორანი: <span class="grad">ერთი მიმტანი</span></h2>
+  <div class="grid2" style="gap:24px;margin-top:20px">
+    <div class="card accent step" style="--a:var(--red)"><h3><span class="ico">🐢</span>Synchronous</h3><p class="small">მიმტანი შეკვეთას სამზარეულოში აბარებს და <b>კართან დგას</b>, სანამ კერძი არ მომზადდება. დანარჩენი მაგიდები ელოდებიან</p></div>
+    <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">⚡</span>Asynchronous</h3><p class="small">მიმტანი შეკვეთას აბარებს და <b>სხვა მაგიდებს</b> ემსახურება. კერძი მზადაა — ბრუნდება და მიაქვს</p></div>
+  </div>
+  <div class="grid3 mt" style="gap:14px">
+    <div class="callout step" style="--a:var(--net);font-size:17px">მიმტანი — <b>ნაკადი</b> (thread)</div>
+    <div class="callout step" style="--a:var(--asp);font-size:17px">სამზარეულო — <b>I/O</b>: ფაილი, სერვერი, ბაზა</div>
+    <div class="callout step" style="--a:var(--pink);font-size:17px"><code class="i">await</code> — „შეკვეთა ჩავაბარე, დავბრუნდები“</div>
+  </div>
+  <aside class="study">
+### 💡 sync vs async: რესტორანი ერთი მიმტანით
+
+- **Synchronous:** მიმტანი შეკვეთას სამზარეულოში აბარებს და კართან დგას, სანამ კერძი არ მომზადდება. დანარჩენი მაგიდები ელოდებიან.
+- **Asynchronous:** მიმტანი შეკვეთას აბარებს და სხვა მაგიდებს ემსახურება. კერძი მზადაა — ბრუნდება და მიაქვს.
+
+მიმტანი — **ნაკადი** (thread); სამზარეულო — I/O (ფაილი, სერვერი, ბაზა); `await` — „შეკვეთა ჩავაბარე, დავბრუნდები, როცა მზად იქნება“.
+
+async კოდს უფრო **სწრაფს** არ ხდის — ერთი მოთხოვნა ისევ 3 წამია. ის ნაკადს **ათავისუფლებს** ლოდინის დროს. thread-ები და ThreadPool — ამის „სამზარეულოს“ მხარეა; ჩვენ მათ პირდაპირ არ ვიყენებთ.
+  </aside>
+</section>
+<section class="slide" data-section="1 · async">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Task, async, await</div>
+  <h2>სამი სიტყვა: <span class="grad">Task · async · await</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <code-block id="aw" lang="csharp" cls="xs" title="Data/Database.cs · async">
+public static async Task SaveAsync()
+{
+    DatabaseData data = new DatabaseData(Products, Orders, Users);
+    string json = JsonSerializer.Serialize(data, options);
+    await File.WriteAllTextAsync(FilePath, json);
+}
+
+public static async Task LoadAsync()
+{
+    if (!File.Exists(FilePath)) return;
+
+    string json = await File.ReadAllTextAsync(FilePath);
+    DatabaseData? data = JsonSerializer.Deserialize<DatabaseData>(json, options);
+    // ...
+}
+
+// Program.cs
+await Database.LoadAsync();
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="aw" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:17px"><code class="i">Task</code> — „სამუშაო, რომელიც <b>დასრულდება</b>“ (void-ის async ვერსია). <code class="i">async</code> — „შიგნით await არის“</div>
+      <i class="codestep" data-for="aw" data-lines="12"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px"><code class="i">await</code> — დაელოდე და <b>შედეგი</b> ამოიღე: <code class="i">Task&lt;string&gt;</code> → <code class="i">string</code></div>
+      <div class="callout step" style="--a:var(--mvc);font-size:17px">სახელი — <b>...Async</b>: ყველამ იცის, რომ await სჭირდება</div>
+      <i class="codestep" data-for="aw" data-lines="18"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:17px">top-level Program.cs-ში await <b>პირდაპირ</b> შეიძლება</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Task, async, await
+
+```csharp Data/Database.cs · async
+public static async Task SaveAsync()
+{
+    DatabaseData data = new DatabaseData(Products, Orders, Users);
+    string json = JsonSerializer.Serialize(data, options);
+    await File.WriteAllTextAsync(FilePath, json);
+}
+
+public static async Task LoadAsync()
+{
+    if (!File.Exists(FilePath)) return;
+
+    string json = await File.ReadAllTextAsync(FilePath);
+    DatabaseData? data = JsonSerializer.Deserialize<DatabaseData>(json, options);
+    // ...
+}
+
+// Program.cs
+await Database.LoadAsync();
+```
+
+| | რას ნიშნავს |
+|---|---|
+| `Task` | „სამუშაო, რომელიც დასრულდება“ — `void`-ის async ვერსია |
+| `Task<T>` | სამუშაო, რომელიც ბოლოს `T`-ს დააბრუნებს |
+| `async` | მეთოდის სათაურში: „შიგნით `await` არის“ |
+| `await` | დაელოდე დასრულებას (ნაკადის დაბლოკვის გარეშე) და შედეგი ამოიღე: `Task<string>` → `string` |
+
+- `File.ReadAllTextAsync` / `WriteAllTextAsync` — 28-ე ლექციის მეთოდების async ვერსიები.
+- async მეთოდის სახელი ჩვეულებრივ `Async`-ით მთავრდება.
+- top-level `Program.cs`-ში `await` პირდაპირ შეიძლება.
+- async „ადის“ ზემოთ: ვინც `await`-ს იყენებს, თვითონ ხდება `async Task`, და ვინც მას იძახებს — ისიც `await`-ით.
+
+```terms
+Task — async სამუშაო, რომელიც დასრულდება (Task<T> — შედეგით)
+async — მეთოდი, რომელშიც await გამოიყენება
+await — დაელოდე Task-ს ნაკადის დაბლოკვის გარეშე და ამოიღე შედეგი
+```
+  </aside>
+</section>
+
+<section class="slide" data-section="2 · HttpClient">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ეროვნული ბანკის API</div>
+  <h2><span class="grad">HttpClient</span> — კურსი ინტერნეტიდან</h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="http" lang="csharp" cls="xs" title="Services/CurrencyService.cs + Models/NbgRates.cs">
+internal record NbgDay(List<NbgCurrency> Currencies);
+internal record NbgCurrency(string Code, int Quantity, decimal Rate);
+
+internal class CurrencyService
+{
+    private const string Url = "https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/ka/json";
+    private static HttpClient http = new HttpClient();
+    private static JsonSerializerOptions options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+    public async Task<decimal?> GetRateAsync(string code)
+    {
+        try
+        {
+            string json = await http.GetStringAsync(Url);
+            List<NbgDay>? days = JsonSerializer.Deserialize<List<NbgDay>>(json, options);
+            NbgCurrency? currency = days?.FirstOrDefault()?.Currencies.FirstOrDefault(c => c.Code == code);
+            if (currency == null) return null;
+
+            return currency.Rate / currency.Quantity;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="mock step"><div class="mh">🌐 API-ს პასუხი (შემოკლებით)</div><div class="mb" style="font:14px/1.6 var(--mono)">[ { "date": "2026-12-01…",<br>&nbsp;&nbsp;"currencies": [<br>&nbsp;&nbsp;&nbsp;&nbsp;{ "code": "USD", "quantity": 1,<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"rate": 2.5907, "name": "…" }, …</div></div>
+      <i class="codestep" data-for="http" data-lines="1-2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px">record-ები <b>JSON-ის ფორმით</b> — მხოლოდ საჭირო ველები</div>
+      <i class="codestep" data-for="http" data-lines="8"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><code class="i">Web</code> — JSON-ში <code class="i">code</code>, C#-ში <code class="i">Code</code>: დიდ-პატარა ასოს <b>არ აქცევს ყურადღებას</b></div>
+      <i class="codestep" data-for="http" data-lines="14"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px"><code class="i">GetStringAsync</code> — GET მოთხოვნა (Frontend-ის <code class="i">fetch</code>)</div>
+      <i class="codestep" data-for="http" data-lines="21-24"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:16px">ინტერნეტი არ არის → <code class="i">null</code>: Shop <b>არ ვარდება</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ HttpClient — კურსი ეროვნული ბანკიდან
+
+API-ს პასუხი (შემოკლებით):
+
+```json
+[ { "date": "2026-12-01T00:00:00.000Z",
+    "currencies": [
+      { "code": "USD", "quantity": 1, "rate": 2.5907, "name": "აშშ დოლარი", ... },
+      ...
+    ] } ]
+```
+
+```csharp Services/CurrencyService.cs + Models/NbgRates.cs
+internal record NbgDay(List<NbgCurrency> Currencies);
+internal record NbgCurrency(string Code, int Quantity, decimal Rate);
+
+internal class CurrencyService
+{
+    private const string Url = "https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/ka/json";
+    private static HttpClient http = new HttpClient();
+    private static JsonSerializerOptions options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+    public async Task<decimal?> GetRateAsync(string code)
+    {
+        try
+        {
+            string json = await http.GetStringAsync(Url);
+            List<NbgDay>? days = JsonSerializer.Deserialize<List<NbgDay>>(json, options);
+            NbgCurrency? currency = days?.FirstOrDefault()?.Currencies.FirstOrDefault(c => c.Code == code);
+            if (currency == null) return null;
+
+            return currency.Rate / currency.Quantity;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+    }
+}
+```
+
+- record-ებს JSON-ის ფორმით ვწერთ, მხოლოდ საჭირო ველებით — დანარჩენს JsonSerializer გამოტოვებს. პასუხი მასივია (`[ … ]`), ამიტომ `List<NbgDay>`.
+- `JsonSerializerDefaults.Web` — JSON-ში `code`, C#-ში `Code`: დიდ-პატარა ასოს ყურადღებას არ აქცევს.
+- `HttpClient.GetStringAsync(url)` — GET მოთხოვნა, Frontend-ის `fetch`-ის ანალოგი. `HttpClient` ერთია მთელი პროგრამისთვის (static) — ყოველ ჯერზე ახალს არ ვქმნით.
+- `quantity` — ზოგი ვალუტის კურსი 10 ან 100 ერთეულზეა მოცემული, ამიტომ ვყოფთ.
+- ინტერნეტი არ არის → `HttpRequestException` → `null`. Shop არ ვარდება, $ უბრალოდ არ ჩანს.
+- `decimal?` — nullable რიცხვი (19-ის `?` value ტიპზეც მუშაობს).
+  </aside>
+</section>
+<section class="slide" data-section="2 · HttpClient">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Task.WhenAll</div>
+  <h2>ბაზა და კურსი — <span class="grad">ერთდროულად</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-top:10px">
+    <code-block id="all" lang="csharp" cls="sm" title="Program.cs · დასაწყისი">
+CurrencyService currencyService = new CurrencyService();
+
+Task loadTask = Database.LoadAsync();
+Task<decimal?> rateTask = currencyService.GetRateAsync("USD");
+await Task.WhenAll(loadTask, rateTask);
+ShopSettings.UsdRate = await rateTask;
+
+// ProductService.ShowAll:
+string usd = ShopSettings.UsdRate == null ? "" : $" · ${p.Price / ShopSettings.UsdRate:0.00}";
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="all" data-lines="3-4"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:17px">await-ის <b>გარეშე</b> — ორივე სამუშაო <b>იწყება</b>, ჯერ არავის ველოდებით</div>
+      <i class="codestep" data-for="all" data-lines="5"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px"><code class="i">WhenAll</code> — დაელოდე <b>ორივეს</b>. დრო ≈ ყველაზე ნელის, არა ჯამი</div>
+      <i class="codestep" data-for="all" data-lines="6"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:17px">უკვე დასრულდა — <code class="i">await</code> შედეგს <b>მაშინვე</b> აბრუნებს</div>
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body" style="font-size:15px">💵 1 $ = 2.59 ₾<br>1. ლეპტოპი · 1899 ₾ · $733.01</div></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Task.WhenAll: ბაზა და კურსი — ერთდროულად
+
+```csharp Program.cs · დასაწყისი
+CurrencyService currencyService = new CurrencyService();
+
+Task loadTask = Database.LoadAsync();
+Task<decimal?> rateTask = currencyService.GetRateAsync("USD");
+await Task.WhenAll(loadTask, rateTask);
+ShopSettings.UsdRate = await rateTask;
+
+// ProductService.ShowAll:
+string usd = ShopSettings.UsdRate == null ? "" : $" · ${p.Price / ShopSettings.UsdRate:0.00}";
+```
+
+- `await`-ის გარეშე გამოძახება სამუშაოს **იწყებს** და `Task`-ს აბრუნებს — ჯერ არავის ველოდებით. ბაზის წაკითხვა და ინტერნეტის მოთხოვნა ერთად მიდის.
+- `Task.WhenAll(a, b)` — დაელოდე ორივეს. ჯამური დრო ≈ ყველაზე ნელის დრო, არა ორივეს ჯამი.
+- `await rateTask` — Task უკვე დასრულებულია, შედეგი მაშინვე მოდის.
+- ორი ცალკე `await` (ჯერ ბაზა, მერე კურსი) — ერთმანეთის მიყოლებით, უფრო ნელა. WhenAll მხოლოდ მაშინ, როცა ოპერაციები ერთმანეთზე **არ** არის დამოკიდებული.
+- `ShopSettings.UsdRate` — `static decimal?`; კატალოგში ფასი ₾-სთან ერთად $-შიც.
+  </aside>
+</section>
+<section class="slide" data-section="2 · HttpClient">
+  <div class="kicker c-red">💥 ტიპური შეცდომები</div>
+  <h2><code class="i" style="font-size:1em">.Result</code> და <code class="i" style="font-size:1em">async void</code></h2>
+  <div class="grid2" style="gap:20px;align-items:start;margin-top:8px">
+    <div class="col" style="gap:12px">
+      <code-block id="res" lang="csharp" cls="xs" title="❌ .Result / .Wait()">
+decimal? rate = currencyService.GetRateAsync("USD").Result;
+      </code-block>
+      <div class="problem step" style="display:block;font-size:17px">ნაკადს <b>ბლოკავს</b> — async-ის აზრი იკარგება. ზოგ პროგრამაში (UI, ძველი ASP.NET) — <b>სამუდამოდ</b> იჭედება</div>
+    </div>
+    <div class="col" style="gap:12px">
+      <code-block id="avoid" lang="csharp" cls="xs" title="❌ async void">
+async void SaveAll()
+{
+    await Database.SaveAsync();   // 💥 აქ შეცდომა?
+}
+      </code-block>
+      <div class="problem step" style="display:block;font-size:17px">Task <b>არ ბრუნდება</b> — ვერავინ დაელოდება და exception-ს ვერავინ დაიჭერს</div>
+    </div>
+  </div>
+  <div class="solve step mt" style="display:block;font-size:19px">წესი: <b>async Task</b> (ან Task&lt;T&gt;) და <b>await</b> — ყოველთვის, ბოლომდე</div>
+  <aside class="study">
+### 💥 ტიპური შეცდომები: .Result და async void
+
+```csharp ❌ .Result / .Wait()
+decimal? rate = currencyService.GetRateAsync("USD").Result;
+```
+
+`.Result` (ან `.Wait()`) ნაკადს ბლოკავს, სანამ Task დასრულდება — async-ის მთელი აზრი იკარგება. ზოგ გარემოში (დესკტოპის UI, ძველი ASP.NET) პროგრამა სამუდამოდ იჭედება (deadlock).
+
+```csharp ❌ async void
+async void SaveAll()
+{
+    await Database.SaveAsync();   // 💥 აქ შეცდომა?
+}
+```
+
+`async void` Task-ს არ აბრუნებს: მის დასრულებას ვერავინ დაელოდება და მის exception-ს ვერავინ დაიჭერს.
+
+**წესი:** `async Task` (ან `Task<T>`) და `await` — ყოველთვის, ზემოთ ბოლომდე.
+  </aside>
+</section>
+
+<section class="slide" data-section="3 · NuGet და მეილი">
+  <div class="kicker">💡 ახსნა · NuGet</div>
+  <h2><span class="grad">NuGet</span> — C#-ის npm</h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:24px;align-items:start;margin-top:12px">
+    <div class="mock in"><div class="mh">🧩 Visual Studio · Manage NuGet Packages</div><div class="mb" style="font-size:17px;line-height:1.9">1. Solution Explorer → პროექტზე მარჯვენა ღილაკი<br>2. <b>Manage NuGet Packages…</b><br>3. Browse → <code class="i">MailKit</code><br>4. Install</div></div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:18px">NuGet — სხვის დაწერილი ბიბლიოთეკების <b>საცავი</b>. Frontend-ში — npm</div>
+      <div class="callout step" style="--a:var(--asp);font-size:18px">დაყენების შემდეგ <code class="i">Shop.csproj</code>-ში: <code class="i">&lt;PackageReference Include="MailKit" … /&gt;</code> — package.json-ივით</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:18px">რატომ MailKit? <b>უფასო</b> (MIT), ყველაზე გავრცელებული; .NET-ის ჩაშენებულ SmtpClient-ს Microsoft აღარ გვირჩევს</div>
+      <div class="callout step" style="--a:var(--pink);font-size:18px">30-ზე იგივე გზით — <b>xUnit</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 NuGet — C#-ის npm
+
+**NuGet** — სხვის დაწერილი .NET ბიბლიოთეკების საცავი; Frontend-ში ზუსტად ასეა npm.
+
+**დაყენება Visual Studio-ში:**
+1. Solution Explorer → პროექტზე მარჯვენა ღილაკი.
+2. **Manage NuGet Packages…**
+3. Browse → `MailKit`.
+4. Install.
+
+დაყენების შემდეგ `Shop.csproj`-ში ჩნდება `<PackageReference Include="MailKit" Version="…" />` — `package.json`-ის dependencies-ივით.
+
+**რატომ MailKit:** უფასოა (MIT ლიცენზია) და ყველაზე გავრცელებული. .NET-ის ჩაშენებულ `SmtpClient`-ს Microsoft ახალ კოდში აღარ გვირჩევს.
+
+30-ე ლექციაზე იგივე გზით xUnit-ს დავაყენებთ.
+
+```terms
+NuGet — .NET-ის ბიბლიოთეკების საცავი და მენეჯერი
+package — დასაყენებელი ბიბლიოთეკა (მაგ. MailKit)
+```
+  </aside>
+</section>
+<section class="slide" data-section="3 · NuGet და მეილი">
+  <div class="kicker c-mvc">⌨️ ვაკოპირებთ · Services/EmailService.cs</div>
+  <h2>📧 დადასტურება — <span class="grad">MailKit</span>-ით</h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:18px;align-items:start;margin-top:6px">
+    <code-block id="mail" lang="csharp" cls="xs" title="Services/EmailService.cs">
+public async Task SendOrderConfirmationAsync(User user, Order order, decimal paid)
+{
+    if (settings == null)
+    {
+        Console.WriteLine("📧 მეილი გამორთულია (email.json არ არის)");
+        return;
+    }
+
+    MimeMessage message = new MimeMessage();
+    message.From.Add(new MailboxAddress("Shop", settings.From));
+    message.To.Add(new MailboxAddress(user.Name, user.Email));
+    message.Subject = "🛒 შეკვეთა მიღებულია";
+    message.Body = new TextPart("plain")
+    {
+        Text = $"გამარჯობა, {user.Name}!\n\nშენი შეკვეთა გაფორმდა: {paid.ToGel()}."
+    };
+
+    using (SmtpClient smtp = new SmtpClient())
+    {
+        await smtp.ConnectAsync(settings.Host, settings.Port, SecureSocketOptions.StartTls);
+        await smtp.AuthenticateAsync(settings.From, settings.AppPassword);
+        await smtp.SendAsync(message);
+        await smtp.DisconnectAsync(true);
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="mail" data-lines="9-16"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:16px"><b>წერილი</b>: ვისგან, ვის, თემა, ტექსტი (MimeKit — MailKit-თან ერთად მოდის)</div>
+      <i class="codestep" data-for="mail" data-lines="18-24"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>ფოსტა</b>: დაკავშირება → შესვლა → გაგზავნა → გასვლა. ყველა async. <code class="i">using</code> — 28-დან</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:16px">Checkout-ში — <b>try/catch</b>-ით: მეილი ვერ წავიდა → შეკვეთა მაინც <b>გაფორმებულია</b></div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">კოდს ზეპირად არ ვწერთ — <b>ვაკოპირებთ</b> და ვიცით, რა რას აკეთებს</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ დადასტურება — MailKit-ით
+
+ამ კოდს ზეპირად არ ვწერთ — ვაკოპირებთ (💻 კოდის გვერდიდან) და ვიცით, რა რას აკეთებს.
+
+```csharp Services/EmailService.cs
+public async Task SendOrderConfirmationAsync(User user, Order order, decimal paid)
+{
+    if (settings == null)
+    {
+        Console.WriteLine("📧 მეილი გამორთულია (email.json არ არის)");
+        return;
+    }
+
+    MimeMessage message = new MimeMessage();
+    message.From.Add(new MailboxAddress("Shop", settings.From));
+    message.To.Add(new MailboxAddress(user.Name, user.Email));
+    message.Subject = "🛒 შეკვეთა მიღებულია";
+    message.Body = new TextPart("plain")
+    {
+        Text = $"გამარჯობა, {user.Name}!\n\nშენი შეკვეთა გაფორმდა: {paid.ToGel()}."
+    };
+
+    using (SmtpClient smtp = new SmtpClient())
+    {
+        await smtp.ConnectAsync(settings.Host, settings.Port, SecureSocketOptions.StartTls);
+        await smtp.AuthenticateAsync(settings.From, settings.AppPassword);
+        await smtp.SendAsync(message);
+        await smtp.DisconnectAsync(true);
+    }
+}
+```
+
+1. **წერილი** (`MimeMessage`, MimeKit MailKit-თან ერთად ყენდება): ვისგან, ვის, თემა, ტექსტი.
+2. **ფოსტის სერვერი** (SMTP): დაკავშირება (`StartTls` — დაშიფრული კავშირი, პორტი 587) → შესვლა → გაგზავნა → გასვლა. ყველა ნაბიჯი async-ია. `using` — 28-დან: კავშირი ყოველთვის დაიხურება.
+3. `CartService.CheckoutAsync`-ში გაგზავნა `try / catch`-შია: მეილი ვერ წავიდა — შეკვეთა მაინც გაფორმებულია, მხოლოდ შეტყობინება ჩნდება.
+  </aside>
+</section>
+<section class="slide" data-section="3 · NuGet და მეილი">
+  <div class="kicker">💡 ახსნა · პაროლი კოდის გარეთ</div>
+  <h2><span class="grad">email.json</span> — და app password</h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:24px;align-items:start;margin-top:10px">
+    <div class="col" style="gap:14px">
+      <code-block id="ej" lang="json" cls="xs" title="email.json">
+{
+  "Host": "smtp.gmail.com",
+  "Port": 587,
+  "From": "my.shop.demo@gmail.com",
+  "AppPassword": "abcd efgh ijkl mnop"
+}
+      </code-block>
+      <code-block id="es" lang="csharp" cls="xs" title="EmailService · კონსტრუქტორი">
+internal record EmailSettings(string Host, int Port, string From, string AppPassword);
+
+public EmailService()
+{
+    if (File.Exists("email.json"))
+    {
+        settings = JsonSerializer.Deserialize<EmailSettings>(File.ReadAllText("email.json"));
+    }
+}
+      </code-block>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="problem step" style="display:block;font-size:17px">პაროლი კოდში → კოდი GitHub-ზე → <b>ყველასთვის</b> ღიაა</div>
+      <div class="callout step" style="--a:var(--net);font-size:17px"><b>app password</b> — Gmail-ის ცალკე პაროლი მხოლოდ ამ პროგრამისთვის (2-Step Verification → App passwords). ნამდვილი პაროლი — არასდროს</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px"><code class="i">email.json</code> → Properties → <b>Copy if newer</b>, რომ bin-ში მოხვდეს. Git-ში — <code class="i">.gitignore</code></div>
+      <div class="callout step" style="--a:var(--mvc);font-size:17px">ფაილი არ არის → <code class="i">settings == null</code> → მეილი უბრალოდ <b>გამორთულია</b></div>
+      <div class="callout step" style="--a:var(--muted);font-size:16px">ASP.NET-ში ამისთვის მზა სისტემაა: <code class="i">appsettings.json</code> და User Secrets</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 პაროლი კოდის გარეთ: email.json და app password
+
+```json email.json
+{
+  "Host": "smtp.gmail.com",
+  "Port": 587,
+  "From": "my.shop.demo@gmail.com",
+  "AppPassword": "abcd efgh ijkl mnop"
+}
+```
+
+```csharp EmailService · კონსტრუქტორი
+internal record EmailSettings(string Host, int Port, string From, string AppPassword);
+
+public EmailService()
+{
+    if (File.Exists("email.json"))
+    {
+        settings = JsonSerializer.Deserialize<EmailSettings>(File.ReadAllText("email.json"));
+    }
+}
+```
+
+- პაროლი კოდში → კოდი GitHub-ზე → ყველასთვის ღიაა. ამიტომ პარამეტრები ცალკე ფაილშია.
+- **app password** — Gmail-ის ცალკე პაროლი მხოლოდ ამ პროგრამისთვის: Google Account → Security → 2-Step Verification (ჩართული) → App passwords. ნამდვილ პაროლს კოდში არასდროს ვწერთ. სატესტოდ ცალკე ანგარიში ჯობია.
+- `email.json` → Properties → Copy to Output Directory: **Copy if newer** — რომ `bin/Debug/net10.0/`-ში მოხვდეს. Git-ის გამოყენებისას — `.gitignore`-ში.
+- ფაილი არ არის → `settings == null` → მეილი გამორთულია, Shop ჩვეულებრივ მუშაობს.
+- ASP.NET-ში ამისთვის მზა სისტემაა: `appsettings.json` და User Secrets.
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">არ ველოდოთ<br><span class="grad">უქმად</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><code class="i">async Task</code> + <code class="i">await</code>, სახელი ...Async</li><li><code class="i">HttpClient</code> + record-ები JSON-ის ფორმით</li><li><code class="i">Task.WhenAll</code> — დამოუკიდებელი ოპერაციები</li><li><code class="i">.Result</code> და <code class="i">async void</code> — არასდროს</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🧪 <b>Solution და Unit Testing</b>: Shop სამ პროექტად და ტესტები, რომლებიც წესებს ჩვენს ნაცვლად ამოწმებს</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">⏳</div>
+  <aside class="study">
+## შეჯამება · არ ველოდოთ უქმად
+
+**დაიმახსოვრე:**
+
+1. I/O (ფაილი, ქსელი, ბაზა) ნელია; sync კოდი ამ დროს ნაკადს უქმად აჩერებს. async ნაკადს ათავისუფლებს — კოდს არ აჩქარებს.
+2. `Task` / `Task<T>` — სამუშაო, რომელიც დასრულდება; `async` — მეთოდში `await` არის; `await` — დაელოდე ბლოკირების გარეშე და ამოიღე შედეგი. სახელი — `...Async`.
+3. async „ადის“ ზემოთ: ვინც await-ს იყენებს, თვითონ async Task ხდება.
+4. `HttpClient.GetStringAsync` + record-ები JSON-ის ფორმით + `JsonSerializerDefaults.Web`; ინტერნეტის გარეშე — `HttpRequestException`.
+5. `Task.WhenAll` — დამოუკიდებელი ოპერაციები ერთად; დრო ≈ ყველაზე ნელის.
+6. `.Result` / `.Wait()` და `async void` — არასდროს.
+7. NuGet — .NET-ის npm; MailKit — მეილი; პარამეტრები და app password — კოდის გარეთ (`email.json`, `.gitignore`).
+
+### ⏭️ შემდეგ
+
+🧪 Solution და Unit Testing: Shop სამ პროექტად და ტესტები, რომლებიც წესებს ჩვენს ნაცვლად ამოწმებს.
+  </aside>
+</section>
+<lecture-homework/>

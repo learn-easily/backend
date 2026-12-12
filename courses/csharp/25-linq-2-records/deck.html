@@ -1,0 +1,529 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     C# · ლექცია 25 — LINQ II: ანგარიში → SelectMany/Join/GroupBy → record → Skip/Take/Distinct → deferred → extension
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">C# · ლექცია 25</div>
+    <h1 class="in" style="--d:.15s">LINQ II —<br><span class="grad">ანგარიშები</span></h1>
+    <p class="lead in mt" style="--d:.35s">GroupBy, Join, გვერდები, <code class="i">record</code> და საკუთარი extension-ები 📊</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">📊</div><div class="l">GroupBy</div></div>
+      <div style="display:flex;gap:14px">
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">🧾</div><div class="l">record</div></div>
+        <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">🧩</div><div class="l">this</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+
+<section class="slide" data-section="1 · GroupBy">
+  <div class="kicker c-red">💥 პრობლემა · ანგარიში</div>
+  <h2>„რომელმა კატეგორიამ <span class="c-red">რამდენი შემოიტანა?</span>“</h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:26px;align-items:start;margin-top:10px">
+    <div class="mock in"><div class="mh">🧾 მონაცემი სამ ადგილასაა</div><div class="mb tree">
+      <span class="n">📋 Orders → <b>Items</b> <span class="muted">(სია სიაში)</span></span>
+      <span class="n lvl1">📄 OrderItem: ProductId, Quantity, UnitPrice</span>
+      <span class="n">📦 Products → <b>Category</b></span>
+      <span class="n muted">კატეგორია ხაზში არ წერია — მხოლოდ ProductId</span></div></div>
+    <div class="col" style="gap:12px">
+      <div class="problem step" style="display:block;font-size:18px">ყველა შეკვეთის ყველა ხაზი — <b>ერთ სიაში</b></div>
+      <div class="problem step" style="display:block;font-size:18px">ყოველ ხაზს — პროდუქტის <b>კატეგორია</b> (სხვა სიიდან)</div>
+      <div class="problem step" style="display:block;font-size:18px">კატეგორიებად <b>დაჯგუფება</b> და თითოში ჯამი</div>
+      <div class="solve step" style="display:block;font-size:18px">სამი ნაბიჯი — სამი LINQ მეთოდი: <code class="i">SelectMany</code> → <code class="i">Join</code> → <code class="i">GroupBy</code></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა: „რომელმა კატეგორიამ რამდენი შემოიტანა?“
+
+მონაცემი სამ ადგილასაა: შეკვეთებში ხაზებია (სია სიაში), ხაზში — მხოლოდ `ProductId`, კატეგორია კი პროდუქტშია.
+
+1. ყველა შეკვეთის ყველა ხაზი — ერთ სიაში.
+2. ყოველ ხაზს — პროდუქტის კატეგორია (სხვა სიიდან).
+3. კატეგორიებად დაჯგუფება და თითოში ჯამი.
+
+სამი ნაბიჯი — სამი LINQ მეთოდი: `SelectMany` → `Join` → `GroupBy`.
+  </aside>
+</section>
+<section class="slide" data-section="1 · GroupBy">
+  <div class="kicker">💡 ახსნა · SelectMany, Join, GroupBy</div>
+  <h2>სამი <span class="grad">ახალი</span> მეთოდი</h2>
+  <div class="grid3" style="gap:16px;margin-top:16px">
+    <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">🫓</span>SelectMany</h3><p class="small"><code class="i">orders.SelectMany(o =&gt; o.Items)</code><br>სიების სია → <b>ერთი</b> სია. Select-ი მოგცემდა [[…], […]]</p></div>
+    <div class="card accent step" style="--a:var(--asp)"><h3><span class="ico">🔗</span>Join</h3><p class="small">ორი სია, <b>საერთო გასაღებით</b>: item.ProductId == product.Id → ახალი შედეგი ორივედან. EF Core-ში მის ნაცვლად navigation property გვექნება</p></div>
+    <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🗂️</span>GroupBy</h3><p class="small">ერთნაირი გასაღების მქონე ელემენტები — <b>ერთ ჯგუფში</b>. <code class="i">g.Key</code> — გასაღები, <code class="i">g.Sum(...)</code> — ჯგუფის ჯამი</p></div>
+  </div>
+  <div class="mock step mt" style="max-width:900px;margin-left:auto;margin-right:auto"><div class="mh">🗂️ GroupBy(line =&gt; line.Category)</div><div class="mb" style="font:17px/1.8 var(--mono)">Food → [160]  ·  Books → [45]  ·  Electronics → [1899]<br><span class="muted">g.Key = Food, g.Sum(l =&gt; l.Total) = 160</span></div></div>
+  <aside class="study">
+### 💡 სამი ახალი მეთოდი
+
+| მეთოდი | რას აკეთებს |
+|---|---|
+| `SelectMany(o => o.Items)` | სიების სიას ერთ სიად „აბრტყელებს“. `Select` მოგცემდა `[[…], […]]`-ს |
+| `Join(სხვა, გასაღები1, გასაღები2, შედეგი)` | ორ სიას აერთებს საერთო გასაღებით: `item.ProductId == product.Id` |
+| `GroupBy(გასაღები)` | ერთნაირი გასაღების ელემენტებს ერთ ჯგუფში აგროვებს |
+
+`GroupBy`-ის შემდეგ ყოველი ელემენტი **ჯგუფია**: `g.Key` — რითაც დავაჯგუფეთ (კატეგორია), თვითონ `g` კი მისი ელემენტებია — `g.Sum(...)`, `g.Count()`.
+
+`Join` მოკლედ გვჭირდება: EF Core-ში მის ნაცვლად navigation property-ს გამოვიყენებთ (`item.Product.Category`).
+  </aside>
+</section>
+<section class="slide" data-section="2 · record">
+  <div class="kicker c-red">💥 პრობლემა · შედეგის ტიპი</div>
+  <h2>ორი ველი — <span class="c-red">მთელი კლასი?</span> → <span class="grad">record</span></h2>
+  <div class="grid2" style="gap:22px;align-items:start;margin-top:6px">
+    <code-block id="cls" lang="csharp" cls="xs" title="კლასით — 13 ხაზი">
+internal class CategoryRevenue
+{
+    public Category Category { get; private set; }
+    public decimal Total { get; private set; }
+
+    public CategoryRevenue(Category category, decimal total)
+    {
+        Category = category;
+        Total = total;
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <code-block id="rec" lang="csharp" cls="sm" title="Models/CategoryRevenue.cs">
+internal record CategoryRevenue(Category Category, decimal Total);
+      </code-block>
+      <div class="callout step" style="--a:var(--net);font-size:17px"><b>ერთი ხაზი</b>: კონსტრუქტორი + ორი property (მხოლოდ წასაკითხი)</div>
+      <code-block id="receq" lang="csharp" cls="xs" title="განსხვავება კლასისგან">
+var a = new CategoryRevenue(Category.Food, 160);
+var b = new CategoryRevenue(Category.Food, 160);
+Console.WriteLine(a == b);   // True — მნიშვნელობით
+Console.WriteLine(a);        // CategoryRevenue { Category = Food, Total = 160 }
+      </code-block>
+      <div class="callout step" style="--a:var(--asp);font-size:17px"><code class="i">==</code> ადარებს <b>მნიშვნელობებს</b> (კლასი — ერთი ობიექტია თუ არა). <code class="i">ToString</code> — მზა</div>
+      <div class="solve step" style="display:block;font-size:17px">record — <b>მონაცემის</b> ჩანაწერი: ანგარიშის შედეგი, DTO. ქცევიანი ობიექტი — კლასი</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 შედეგის ტიპი: ორი ველი — მთელი კლასი? → record
+
+```csharp კლასით
+internal class CategoryRevenue
+{
+    public Category Category { get; private set; }
+    public decimal Total { get; private set; }
+
+    public CategoryRevenue(Category category, decimal total)
+    {
+        Category = category;
+        Total = total;
+    }
+}
+```
+
+```csharp Models/CategoryRevenue.cs
+internal record CategoryRevenue(Category Category, decimal Total);
+```
+
+- **record** — ერთ ხაზში: კონსტრუქტორი და ორი property (შექმნის შემდეგ აღარ იცვლება).
+- `==` ადარებს **მნიშვნელობებს**: ორი record ერთი და იგივე მონაცემით — ტოლია. ორი კლასის ობიექტი — მხოლოდ მაშინ, თუ ერთი და იგივე ობიექტია.
+- `ToString()` მზაა: `CategoryRevenue { Category = Food, Total = 160 }`.
+- `with` — ასლი ერთი ცვლილებით: `b = a with { Total = 200 };` (უბრალოდ ნახსენები).
+
+record — მონაცემის ჩანაწერია (ანგარიშის შედეგი, ASP.NET-ში DTO). ობიექტი, რომელსაც ქცევა და წესები აქვს (`Product.RemoveStock`) — კლასი.
+
+```terms
+record — მოკლე ტიპი მონაცემისთვის: value equality, მზა ToString, უცვლელი
+value equality — ტოლობა მნიშვნელობებით, არა „იგივე ობიექტია თუ არა“
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · record">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ReportService</div>
+  <h2>შემოსავალი <span class="grad">კატეგორიით</span></h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="rev" lang="csharp" cls="xs" title="Services/ReportService.cs">
+public void ShowRevenueByCategory()
+{
+    List<OrderItem> items = Database.Orders.SelectMany(o => o.Items).ToList();
+    if (!items.Any())
+    {
+        Console.WriteLine("📭 შეკვეთები ჯერ არ არის");
+        return;
+    }
+
+    List<CategoryRevenue> revenue = items
+        .Join(Database.Products,
+              item => item.ProductId,
+              product => product.Id,
+              (item, product) => new CategoryRevenue(product.Category, item.Total()))
+        .GroupBy(line => line.Category)
+        .Select(group => new CategoryRevenue(group.Key, group.Sum(line => line.Total)))
+        .OrderByDescending(r => r.Total)
+        .ToList();
+
+    Console.WriteLine("\n💰 შემოსავალი კატეგორიით");
+    foreach (CategoryRevenue r in revenue)
+    {
+        Console.WriteLine($"{r.Category}: {r.Total.ToGel()}");
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="rev" data-lines="3"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:17px">1️⃣ ყველა ხაზი — ერთ სიაში</div>
+      <i class="codestep" data-for="rev" data-lines="11-14"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px">2️⃣ Join: <b>ხაზი + პროდუქტი</b> → (კატეგორია, ხაზის ჯამი)</div>
+      <i class="codestep" data-for="rev" data-lines="15-16"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:17px">3️⃣ ჯგუფი კატეგორიით → <b>ჯამი</b> ჯგუფში</div>
+      <i class="codestep" data-for="rev" data-lines="17"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:17px">4️⃣ ყველაზე შემოსავლიანი — <b>პირველი</b></div>
+      <div class="callout step" style="--a:var(--muted);font-size:16px"><code class="i">ToGel()</code> — ჩვენი extension, ნაწილი 4. ადმინის მენიუში: <b>10</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ შემოსავალი კატეგორიით
+
+```csharp Services/ReportService.cs
+public void ShowRevenueByCategory()
+{
+    List<OrderItem> items = Database.Orders.SelectMany(o => o.Items).ToList();
+    if (!items.Any())
+    {
+        Console.WriteLine("📭 შეკვეთები ჯერ არ არის");
+        return;
+    }
+
+    List<CategoryRevenue> revenue = items
+        .Join(Database.Products,
+              item => item.ProductId,
+              product => product.Id,
+              (item, product) => new CategoryRevenue(product.Category, item.Total()))
+        .GroupBy(line => line.Category)
+        .Select(group => new CategoryRevenue(group.Key, group.Sum(line => line.Total)))
+        .OrderByDescending(r => r.Total)
+        .ToList();
+
+    Console.WriteLine("\n💰 შემოსავალი კატეგორიით");
+    foreach (CategoryRevenue r in revenue)
+    {
+        Console.WriteLine($"{r.Category}: {r.Total.ToGel()}");
+    }
+}
+```
+
+1. `SelectMany` — ყველა შეკვეთის ყველა ხაზი ერთ სიაში.
+2. `Join` — ყოველ ხაზს ვუძებნით პროდუქტს (`item.ProductId == product.Id`) და ვქმნით `CategoryRevenue(კატეგორია, ხაზის ჯამი)`-ს.
+3. `GroupBy` — კატეგორიებად; `Select` — თითო ჯგუფიდან ერთი `CategoryRevenue` ჯამით.
+4. `OrderByDescending` — ყველაზე შემოსავლიანი პირველი.
+
+ერთი record ორჯერ გამოგვადგა: ხაზისთვისაც და საბოლოო შედეგისთვისაც — ორივეს ერთნაირი ფორმა აქვს. ადმინის მენიუში: `10. შემოსავალი`.
+  </aside>
+</section>
+<section class="slide" data-section="2 · record">
+  <div class="kicker c-mvc">🛠 პრაქტიკა 1 · ~10 წუთი · თქვენ წერთ</div>
+  <h2>record და GroupBy — <span class="grad">თქვენ წერთ</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:28px;align-items:start;margin-top:10px">
+    <div class="col" style="gap:12px">
+      <div class="card accent" style="--a:var(--mvc);padding:16px 20px"><p style="font-size:20px;line-height:1.5">იმავე Shop-ში: <code class="i">record CategoryStock(Category Category, int Total)</code> — რამდენი ცალი გვაქვს მარაგში თითო კატეგორიაში:</p></div>
+      <ul class="check"><li class="step"><code class="i">Database.Products.GroupBy(p => p.Category)</code></li><li class="step"><code class="i">Select(g => new CategoryStock(g.Key, g.Sum(p => p.Stock)))</code></li><li class="step">დაბეჭდე <code class="i">foreach</code>-ით</li><li class="step">⭐ დაალაგე კლებით — <code class="i">OrderByDescending</code></li></ul>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="solve step" style="display:block;font-size:19px">✓ მზადაა, როცა: ოთხი ხაზი — ოთხი კატეგორია თავისი მარაგით</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">ვინც ადრე მორჩა — ⭐ ნაწილი. მერე ერთად ვნახავთ ერთ-ორ ამოხსნას</div>
+    </div>
+  </div>
+  <aside class="study">
+### 🛠 პრაქტიკა 1 · record და GroupBy — თქვენ წერთ
+
+იმავე Shop-ში: `record CategoryStock(Category Category, int Total)` — რამდენი ცალი გვაქვს მარაგში თითო კატეგორიაში: `GroupBy(p => p.Category)` → `Select(g => new CategoryStock(g.Key, g.Sum(p => p.Stock)))` → `foreach`. ⭐ დაალაგე კლებით. ✓ ოთხი კატეგორია თავისი მარაგით.
+  </aside>
+</section>
+<section class="slide" data-section="3 · გვერდები">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Skip, Take, Distinct</div>
+  <h2>შეკვეთები <span class="grad">გვერდებად</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:20px;align-items:start;margin-top:6px">
+    <code-block id="page" lang="csharp" cls="xs" title="Services/OrderService.cs · ShowPaged">
+const int pageSize = 5;
+int pages = (int)Math.Ceiling(Database.Orders.Count / (double)pageSize);
+
+Console.Write($"გვერდი (1–{pages}): ");
+int.TryParse(Console.ReadLine(), out int page);
+if (page < 1 || page > pages)
+{
+    Console.WriteLine("❌ ასეთი გვერდი არ არის");
+    return;
+}
+
+List<Order> onPage = Database.Orders
+    .OrderByDescending(o => o.CreatedAt)
+    .Skip((page - 1) * pageSize)
+    .Take(pageSize)
+    .ToList();
+onPage.ForEach(Print);
+
+// ProductService.ShowAll — HashSet-ის ნაცვლად:
+int categories = Database.Products.Select(p => p.Category).Distinct().Count();
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="page" data-lines="2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:17px">7 შეკვეთა / 5 = 1.4 → <code class="i">Ceiling</code> → <b>2</b> გვერდი</div>
+      <i class="codestep" data-for="page" data-lines="13-15"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px">გვერდი 2: <code class="i">Skip(5)</code> — პირველი 5 გამოტოვე, <code class="i">Take(5)</code> — შემდეგი 5 აიღე</div>
+      <i class="codestep" data-for="page" data-lines="20"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:17px"><code class="i">Distinct</code> — მხოლოდ <b>უნიკალური</b>. HashSet აღარ გვჭირდება</div>
+      <div class="callout step" style="--a:var(--muted);font-size:16px">ASP.NET-ში ზუსტად ასე გამოვიტანთ სიებს <b>გვერდებად</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Skip, Take, Distinct: შეკვეთები გვერდებად
+
+```csharp Services/OrderService.cs · ShowPaged
+const int pageSize = 5;
+int pages = (int)Math.Ceiling(Database.Orders.Count / (double)pageSize);
+
+Console.Write($"გვერდი (1–{pages}): ");
+int.TryParse(Console.ReadLine(), out int page);
+if (page < 1 || page > pages)
+{
+    Console.WriteLine("❌ ასეთი გვერდი არ არის");
+    return;
+}
+
+List<Order> onPage = Database.Orders
+    .OrderByDescending(o => o.CreatedAt)
+    .Skip((page - 1) * pageSize)
+    .Take(pageSize)
+    .ToList();
+onPage.ForEach(Print);
+
+// ProductService.ShowAll — HashSet-ის ნაცვლად:
+int categories = Database.Products.Select(p => p.Category).Distinct().Count();
+```
+
+- გვერდების რაოდენობა: 7 შეკვეთა / 5 = 1.4 → `Math.Ceiling` ზემოთ ამრგვალებს → 2. `(double)` — რომ გაყოფა წილადით მოხდეს და არა მთელით.
+- `Skip(n)` — პირველი n გამოტოვე; `Take(n)` — შემდეგი n აიღე. გვერდი 2: `Skip(5).Take(5)`.
+- უახლესი შეკვეთები პირველი: `OrderByDescending(o => o.CreatedAt)`.
+- `Distinct()` — მხოლოდ უნიკალური მნიშვნელობები. 21-ე ლექციის `HashSet` კატეგორიებისთვის აღარ გვჭირდება.
+- ადმინის „4. შეკვეთები“ ახლა `ShowPaged`-ს იძახებს. ASP.NET-ში სიებს ზუსტად ასე გამოვიტანთ.
+  </aside>
+</section>
+<section class="slide" data-section="3 · გვერდები">
+  <div class="kicker">💡 ახსნა · deferred execution</div>
+  <h2>LINQ <span class="grad">ზარმაცია</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-top:10px">
+    <code-block id="lazy" lang="csharp" cls="sm" title="Program.cs · ექსპერიმენტი">
+IEnumerable<Product> cheap = Database.Products.Where(p => p.Price < 50);
+List<Product> snapshot = cheap.ToList();
+
+Database.Products.Add(new Product("ჩაი", 12m, 30, Category.Food));
+
+Console.WriteLine(cheap.Count());      // 3 — ჩაიც!
+Console.WriteLine(snapshot.Count);     // 2 — ძველი ასლი
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="lazy" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">Where</code> — <b>ჯერ არაფერს</b> აკეთებს. ეს „რეცეპტია“, არა შედეგი</div>
+      <i class="codestep" data-for="lazy" data-lines="6"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:18px">სრულდება, როცა <b>შედეგს ითხოვ</b>: foreach, Count, First… — და ყოველ ჯერზე <b>თავიდან</b></div>
+      <i class="codestep" data-for="lazy" data-lines="7"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px"><code class="i">ToList()</code> — ახლავე შეასრულე და <b>შეინახე</b></div>
+      <div class="solve step" style="display:block;font-size:17px">EF Core-ში: query ბაზაში <b>ToList-ზე</b> მიდის — ეს იქ ძალიან მნიშვნელოვანია</div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 deferred execution: LINQ ზარმაცია
+
+```csharp Program.cs · ექსპერიმენტი
+IEnumerable<Product> cheap = Database.Products.Where(p => p.Price < 50);
+List<Product> snapshot = cheap.ToList();
+
+Database.Products.Add(new Product("ჩაი", 12m, 30, Category.Food));
+
+Console.WriteLine(cheap.Count());      // 3 — ჩაიც!
+Console.WriteLine(snapshot.Count);     // 2 — ძველი ასლი
+```
+
+- `Where`, `Select`, `OrderBy` მაშინვე არაფერს აკეთებენ — ისინი „რეცეპტს“ აბრუნებენ.
+- რეცეპტი სრულდება, როცა შედეგს ითხოვ: `foreach`, `Count()`, `First()`, `Sum()`… — და ყოველ ჯერზე **თავიდან**. ამიტომ `cheap` ჩაისაც ხედავს.
+- `ToList()` — „ახლავე შეასრულე და შეინახე“: იმ მომენტის ასლი.
+- რჩევა: თუ ერთ შედეგს რამდენჯერმე იყენებ, ჯერ `ToList()` — თორემ ყოველ ჯერზე თავიდან გაივლის.
+- EF Core-ში ეს ძალიან მნიშვნელოვანია: მოთხოვნა ბაზაში მხოლოდ `ToList()`-ზე (ან `First`, `Count`…) მიდის.
+
+```terms
+deferred execution — LINQ-ის მოთხოვნა სრულდება არა შექმნისას, არამედ შედეგის მოთხოვნისას
+```
+  </aside>
+</section>
+<section class="slide" data-section="4 · extension">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Extensions/ShopExtensions.cs</div>
+  <h2>LINQ — extension-ებია. <span class="grad">დავწეროთ ჩვენი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:14px">
+      <code-block id="ext" lang="csharp" cls="xs" title="Extensions/ShopExtensions.cs">
+internal static class ShopExtensions
+{
+    public static IEnumerable<Product> InStock(this IEnumerable<Product> products)
+    {
+        return products.Where(p => p.Stock > 0);
+    }
+
+    public static string ToGel(this decimal amount)
+    {
+        return $"{amount:0.00} ₾";
+    }
+}
+      </code-block>
+      <code-block id="extuse" lang="csharp" cls="xs" title="გამოყენება">
+Print(Database.Products.InStock(), "📦 მარაგში");
+Console.WriteLine(revenue.Total.ToGel());          // 160.00 ₾
+Database.Products.InStock().OrderBy(p => p.Price);  // ჯაჭვშიც
+      </code-block>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px"><code class="i">Where</code> List-ის მეთოდი <b>არ არის</b> — ის <code class="i">static</code> მეთოდია, რომელიც <b>ემატება</b> IEnumerable-ს</div>
+      <i class="codestep" data-for="ext" data-lines="3"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px"><code class="i">this</code> პირველი პარამეტრის წინ — „ეს მეთოდი <b>ამ ტიპს</b> ემატება“</div>
+      <i class="codestep" data-for="ext" data-lines="8"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:17px"><code class="i">decimal</code>-საც — კლასი ჩვენი არ არის, მეთოდი მაინც <b>„აქვს“</b></div>
+      <div class="callout step" style="--a:var(--pink);font-size:17px">static კლასი, static მეთოდი, <code class="i">this</code>. სადაც იყენებ — <code class="i">using Shop.Extensions;</code></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ LINQ — extension-ებია. დავწეროთ ჩვენი
+
+```csharp Extensions/ShopExtensions.cs
+internal static class ShopExtensions
+{
+    public static IEnumerable<Product> InStock(this IEnumerable<Product> products)
+    {
+        return products.Where(p => p.Stock > 0);
+    }
+
+    public static string ToGel(this decimal amount)
+    {
+        return $"{amount:0.00} ₾";
+    }
+}
+```
+
+```csharp გამოყენება
+Print(Database.Products.InStock(), "📦 მარაგში");
+Console.WriteLine(revenue.Total.ToGel());          // 160.00 ₾
+Database.Products.InStock().OrderBy(p => p.Price);  // ჯაჭვშიც
+```
+
+- `Where` `List`-ის მეთოდი არ არის. ის static მეთოდია static კლასში (`Enumerable`), რომელიც `IEnumerable<T>`-ს „ემატება“. ასეთ მეთოდს **extension method** ჰქვია.
+- წესი: static კლასი, static მეთოდი, პირველი პარამეტრის წინ `this`. `this IEnumerable<Product>` — „ეს მეთოდი პროდუქტების ნებისმიერ სიას ემატება“.
+- `decimal` ჩვენი ტიპი არ არის — მაგრამ `ToGel()` მაინც „აქვს“.
+- იძახება ჩვეულებრივი მეთოდივით და ჯაჭვშიც ერთვება: `Products.InStock().OrderBy(...)`. სადაც იყენებ, ფაილის თავში: `using Shop.Extensions;`.
+
+```note
+LINQ-ის კიდევ ერთი ჩანაწერი — query syntax: `from p in products where p.Price < 50 select p.Name` — SQL-ს ჰგავს. იგივეს აკეთებს; ჩვენ method syntax-ს ვიყენებთ. `yield return` — საკუთარი „ზარმაცი“ სიის დასაწერად — უბრალოდ იცოდეთ, რომ არსებობს.
+```
+
+```terms
+extension method — static მეთოდი, რომელიც არსებულ ტიპს „ემატება“: პირველი პარამეტრი this-ით
+```
+  </aside>
+</section>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker">❓ შევამოწმოთ · ერთად</div>
+  <h2>რას <span class="grad">აბრუნებს</span>?</h2>
+  <div class="grid3" style="gap:16px;margin-top:14px"><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">A · orders.Select(o =&gt; o.Items)</p><p class="step c-mvc b" style="margin-top:8px">სიების სია</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">B · orders.SelectMany(o =&gt; o.Items)</p><p class="step c-mvc b" style="margin-top:8px">ერთი სია ყველა ხაზით</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">C · გვერდი 3, თითოზე 10</p><p class="step c-mvc b" style="margin-top:8px">Skip(20).Take(10)</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">D · new R(1) == new R(1) <span class="muted">(record)</span></p><p class="step c-mvc b" style="margin-top:8px">True</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">E · GroupBy(o =&gt; o.UserId) — g.Key?</p><p class="step c-mvc b" style="margin-top:8px">მომხმარებლის Guid</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">F · extension-ს რა სჭირდება?</p><p class="step c-mvc b" style="margin-top:8px">static + static + this</p></div></div>
+  <aside class="study">
+### ❓ რას აბრუნებს?
+
+```check
+? A — `orders.Select(o => o.Items)`
+= სიების სია — თითო შეკვეთის ხაზები ცალკე
+? B — `orders.SelectMany(o => o.Items)`
+= ერთი სია ყველა ხაზით
+? C — გვერდი 3, თითოზე 10
+= Skip(20).Take(10)
+? D — `new R(1) == new R(1)` (R — record)
+= True — record მნიშვნელობებს ადარებს
+? E — `GroupBy(o => o.UserId)` — `g.Key`?
+= მომხმარებლის Guid; g — ამ მომხმარებლის შეკვეთები
+? F — extension method-ს რა სჭირდება?
+= static კლასი, static მეთოდი, პირველი პარამეტრი this-ით
+```
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">მონაცემიდან —<br><span class="grad">ანგარიში</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><code class="i">SelectMany</code> → <code class="i">Join</code> → <code class="i">GroupBy</code></li><li><code class="i">Skip</code> / <code class="i">Take</code>, <code class="i">Distinct</code></li><li>LINQ ზარმაცია — <code class="i">ToList()</code></li><li><code class="i">record</code> — მონაცემი; extension — <code class="i">this</code></li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🏋️ <b>LINQ III — პრაქტიკა</b>: ბიზნესის კითხვები → LINQ. ტოპ-5, საუკეთესო მყიდველი, თვის შემოსავალი</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">📊</div>
+  <aside class="study">
+## შეჯამება · მონაცემიდან — ანგარიში
+
+**დაიმახსოვრე:**
+
+1. `SelectMany` — სიების სია → ერთი სია. `Join` — ორი სია საერთო გასაღებით. `GroupBy` — ჯგუფები: `g.Key` და `g.Sum(...)`, `g.Count()`.
+2. `Skip` / `Take` — გვერდები: `Skip((page - 1) * size).Take(size)`. `Distinct` — უნიკალური.
+3. **deferred execution:** LINQ „რეცეპტია“ და შედეგის მოთხოვნისას სრულდება — ყოველ ჯერზე თავიდან. `ToList()` — ახლავე და ასლით.
+4. `record` — ერთ ხაზში ტიპი მონაცემისთვის; `==` ადარებს მნიშვნელობებს; `ToString` მზაა.
+5. **extension method** — static კლასი, static მეთოდი, `this` პირველ პარამეტრზე. LINQ თვითონ ასეა დაწერილი.
+
+### ⏭️ შემდეგ
+
+🏋️ LINQ III — პრაქტიკა: ბიზნესის კითხვები → LINQ. ტოპ-5, საუკეთესო მყიდველი, თვის შემოსავალი.
+  </aside>
+</section>
+<lecture-homework/>

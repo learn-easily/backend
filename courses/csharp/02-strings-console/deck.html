@@ -1,0 +1,550 @@
+<style>
+.stepper{position:absolute;right:90px;top:calc(72px + (var(--h,900px) - 900px) / 2);display:flex;gap:8px;z-index:3}
+.stepper span{font:600 14px var(--mono);padding:6px 13px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);background:#fff}
+.stepper span.done{color:var(--mvc);border-color:color-mix(in srgb,var(--mvc) 45%,#fff)}
+.stepper span.on{background:var(--core);border-color:var(--core);color:#fff;box-shadow:0 6px 16px -8px var(--core)}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.late{opacity:0}
+.shown .late,.shown.late{animation:inFade .6s var(--ease) var(--ld,.9s) forwards}
+.term .pm::before{content:"PM> ";color:var(--core)}
+.term .ok{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err{color:#f87171}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}.tree .lvl3{padding-left:90px}.tree .lvl4{padding-left:120px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:190px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.check li{list-style:none;position:relative;padding-left:44px;margin:11px 0;font-size:21px}
+.check li::before{content:"";position:absolute;left:0;top:.2em;width:26px;height:26px;border-radius:8px;border:2px solid var(--line2);background:#fff}
+.check li.shown::before{content:"✓";color:#fff;background:var(--mvc);border-color:var(--mvc);font:800 18px/26px var(--font);text-align:center}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.phase{text-align:center}
+.phase .em{font-size:72px;line-height:1.1}
+.phase .tt{font:700 15px var(--mono);color:var(--a)}
+/* lecture 2 */
+.crown{font-size:44px;line-height:1}
+.who{display:flex;align-items:center;justify-content:center;gap:26px;margin:26px 0 22px}
+.who .bx{border-radius:16px;padding:20px 26px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:200px}
+.who .bx .e{font-size:52px;line-height:1.2}
+.who .bx .l{font-size:20px;font-weight:700;color:var(--ink)}
+.who .bx.copy{border-style:dashed;opacity:.75}
+.who .ar{font:700 34px var(--mono);color:var(--a)}
+.lane{display:flex;align-items:center;gap:12px;padding:26px 22px;border-radius:16px;border:2px solid color-mix(in srgb,var(--a) 40%,#fff);background:color-mix(in srgb,var(--a) 6%,#fff)}
+.lane .lh{font:800 19px var(--mono);color:var(--a);min-width:180px}
+.lane .lc{font:600 17.5px var(--mono);background:#fff;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;color:var(--ink);white-space:nowrap}
+.lane .la{font:700 22px var(--mono);color:var(--a)}
+.lane .lc.ok{border-color:var(--mvc);color:var(--mvc)}
+.lane .lc.bad{border-color:var(--red);color:var(--red);background:#fef2f2}
+.myth{display:grid;grid-template-columns:1fr 1.35fr;gap:18px;align-items:stretch;margin-bottom:20px}
+.myth .m,.myth .f{border-radius:12px;padding:18px 20px 18px 54px;font-size:21px;line-height:1.45;position:relative}
+.myth .m{background:#fef2f2;border:1px solid #fca5a5;color:#991b1b}
+.myth .f{background:#f0fdf4;border:1px solid #86efac;color:#166534}
+.myth .m::before,.myth .f::before{position:absolute;left:18px;top:19px;font-size:19px}
+.myth .m::before{content:"❌"} .myth .f::before{content:"✅"}
+.scn{display:flex;flex-direction:column;gap:12px}
+.scn{padding:30px 30px!important}
+.scn .e{font-size:56px;line-height:1}
+.card.scn p{font-size:23px;color:var(--ink2);line-height:1.5}
+.ans{align-self:flex-start;font:800 18px var(--mono);padding:8px 16px;border-radius:99px;color:#fff;background:var(--a)}
+.card .rule{font-size:34px;line-height:1.5;text-align:center;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data caption{caption-side:top;text-align:left;font:700 17px var(--mono);color:var(--a,var(--asp));padding:0 0 8px}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .fk{background:color-mix(in srgb,var(--api) 10%,#fff);color:var(--api);font-weight:700}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.data .empty{color:var(--muted);font-style:italic;text-align:center}
+.tlx{position:relative}
+.dot{width:26px;height:26px;border-radius:50%;background:var(--a);border:4px solid #fff;box-shadow:0 0 0 2px var(--a)}
+.gold{display:flex;gap:16px;align-items:flex-start}
+.gold .verb{font-size:46px;line-height:1}
+</style>
+<!-- =========================================================
+     C# · ლექცია 2 — C#-ის სამყარო: Backend → C# და .NET → პირველი პროექტი → ცვლადები → კონსოლი
+     აუდიტორია: პროფესიული და შუალედური ჯგუფები — Frontend (JS/TS/Angular) უკვე გავლილი
+     ფერები: Frontend / JS = ვარდისფერი · Backend / C# = იისფერი · ბაზა = ქარვისფერი
+             Unity / თამაშები = ზღვისფერი (teal) · წარმატება = მწვანე · შეცდომა = წითელი
+     ========================================================= -->
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.same,.diff{display:inline-block;font:800 15px var(--mono);padding:5px 12px;border-radius:99px;white-space:nowrap}
+.same{background:#dcfce7;color:#166534}
+.diff{background:#fef3c7;color:#92400e}
+.chips{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
+.chip2{font:700 22px var(--mono);padding:10px 18px;border-radius:12px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);color:var(--a);text-align:center}
+.chip2 small{display:block;font:600 15px var(--font);color:var(--muted);margin-top:2px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.term .usr{color:#fbbf24}
+.term .g{color:#4ade80}
+.term .cy{color:#22d3ee}
+.term .r{color:#f87171}
+.term .body{font-size:19px;line-height:1.6}
+.stars{color:#ca8a04;font-size:20px;letter-spacing:2px}
+.big{font-size:30px}
+table.t code.i{font-size:.95em}
+table.t td.mono,table.t th.mono{font-family:var(--mono)}
+.answer{font:800 44px var(--mono);color:var(--red)}
+.vsline{display:grid;grid-template-columns:1fr 60px 1fr;align-items:center;gap:10px;margin:10px 0}
+.vsline .js,.vsline .cs{font:600 21px var(--mono);padding:12px 16px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.vsline .js{border-left:5px solid var(--pink)} .vsline .cs{border-left:5px solid var(--net)}
+.vsline .ar{text-align:center;font:800 26px var(--mono);color:var(--muted)}
+</style>
+
+<!-- TITLE -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:900px">
+    <div class="kicker in" style="color:var(--net)">C# · ლექცია 2</div>
+    <h1 class="in" style="--d:.15s">ტექსტი, მათემატიკა<br><span class="grad">და კონსოლი</span></h1>
+    <p class="lead in mt" style="--d:.35s">პროგრამა ისწავლის <b>კითხვას და პასუხს</b>: <code class="i">$"…"</code>, სტრინგის მეთოდები, <code class="i">ReadLine</code>, <code class="i">int.Parse</code></p>
+  </div>
+  <div class="abs in" style="--d:.4s;right:140px;top:250px;font-size:150px">💬</div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+<section class="slide" data-section="2 · ცვლადები">
+  <div class="kicker">ყუთის წარწერა არ იცვლება · ხაფანგი JS-იდან</div>
+  <h2>ტიპი <span class="grad">სამუდამოა</span> — <code class="i" style="font-size:.9em">var</code> კი სხვა რამეა</h2>
+  <div class="grid3" style="margin-top:14px;gap:22px;align-items:start">
+    <div><span class="lang" style="--a:var(--pink)">JavaScript</span>
+      <code-block id="t1js" lang="javascript">
+let score = 10;
+score = "ათი";   // ✅ JS-ს არ ადარდებს
+score = true;    // ✅ ესეც
+      </code-block></div>
+    <div><span class="lang" style="--a:var(--net)">C#</span>
+      <code-block id="t1cs" lang="csharp" title="Program.cs · Main">
+int score = 10;
+score = 20;      // ✅ რიცხვი — კი
+score = "ათი";   // ❌ შეცდომა
+      </code-block></div>
+    <div class="step"><span class="lang" style="--a:var(--asp)">var · const</span>
+      <code-block id="vr" lang="csharp" title="Program.cs · Main">
+var year = 2026;      // int
+year = "ორი ათასი";   // ❌ მაინც int-ია!
+
+const int MaxScore = 10;
+MaxScore = 5;         // ❌ ვერ შეცვლი
+      </code-block></div>
+  </div>
+  <i class="codestep" data-for="t1cs" data-lines="2"></i>
+  <i class="codestep" data-for="t1cs" data-lines="3"></i>
+  <div class="grid2 mt" style="gap:20px">
+    <div class="callout step" style="--a:var(--asp);font-size:20px">C#-ის <b>var</b> = „კომპილატორო, ტიპი <b>შენ გამოიცანი</b>“. ტიპი მაინც ჩნდება და <b>აღარ იცვლება</b> — JS-ის <code class="i">var</code>-ს არ გავს</div>
+    <div class="callout step" style="--a:var(--mvc);font-size:20px"><b>const</b> — როგორც JS-ში: მნიშვნელობა <b>ერთხელ</b> იწერება. TypeScript-ის <code class="i">let score: number</code> — C#-ში ეს წესი <b>ყოველთვის</b> მოქმედებს</div>
+  </div>
+  <aside class="study">
+### ტიპი სამუდამოა — და var სხვა რამეა
+
+```javascript JavaScript
+let score = 10;
+score = "ათი";      // ✅ JS-ს არ ადარდებს
+score = true;       // ✅ ესეც
+```
+
+```csharp Program.cs · Main
+int score = 10;
+score = 20;         // ✅ რიცხვი — კი
+score = "ათი";      // ❌ შეცდომა
+```
+
+მნიშვნელობას შეცვლი, მაგრამ **მხოლოდ იმავე ტიპის**. TypeScript-ში ეს უკვე ნახე (`let score: number`) — C#-ში ეს წესი ყოველთვის მოქმედებს.
+
+```csharp Program.cs · Main
+var year = 2026;      // int
+year = "ორი ათასი";   // ❌ მაინც int-ია!
+
+const int MaxScore = 10;
+MaxScore = 5;         // ❌ ვერ შეცვლი
+```
+
+- C#-ის **`var`** = „კომპილატორო, ტიპი შენ გამოიცანი“. ტიპი მაინც ჩნდება და მერე აღარ იცვლება — JS-ის `var`-ისგან განსხვავებით!
+- **`const`** — როგორც JS-ში: მნიშვნელობა ერთხელ იწერება და მერე აღარ იცვლება.
+  </aside>
+</section>
+<section class="slide" data-section="2 · ცვლადები">
+  <div class="kicker">ტექსტთან მუშაობა</div>
+  <h2>Template string <span class="muted">→</span> <span class="grad">$"…"</span> · და სტრინგის მეთოდები</h2>
+  <div class="vsline in" style="--d:.1s"><div class="js">`გამარჯობა, ${name}!`</div><div class="ar">→</div><div class="cs">$"გამარჯობა, {name}!"</div></div>
+  <div class="vsline in" style="--d:.25s"><div class="js">'ნიკა' ან "ნიკა"</div><div class="ar">→</div><div class="cs">"ნიკა" <span class="muted" style="font-size:16px">მხოლოდ ორმაგი · 'A' = char</span></div></div>
+  <div class="grid2 mt" style="grid-template-columns:1.25fr 1fr;gap:30px;align-items:start">
+    <code-block id="str" lang="csharp" title="Program.cs · Main">
+string name = "  ანა  ";
+int age = 24;
+
+name = name.Trim();                       // "ანა"
+Console.WriteLine($"{name} არის {age} წლის");
+Console.WriteLine($"5 წელში იქნება {age + 5}");
+
+string email = "Ana@Mail.com";
+Console.WriteLine(email.Length);          // 12
+Console.WriteLine(email.ToLower());       // ana@mail.com
+Console.WriteLine(email.Contains("@"));   // True
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="str" data-lines="4-6"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:19px"><b>$</b> ბრჭყალების წინ, ცვლადი — <code class="i">{ }</code>-ში. ფრჩხილებში გამოთვლაც შეიძლება</div>
+      <i class="codestep" data-for="str" data-lines="9-11"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:19px">JS-ის მსგავსი მეთოდები — ოღონდ <b>დიდი ასოთი</b>: <code class="i">Length</code>, <code class="i">ToUpper</code> / <code class="i">ToLower</code>, <code class="i">Contains</code>, <code class="i">Trim</code></div>
+      <div class="callout step" style="--a:var(--asp);font-size:18px">რეალური მაგალითი: რეგისტრაციისას email-ს ვასუფთავებთ (<code class="i">Trim</code>, <code class="i">ToLower</code>) და ვამოწმებთ <code class="i">@</code>-ს</div>
+    </div>
+  </div>
+  <aside class="study">
+### ტექსტთან მუშაობა: $"…" და სტრინგის მეთოდები
+
+| JS | C# |
+|---|---|
+| `` `გამარჯობა, ${name}!` `` | `$"გამარჯობა, {name}!"` |
+| `"ასაკი: " + age` | `"ასაკი: " + age` — იგივე |
+| `'ნიკა'` ან `"ნიკა"` | მხოლოდ `"ნიკა"` — ორმაგი ბრჭყალი |
+
+```csharp Program.cs · Main
+string name = "  ანა  ";
+int age = 24;
+
+name = name.Trim();                       // "ანა"
+Console.WriteLine($"{name} არის {age} წლის");
+Console.WriteLine($"5 წელში იქნება {age + 5}");
+
+string email = "Ana@Mail.com";
+Console.WriteLine(email.Length);          // 12
+Console.WriteLine(email.ToLower());       // ana@mail.com
+Console.WriteLine(email.Contains("@"));   // True
+```
+
+| მეთოდი | რას აკეთებს | JS-ში |
+|---|---|---|
+| `Length` | სიმბოლოების რაოდენობა | `length` |
+| `ToUpper()` / `ToLower()` | დიდი / პატარა ასოები | `toUpperCase()` / `toLowerCase()` |
+| `Contains("@")` | შეიცავს თუ არა | `includes("@")` |
+| `Trim()` | ზედმეტი ჰარები კიდეებიდან | `trim()` |
+
+```warn
+`string s = 'ანა';` ❌ — ერთმაგი ბრჭყალი C#-ში `char`-ია: მხოლოდ ერთი სიმბოლო.
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · ცვლადები">
+  <div class="kicker">მათემატიკა</div>
+  <h2><code class="i" style="font-size:1em">+ − * / %</code> — იგივეა. <span class="c-red">თითქმის.</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1fr;gap:40px;align-items:center;margin-top:20px">
+    <div class="card" style="text-align:center;padding:30px">
+      <p class="small muted">რას დაბეჭდავს?</p>
+      <div style="font:700 34px var(--mono);margin:14px 0">Console.WriteLine(7 / 2);</div>
+      <div class="step"><span class="muted" style="font-size:22px">JS: 3.5 &nbsp;·&nbsp; C#:</span> <span class="answer">3</span> 😱</div>
+    </div>
+    <div class="col">
+      <div class="callout step" style="--a:var(--red);font-size:21px"><b>int / int = int</b> — ნაშთი უბრალოდ <b>იკარგება</b>. მთელი რიცხვი შედის, მთელი გამოდის.</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:21px">გინდა 3.5? ერთ-ერთი <b>ათწილადი</b> იყოს: <code class="i">7.0 / 2</code> → 3.5</div>
+      <div class="callout step" style="--a:var(--net);font-size:21px"><b>%</b> — ნაშთი: <code class="i">7 % 2</code> → 1. ლუწი/კენტი რიცხვისთვის მალე დაგვჭირდება!</div>
+    </div>
+  </div>
+  <aside class="study">
+### მათემატიკა: `+ − * / %` — იგივეა. თითქმის.
+
+```csharp
+Console.WriteLine(7 / 2);   // JS: 3.5 · C#: 3 😱
+```
+
+**`int / int = int`** — ნაშთი უბრალოდ იკარგება. მთელი რიცხვი შედის, მთელი გამოდის.
+
+- გინდა 3.5? ერთ-ერთი ათწილადი იყოს: `7.0 / 2` → `3.5`.
+- `%` — ნაშთი: `7 % 2` → `1`. ასე ამოწმებენ ლუწ/კენტს.
+  </aside>
+</section>
+<section class="slide" data-section="2 · ტექსტი და მათემატიკა">
+  <div class="kicker c-mvc">🛠 პრაქტიკა 1 · ~10 წუთი · თქვენ წერთ</div>
+  <h2>პროდუქტის ფასი — <span class="grad">ფასდაკლებით</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:28px;align-items:start;margin-top:10px">
+    <div class="col" style="gap:12px">
+      <div class="card accent" style="--a:var(--mvc);padding:16px 20px"><p style="font-size:20px;line-height:1.5">Console App. ცვლადები: <code class="i">string name = "  Laptop Pro  "</code>, <code class="i">decimal price = 1899m</code>, <code class="i">int discount = 15</code> (პროცენტი). დაბეჭდე:</p></div>
+      <ul class="check"><li class="step">სახელი <code class="i">Trim()</code>-ით და დიდი ასოებით</li><li class="step">ფასდაკლებული ფასი: <code class="i">price - price * discount / 100</code></li><li class="step">შედეგი ერთ ხაზში <code class="i">$"…"</code>-ით</li><li class="step">⭐ სახელის სიგრძე და შეიცავს თუ არა „Pro“-ს</li></ul>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="solve step" style="display:block;font-size:19px">✓ მზადაა, როცა: <code class="i">LAPTOP PRO — 1614.15 ₾ (−15%)</code></div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">ვინც ადრე მორჩა — ⭐ ნაწილი. მერე ერთად ვნახავთ ერთ-ორ ამოხსნას</div>
+    </div>
+  </div>
+  <aside class="study">
+### 🛠 პრაქტიკა 1 · პროდუქტის ფასი — ფასდაკლებით
+
+Console App. ცვლადები:
+
+```csharp Program.cs · Main
+string name = "  Laptop Pro  ";
+decimal price = 1899m;
+int discount = 15;
+```
+
+დაბეჭდე ერთ ხაზში `$"…"`-ით: სახელი `Trim()`-ით და დიდი ასოებით, და ფასდაკლებული ფასი (`price - price * discount / 100`). ⭐ სახელის სიგრძე და შეიცავს თუ არა „Pro“-ს.
+
+✓ მზადაა, როცა იბეჭდება: `LAPTOP PRO — 1614.15 ₾ (−15%)`
+  </aside>
+</section>
+<section class="slide" data-section="3 · კონსოლი">
+  <div class="kicker">გამოტანა</div>
+  <h2><code class="i" style="font-size:1em">console.log</code> <span class="muted">→</span> <code class="i" style="font-size:1em">Console.WriteLine</code></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:30px;align-items:start;margin-top:8px">
+    <code-block id="out" lang="csharp" title="Program.cs · Main">
+Console.WriteLine("გამარჯობა!");   // + ახალი ხაზი
+Console.Write("ერთი, ");             // იმავე ხაზზე
+Console.Write("ორი, ");
+Console.WriteLine("სამი!");
+
+Console.ForegroundColor = ConsoleColor.Green;
+Console.WriteLine("წარმატება!");
+Console.ForegroundColor = ConsoleColor.Red;
+Console.WriteLine("შეცდომა!");
+Console.ResetColor();
+    </code-block>
+    <div class="col" style="gap:14px">
+      <div class="term in" style="--d:.2s"><div class="bar"><i></i><i></i><i></i><span>Console</span></div>
+        <div class="body">
+          <i class="codestep" data-for="out" data-lines="1"></i><div class="step fade" data-with>გამარჯობა!</div>
+          <i class="codestep" data-for="out" data-lines="2-4"></i><div class="step fade" data-with>ერთი, ორი, სამი!</div>
+          <i class="codestep" data-for="out" data-lines="6-10"></i><div class="step fade g" data-with>წარმატება!</div><div class="step fade r" data-with>შეცდომა!</div>
+        </div></div>
+      <div class="callout step" style="--a:var(--net);font-size:19px"><b>WriteLine</b> = დაბეჭდე და ახალ ხაზზე გადადი<br><b>Write</b> = დაბეჭდე და იქვე დარჩი</div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 3 · კონსოლი: ვწერთ და ვკითხულობთ
+
+`console.log`-ის ძმა და `prompt()`-ის ძმა — პროგრამა ისწავლის მოსმენასაც.
+
+### გამოტანა: console.log → Console.WriteLine
+
+```csharp Program.cs · Main
+Console.WriteLine("გამარჯობა!");   // + ახალი ხაზი
+Console.Write("ერთი, ");             // იმავე ხაზზე
+Console.Write("ორი, ");
+Console.WriteLine("სამი!");
+
+Console.ForegroundColor = ConsoleColor.Green;
+Console.WriteLine("წარმატება!");
+Console.ForegroundColor = ConsoleColor.Red;
+Console.WriteLine("შეცდომა!");
+Console.ResetColor();
+```
+
+- **`WriteLine`** — დაბეჭდე და ახალ ხაზზე გადადი.
+- **`Write`** — დაბეჭდე და იქვე დარჩი.
+- **ფერები** 🎨 — `ForegroundColor` ტექსტის ფერს ცვლის, `ResetColor` აბრუნებს.
+  </aside>
+</section>
+<section class="slide" data-section="3 · კონსოლი">
+  <div class="kicker">შეტანა</div>
+  <h2><code class="i" style="font-size:1em">prompt()</code> <span class="muted">→</span> <code class="i" style="font-size:1em">Console.ReadLine()</code></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:30px;align-items:start;margin-top:8px">
+    <code-block id="in1" lang="csharp" cls="big" title="Program.cs · Main">
+Console.Write("რა გქვია? ");
+string name = Console.ReadLine();
+
+Console.WriteLine($"სასიამოვნოა, {name}!");
+    </code-block>
+    <div class="col" style="gap:14px">
+      <div class="term in" style="--d:.2s"><div class="bar"><i></i><i></i><i></i><span>Console</span></div>
+        <div class="body">
+          <div><i class="codestep" data-for="in1" data-lines="1-2"></i><span class="step fade" data-with>რა გქვია? </span><span class="usr step fade">ლუკა⏎</span></div>
+          <i class="codestep" data-for="in1" data-lines="4"></i><div class="step fade" data-with>სასიამოვნოა, ლუკა!</div>
+        </div></div>
+      <div class="callout step" style="--a:var(--mvc);font-size:19px"><b>ReadLine</b> პროგრამას <b>აჩერებს</b> და ელოდება, სანამ მომხმარებელი Enter-ს არ დააჭერს</div>
+      <div class="callout step" style="--a:var(--asp);font-size:18px">〰️ <b>მწვანე</b> ტალღოვანი ხაზი = <b>გაფრთხილება</b>, პროგრამა მაინც ეშვება.<br>🔴 <b>წითელი</b> = <b>შეცდომა</b>, არ ეშვება.</div>
+    </div>
+  </div>
+  <aside class="study">
+### შეტანა: prompt() → Console.ReadLine()
+
+```csharp Program.cs · Main
+Console.Write("რა გქვია? ");
+string name = Console.ReadLine();
+
+Console.WriteLine($"სასიამოვნოა, {name}!");
+```
+
+`ReadLine` პროგრამას **აჩერებს და ელოდება**, სანამ მომხმარებელი Enter-ს არ დააჭერს. შეყვანილი ტექსტი ცვლადში ჩაიდება.
+
+```note
+〰️ მწვანე ტალღოვანი ხაზი `ReadLine`-ის ქვეშ = **გაფრთხილება** (warning), პროგრამა მაინც ეშვება. 🔴 წითელი = **შეცდომა**, არ ეშვება.
+```
+  </aside>
+</section>
+<section class="slide" data-section="3 · კონსოლი">
+  <div class="kicker">რიცხვის შეტანა</div>
+  <h2>ReadLine <span class="grad">ყოველთვის ტექსტს</span> აბრუნებს</h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:30px;align-items:start;margin-top:8px">
+    <div class="col" style="gap:14px">
+      <code-block id="prs" lang="csharp" title="Program.cs · Main">
+Console.Write("რამდენი წლის ხარ? ");
+string text = Console.ReadLine();     // "25"
+int age = int.Parse(text);            // 25
+
+Console.WriteLine($"5 წლის შემდეგ იქნები {age + 5}");
+      </code-block>
+    </div>
+    <div class="col" style="gap:14px">
+      <i class="codestep" data-for="prs" data-lines="2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:19px"><b>"25"</b> — ჯერ ტექსტია. მას <b>+ 5</b> რომ მივუმატოთ, გამოვა "255"</div>
+      <i class="codestep" data-for="prs" data-lines="3"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:19px"><b>int.Parse</b> — ტექსტი → რიცხვი</div>
+      <div class="vsline step" style="grid-template-columns:1fr 50px 1fr"><div class="js">Number(text)</div><div class="ar">→</div><div class="cs">int.Parse(text)</div></div>
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console</span></div>
+        <div class="body">რამდენი წლის ხარ? <span class="usr">25⏎</span><br>5 წლის შემდეგ იქნები 30</div></div>
+      <div class="term step shake"><div class="bar"><i></i><i></i><i></i><span>Console</span></div>
+        <div class="body">რამდენი წლის ხარ? <span class="usr">ოცდახუთი⏎</span><br><span class="r">💥 FormatException</span></div></div>
+    </div>
+  </div>
+  <aside class="study">
+### რიცხვის შეტანა: ReadLine ყოველთვის ტექსტს აბრუნებს
+
+```csharp Program.cs · Main
+Console.Write("რამდენი წლის ხარ? ");
+string text = Console.ReadLine();     // "25"
+int age = int.Parse(text);            // 25
+
+Console.WriteLine($"5 წლის შემდეგ იქნები {age + 5}");
+```
+
+- `25` რომ შეიყვანო, მიიღებ `"25"`-ს — ტექსტს. `+ 5`-ით `"255"` გამოვიდოდა!
+- **`int.Parse`** — ტექსტი → რიცხვი. (JS-ში `Number(text)` ან `parseInt` იყო.)
+
+```warn
+„ოცდახუთი“ რომ შეიყვანო, `int.Parse` ჩავარდება — სიტყვას რიცხვად ვერ აქცევს. ჯერ უბრალოდ რიცხვებს შეიყვანე; ამის დაცვას მოგვიანებით ვისწავლით.
+```
+  </aside>
+</section>
+<section class="slide" data-section="3 · კონსოლი">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ</div>
+  <h2>მინი-ანკეტა</h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:30px;align-items:start">
+    <code-block id="anketa" lang="csharp" cls="sm" title="Program.cs · Main">
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+Console.Write("სახელი: ");
+string name = Console.ReadLine();
+
+Console.Write("დაბადების წელი: ");
+int birthYear = int.Parse(Console.ReadLine());
+
+int age = 2026 - birthYear;
+int ageIn2030 = age + 4;
+
+Console.ForegroundColor = ConsoleColor.Cyan;
+Console.WriteLine($"{name}, შენ ხარ {age} წლის.");
+Console.WriteLine($"2030 წელს იქნები {ageIn2030}.");
+Console.ResetColor();
+    </code-block>
+    <div class="col" style="gap:14px">
+      <i class="codestep" data-for="anketa" data-lines="3-7"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:19px">ორი კითხვა · <code class="i">int.Parse(Console.ReadLine())</code> — ერთ ხაზში</div>
+      <i class="codestep" data-for="anketa" data-lines="9-10"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:19px">გამოთვლა — ჩვეულებრივი მათემატიკა</div>
+      <i class="codestep" data-for="anketa" data-lines="12-15"></i>
+      <div class="term step" data-with><div class="bar"><i></i><i></i><i></i><span>Console</span></div>
+        <div class="body">სახელი: <span class="usr">მარიამი⏎</span><br>დაბადების წელი: <span class="usr">2001⏎</span><br><span class="cy">მარიამი, შენ ხარ 25 წლის.<br>2030 წელს იქნები 29.</span></div></div>
+    </div>
+  </div>
+  <aside class="study">
+### მინი-ანკეტა
+
+```csharp Program.cs · Main
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+Console.Write("სახელი: ");
+string name = Console.ReadLine();
+
+Console.Write("დაბადების წელი: ");
+int birthYear = int.Parse(Console.ReadLine());
+
+int age = 2026 - birthYear;
+int ageIn2030 = age + 4;
+
+Console.ForegroundColor = ConsoleColor.Cyan;
+Console.WriteLine($"{name}, შენ ხარ {age} წლის.");
+Console.WriteLine($"2030 წელს იქნები {ageIn2030}.");
+Console.ResetColor();
+```
+
+`int.Parse(Console.ReadLine())` — ერთ ხაზში: ჯერ `ReadLine` სრულდება, მის შედეგს კი `int.Parse` იღებს.
+
+```prompt ცვლადების და კონსოლის ვარჯიში
+ვსწავლობ C#-ს (Console App, კოდს Main მეთოდში ვწერ). ვიცი int, double, string, bool, char, decimal, Console.WriteLine, Console.ReadLine და int.Parse.
+მომეცი 5 პატარა დავალება, მარტივიდან რთულისკენ (მაგ. „ჰკითხე ორი რიცხვი და დაბეჭდე ჯამი“). მე დავწერ კოდს — შენ შემისწორე და ამიხსენი შეცდომები. მზა პასუხი ნუ მომცემ. ქართულად.
+```
+  </aside>
+</section>
+<lecture-classwork/>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker">📸 სურათი გადაუღეთ</div>
+  <h2>JS <span class="muted">→</span> C# · <span class="grad">შპარგალკა</span></h2>
+  <table class="t" style="font-size:20px;margin-top:6px">
+    <tr><th style="width:38%">JavaScript</th><th style="width:38%">C#</th><th></th></tr>
+    <tr><td class="mono">let age = 16;</td><td class="mono">int age = 16;</td><td>ტიპი წინ</td></tr>
+    <tr><td class="mono">let x = 5; x = "ხუთი";</td><td class="mono">int x = 5; x = "ხუთი"; ❌</td><td>ტიპი სამუდამოა</td></tr>
+    <tr><td class="mono">'text' / "text"</td><td class="mono">"text" · 'A' = char</td><td>ბრჭყალები</td></tr>
+    <tr><td class="mono">`Hi ${name}`</td><td class="mono">$"Hi {name}"</td><td>ტექსტის აწყობა</td></tr>
+    <tr><td class="mono">s.includes("@") · s.length</td><td class="mono">s.Contains("@") · s.Length</td><td>დიდი ასოთი</td></tr>
+    <tr><td class="mono">console.log(x)</td><td class="mono">Console.WriteLine(x);</td><td>გამოტანა</td></tr>
+    <tr><td class="mono">prompt() · Number(s)</td><td class="mono">Console.ReadLine() · int.Parse(s)</td><td>შეტანა</td></tr>
+    <tr><td class="mono">7 / 2 → 3.5</td><td class="mono">7 / 2 → 3</td><td class="c-red b">int / int!</td></tr>
+  </table>
+  <aside class="study">
+### 📸 JS → C# · შპარგალკა
+
+| JavaScript | C# | |
+|---|---|---|
+| `let age = 16;` | `int age = 16;` | ტიპი წინ |
+| `let x = 5; x = "ხუთი";` | `int x = 5; x = "ხუთი";` ❌ | ტიპი სამუდამოა |
+| `'text'` / `"text"` | `"text"` · `'A'` = char | ბრჭყალები |
+| `` `Hi ${name}` `` | `$"Hi {name}"` | ტექსტის აწყობა |
+| `s.includes("@")` · `s.length` | `s.Contains("@")` · `s.Length` | დიდი ასოთი |
+| `console.log(x)` | `Console.WriteLine(x);` | გამოტანა |
+| `prompt()` · `Number(s)` | `Console.ReadLine()` · `int.Parse(s)` | შეტანა |
+| `7 / 2` → 3.5 | `7 / 2` → 3 | int / int = int |
+
+სურათი გადაუღე — პირველ კვირებში გამოგადგება.
+  </aside>
+</section>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">პირველი C# პროგრამა —<br><span class="grad">რომელიც გელაპარაკება</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>კოდი იწერება <code class="i">Main</code>-ში — იქიდან იწყება პროგრამა</li><li>ცვლადს <b>ტიპი</b> აქვს — და აღარ იცვლება</li><li><code class="i">ReadLine</code> → ტექსტი · <code class="i">int.Parse</code> → რიცხვი</li><li><code class="i">7 / 2</code> → 3 · <code class="i">;</code> და დიდი ასოები სავალდებულოა</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ ლექციაზე</h3><p class="small">პროგრამა ისწავლის <b>გადაწყვეტილების მიღებას</b>: <code class="i">if</code>, <code class="i">else</code>, <code class="i">switch</code> — და რით განსხვავდება JS-ისგან</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">💬</div>
+  <aside class="study">
+## შეჯამება · პირველი C# პროგრამა
+
+**დაიმახსოვრე:**
+
+1. **Backend** — სამზარეულო: წესები, ლოგიკა, მონაცემები. საიტის ის ნაწილი, რომელსაც ვერ ხედავ.
+2. **C#** — ენა, **.NET** — პლატფორმა, სადაც ის ეშვება. კომპილატორი შეცდომას გაშვებამდე გაჩვენებს. პროგრამა **`Main`**-იდან იწყება — კოდს მის `{ }`-ში ვწერთ.
+3. C#-ში **ცვლადს ტიპი აქვს** და ის აღარ იცვლება: `int`, `double`, `decimal`, `bool`, `char`, `string`. ტექსტი: `$"…"`, `Length`, `ToUpper`, `Contains`, `Trim`.
+4. **კონსოლი**: `WriteLine` / `Write` — გამოტანა, `ReadLine` — შეტანა (ყოველთვის ტექსტი!), `int.Parse` — ტექსტი → რიცხვი.
+
+### ⏭️ შემდეგ ლექციაზე
+
+პროგრამა ისწავლის გადაწყვეტილების მიღებას: `if`, `else`, `switch`.
+  </aside>
+</section>
+<lecture-homework/>

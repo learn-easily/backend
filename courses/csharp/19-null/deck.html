@@ -1,0 +1,345 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     C# · ლექცია 19 — Exceptions და null: try/catch → იერარქია + TryParse → throw + საკუთარი → სად ვიჭერთ → null
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:900px">
+    <div class="kicker in" style="color:var(--net)">C# · ლექცია 19</div>
+    <h1 class="in" style="--d:.15s">null და<br><span class="grad">ყვითელი ხაზები</span></h1>
+    <p class="lead in mt" style="--d:.35s"><code class="i">NullReferenceException</code>, <code class="i">Product?</code>, <code class="i">?.</code> და <code class="i">??</code> — კომპილატორი გვეხმარება</p>
+  </div>
+  <div class="abs in" style="--d:.4s;right:140px;top:250px;font-size:150px">❓</div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+<section class="slide" data-section="4 · null">
+  <div class="kicker c-red">💥 პრობლემა კოდში · პროდუქტი 50</div>
+  <h2>პროდუქტის ნომერი 50 — <span class="c-red">NullReferenceException</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:26px;align-items:start;margin-top:10px">
+    <div class="term in"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body" style="font-size:15px">&gt; 3<br>პროდუქტის ნომერი: 50<br>რაოდენობა: 1<br><span class="r">Unhandled exception. System.NullReferenceException:<br>Object reference not set to an instance of an object.<br>&nbsp;&nbsp;at Shop.Services.ProductService.Sell() in ProductService.cs:line 54</span></div></div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:18px"><code class="i">new Product[100]</code> — 100 ადგილი, 4 დაკავებული. დანარჩენ 96-ში <b>არაფერია</b>: <code class="i">null</code></div>
+      <div class="problem step" style="display:block;font-size:19px"><code class="i">GetProduct(49)</code> → <code class="i">null</code>. <code class="i">null.RemoveStock(1)</code> → 💥</div>
+      <div class="problem step" style="display:block;font-size:19px">და Visual Studio <b>გვაფრთხილებდა</b> — ყვითელი ხაზებით, რომლებსაც 06-დან ვაიგნორებთ</div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 4 · null და ყვითელი ხაზები
+
+ყველაზე ხშირი შეცდომა C#-ში.
+
+### 💥 პრობლემა: პროდუქტის ნომერი 50
+
+```text
+> 3
+პროდუქტის ნომერი: 50
+რაოდენობა: 1
+Unhandled exception. System.NullReferenceException:
+Object reference not set to an instance of an object.
+  at Shop.Services.ProductService.Sell() in ProductService.cs:line 54
+```
+
+- `new Product[100]` — 100 ადგილი, დაკავებულია 4. დანარჩენ 96-ში არაფერია — `null`.
+- `GetProduct(49)` აბრუნებს `null`-ს. `null.RemoveStock(1)` — „არაფერს“ მეთოდი არ აქვს → `NullReferenceException`.
+- Visual Studio ამაზე გვაფრთხილებდა — ყვითელი ხაზებით, რომლებსაც 06-ე ლექციიდან ვაიგნორებთ.
+  </aside>
+</section>
+<section class="slide" data-section="4 · null">
+  <div class="kicker">💡 ახსნა · nullable reference types</div>
+  <h2><code class="i" style="font-size:1em">?</code> — „შეიძლება <span class="grad">არაფერი</span> იყოს“</h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:26px;align-items:start;margin-top:12px">
+    <code-block id="nullable" lang="csharp" cls="sm" title="ორი სახის ცვლადი">
+string name = "ლეპტოპი";   // არასდროს null
+string? note = null;        // შეიძლება null
+
+Product product = ...;      // ყოველთვის არის
+Product? found = ...;       // შეიძლება არ იყოს
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:18px"><code class="i">null</code> — „ობიექტი <b>არ არის</b>“. reference ტიპის ცვლადი არაფერზე მიუთითებს</div>
+      <div class="callout step" style="--a:var(--asp);font-size:18px"><code class="i">?</code> ტიპის შემდეგ — „აქ <b>შეიძლება</b> null იყოს“. მის გარეშე — „აქ null <b>არ უნდა</b> იყოს“</div>
+      <table class="data step" style="font-size:16px">
+        <tr><th>ყვითელი ხაზი</th><th>რას ნიშნავს</th></tr>
+        <tr><td>CS8600</td><td>null-ს წერ ცვლადში <b>?</b>-ის გარეშე</td></tr>
+        <tr><td>CS8602</td><td>შეიძლება null-ის წევრს იძახებ</td></tr>
+        <tr><td>CS8603</td><td>შეიძლება null-ს აბრუნებ <b>?</b>-ის გარეშე</td></tr>
+      </table>
+      <div class="solve step" style="display:block;font-size:18px">ყვითელი ხაზი — კომპილატორი გეუბნება: <b>„აქ შეიძლება ჩავარდეს“</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💡 nullable reference types: ? — „შეიძლება არაფერი იყოს“
+
+```csharp ორი სახის ცვლადი
+string name = "ლეპტოპი";   // არასდროს null
+string? note = null;        // შეიძლება null
+
+Product product = ...;      // ყოველთვის არის
+Product? found = ...;       // შეიძლება არ იყოს
+```
+
+- `null` — „ობიექტი არ არის“: reference ტიპის ცვლადი არაფერზე მიუთითებს.
+- `?` ტიპის შემდეგ — „აქ შეიძლება null იყოს“. მის გარეშე — „აქ null არ უნდა იყოს“. ეს გაფრთხილებებისთვისაა: კომპილატორი ამოწმებს, სად შეიძლება ჩავარდე.
+
+| ყვითელი ხაზი | რას ნიშნავს |
+|---|---|
+| CS8600 | null-ს წერ ცვლადში `?`-ის გარეშე (მაგ. `string s = Console.ReadLine();`) |
+| CS8602 | შეიძლება null-ის წევრს იძახებ |
+| CS8603 | შეიძლება null-ს აბრუნებ, ტიპს კი `?` არ აქვს |
+
+ყვითელი ხაზი შეცდომა არ არის — პროგრამა ეშვება. მაგრამ კომპილატორი გეუბნება: „აქ შეიძლება ჩავარდეს“.
+
+```terms
+null — მნიშვნელობა „არაფერი“: ცვლადი არცერთ ობიექტზე არ მიუთითებს
+nullable (?) — ტიპი, რომელშიც null შეიძლება იყოს: string?, Product?
+NullReferenceException — null-ის წევრის გამოძახება
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · null">
+  <div class="kicker c-mvc">🛠 პრაქტიკა 1 · ~10 წუთი · თქვენ წერთ</div>
+  <h2>Product? — <span class="grad">ძებნა სახელით</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:28px;align-items:start;margin-top:10px">
+    <div class="col" style="gap:12px">
+      <div class="card accent" style="--a:var(--mvc);padding:16px 20px"><p style="font-size:20px;line-height:1.5"><code class="i">Database</code>-ში <code class="i">static Product? FindByName(string name)</code>: ციკლი და <code class="i">ToLower()</code>-ით შედარება; ვერ იპოვა → <code class="i">null</code>.</p></div>
+      <ul class="check"><li class="step">Program.cs-ში ძებნა: „ყავა 1 კგ“ და „ჩაი“</li><li class="step">null-ის შემოწმება <code class="i">if</code>-ით — ვარდნა არ უნდა იყოს</li><li class="step">⭐ იგივე ერთ ხაზში: <code class="i">found?.Name ?? "ვერ მოიძებნა"</code></li></ul>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="solve step" style="display:block;font-size:19px">✓ მზადაა, როცა: „ჩაი“ → „ვერ მოიძებნა“, ყვითელი ხაზი არ ჩანს</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">ვინც ადრე მორჩა — ⭐ ნაწილი. მერე ერთად ვნახავთ ერთ-ორ ამოხსნას</div>
+    </div>
+  </div>
+  <aside class="study">
+### 🛠 პრაქტიკა 1 · Product? — ძებნა სახელით
+
+`Database`-ში დაწერე `static Product? FindByName(string name)`: ციკლი და `ToLower()`-ით შედარება; ვერ იპოვა → `null`. Program.cs-ში მოძებნე „ყავა 1 კგ“ და „ჩაი“ და `if`-ით შეამოწმე null. ⭐ იგივე ერთ ხაზში: `found?.Name ?? "ვერ მოიძებნა"`.
+  </aside>
+</section>
+<section class="slide" data-section="4 · null">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Database და Sell</div>
+  <h2>ვაცხადებთ <span class="grad">Product?</span> — და ვამოწმებთ</h2>
+  <div class="grid2" style="grid-template-columns:1fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <code-block id="getp" lang="csharp" cls="sm" title="Data/Database.cs">
+public static Product? GetProduct(int index)
+{
+    if (index < 0 || index >= ProductCount)
+    {
+        return null;
+    }
+    return products[index];
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <code-block id="sellnull" lang="csharp" cls="sm" title="Services/ProductService.cs · Sell">
+Product? product = Database.GetProduct(number - 1);
+if (product == null)
+{
+    Console.WriteLine("❌ ასეთი პროდუქტი არ არის");
+    return;
+}
+      </code-block>
+      <i class="codestep" data-for="getp" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:17px"><code class="i">Product?</code> — მეთოდი <b>პატიოსნად</b> ამბობს: „შეიძლება ვერ ვიპოვო“</div>
+      <i class="codestep" data-for="getp" data-lines="3-6"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px">0-ზე ნაკლები ან <code class="i">ProductCount</code>-ზე მეტი → <code class="i">null</code>. 150-ზეც აღარ ვარდება</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:17px"><code class="i">if (product == null)</code>-ის შემდეგ კომპილატორმა <b>იცის</b>: ქვემოთ null აღარ არის — ყვითელი ხაზი ქრება</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Product? — და შემოწმება
+
+```csharp Data/Database.cs
+public static Product? GetProduct(int index)
+{
+    if (index < 0 || index >= ProductCount)
+    {
+        return null;
+    }
+    return products[index];
+}
+```
+
+```csharp Services/ProductService.cs · Sell
+Product? product = Database.GetProduct(number - 1);
+if (product == null)
+{
+    Console.WriteLine("❌ ასეთი პროდუქტი არ არის");
+    return;
+}
+```
+
+- `Product?` — მეთოდი პატიოსნად ამბობს: „შეიძლება ვერ ვიპოვო“. ვინც იძახებს, ვალდებულია შეამოწმოს.
+- არარსებულ ნომერზე (0-ზე ნაკლები ან `ProductCount`-ზე მეტი) — `null`. ასე 150-ზეც აღარ ვარდება `IndexOutOfRangeException`-ით.
+- `if (product == null) { …; return; }`-ის შემდეგ კომპილატორმა იცის, რომ ქვემოთ `product` null აღარ არის — ყვითელი ხაზი ქრება.
+- `ShowAll`-შიც: `Product? p = Database.GetProduct(i); if (p == null) continue;`
+  </aside>
+</section>
+<section class="slide" data-section="4 · null">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ?. და ??</div>
+  <h2>მოკლე ფორმები: <span class="grad">?.</span> და <span class="grad">??</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:24px;align-items:start;margin-top:10px">
+    <code-block id="ops" lang="csharp" cls="sm" title="მაგალითები">
+Product? p = Database.GetProduct(49);
+
+string? name = p?.Name;            // null, არ ვარდება
+string title = p?.Name ?? "უცნობი"; // „უცნობი“
+
+string choice = Console.ReadLine() ?? "";
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="ops" data-lines="3"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">?.</code> — „თუ null არ არის, აიღე <code class="i">Name</code>. თუ არის — <b>შედეგიც null</b>“</div>
+      <i class="codestep" data-for="ops" data-lines="4"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:18px"><code class="i">??</code> — „თუ მარცხნივ null-ია, აიღე <b>მარჯვენა</b>“</div>
+      <i class="codestep" data-for="ops" data-lines="6"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px"><code class="i">ReadLine()</code> აბრუნებს <code class="i">string?</code>-ს. <code class="i">?? ""</code> — და ყვითელი ხაზები Shop-ში <b>ქრება</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ მოკლე ფორმები: ?. და ??
+
+```csharp მაგალითები
+Product? p = Database.GetProduct(49);
+
+string? name = p?.Name;            // null, არ ვარდება
+string title = p?.Name ?? "უცნობი"; // „უცნობი“
+
+string choice = Console.ReadLine() ?? "";
+```
+
+- `?.` — „თუ null არ არის, აიღე `Name`; თუ null-ია, შედეგიც null“. არ ვარდება.
+- `??` — „თუ მარცხნივ null-ია, აიღე მარჯვენა მნიშვნელობა“.
+- `Console.ReadLine()` აბრუნებს `string?`-ს (თეორიულად შეიძლება null იყოს). `?? ""`-ით ცარიელ ტექსტს ვიღებთ — და Shop-ის ყვითელი ხაზები ქრება.
+
+```terms
+?. — null-conditional: წევრს მხოლოდ მაშინ კითხულობს, თუ ობიექტი არ არის null
+?? — null-coalescing: null-ის ნაცვლად სხვა მნიშვნელობა
+```
+  </aside>
+</section>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker">❓ შევამოწმოთ · ერთად</div>
+  <h2>რა <span class="grad">მოხდება</span>?</h2>
+  <div class="grid3" style="gap:16px;margin-top:14px"><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">A · int.Parse("12a")</p><p class="step c-red b" style="margin-top:8px">FormatException</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">B · int.TryParse("12a", out int n)</p><p class="step c-mvc b" style="margin-top:8px">false, n = 0 — არ ვარდება</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">C · coffee.RemoveStock(0)</p><p class="step c-red b" style="margin-top:8px">InvalidQuantityException</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">D · catch (Exception) პირველ ადგილზე</p><p class="step c-red b" style="margin-top:8px">ყველაფერს ის იჭერს — დანარჩენი catch-ები უაზროა</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">E · Product? p = null; p?.Name ?? "—"</p><p class="step c-mvc b" style="margin-top:8px">"—"</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">F · Product? p = null; p.Name</p><p class="step c-red b" style="margin-top:8px">ყვითელი ხაზი → NullReferenceException</p></div></div>
+  <aside class="study">
+### ❓ რა მოხდება?
+
+```check
+? A — `int.Parse("12a")`
+= FormatException — ტექსტი რიცხვი არ არის
+? B — `int.TryParse("12a", out int n)`
+= false, n = 0 — არ ვარდება
+? C — `coffee.RemoveStock(0)`
+= InvalidQuantityException — რაოდენობა დადებითი უნდა იყოს
+? D — `catch (Exception)` პირველ ადგილზე
+= ყველაფერს ის იჭერს — ქვემოთა catch-ებამდე ვერაფერი მივა
+? E — `Product? p = null; p?.Name ?? "—"`
+= "—"
+? F — `Product? p = null; p.Name`
+= ყვითელი ხაზი (CS8602), გაშვებისას — NullReferenceException
+```
+  </aside>
+</section>
+<lecture-classwork/>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker">📸 სურათი გადაუღეთ</div>
+  <h2>TS <span class="muted">→</span> C# · <span class="grad">შეცდომები და null</span></h2>
+  <table class="t" style="font-size:19px;margin-top:6px">
+    <tr><th style="width:40%">TypeScript</th><th style="width:42%">C#</th><th></th></tr>
+    <tr><td class="mono">try { } catch (e) { }</td><td class="mono">try { } catch (FormatException ex) { }</td><td>C#-ში — <b>ტიპით</b></td></tr>
+    <tr><td class="mono">throw new Error("...")</td><td class="mono">throw new OutOfStockException(...)</td><td>სროლა</td></tr>
+    <tr><td class="mono">class MyError extends Error</td><td class="mono">class MyException : Exception</td><td>საკუთარი</td></tr>
+    <tr><td class="mono">Number("abc") → NaN</td><td class="mono">int.TryParse("abc", out int n)</td><td>უსაფრთხო გადაყვანა</td></tr>
+    <tr><td class="mono">name: string | null</td><td class="mono">string? name</td><td>nullable</td></tr>
+    <tr><td class="mono">p?.name ?? "—"</td><td class="mono">p?.Name ?? "—"</td><td>იგივე!</td></tr>
+  </table>
+  <aside class="study">
+### 📸 TS → C# · შეცდომები და null
+
+| TypeScript | C# | |
+|---|---|---|
+| `try { } catch (e) { }` | `try { } catch (FormatException ex) { }` | C#-ში ვიჭერთ ტიპით |
+| `throw new Error("...")` | `throw new OutOfStockException(...)` | სროლა |
+| `class MyError extends Error` | `class MyException : Exception` | საკუთარი |
+| `Number("abc")` → `NaN` | `int.TryParse("abc", out int n)` | უსაფრთხო გადაყვანა |
+| `name: string \| null` | `string? name` | nullable |
+| `p?.name ?? "—"` | `p?.Name ?? "—"` | იგივე! |
+  </aside>
+</section>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">Shop<br><span class="grad">აღარ ვარდება</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><code class="i">try</code> / <code class="i">catch (Type ex)</code> / <code class="i">finally</code></li><li>მოსალოდნელი შეცდომა → <code class="i">TryParse</code>, <code class="i">if</code></li><li>წესი მოდელში → <code class="i">throw</code>, დაჭერა მენიუში</li><li><code class="i">Product?</code>, <code class="i">?.</code>, <code class="i">??</code> — ყვითელი ხაზი = გაფრთხილება</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🧩 <b>Generics</b>: <code class="i">Product[100]</code> სავსეა — დავწერთ საკუთარ სიას, რომელიც იზრდება და <b>ნებისმიერ</b> ტიპთან მუშაობს</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🧤</div>
+  <aside class="study">
+## შეჯამება · Shop აღარ ვარდება
+
+**დაიმახსოვრე:**
+
+1. **exception** — შეცდომის ობიექტი. სროლისას მეთოდი ჩერდება და exception დამძახებლებისკენ მიდის, სანამ ვინმე არ დაიჭერს. ვერავინ დაიჭირა → პროგრამა ვარდება.
+2. `try` — სცადე; `catch (Type ex)` — დაიჭირე კონკრეტული ტიპი, `ex.Message` — ტექსტი; `finally` — ყოველთვის სრულდება.
+3. ყველა exception `Exception`-ის შვილია. catch-ები ზემოდან ქვემოთ მოწმდება: ჯერ კონკრეტული, ბოლოს `Exception`.
+4. მოსალოდნელი შეცდომა (მომხმარებლის შეყვანა) → `TryParse` (`bool` + `out`), არა exception.
+5. საკუთარი exception: `class OutOfStockException : Exception`, შეტყობინება `: base(...)`-ით. ისროლე მოდელში (`throw new ...`), დაიჭირე მენიუში. ცარიელი catch — არასდროს.
+6. `null` — „არაფერი“. `Product?` — შეიძლება null იყოს; შეამოწმე `if (x == null)`. `?.` და `??` — მოკლე ფორმები. ყვითელი ხაზი — „აქ შეიძლება ჩავარდეს“.
+
+### ⏭️ შემდეგ
+
+🧩 Generics: `Product[100]` სავსეა — დავწერთ საკუთარ სიას, რომელიც იზრდება და ნებისმიერ ტიპთან მუშაობს.
+  </aside>
+</section>
+<lecture-homework/>

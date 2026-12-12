@@ -1,0 +1,537 @@
+<style>
+.stepper{position:absolute;right:90px;top:calc(72px + (var(--h,900px) - 900px) / 2);display:flex;gap:8px;z-index:3}
+.stepper span{font:600 14px var(--mono);padding:6px 13px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);background:#fff}
+.stepper span.done{color:var(--mvc);border-color:color-mix(in srgb,var(--mvc) 45%,#fff)}
+.stepper span.on{background:var(--core);border-color:var(--core);color:#fff;box-shadow:0 6px 16px -8px var(--core)}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.late{opacity:0}
+.shown .late,.shown.late{animation:inFade .6s var(--ease) var(--ld,.9s) forwards}
+.term .pm::before{content:"PM> ";color:var(--core)}
+.term .ok{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err{color:#f87171}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}.tree .lvl3{padding-left:90px}.tree .lvl4{padding-left:120px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:190px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.check li{list-style:none;position:relative;padding-left:44px;margin:11px 0;font-size:21px}
+.check li::before{content:"";position:absolute;left:0;top:.2em;width:26px;height:26px;border-radius:8px;border:2px solid var(--line2);background:#fff}
+.check li.shown::before{content:"✓";color:#fff;background:var(--mvc);border-color:var(--mvc);font:800 18px/26px var(--font);text-align:center}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.phase{text-align:center}
+.phase .em{font-size:72px;line-height:1.1}
+.phase .tt{font:700 15px var(--mono);color:var(--a)}
+/* lecture 2 */
+.crown{font-size:44px;line-height:1}
+.who{display:flex;align-items:center;justify-content:center;gap:26px;margin:26px 0 22px}
+.who .bx{border-radius:16px;padding:20px 26px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:200px}
+.who .bx .e{font-size:52px;line-height:1.2}
+.who .bx .l{font-size:20px;font-weight:700;color:var(--ink)}
+.who .bx.copy{border-style:dashed;opacity:.75}
+.who .ar{font:700 34px var(--mono);color:var(--a)}
+.lane{display:flex;align-items:center;gap:12px;padding:26px 22px;border-radius:16px;border:2px solid color-mix(in srgb,var(--a) 40%,#fff);background:color-mix(in srgb,var(--a) 6%,#fff)}
+.lane .lh{font:800 19px var(--mono);color:var(--a);min-width:180px}
+.lane .lc{font:600 17.5px var(--mono);background:#fff;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;color:var(--ink);white-space:nowrap}
+.lane .la{font:700 22px var(--mono);color:var(--a)}
+.lane .lc.ok{border-color:var(--mvc);color:var(--mvc)}
+.lane .lc.bad{border-color:var(--red);color:var(--red);background:#fef2f2}
+.myth{display:grid;grid-template-columns:1fr 1.35fr;gap:18px;align-items:stretch;margin-bottom:20px}
+.myth .m,.myth .f{border-radius:12px;padding:18px 20px 18px 54px;font-size:21px;line-height:1.45;position:relative}
+.myth .m{background:#fef2f2;border:1px solid #fca5a5;color:#991b1b}
+.myth .f{background:#f0fdf4;border:1px solid #86efac;color:#166534}
+.myth .m::before,.myth .f::before{position:absolute;left:18px;top:19px;font-size:19px}
+.myth .m::before{content:"❌"} .myth .f::before{content:"✅"}
+.scn{display:flex;flex-direction:column;gap:12px}
+.scn{padding:30px 30px!important}
+.scn .e{font-size:56px;line-height:1}
+.card.scn p{font-size:23px;color:var(--ink2);line-height:1.5}
+.ans{align-self:flex-start;font:800 18px var(--mono);padding:8px 16px;border-radius:99px;color:#fff;background:var(--a)}
+.card .rule{font-size:34px;line-height:1.5;text-align:center;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data caption{caption-side:top;text-align:left;font:700 17px var(--mono);color:var(--a,var(--asp));padding:0 0 8px}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .fk{background:color-mix(in srgb,var(--api) 10%,#fff);color:var(--api);font-weight:700}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.data .empty{color:var(--muted);font-style:italic;text-align:center}
+.tlx{position:relative}
+.dot{width:26px;height:26px;border-radius:50%;background:var(--a);border:4px solid #fff;box-shadow:0 0 0 2px var(--a)}
+.gold{display:flex;gap:16px;align-items:flex-start}
+.gold .verb{font-size:46px;line-height:1}
+</style>
+<!-- =========================================================
+     C# · ლექცია 6 — კლასები და ობიექტები: კლასი Program.cs-ში → მეთოდი კლასში → კონსტრუქტორი(ები) → ცალკე ფაილი
+     აუდიტორია: პროფესიული და შუალედური ჯგუფები — Frontend (JS/TS/Angular) უკვე გავლილი
+     ფერები: Frontend / JS = ვარდისფერი · Backend / C# = იისფერი · ბაზა = ქარვისფერი
+             Unity / თამაშები = ზღვისფერი (teal) · წარმატება = მწვანე · შეცდომა = წითელი
+     ========================================================= -->
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.same,.diff{display:inline-block;font:800 15px var(--mono);padding:5px 12px;border-radius:99px;white-space:nowrap}
+.same{background:#dcfce7;color:#166534}
+.diff{background:#fef3c7;color:#92400e}
+.chips{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
+.chip2{font:700 22px var(--mono);padding:10px 18px;border-radius:12px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);color:var(--a);text-align:center}
+.chip2 small{display:block;font:600 15px var(--font);color:var(--muted);margin-top:2px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.term .usr{color:#fbbf24}
+.term .g{color:#4ade80}
+.term .cy{color:#22d3ee}
+.term .r{color:#f87171}
+.term .body{font-size:19px;line-height:1.6}
+.stars{color:#ca8a04;font-size:20px;letter-spacing:2px}
+.big{font-size:30px}
+table.t code.i{font-size:.95em}
+table.t td.mono,table.t th.mono{font-family:var(--mono)}
+.answer{font:800 44px var(--mono);color:var(--red)}
+.vsline{display:grid;grid-template-columns:1fr 60px 1fr;align-items:center;gap:10px;margin:10px 0}
+.vsline .js,.vsline .cs{font:600 21px var(--mono);padding:12px 16px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.vsline .js{border-left:5px solid var(--pink)} .vsline .cs{border-left:5px solid var(--net)}
+.vsline .ar{text-align:center;font:800 26px var(--mono);color:var(--muted)}
+</style>
+<!-- TITLE -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:860px">
+    <div class="kicker in" style="color:var(--net)">C# · ლექცია 6</div>
+    <h1 class="in" style="--d:.15s">კლასები და<br><span class="grad">ობიექტები</span></h1>
+    <p class="lead in mt" style="--d:.35s">მონაცემები და მეთოდები — ერთ „ყუთში“, კონსტრუქტორით და ცალკე ფაილში</p>
+  </div>
+  <div class="abs" style="right:110px;top:250px">
+    <div class="who" style="flex-direction:column;gap:14px">
+      <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">📐</div><div class="l">class Student</div></div>
+      <div style="display:flex;gap:16px">
+        <div class="bx in" style="--a:var(--mvc);--d:.7s;min-width:150px"><div class="e">👩</div><div class="l">ანა</div></div>
+        <div class="bx in" style="--a:var(--asp);--d:.85s;min-width:150px"><div class="e">👦</div><div class="l">გიო</div></div>
+      </div>
+    </div>
+  </div>
+  <aside class="study">
+# კლასები და ობიექტები
+
+აქამდე მონაცემები (ცვლადები) და მოქმედებები (მეთოდები) ცალ-ცალკე იყო. დღეს მათ ერთად ვაერთიანებთ: **კლასი** — ნახაზი, **ობიექტი** — ამ ნახაზით შექმნილი ნამდვილი რამ.
+  </aside>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+<section class="slide" data-section="შესავალი">
+  <div class="kicker c-red">🧩 პრობლემა</div>
+  <h2>მოსწავლე — ერთი რამ. ჩვენ კი <span class="c-red">ნაწილებად</span> ვინახავთ</h2>
+  <div class="flowrow" style="margin-top:34px">
+    <div class="fbox in" style="--a:var(--mvc)"><div class="e">👩</div><div class="l">ანა</div><div class="s">ერთი მოსწავლე</div></div>
+    <div class="farrow in" style="--a:var(--red);--d:.3s;min-width:120px"><span class="ar">✂️</span>იჭრება</div>
+    <div class="col" style="gap:12px;flex:1.3">
+      <div class="fbox step" style="--a:var(--net);padding:12px"><div class="l">anaName = "ანა"</div></div>
+      <div class="fbox step" data-with style="--a:var(--asp);padding:12px"><div class="l">anaAge = 15</div></div>
+      <div class="fbox step" data-with style="--a:var(--api);padding:12px"><div class="l">anaAverage = 9.2</div></div>
+    </div>
+  </div>
+  <div class="solve step mt2" style="display:block;text-align:center;font-size:24px">ცხოვრებაში მოსწავლე, პროდუქტი, გმირი — <b>ერთი რამაა</b>. კოდშიც <b>ერთ ცვლადში</b> უნდა ცხოვრობდეს</div>
+  <aside class="study">
+### 🧩 პრობლემა: მოსწავლე — ერთი რამ, ჩვენ კი ნაწილებად ვინახავთ
+
+ანა ერთი მოსწავლეა, მაგრამ ჩვენი ცოდნით ის სამ ცალკე ცვლადშია: `anaName`, `anaAge`, `anaAverage`. მოსწავლე, პროდუქტი, გმირი — ცხოვრებაში ერთი რამაა და კოდშიც ერთ ცვლადში უნდა ცხოვრობდეს.
+  </aside>
+</section>
+<section class="slide" data-section="შესავალი">
+  <div class="kicker c-red">💥 პრობლემა კოდში</div>
+  <h2>ერთი მოსწავლე — <span class="c-red">სამი ცალკე ცვლადი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:30px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:14px">
+      <code-block id="par" lang="csharp" cls="sm" title="Program.cs · ჩვენი ცოდნით">
+static void Main(string[] args)
+{
+    string anaName = "ანა";
+    int anaAge = 15;
+    double anaAverage = 9.2;
+
+    string gioName = "გიო";
+    int gioAge = 16;
+    double gioAverage = 8.5;
+
+    PrintStudent(anaName, anaAge, anaAverage);
+    PrintStudent(gioName, gioAge, gioAverage);
+}
+
+static void PrintStudent(string name, int age, double average)
+{
+    Console.WriteLine($"{name}, {age} წლის, საშუალო {average}");
+}
+      </code-block>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="problem step" style="display:block;font-size:20px">🧩 ანას სამ ცვლადს მხოლოდ <b>სახელი</b> <code class="i">ana…</code> აკავშირებს — C#-მა ეს არ იცის</div>
+      <div class="problem step" style="display:block;font-size:20px">🔀 <code class="i">PrintStudent(anaName, gioAge, anaAverage)</code> — დაკომპილირდება, მაგრამ მონაცემები <b>აირია</b></div>
+      <div class="problem step" style="display:block;font-size:20px">👥 მესამე მოსწავლე — კიდევ 3 ცვლადი. 30 მოსწავლე — <b>90 ცვლადი</b></div>
+      <div class="problem step" style="display:block;font-size:20px">📋 ტელეფონი, მისამართი, კლასი… მეთოდს <b>10 პარამეტრი</b>?</div>
+      <div class="solve step" style="display:block;font-size:21px">გამოსავალი: <b>საკუთარი ტიპი</b> — <code class="i">Student</code>, ისევე როგორც <code class="i">int</code> ან <code class="i">string</code></div>
+    </div>
+  </div>
+  <aside class="study">
+### 💥 პრობლემა კოდში: ერთი მოსწავლე — სამი ცალკე ცვლადი
+
+```csharp Program.cs · ჩვენი ცოდნით
+static void Main(string[] args)
+{
+    string anaName = "ანა";
+    int anaAge = 15;
+    double anaAverage = 9.2;
+
+    string gioName = "გიო";
+    int gioAge = 16;
+    double gioAverage = 8.5;
+
+    PrintStudent(anaName, anaAge, anaAverage);
+    PrintStudent(gioName, gioAge, gioAverage);
+}
+
+static void PrintStudent(string name, int age, double average)
+{
+    Console.WriteLine($"{name}, {age} წლის, საშუალო {average}");
+}
+```
+
+- 🧩 ანას სამ ცვლადს მხოლოდ სახელის დასაწყისი `ana…` აკავშირებს. C#-ისთვის ეს სამი სრულიად დამოუკიდებელი ცვლადია.
+- 🔀 `PrintStudent(anaName, gioAge, anaAverage)` — დაკომპილირდება და შეცდომას ვერავინ შეამჩნევს: ანას გიოს ასაკი მიეწერა.
+- 👥 ყოველ ახალ მოსწავლეს კიდევ სამი ცვლადი სჭირდება. 30 მოსწავლე — 90 ცვლადი.
+- 📋 დაამატე ტელეფონი, მისამართი, კლასი… მეთოდს 10 პარამეტრი დასჭირდება.
+
+გამოსავალი — **საკუთარი ტიპი** `Student`, ისევე როგორც `int` ან `string`.
+  </aside>
+</section>
+<section class="slide" data-section="1 · კლასი და ობიექტი">
+  <div class="kicker">💡 ახსნა · მთავარი იდეა</div>
+  <h2>კლასი = <span class="grad">ნახაზი</span> · ობიექტი = <span class="grad">სახლი</span></h2>
+  <div class="flowrow" style="margin-top:30px">
+    <div class="fbox in" style="--a:var(--net)"><div class="e">📐</div><div class="l">class Student</div><div class="s">Name · Age · Average</div><p class="small" style="margin-top:8px">ერთი ნახაზი — <b>რა</b> აქვს ყველა მოსწავლეს</p></div>
+    <div class="farrow step fade" style="--a:var(--net);min-width:120px"><span class="ar">→</span>new</div>
+    <div class="col" style="gap:12px;flex:1.2">
+      <div class="fbox step zoom" data-with style="--a:var(--mvc);padding:12px"><div class="l">🧑 nika</div><div class="s">"ნიკა" · 16 · 8.5</div></div>
+      <div class="fbox step zoom" data-with style="--a:var(--mvc);padding:12px"><div class="l">👩 ana</div><div class="s">"ანა" · 15 · 9.2</div></div>
+      <div class="fbox step zoom" data-with style="--a:var(--mvc);padding:12px"><div class="l">🧑 luka</div><div class="s">"ლუკა" · 17 · 7.8</div></div>
+    </div>
+  </div>
+  <div class="grid2 mt" style="gap:20px">
+    <div class="callout step" style="--a:var(--net);font-size:20px">ნახაზში <b>ვერ იცხოვრებ</b> — ის მხოლოდ ამბობს, რა უნდა ჰქონდეს სახლს. კლასიც ასეა: მონაცემი მხოლოდ <b>ობიექტში</b> ინახება</div>
+    <div class="callout step" style="--a:var(--pink);font-size:20px">Angular-ში ეს <b>უკვე</b> ნახეთ: <code class="i">export class ProductListComponent</code> — კლასი. Angular მისგან ობიექტს ქმნის</div>
+  </div>
+  <aside class="study">
+## ნაწილი 1 · კლასი და ობიექტი
+
+საკუთარი ტიპი — `int`-ისა და `string`-ის გვერდით.
+
+### კლასი = ნახაზი · ობიექტი = სახლი
+
+- **კლასი** (`class Student`) — ნახაზი: ამბობს, **რა** აქვს ყველა მოსწავლეს — სახელი, ასაკი, საშუალო.
+- **ობიექტი** — ამ ნახაზით აშენებული ნამდვილი მოსწავლე, თავისი მონაცემებით: ნიკა, 16, 8.5.
+- ერთი კლასიდან — რამდენიც გინდა ობიექტი. ობიექტს `new` ქმნის.
+
+ნახაზში ვერ იცხოვრებ. კლასიც ასეა: მონაცემი მხოლოდ ობიექტში ინახება. Angular-ში ეს უკვე ნახე: `export class ProductListComponent` — კლასია, და Angular მისგან ობიექტს ქმნის.
+
+```terms
+კლასი — ნახაზი: რა მონაცემები და მოქმედებები აქვს ამ ტიპს
+ობიექტი — კლასით შექმნილი კონკრეტული „რამ“ საკუთარი მონაცემებით
+property — ობიექტის მონაცემი (სახელი, ასაკი…)
+```
+  </aside>
+</section>
+<section class="slide" data-section="1 · კლასი და ობიექტი">
+  <div class="kicker c-mvc">⌨️ ვწერთ · პირველი კლასი Program.cs-ში</div>
+  <h2><code class="i" style="font-size:1em">class</code> <span class="muted">+</span> <code class="i" style="font-size:1em">new</code></h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:26px;align-items:start;margin-top:4px">
+    <code-block id="st1" lang="csharp" cls="xs" title="Program.cs">
+namespace SchoolApp
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Student nika = new Student();
+            nika.Name = "ნიკა";
+            nika.Age = 16;
+            nika.Average = 8.5;
+
+            Console.WriteLine($"{nika.Name}, {nika.Age} წლის");
+        }
+    }
+
+    class Student
+    {
+        public string Name { get; set; } = "";
+        public int Age { get; set; }
+        public double Average { get; set; }
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="st1" data-lines="16-21"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px">კლასი — <code class="i">class Program</code>-ის <b>შემდეგ</b>, იმავე <code class="i">namespace</code>-ში. <b>property</b> — <code class="i">{ get; set; }</code>: წაკითხვაც და შეცვლაც</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px"><code class="i">public</code> — ჯერ უბრალოდ ვწერთ. რას ნიშნავს, OOP-ის ლექციაზე გავიგებთ · <code class="i">= ""</code> — დასაწყისში ცარიელი ტექსტი. მის გარეშე — ყვითელი ხაზი <b>CS8618</b></div>
+      <i class="codestep" data-for="st1" data-lines="7-10"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px"><code class="i">Student</code> — ახალი <b>ტიპი</b>. <code class="i">new Student()</code> — ახალი ობიექტი. წერტილი — „ნიკას სახელი“</div>
+      <div class="vsline step" style="grid-template-columns:1fr 40px 1fr"><div class="js" style="font-size:15px">class Student { name: string; }</div><div class="ar">→</div><div class="cs" style="font-size:15px">public string Name { get; set; }</div></div>
+    </div>
+  </div>
+  <aside class="study">
+### პირველი კლასი — Program.cs-ში
+
+```csharp Program.cs
+namespace SchoolApp
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Student nika = new Student();
+            nika.Name = "ნიკა";
+            nika.Age = 16;
+            nika.Average = 8.5;
+
+            Console.WriteLine($"{nika.Name}, {nika.Age} წლის");
+        }
+    }
+
+    class Student
+    {
+        public string Name { get; set; } = "";
+        public int Age { get; set; }
+        public double Average { get; set; }
+    }
+}
+```
+
+- კლასი იწერება `class Program`-ის **შემდეგ**, იმავე `namespace`-ის შიგნით.
+- **property** — ობიექტის მონაცემი: `Name`, `Age`, `Average`. სახელი — დიდი ასოთი. `{ get; set; }` — წაკითხვაც (get) და შეცვლაც (set) შეიძლება.
+- `public` — ჯერ უბრალოდ ვწერთ; რას ნიშნავს, OOP-ის ლექციაზე გავიგებთ.
+- `= ""` — სახელი დასაწყისში ცარიელი ტექსტია. ეს რომ არ დავწეროთ, `Name`-ის ქვეშ **ყვითელი ხაზი** გამოჩნდება:
+
+```plain Warning
+CS8618: Non-nullable property 'Name' must contain a non-null value when exiting constructor.
+```
+
+C# გვაფრთხილებს: `string` შეიძლება `null` დარჩეს — „საერთოდ არაფერი“, ცარიელი ტექსტიც კი არა. ეს გაფრთხილებაა, პროგრამა ეშვება. ჯერ `= ""`-ით ან კონსტრუქტორით ვიცავთ; `null`-ს დეტალურად ლექცია 19-ში ვისწავლით.
+- `Student` — ახალი **ტიპი**, ისევე როგორც `int`. `new Student()` — ახალი ობიექტი. `nika.Name` — „ნიკას სახელი“.
+
+TypeScript-ში: `class Student { name: string; age: number; }` — იდეა იგივეა.
+  </aside>
+</section>
+<section class="slide" data-section="1 · კლასი და ობიექტი">
+  <div class="kicker c-mvc">⌨️ ვწერთ · ყოველ ობიექტს — საკუთარი მონაცემები</div>
+  <h2>ერთი ნახაზი — <span class="grad">ბევრი ობიექტი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:30px;align-items:start;margin-top:8px">
+    <code-block id="many" lang="csharp" title="Program.cs · Main">
+Student ana = new Student { Name = "ანა", Age = 15, Average = 9.2 };
+Student luka = new Student { Name = "ლუკა", Age = 17, Average = 7.8 };
+
+ana.Average = 9.5;   // მხოლოდ ანა შეიცვალა
+
+Console.WriteLine(ana.Average);    // 9.5
+Console.WriteLine(luka.Average);   // 7.8
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="many" data-lines="1-2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:19px"><code class="i">{ Name = …, Age = … }</code> — შექმნა და შევსება <b>ერთ ხაზში</b></div>
+      <i class="codestep" data-for="many" data-lines="4"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:19px">ანა და ლუკა — <b>ორი ცალკე ობიექტი</b>. ერთის შეცვლა მეორეს არ ეხება</div>
+      <div class="vsline step" style="grid-template-columns:1fr 40px 1fr"><div class="js" style="font-size:16px">{ name: "ანა", age: 15 }</div><div class="ar">→</div><div class="cs" style="font-size:16px">new Student { Name = "ანა" }</div></div>
+      <div class="callout step" style="--a:var(--red);font-size:18px"><code class="i">Nmae = "ანა"</code>? JS ჩუმად <b>ახალ ველს</b> შექმნიდა. C# — <b>წითელი ხაზი</b>: Student-ს ასეთი რამ არ აქვს</div>
+    </div>
+  </div>
+  <aside class="study">
+### ერთი ნახაზი — ბევრი ობიექტი
+
+```csharp Program.cs · Main
+Student ana = new Student { Name = "ანა", Age = 15, Average = 9.2 };
+Student luka = new Student { Name = "ლუკა", Age = 17, Average = 7.8 };
+
+ana.Average = 9.5;   // მხოლოდ ანა შეიცვალა
+
+Console.WriteLine(ana.Average);    // 9.5
+Console.WriteLine(luka.Average);   // 7.8
+```
+
+- `new Student { Name = "ანა", Age = 15 }` — შექმნა და შევსება ერთ ხაზში. JS-ის `{ name: "ანა", age: 15 }`-ს ჰგავს.
+- ანა და ლუკა ორი ცალკე ობიექტია — ერთის შეცვლა მეორეს არ ეხება.
+- შეცდომით `Nmae` დაწერე? JS ჩუმად ახალ ველს შექმნიდა; C# წითელ ხაზს გაჩვენებს.
+  </aside>
+</section>
+<section class="slide" data-section="1 · კლასი და ობიექტი">
+  <div class="kicker c-mvc">🛠 პრაქტიკა 1 · ~10 წუთი · თქვენ წერთ</div>
+  <h2>პირველი საკუთარი კლასი — <span class="grad">Movie</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:28px;align-items:start;margin-top:10px">
+    <div class="col" style="gap:12px">
+      <div class="card accent" style="--a:var(--mvc);padding:16px 20px"><p style="font-size:20px;line-height:1.5">Program.cs-ში, <code class="i">class Program</code>-ის შემდეგ, დაწერე <code class="i">class Movie</code>: <code class="i">Title</code>, <code class="i">Year</code>, <code class="i">Rating</code> (property-ები). <code class="i">Main</code>-ში:</p></div>
+      <ul class="check"><li class="step">შექმენი ორი ფილმი <code class="i">new Movie()</code>-ით და შეავსე</li><li class="step">დაბეჭდე ორივე <code class="i">$"…"</code>-ით</li><li class="step">⭐ რომელს აქვს უფრო მაღალი რეიტინგი? — <code class="i">if</code></li></ul>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="solve step" style="display:block;font-size:19px">✓ მზადაა, როცა: ორი ფილმი იბეჭდება თავისი მონაცემებით</div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">ვინც ადრე მორჩა — ⭐ ნაწილი. მერე ერთად ვნახავთ ერთ-ორ ამოხსნას</div>
+    </div>
+  </div>
+  <aside class="study">
+### 🛠 პრაქტიკა 1 · პირველი საკუთარი კლასი — Movie
+
+Program.cs-ში, `class Program`-ის შემდეგ, დაწერე `class Movie`: `Title`, `Year`, `Rating` (property-ები). `Main`-ში შექმენი ორი ფილმი `new Movie()`-ით, შეავსე და დაბეჭდე `$"…"`-ით. ⭐ `if`-ით დაბეჭდე, რომელს აქვს უფრო მაღალი რეიტინგი.
+  </aside>
+</section>
+<section class="slide" data-section="2 · მეთოდი კლასში">
+  <div class="kicker c-red">💥 პრობლემა კოდში</div>
+  <h2>მონაცემი ობიექტშია — <span class="c-red">მოქმედება გარეთ</span></h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:30px;align-items:start;margin-top:8px">
+    <code-block id="outside" lang="csharp" title="Program.cs">
+static void Main(string[] args)
+{
+    Student ana = new Student { Name = "ანა", Age = 15, Average = 9.2 };
+    PrintStudent(ana.Name, ana.Age, ana.Average);
+}
+
+static void PrintStudent(string name, int age, double average)
+{
+    Console.WriteLine($"გამარჯობა, მე ვარ {name}, {age} წლის");
+}
+    </code-block>
+    <div class="col" style="gap:14px">
+      <div class="problem step" style="display:block;font-size:21px">ანას მონაცემები უკვე <b>ერთადაა</b> — და მაინც სამ ნაწილად ვაწვდით</div>
+      <div class="problem step" style="display:block;font-size:21px">„გაეცანი“ — <b>მოსწავლის</b> მოქმედებაა. რატომ ცხოვრობს მის გარეთ?</div>
+      <div class="solve step" style="display:block;font-size:21px">გამოსავალი: მეთოდი <b>კლასის შიგნით</b> — <code class="i">ana.Introduce()</code></div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 2 · მეთოდი კლასში
+
+მონაცემი და მოქმედება — ერთად.
+
+### 💥 პრობლემა კოდში: მონაცემი ობიექტშია — მოქმედება გარეთ
+
+```csharp Program.cs
+static void Main(string[] args)
+{
+    Student ana = new Student { Name = "ანა", Age = 15, Average = 9.2 };
+    PrintStudent(ana.Name, ana.Age, ana.Average);
+}
+
+static void PrintStudent(string name, int age, double average)
+{
+    Console.WriteLine($"გამარჯობა, მე ვარ {name}, {age} წლის");
+}
+```
+
+ანას მონაცემები უკვე ერთადაა, მაგრამ მეთოდს მაინც სამ ნაწილად ვაწვდით. „გაეცანი“ მოსწავლის მოქმედებაა — ის მოსწავლესთან ერთად უნდა ცხოვრობდეს: `ana.Introduce()`.
+  </aside>
+</section>
+<section class="slide" data-section="2 · მეთოდი კლასში">
+  <div class="kicker c-mvc">💡 ახსნა → ⌨️ ვწერთ</div>
+  <h2>ობიექტი <span class="grad">თავის მონაცემებს</span> იცნობს</h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:26px;align-items:start;margin-top:6px">
+    <code-block id="sm" lang="csharp" cls="sm" title="Program.cs · class Student">
+class Student
+{
+    public string Name { get; set; } = "";
+    public int Age { get; set; }
+    public double Average { get; set; }
+
+    public void Introduce()
+    {
+        Console.WriteLine($"გამარჯობა, მე ვარ {Name}, {Age} წლის");
+    }
+
+    public bool IsExcellent()
+    {
+        return Average >= 9;
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <code-block id="smp" lang="csharp" cls="step" title="Program.cs · Main">
+ana.Introduce();
+luka.Introduce();
+
+if (ana.IsExcellent())
+{
+    Console.WriteLine("🌟 ფრიადოსანი!");
+}
+      </code-block>
+      <div class="callout step" style="--a:var(--net);font-size:18px"><code class="i">Introduce()</code>-ს <b>პარამეტრები არ სჭირდება</b> — <code class="i">Name</code> და <code class="i">Age</code> იმ ობიექტისაა, რომელზეც გამოიძახე</div>
+      <div class="callout step" style="--a:var(--asp);font-size:18px">აქ <b>static არ არის</b>: <code class="i">static</code> მეთოდი (Main) ობიექტის გარეშე მუშაობს, ეს კი — <b>კონკრეტულ ობიექტზე</b>: <code class="i">ana.</code>, <code class="i">luka.</code></div>
+    </div>
+  </div>
+  <aside class="study">
+### მეთოდი კლასში: ობიექტი თავის მონაცემებს იცნობს
+
+```csharp Program.cs · class Student
+class Student
+{
+    public string Name { get; set; } = "";
+    public int Age { get; set; }
+    public double Average { get; set; }
+
+    public void Introduce()
+    {
+        Console.WriteLine($"გამარჯობა, მე ვარ {Name}, {Age} წლის");
+    }
+
+    public bool IsExcellent()
+    {
+        return Average >= 9;
+    }
+}
+```
+
+```csharp Program.cs · Main
+ana.Introduce();      // გამარჯობა, მე ვარ ანა, 15 წლის
+luka.Introduce();     // გამარჯობა, მე ვარ ლუკა, 17 წლის
+
+if (ana.IsExcellent())
+{
+    Console.WriteLine("🌟 ფრიადოსანი!");
+}
+```
+
+- `Introduce()`-ს პარამეტრები არ სჭირდება: `Name` და `Age` იმ ობიექტისაა, რომელზეც გამოიძახე.
+- **static-ის გარეშე** — ასეთი მეთოდი კონკრეტულ ობიექტს ეკუთვნის (`ana.Introduce()`). `static` მეთოდი (მაგ. `Main`) ობიექტის გარეშე მუშაობს — ამიტომ ვწერდით მას წინა ლექციაზე.
+- Angular-ში კომპონენტის მეთოდი (`addToCart()`) იყენებდა კომპონენტის მონაცემებს — იგივე იდეა.
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">ობიექტი —<br><span class="grad">მონაცემი + მოქმედება</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>კლასი = ნახაზი, ობიექტი = <code class="i">new</code>-ით შექმნილი სახლი</li><li>ყოველ ობიექტს თავისი მონაცემები აქვს</li><li>მეთოდი კლასში თავის მონაცემებს იცნობს: <code class="i">ana.Introduce()</code></li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🏗️ <b>კონსტრუქტორი</b>, ცალკე ფაილი და ობიექტების მასივი <code class="i">Student[]</code></p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🧩</div>
+  <aside class="study">
+## შეჯამება · ობიექტი — მონაცემი + მოქმედება
+
+**დაიმახსოვრე:**
+
+1. **კლასი** — ნახაზი (ახალი ტიპი); **ობიექტი** — `new`-ით შექმნილი ეგზემპლარი.
+2. property — ობიექტის მონაცემი: `Name { get; set; }`. ყოველ ობიექტს თავისი აქვს.
+3. მეთოდი კლასში ობიექტის მოქმედებაა და მის მონაცემებს პარამეტრების გარეშე იცნობს: `ana.Introduce()`.
+
+### ⏭️ შემდეგ
+
+კონსტრუქტორი — ობიექტი ნახევრად შევსებული ვეღარ დაიბადება; კლასი ცალკე ფაილში; `Student[]`.
+  </aside>
+</section>
+<lecture-homework/>
