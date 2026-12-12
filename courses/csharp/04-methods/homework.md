@@ -21,7 +21,7 @@
 
 ## ამოხსნა
 
-```csharp Program.cs · ძირითადი კოდი !
+```csharp Program.cs · Main !
 string again;
 
 do
@@ -45,14 +45,14 @@ do
 } while (again == "კი");
 ```
 
-```csharp Program.cs · მეთოდები (ძირითადი კოდის ქვემოთ)
-double ReadDouble(string question)
+```csharp Program.cs · მეთოდები (Main-ის გვერდით, class Program-ში)
+static double ReadDouble(string question)
 {
     Console.Write($"{question}: ");
     return double.Parse(Console.ReadLine());
 }
 
-double Calculate(double a, double b, string op)
+static double Calculate(double a, double b, string op)
 {
     return op switch
     {
@@ -64,7 +64,7 @@ double Calculate(double a, double b, string op)
     };
 }
 
-void PrintResult(double a, double b, string op, double result)
+static void PrintResult(double a, double b, string op, double result)
 {
     Console.ForegroundColor = ConsoleColor.Green;
     Console.WriteLine($"{a} {op} {b} = {result}");

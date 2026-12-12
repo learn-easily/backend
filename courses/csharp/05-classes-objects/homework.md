@@ -7,7 +7,7 @@
 - Console App **SchoolJournal**, კლასი `Student` (**Student.cs**): `Name` და `int[] Scores` (property-ები)
 - ორი კონსტრუქტორი: `Student(string name, int[] scores)` და `Student(string name)` — მეორე: სამი ნული (`new int[3]`)
 - მეთოდები: `double Average()`, `string Grade()` (switch expression: 9+ ფრიადი · 7+ კარგი · 5+ საშუალო · სხვა — არადამაკმაყოფილებელი) და `void PrintReport()`
-- Main-ში: 4 ცალკე ობიექტი (ორივე კონსტრუქტორით), ყველას რეპორტი, საუკეთესო და ფრიადოსნების რაოდენობა
+- Main-ში: `Student[]` 4 მოსწავლით (ორივე კონსტრუქტორით) → `foreach`-ით ყველას რეპორტი, საუკეთესო და ფრიადოსნების რაოდენობა
 
 ## ✓ მზადაა, როცა
 
@@ -20,24 +20,22 @@
 ## ამოხსნა
 
 ```csharp Program.cs · Main !
-Student nika = new Student("ნიკა", new int[] { 8, 9, 7 });
-Student ana = new Student("ანა", new int[] { 9, 10, 8 });
-Student luka = new Student("ლუკა", new int[] { 6, 7, 5 });
-Student mariami = new Student("მარიამი");
-nika.PrintReport();
-ana.PrintReport();
-luka.PrintReport();
-mariami.PrintReport();
+Student[] students =
+{
+    new Student("ნიკა", new int[] { 8, 9, 7 }),
+    new Student("ანა", new int[] { 9, 10, 8 }),
+    new Student("ლუკა", new int[] { 6, 7, 5 }),
+    new Student("მარიამი")
+};
 
-Student best = nika;
-if (ana.Average() > best.Average()) best = ana;
-if (luka.Average() > best.Average()) best = luka;
-if (mariami.Average() > best.Average()) best = mariami;
+Student best = students[0];
 int excellent = 0;
-if (nika.Grade() == "ფრიადი") excellent++;
-if (ana.Grade() == "ფრიადი") excellent++;
-if (luka.Grade() == "ფრიადი") excellent++;
-if (mariami.Grade() == "ფრიადი") excellent++;
+foreach (Student s in students)
+{
+    s.PrintReport();
+    if (s.Average() > best.Average()) best = s;
+    if (s.Grade() == "ფრიადი") excellent++;
+}
 
 Console.WriteLine($"🏆 საუკეთესო: {best.Name} · ფრიადოსნები: {excellent}");
 ```
@@ -94,5 +92,5 @@ internal class Student
 ```
 
 ```note
-`Grade()` საკუთარ `Average()`-ს იძახებს — კლასის მეთოდებს ერთმანეთის გამოძახება შეუძლიათ. `new int[] { 8, 9, 7 }` — მასივი პირდაპირ კონსტრუქტორის პარამეტრად. `new Student("მარიამი")` მეორე კონსტრუქტორს იძახებს — მარიამს სამი ნული აქვს. Main-ში ერთი და იგივე ხაზი ოთხჯერ მეორდება — 30 მოსწავლეზე 30-ჯერ. შემდეგ ლექციაზე ვნახავთ, როგორ ხდება ეს ყველაფერი ერთი მასივით და ერთი `foreach`-ით.
+`Grade()` საკუთარ `Average()`-ს იძახებს — კლასის მეთოდებს ერთმანეთის გამოძახება შეუძლიათ. `new int[] { 8, 9, 7 }` — მასივი პირდაპირ კონსტრუქტორის პარამეტრად. `new Student("მარიამი")` მეორე კონსტრუქტორს იძახებს — მარიამს სამი ნული აქვს. ერთი `foreach` სამ საქმეს აკეთებს: რეპორტი, საუკეთესოს ძებნა და დათვლა — მეხუთე მოსწავლე მხოლოდ ერთ ხაზს ამატებს მასივში.
 ```

@@ -19,4 +19,4 @@
 
 ## 💡 მინიშნება
 
-`DescribeWeather` სტრიქონს აბრუნებს — switch expression-ითაც შეიძლება: `c switch { < 0 => "…", > 25 => "…", _ => "…" }`. `IsPrime`-ში: 2-დან `n - 1`-მდე თუ რომელიმეზე იყოფა (`n % i == 0`) → `return false;` — `return` მეთოდს მაშინვე ამთავრებს, ციკლსაც.
+ყველა მეთოდი იწერება `Main`-ის გვერდით, `class Program`-ში, წინ `static`: `static int Square(int n)`. `DescribeWeather` სტრიქონს აბრუნებს — switch expression-ითაც შეიძლება: `c switch { < 0 => "…", > 25 => "…", _ => "…" }`. `IsPrime`-ში: 2-დან `n - 1`-მდე თუ რომელიმეზე იყოფა (`n % i == 0`) → `return false;` — `return` მეთოდს მაშინვე ამთავრებს, ციკლსაც.
