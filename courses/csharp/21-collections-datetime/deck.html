@@ -192,7 +192,7 @@ internal static class Database
 ```csharp Services/ConsoleHelper.cs · Pick
 public static T? Pick<T>(List<T> list, string title) where T : Entity
 {
-    Console.Write($"\n{title} ნომერი: ");
+    Console.Write($"\n{title} ნომერი (1–{list.Count}): ");
     int.TryParse(Console.ReadLine(), out int number);
     if (number < 1 || number > list.Count) return null;
     return list[number - 1];
@@ -342,7 +342,7 @@ internal class CartService
         Product? product = ConsoleHelper.Pick(Database.Products, "პროდუქტის");
         if (product == null)
         {
-            Console.WriteLine("❌ ასეთი პროდუქტი არ არის");
+            ConsoleHelper.Error("ასეთი პროდუქტი არ არის");
             return;
         }
 
@@ -392,7 +392,7 @@ internal class CartService
         Product? product = ConsoleHelper.Pick(Database.Products, "პროდუქტის");
         if (product == null)
         {
-            Console.WriteLine("❌ ასეთი პროდუქტი არ არის");
+            ConsoleHelper.Error("ასეთი პროდუქტი არ არის");
             return;
         }
 
@@ -443,9 +443,9 @@ public void Show()
 
         decimal sum = product.Price * line.Value;
         total += sum;
-        Console.WriteLine($"• {product.Name} × {line.Value} = {sum} ₾");
+        Console.WriteLine($"• {product.Name} × {line.Value} = ${sum:0.00}");
     }
-    Console.WriteLine($"სულ: {total} ₾ (დღგ-ით {ShopSettings.WithTax(total)} ₾)");
+    Console.WriteLine($"სულ: ${total:0.00} (დღგ-ით ${ShopSettings.WithTax(total):0.00})");
 }
     </code-block>
     <div class="col" style="gap:12px">
@@ -453,7 +453,9 @@ public void Show()
       <div class="callout step" data-with style="--a:var(--net);font-size:17px"><code class="i">line.Key</code> — id → პროდუქტს <code class="i">FindProduct</code>-ით ვპოულობთ</div>
       <i class="codestep" data-for="show" data-lines="16-18"></i>
       <div class="callout step" data-with style="--a:var(--asp);font-size:17px"><code class="i">line.Value</code> — რაოდენობა. ფასი × რაოდენობა</div>
-      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body" style="font-size:15px">🛒 კალათაში: ყავა 1 კგ × 2<br>🛒 კალათაში: ყავა 1 კგ × 5<br>🛒 კალათაში: C# წიგნი × 1<br><br>🛒 კალათა<br>• ყავა 1 კგ × 5 = 160 ₾<br>• C# წიგნი × 1 = 45 ₾<br>სულ: 205 ₾ (დღგ-ით 241.90 ₾)</div></div>
+      <i class="codestep" data-for="show" data-lines="18,20"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:17px"><code class="i">$"…${sum:0.00}"</code> — პირველი <code class="i">$</code> — ინტერპოლაცია, მეორე — უბრალოდ <b>დოლარის ნიშანი</b>. <code class="i">:0.00</code> — ყოველთვის ორი ციფრი: <code class="i">$64.00</code></div>
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body" style="font-size:15px">🛒 კალათაში: ყავა 1 კგ × 2<br>🛒 კალათაში: ყავა 1 კგ × 5<br>🛒 კალათაში: C# წიგნი × 1<br><br>🛒 კალათა<br>• ყავა 1 კგ × 5 = $160.00<br>• C# წიგნი × 1 = $45.00<br>სულ: $205.00 (დღგ-ით $241.90)</div></div>
     </div>
   </div>
   <aside class="study">
@@ -477,9 +479,9 @@ public void Show()
 
         decimal sum = product.Price * line.Value;
         total += sum;
-        Console.WriteLine($"• {product.Name} × {line.Value} = {sum} ₾");
+        Console.WriteLine($"• {product.Name} × {line.Value} = ${sum:0.00}");
     }
-    Console.WriteLine($"სულ: {total} ₾ (დღგ-ით {ShopSettings.WithTax(total)} ₾)");
+    Console.WriteLine($"სულ: ${total:0.00} (დღგ-ით ${ShopSettings.WithTax(total):0.00})");
 }
 ```
 
@@ -620,7 +622,7 @@ public void Checkout()
 
     Database.Orders.Add(order);
     cart.Clear();
-    Console.WriteLine($"✅ შეკვეთა გაფორმდა · {order.Items.Count} პოზიცია · {order.Total()} ₾");
+    ConsoleHelper.Success($"შეკვეთა გაფორმდა · {order.Items.Count} პოზიცია · ${order.Total():0.00}");
 }
     </code-block>
     <div class="col" style="gap:12px">
@@ -663,7 +665,7 @@ public void Checkout()
 
     Database.Orders.Add(order);
     cart.Clear();
-    Console.WriteLine($"✅ შეკვეთა გაფორმდა · {order.Items.Count} პოზიცია · {order.Total()} ₾");
+    ConsoleHelper.Success($"შეკვეთა გაფორმდა · {order.Items.Count} პოზიცია · ${order.Total():0.00}");
 }
 ```
 
@@ -760,7 +762,7 @@ public Order(Guid userId)
 }
       </code-block>
       <div class="callout step" style="--a:var(--net);font-size:17px">დრო იწერება <b>ერთხელ</b>, კონსტრუქტორში — <code class="i">private set</code>: შეკვეთის დროს ვერავინ „გადაწერს“</div>
-      <div class="callout step" style="--a:var(--asp);font-size:17px">მენიუში: <code class="i">8. შეკვეთები</code> · <code class="i">9. ბოლო 7 დღე</code></div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">მენიუში: <code class="i">7 შეკვეთები</code> · <code class="i">8 ბოლო 7 დღე</code></div>
     </div>
     <div class="col" style="gap:12px">
       <code-block id="osvc" lang="csharp" cls="xs" title="Services/OrderService.cs · namespace-ის შიგნით">
@@ -771,7 +773,7 @@ internal class OrderService
         Console.WriteLine("\n🧾 შეკვეთები");
         foreach (Order order in Database.Orders)
         {
-            Console.WriteLine($"• {order.CreatedAt:dd.MM HH:mm} · {order.Status} · {order.Total()} ₾");
+            Console.WriteLine($"• {order.CreatedAt:dd.MM HH:mm} · {StatusName(order.Status)} · ${order.Total():0.00}");
         }
     }
 
@@ -784,16 +786,30 @@ internal class OrderService
             if (order.CreatedAt >= from)
             {
                 TimeSpan ago = DateTime.Now - order.CreatedAt;
-                Console.WriteLine($"• {order.CreatedAt:dd.MM HH:mm} · {order.Total()} ₾ · {ago.Days} დღის წინ");
+                Console.WriteLine($"• {order.CreatedAt:dd.MM HH:mm} · ${order.Total():0.00} · {ago.Days} დღის წინ");
             }
         }
     }
+
+    private string StatusName(OrderStatus status)
+    {
+        return status switch
+        {
+            OrderStatus.Pending => "⏳ მოლოდინში",
+            OrderStatus.Paid => "💳 გადახდილი",
+            OrderStatus.Shipped => "🚚 გაგზავნილი",
+            OrderStatus.Cancelled => "❌ გაუქმებული",
+            _ => "❓"
+        };
+    }
 }
       </code-block>
-      <i class="codestep" data-for="osvc" data-lines="13"></i>
+      <i class="codestep" data-for="osvc" data-lines="14"></i>
       <div class="callout step" data-with style="--a:var(--mvc);font-size:17px"><code class="i">AddDays(-7)</code> — 7 დღის წინ. მერე უბრალო <b>შედარება</b> <code class="i">&gt;=</code></div>
-      <i class="codestep" data-for="osvc" data-lines="19-20"></i>
+      <i class="codestep" data-for="osvc" data-lines="20-21"></i>
       <div class="callout step" data-with style="--a:var(--pink);font-size:17px">სხვაობა → <code class="i">TimeSpan</code>, <code class="i">.Days</code> — მთელი დღეები</div>
+      <i class="codestep" data-for="osvc" data-lines="8,26-36"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:16px">სტატუსი ეკრანზე <b>ქართულად</b> — <code class="i">CategoryName</code>-ის მსგავსად, switch expression-ით</div>
     </div>
   </div>
   <aside class="study">
@@ -821,7 +837,7 @@ internal class OrderService
         Console.WriteLine("\n🧾 შეკვეთები");
         foreach (Order order in Database.Orders)
         {
-            Console.WriteLine($"• {order.CreatedAt:dd.MM HH:mm} · {order.Status} · {order.Total()} ₾");
+            Console.WriteLine($"• {order.CreatedAt:dd.MM HH:mm} · {StatusName(order.Status)} · ${order.Total():0.00}");
         }
     }
 
@@ -834,9 +850,21 @@ internal class OrderService
             if (order.CreatedAt >= from)
             {
                 TimeSpan ago = DateTime.Now - order.CreatedAt;
-                Console.WriteLine($"• {order.CreatedAt:dd.MM HH:mm} · {order.Total()} ₾ · {ago.Days} დღის წინ");
+                Console.WriteLine($"• {order.CreatedAt:dd.MM HH:mm} · ${order.Total():0.00} · {ago.Days} დღის წინ");
             }
         }
+    }
+
+    private string StatusName(OrderStatus status)
+    {
+        return status switch
+        {
+            OrderStatus.Pending => "⏳ მოლოდინში",
+            OrderStatus.Paid => "💳 გადახდილი",
+            OrderStatus.Shipped => "🚚 გაგზავნილი",
+            OrderStatus.Cancelled => "❌ გაუქმებული",
+            _ => "❓"
+        };
     }
 }
 ```
@@ -844,7 +872,7 @@ internal class OrderService
 - `ShowAll` — ყველა შეკვეთა: დრო (`dd.MM HH:mm`), სტატუსი და ჯამი.
 - `ShowLastWeek` — `DateTime.Now.AddDays(-7)` არის „7 დღის წინ“; შეკვეთა ჩანს, თუ `CreatedAt >= from`.
 - `DateTime.Now - order.CreatedAt` — `TimeSpan`, `.Days` — რამდენი მთელი დღის წინ.
-- მენიუში ორი ახალი პუნქტი: `8. შეკვეთები` და `9. ბოლო 7 დღე`.
+- მენიუში ორი ახალი პუნქტი: `7 შეკვეთები` და `8 ბოლო 7 დღე`.
   </aside>
 </section>
 <section class="slide" data-section="6 · როდის რომელი">

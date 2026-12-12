@@ -5,7 +5,7 @@
 ## ნაბიჯები
 
 - ⭐ **ფასის წესი** — `Exceptions/InvalidPriceException` (შეტყობინებაში ჩანს შეყვანილი ფასი). `Product`-ის კონსტრუქტორი ისვრის მას, თუ `price <= 0`. `Program.cs`-ში დაამატე `catch (InvalidPriceException ex)`
-- ⭐⭐ **მარაგის შევსება** — `Product`-ში `void AddStock(int quantity)`: რაოდენობა ≤ 0 → `InvalidQuantityException`. `ProductService`-ში `void Restock()` (პროდუქტის ნომერი და რაოდენობა `TryParse`-ით, ნომერი სიის ფარგლებში) და მენიუში `4. შევსება`
+- ⭐⭐ **მარაგის შევსება** — `Product`-ში `void AddStock(int quantity)`: რაოდენობა ≤ 0 → `InvalidQuantityException`. `ProductService`-ში `void Restock()` (პროდუქტის ნომერი და რაოდენობა `TryParse`-ით, ნომერი სიის ფარგლებში) და მენიუში `4 შევსება`
 - ⭐⭐⭐ **ბოლო დაცვა** — `Program.cs`-ში, ყველა catch-ის შემდეგ, `catch (Exception ex)`: ბეჭდავს „⚠ მოულოდნელი შეცდომა:“ და `ex.Message`-ს. მენიუ არასდროს ვარდება
 
 ## ✓ მზადაა, როცა

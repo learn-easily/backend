@@ -213,7 +213,7 @@ public void ShowRevenueByCategory()
     Console.WriteLine("\n💰 შემოსავალი კატეგორიით");
     foreach (CategoryRevenue r in revenue)
     {
-        Console.WriteLine($"{r.Category}: {r.Total.ToGel()}");
+        Console.WriteLine($"{r.Category.ToGeorgian()}: {r.Total.ToMoney()}");
     }
 }
     </code-block>
@@ -226,7 +226,7 @@ public void ShowRevenueByCategory()
       <div class="callout step" data-with style="--a:var(--mvc);font-size:17px">3️⃣ ჯგუფი კატეგორიით → <b>ჯამი</b> ჯგუფში</div>
       <i class="codestep" data-for="rev" data-lines="17"></i>
       <div class="callout step" data-with style="--a:var(--pink);font-size:17px">4️⃣ ყველაზე შემოსავლიანი — <b>პირველი</b></div>
-      <div class="callout step" style="--a:var(--muted);font-size:16px"><code class="i">ToGel()</code> — ჩვენი extension, ნაწილი 4. ადმინის მენიუში: <b>10</b></div>
+      <div class="callout step" style="--a:var(--muted);font-size:16px"><code class="i">ToMoney()</code> — ჩვენი extension, ნაწილი 4. ადმინის მენიუში: <b>8</b></div>
     </div>
   </div>
   <aside class="study">
@@ -255,7 +255,7 @@ public void ShowRevenueByCategory()
     Console.WriteLine("\n💰 შემოსავალი კატეგორიით");
     foreach (CategoryRevenue r in revenue)
     {
-        Console.WriteLine($"{r.Category}: {r.Total.ToGel()}");
+        Console.WriteLine($"{r.Category.ToGeorgian()}: {r.Total.ToMoney()}");
     }
 }
 ```
@@ -265,7 +265,7 @@ public void ShowRevenueByCategory()
 3. `GroupBy` — კატეგორიებად; `Select` — თითო ჯგუფიდან ერთი `CategoryRevenue` ჯამით.
 4. `OrderByDescending` — ყველაზე შემოსავლიანი პირველი.
 
-ერთი record ორჯერ გამოგვადგა: ხაზისთვისაც და საბოლოო შედეგისთვისაც — ორივეს ერთნაირი ფორმა აქვს. ადმინის მენიუში: `10. შემოსავალი`.
+ერთი record ორჯერ გამოგვადგა: ხაზისთვისაც და საბოლოო შედეგისთვისაც — ორივეს ერთნაირი ფორმა აქვს. ადმინის მენიუში: `8 შემოსავალი`.
   </aside>
 </section>
 <section class="slide" data-section="2 · record">
@@ -300,7 +300,7 @@ Console.Write($"გვერდი (1–{pages}): ");
 int.TryParse(Console.ReadLine(), out int page);
 if (page < 1 || page > pages)
 {
-    Console.WriteLine("❌ ასეთი გვერდი არ არის");
+    ConsoleHelper.Error("ასეთი გვერდი არ არის");
     return;
 }
 
@@ -335,7 +335,7 @@ Console.Write($"გვერდი (1–{pages}): ");
 int.TryParse(Console.ReadLine(), out int page);
 if (page < 1 || page > pages)
 {
-    Console.WriteLine("❌ ასეთი გვერდი არ არის");
+    ConsoleHelper.Error("ასეთი გვერდი არ არის");
     return;
 }
 
@@ -354,10 +354,10 @@ int categories = Database.Products.Select(p => p.Category).Distinct().Count();
 - `Skip(n)` — პირველი n გამოტოვე; `Take(n)` — შემდეგი n აიღე. გვერდი 2: `Skip(5).Take(5)`.
 - უახლესი შეკვეთები პირველი: `OrderByDescending(o => o.CreatedAt)`.
 - `Distinct()` — მხოლოდ უნიკალური მნიშვნელობები. 21-ე ლექციის `HashSet` კატეგორიებისთვის აღარ გვჭირდება.
-- ადმინის „4. შეკვეთები“ ახლა `ShowPaged`-ს იძახებს. ASP.NET-ში სიებს ზუსტად ასე გამოვიტანთ.
+- ადმინის „4 შეკვეთები“ ახლა `ShowPaged`-ს იძახებს. ASP.NET-ში სიებს ზუსტად ასე გამოვიტანთ.
   </aside>
 </section>
-<section class="slide" data-section="4 · extension">
+<section class="slide fill" data-section="4 · extension">
   <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Extensions/ShopExtensions.cs</div>
   <h2>LINQ — extension-ებია. <span class="grad">დავწეროთ ჩვენი</span></h2>
   <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-top:6px">
@@ -370,15 +370,27 @@ internal static class ShopExtensions
         return products.Where(p => p.Stock > 0);
     }
 
-    public static string ToGel(this decimal amount)
+    public static string ToMoney(this decimal amount)
     {
-        return $"{amount:0.00} ₾";
+        return $"${amount:0.00}";
+    }
+
+    public static string ToGeorgian(this Category category)
+    {
+        return category switch
+        {
+            Category.Electronics => "💻 ელექტრონიკა",
+            Category.Books => "📚 წიგნები",
+            Category.Clothing => "👕 ტანსაცმელი",
+            Category.Food => "🍎 საკვები",
+            _ => "❓ უცნობი"
+        };
     }
 }
-      </code-block>
+    </code-block>
       <code-block id="extuse" lang="csharp" cls="xs" title="გამოყენება">
 Print(Database.Products.InStock(), "📦 მარაგში");
-Console.WriteLine(revenue.Total.ToGel());          // 160.00 ₾
+Console.WriteLine(revenue.Total.ToMoney());          // 160.$00
 Database.Products.InStock().OrderBy(p => p.Price);  // ჯაჭვშიც
       </code-block>
     </div>
@@ -388,6 +400,8 @@ Database.Products.InStock().OrderBy(p => p.Price);  // ჯაჭვშიც
       <div class="callout step" data-with style="--a:var(--asp);font-size:17px"><code class="i">this</code> პირველი პარამეტრის წინ — „ეს მეთოდი <b>ამ ტიპს</b> ემატება“</div>
       <i class="codestep" data-for="ext" data-lines="8"></i>
       <div class="callout step" data-with style="--a:var(--mvc);font-size:17px"><code class="i">decimal</code>-საც — კლასი ჩვენი არ არის, მეთოდი მაინც <b>„აქვს“</b></div>
+      <i class="codestep" data-for="ext" data-lines="13-24"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:17px"><code class="i">CategoryName</code> → <code class="i">category.ToGeorgian()</code>: ProductService-იც და ReportService-იც <b>ერთსა და იმავეს</b> იყენებს</div>
       <div class="callout step" style="--a:var(--pink);font-size:17px">static კლასი, static მეთოდი, <code class="i">this</code>. სადაც იყენებ — <code class="i">using Shop.Extensions;</code></div>
     </div>
   </div>
@@ -402,22 +416,34 @@ internal static class ShopExtensions
         return products.Where(p => p.Stock > 0);
     }
 
-    public static string ToGel(this decimal amount)
+    public static string ToMoney(this decimal amount)
     {
-        return $"{amount:0.00} ₾";
+        return $"${amount:0.00}";
+    }
+
+    public static string ToGeorgian(this Category category)
+    {
+        return category switch
+        {
+            Category.Electronics => "💻 ელექტრონიკა",
+            Category.Books => "📚 წიგნები",
+            Category.Clothing => "👕 ტანსაცმელი",
+            Category.Food => "🍎 საკვები",
+            _ => "❓ უცნობი"
+        };
     }
 }
 ```
 
 ```csharp გამოყენება
 Print(Database.Products.InStock(), "📦 მარაგში");
-Console.WriteLine(revenue.Total.ToGel());          // 160.00 ₾
+Console.WriteLine(revenue.Total.ToMoney());          // 160.$00
 Database.Products.InStock().OrderBy(p => p.Price);  // ჯაჭვშიც
 ```
 
 - `Where` `List`-ის მეთოდი არ არის. ის static მეთოდია static კლასში (`Enumerable`), რომელიც `IEnumerable<T>`-ს „ემატება“. ასეთ მეთოდს **extension method** ჰქვია.
 - წესი: static კლასი, static მეთოდი, პირველი პარამეტრის წინ `this`. `this IEnumerable<Product>` — „ეს მეთოდი პროდუქტების ნებისმიერ სიას ემატება“.
-- `decimal` ჩვენი ტიპი არ არის — მაგრამ `ToGel()` მაინც „აქვს“.
+- `decimal` ჩვენი ტიპი არ არის — მაგრამ `ToMoney()` მაინც „აქვს“.
 - იძახება ჩვეულებრივი მეთოდივით და ჯაჭვშიც ერთვება: `Products.InStock().OrderBy(...)`. სადაც იყენებ, ფაილის თავში: `using Shop.Extensions;`.
 
 ```note

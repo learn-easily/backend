@@ -4,9 +4,9 @@
 
 ## ნაბიჯები
 
-- ⭐ **ძებნა სახელით** — `ProductService`-ში `Search()`: ტექსტი → `Where(p => p.Name.ToLower().Contains(text))` → `Print`. მყიდველის მენიუში: `7. ძებნა`
+- ⭐ **ძებნა სახელით** — `ProductService`-ში `Search()`: ტექსტი → `Where(p => p.Name.ToLower().Contains(text))` → `Print`. მყიდველის მენიუში: `7 ძებნა`
 - ⭐⭐ **ყველაზე დიდი შეკვეთა** — `ReportService.ShowStats`-ში: `OrderByDescending(o => o.Total()).FirstOrDefault()`. შეკვეთა არ არის → „შეკვეთები ჯერ არ არის“
-- ⭐⭐⭐ **ჩემი შეკვეთები** — `OrderService`-ში `void ShowMine()`: მხოლოდ შესული მომხმარებლის შეკვეთები — `Database.Orders.Where(o => o.UserId == Session.CurrentUser.Id)` — და ბოლოს „სულ დახარჯული“ `Sum`-ით. მყიდველის მენიუში: `8. ჩემი შეკვეთები`
+- ⭐⭐⭐ **ჩემი შეკვეთები** — `OrderService`-ში `void ShowMine()`: მხოლოდ შესული მომხმარებლის შეკვეთები — `Database.Orders.Where(o => o.UserId == Session.CurrentUser.Id)` — და ბოლოს „სულ დახარჯული“ `Sum`-ით. მყიდველის მენიუში: `8 ჩემი შეკვეთები`
 
 ## ✓ მზადაა, როცა
 
@@ -14,7 +14,7 @@
 
 ## ⭐ ბონუსი
 
-- 🧮 **ერთი ჯაჭვით** — „რამდენი ელექტრონიკაა მარაგში 1000 ₾-მდე“: `Count(p => ...)` სამი პირობით `&&`-ით, ან `Where(...).Where(...).Count()`
+- 🧮 **ერთი ჯაჭვით** — „რამდენი ელექტრონიკაა მარაგში $1000-მდე“: `Count(p => ...)` სამი პირობით `&&`-ით, ან `Where(...).Where(...).Count()`
 
 ## 💡 მინიშნება
 

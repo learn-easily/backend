@@ -6,7 +6,7 @@
 
 - ⭐ **`Contains`** — `MyList<T>`-ში `bool Contains(Guid id)`: არის თუ არა ასეთი id სიაში. გამოიყენე უკვე დაწერილი `GetById`
 - ⭐⭐ **`Remove`** — `bool Remove(Guid id)`: იპოვე ელემენტი, ყველა მის შემდეგ ერთით მარცხნივ გადმოწიე, `Count--`. ვერ იპოვა → `false`
-- ⭐⭐⭐ **მენიუში წაშლა** — `ProductService`-ში `void Delete()`: `ConsoleHelper.Pick`-ით აირჩიე პროდუქტი, null-ის შემოწმება, `Database.Products.Remove(product.Id)`. მენიუში: `4. წაშლა`
+- ⭐⭐⭐ **მენიუში წაშლა** — `ProductService`-ში `void Delete()`: `ConsoleHelper.Pick`-ით აირჩიე პროდუქტი, null-ის შემოწმება, `Database.Products.Remove(product.Id)`. მენიუში: `4 წაშლა`
 
 ## ✓ მზადაა, როცა
 

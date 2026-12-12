@@ -221,7 +221,7 @@
 📚 გამოიყენებს `record`-ს ანგარიშის შედეგისთვის
 📚 დაწერს საკუთარ extension method-ს
 🛠 Shop | `record CategoryRevenue(Category Category, decimal Total)` · შემოსავალი კატეგორიით (`SelectMany` → `Join` → `GroupBy`) · შეკვეთების გვერდებად ჩვენება · `Distinct` HashSet-ის ნაცვლად
-🛠 `products.InStock()`, `price.ToGel()` — extension-ები
+🛠 `products.InStock()`, `price.ToMoney()` — extension-ები
 
 ### 26. LINQ III — პრაქტიკა: Shop-ის ანგარიშები
 

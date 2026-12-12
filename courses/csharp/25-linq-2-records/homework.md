@@ -6,7 +6,7 @@
 
 - **ანგარიში `GroupBy`-ით** — შენი სფეროს მესამე ანგარიში (Shop-ში „საუკეთესო მყიდველი“); შედეგი — `record` (მაგ. `record TopCustomer(string Name, decimal Spent)`), დალაგებული
 - **გვერდები** — „შეკვეთების“ სია `Skip` / `Take`-ით, 5 თითო გვერდზე, უახლესი პირველი
-- **extension method** — `Extensions` საქაღალდეში შენი სფეროს extension (Shop-ში `products.InStock()`), და ერთი `ToGel()` (ან `ToDate()`) ფორმატისთვის
+- **extension method** — `Extensions` საქაღალდეში შენი სფეროს extension (Shop-ში `products.InStock()`), და ერთი `ToMoney()` (ან `ToDate()`) ფორმატისთვის
 - **`Distinct`** — სადაც უნიკალური მნიშვნელობები გჭირდება (HashSet-ის ნაცვლად, თუ გქონდა)
 
 ## ✓ მზადაა, როცა

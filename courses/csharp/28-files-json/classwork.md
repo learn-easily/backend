@@ -5,8 +5,8 @@
 ## ნაბიჯები
 
 - ⭐ **enum ტექსტად** — `database.json`-ში ახლა `"Category": 2` წერია. `options`-ს დაუმატე `Converters = { new JsonStringEnumConverter() }` — და გაუშვი თავიდან: `"Category": "Books"`. ძველი ფაილი წაშალე (ან ჯერ ნახე, რა მოხდება)
-- ⭐⭐ **ჩეკების სია** — ადმინის მენიუში `11. ჩეკები`: `Directory.GetFiles("receipts")` → თითოეულის სახელი (`Path.GetFileName`). საქაღალდე ჯერ არ არსებობს? — „ჩეკები ჯერ არ არის“
-- ⭐⭐⭐ **ბაზის ასლი** — ადმინის მენიუში `12. ასლი`: `File.Copy` `database.json`-ის `backups/database-yyyyMMdd-HHmm.json`-ში. საქაღალდე — `Directory.CreateDirectory`
+- ⭐⭐ **ჩეკების სია** — ადმინის მენიუში `9 ჩეკები`: `Directory.GetFiles("receipts")` → თითოეულის სახელი (`Path.GetFileName`). საქაღალდე ჯერ არ არსებობს? — „ჩეკები ჯერ არ არის“
+- ⭐⭐⭐ **ბაზის ასლი** — ადმინის მენიუში `10 ასლი`: `File.Copy` `database.json`-ის `backups/database-yyyyMMdd-HHmm.json`-ში. საქაღალდე — `Directory.CreateDirectory`
 
 ## ✓ მზადაა, როცა
 

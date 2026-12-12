@@ -4,7 +4,7 @@
 
 ## ნაბიჯები
 
-- ⭐ **ტოპ-5 გაყიდვადი** — `record TopProduct(string Name, int Sold)`; ყველა ხაზი (`SelectMany`) → `GroupBy(item => item.ProductId)` → `Select` (`Name` — `FindProduct`-ით, `Sold` — `Sum` რაოდენობის) → `OrderByDescending` → `Take(5)`. ადმინის მენიუში: `11. ტოპ-5`
+- ⭐ **ტოპ-5 გაყიდვადი** — `record TopProduct(string Name, int Sold)`; ყველა ხაზი (`SelectMany`) → `GroupBy(item => item.ProductId)` → `Select` (`Name` — `FindProduct`-ით, `Sold` — `Sum` რაოდენობის) → `OrderByDescending` → `Take(5)`. ადმინის მენიუში: `9 ტოპ-5`
 - ⭐⭐ **`ForUser`** — `ShopExtensions`-ში `IEnumerable<Order> ForUser(this IEnumerable<Order> orders, Guid userId)`; გამოიყენე მყიდველის მენიუს სათაურში: `List<Order> mine = Database.Orders.ForUser(user.Id).ToList();` → „👤 შენ გაქვს N შეკვეთა, სულ X ₾“ (`Count`, `Sum`)
 - ⭐⭐⭐ **გვერდების ნავიგაცია** — `ShowPaged`-ში ციკლი: `n` — შემდეგი, `p` — წინა, `0` — გასვლა. გვერდი საზღვრებს არ სცდება
 

@@ -638,12 +638,12 @@ internal static class ConsoleHelper
 {
     public static T? Pick<T>(MyList<T> list, string title) where T : Entity
     {
-        Console.Write($"\n{title} ნომერი: ");
+        Console.Write($"\n{title} ნომერი (1–{list.Count}): ");
         int.TryParse(Console.ReadLine(), out int number);
         return list.Get(number - 1);
     }
 }
-      </code-block>
+    </code-block>
       <code-block id="pickuse" lang="csharp" cls="xs" title="ProductService.cs · Sell">
 Product? product = ConsoleHelper.Pick(Database.Products, "პროდუქტის");
 // 21-ზე: Order? order = ConsoleHelper.Pick(Database.Orders, "შეკვეთის");
@@ -654,6 +654,7 @@ Product? product = ConsoleHelper.Pick(Database.Products, "პროდუქტ�
       <i class="codestep" data-for="pick" data-lines="3"></i>
       <div class="callout step" data-with style="--a:var(--asp);font-size:18px"><code class="i">Pick&lt;T&gt;</code> — <code class="i">&lt;T&gt;</code> <b>მეთოდის სახელის შემდეგ</b>: კლასი ჩვეულებრივია, მეთოდია generic</div>
       <div class="callout step" style="--a:var(--pink);font-size:18px"><code class="i">where</code> აქაც: <code class="i">MyList&lt;T&gt;</code> სხვას <b>არ იღებს</b></div>
+      <div class="callout step" style="--a:var(--mvc);font-size:17px">იმავე კლასში ოთხი პატარა მეთოდი: <code class="i">Title</code> · <code class="i">Success</code> · <code class="i">Error</code> · <code class="i">Pause</code> — 17-ის <code class="i">Clear</code>, ფერი და Enter <b>ერთ ადგილას</b></div>
       <div class="solve step" style="display:block;font-size:18px"><code class="i">&lt;Product&gt;</code> არ დაგვიწერია — კომპილატორი <b>თვითონ</b> ხვდება სიიდან</div>
     </div>
   </div>
@@ -669,12 +670,48 @@ internal static class ConsoleHelper
 {
     public static T? Pick<T>(MyList<T> list, string title) where T : Entity
     {
-        Console.Write($"\n{title} ნომერი: ");
+        Console.Write($"\n{title} ნომერი (1–{list.Count}): ");
         int.TryParse(Console.ReadLine(), out int number);
         return list.Get(number - 1);
-    }
+
 }
 ```
+
+იმავე კლასში ოთხი პატარა მეთოდი — 17–19-ში `Program.cs`-ში პირდაპირ ეწერა, ახლა ერთ ადგილასაა და ყველა სერვისი იყენებს:
+
+```csharp Services/ConsoleHelper.cs · Title, Success, Error, Pause
+    public static void Title(string title)
+    {
+        Console.Clear();
+        Console.WriteLine("══════════════════════════════");
+        Console.WriteLine(title);
+        Console.WriteLine("══════════════════════════════");
+    }
+
+    public static void Success(string text)
+    {
+        Console.ForegroundColor = ConsoleColor.Green;
+        Console.WriteLine($"✅ {text}");
+        Console.ResetColor();
+    }
+
+    public static void Error(string text)
+    {
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.WriteLine($"❌ {text}");
+        Console.ResetColor();
+    }
+
+    public static void Pause()
+    {
+        Console.Write("\nEnter — მენიუში დაბრუნება");
+        Console.ReadLine();
+    }
+```
+
+- `Title` — ეკრანს ასუფთავებს და სათაურს ჩარჩოში წერს.
+- `Success` / `Error` — მწვანე ✅ და წითელი ❌; `ResetColor` ფერს უკან აბრუნებს.
+- `Pause` — შედეგი ეკრანზე რჩება, სანამ Enter-ს არ დააჭერ.
 
 ```csharp ProductService.cs · Sell
 Product? product = ConsoleHelper.Pick(Database.Products, "პროდუქტის");
@@ -718,7 +755,7 @@ for (int i = 0; i < Database.Products.Count; i++)
     <div class="col" style="gap:12px">
       <div class="callout step" style="--a:var(--net);font-size:18px"><code class="i">AddProduct</code> / <code class="i">GetProduct</code> აღარ არის — ეს ახლა <b>სიის</b> საქმეა</div>
       <div class="callout step" style="--a:var(--asp);font-size:18px"><code class="i">Orders</code> — მზადაა. 21-ზე კალათა მასში <b>ჩაწერს</b></div>
-      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console · 150 ტესტ-პროდუქტი</span></div><div class="body" style="font-size:15px">📦 პროდუქტები (154)<br>1. ლეპტოპი 🆕 · 1899 ₾ …<br>…<br><span class="g">154. ტესტი 150 🆕 · 1 ₾ (დღგ-ით 1.18 ₾)</span></div></div>
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console · 150 ტესტ-პროდუქტი</span></div><div class="body" style="font-size:13px;white-space:pre">📦 პროდუქტები (154)<br>#  პროდუქტი        ფასი $  დღგ-ით $  მარაგი   კატეგორია<br>1  ლეპტოპი        1899.00   2240.82       5   💻 ელექტრონიკა<br>…<br>154ტესტი 150         1.00      1.18       1   🍎 საკვები</div></div>
       <div class="solve step" style="display:block;font-size:18px">4 → 8 → 16 → … → 256: სია <b>თვითონ</b> გაიზარდა</div>
     </div>
   </div>

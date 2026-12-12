@@ -4,9 +4,9 @@
 
 ## ნაბიჯები
 
-- ⭐ **ჩემი შეკვეთები** — `OrderService`-ში `void ShowMine()`: მხოლოდ შესული მომხმარებლის შეკვეთები (`order.UserId == user.Id`). მყიდველის მენიუში: `5. ჩემი შეკვეთები`
-- ⭐⭐ **სტატუსის შეცვლა** — `Order`-ში `void ChangeStatus(OrderStatus status)`; `OrderService`-ში `void ChangeStatus()`: `ConsoleHelper.Pick`-ით შეკვეთა, ნომრით სტატუსი (`(OrderStatus)number`). ადმინის მენიუში: `5. სტატუსი`
-- ⭐⭐⭐ **მეორე ადმინი** — ადმინის მენიუში `6. ადმინის დამატება`: იგივე რეგისტრაციაა, მაგრამ `Role.Admin`-ით და `Session` არ იცვლება. მყიდველის მენიუში ეს პუნქტი **არ ჩანს**
+- ⭐ **ჩემი შეკვეთები** — `OrderService`-ში `void ShowMine()`: მხოლოდ შესული მომხმარებლის შეკვეთები (`order.UserId == user.Id`). მყიდველის მენიუში: `5 ჩემი შეკვეთები`
+- ⭐⭐ **სტატუსის შეცვლა** — `Order`-ში `void ChangeStatus(OrderStatus status)`; `OrderService`-ში `void ChangeStatus()`: `ConsoleHelper.Pick`-ით შეკვეთა, ნომრით სტატუსი (`(OrderStatus)number`). ადმინის მენიუში: `5 სტატუსი`
+- ⭐⭐⭐ **მეორე ადმინი** — ადმინის მენიუში `6 ადმინის დამატება`: იგივე რეგისტრაციაა, მაგრამ `Role.Admin`-ით და `Session` არ იცვლება. მყიდველის მენიუში ეს პუნქტი **არ ჩანს**
 
 ## ✓ მზადაა, როცა
 
