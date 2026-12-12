@@ -404,6 +404,145 @@ relational pattern — შედარება switch-ის შემთხვ
 </section>
 <lecture-classwork/>
 <lecture-check/>
+<section class="slide" data-section="🤖 AI">
+  <div class="kicker">🤖 ხელით უკვე ვიცით — ახლა AI-ს ვაწერინებთ · კარგი prompt</div>
+  <h2>AI-ს <span class="grad">კონტექსტი</span> სჭირდება — ჩვენი კოდი მან არ იცის</h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.45fr;gap:24px;align-items:start;margin-top:8px">
+    <div class="col" style="gap:12px">
+      <div class="card accent" style="--a:var(--red);padding:14px 18px"><h3 style="font-size:19px">❌ ცუდი prompt</h3><p class="small" style="font-family:var(--mono)">დამიწერე LINQ, რომელი კატეგორია ყიდის ყველაზე მეტს</p></div>
+      <div class="problem step" style="display:block;font-size:17px">AI გამოიცნობს მოდელებს და სახელებს — კოდი <b>ლამაზი</b>, მაგრამ ჩვენს Shop-ში არ იმუშავებს ან სხვას დათვლის</div>
+      <div class="callout step" style="--a:var(--net);font-size:17px">კარგ prompt-ში: <b>მოდელები</b> (ზუსტი სახელები), <b>კითხვა</b> ბიზნესის ენით, <b>შეზღუდვები</b> — რაც ჯერ არ ვიცით, არ გამოიყენოს</div>
+    </div>
+    <div class="col step" style="gap:10px">
+      <div class="card accent" style="--a:var(--mvc);padding:14px 18px"><h3 style="font-size:19px">✅ კარგი prompt</h3><pre style="white-space:pre-wrap;font:14.5px/1.55 var(--mono);margin:6px 0 0;color:var(--ink)">C# 14, .NET 10, კონსოლის აპი. მოდელები:
+- Order: Guid UserId, DateTime CreatedAt, List&lt;OrderItem&gt; Items
+- OrderItem: Guid ProductId, int Quantity, decimal UnitPrice, decimal Total()
+- Product: Guid Id, string Name, decimal Price, Category Category
+- Database.Orders (List&lt;Order&gt;), Database.FindProduct(Guid) → Product?
+- record CategoryRevenue(Category Category, decimal Total)
+
+კითხვა: რომელმა კატეგორიამ ყველაზე მეტი შემოიტანა ამ თვეში?
+შეზღუდვები: LINQ method syntax, შედეგი — CategoryRevenue?,
+ახალი კლასები ან anonymous type არა, ცარიელ მონაცემზე — null.</pre></div>
+    </div>
+  </div>
+  <aside class="study">
+## 🤖 LINQ-ს AI-ს ვაწერინებთ
+
+ანგარიშებს ხელით უკვე ვწერთ და ტიპური შეცდომებიც ვიცით — ახლა შეგვიძლია AI-ს დავაწერინოთ **და შევამოწმოთ**. ჯერ ხელით, მერე AI — სხვანაირად შეცდომას ვერ დაინახავ.
+
+### კარგი prompt
+
+❌ ცუდი: „დამიწერე LINQ, რომელი კატეგორია ყიდის ყველაზე მეტს“ — AI ჩვენს მოდელებს არ იცნობს, გამოიცნობს სახელებს და ველებს.
+
+✅ კარგი — მოდელები, კითხვა და შეზღუდვები:
+
+```prompt კარგი prompt
+C# 14, .NET 10, კონსოლის აპი. მოდელები:
+- Order: Guid UserId, DateTime CreatedAt, List<OrderItem> Items
+- OrderItem: Guid ProductId, int Quantity, decimal UnitPrice, decimal Total()
+- Product: Guid Id, string Name, decimal Price, Category Category
+- Database.Orders (List<Order>), Database.FindProduct(Guid) → Product?
+- record CategoryRevenue(Category Category, decimal Total)
+
+კითხვა: რომელმა კატეგორიამ ყველაზე მეტი შემოიტანა ამ თვეში?
+შეზღუდვები: LINQ method syntax, შედეგი — CategoryRevenue?,
+ახალი კლასები ან anonymous type არა, ცარიელ მონაცემზე — null.
+```
+
+- **მოდელები** ზუსტი სახელებით — ასე AI ჩვენს კოდს წერს და არა „რომელიმე მაღაზიისას“.
+- **კითხვა** ბიზნესის ენით — როგორც ლექტორი სვამდა.
+- **შეზღუდვები** — რაც ჯერ არ გვისწავლია (anonymous type) ან არ გვინდა.
+  </aside>
+</section>
+<section class="slide" data-section="🤖 AI">
+  <div class="kicker c-red">🤖 AI-ის პასუხი · ❓ ვპოულობთ ერთად</div>
+  <h2>კოდი <span class="grad">ლამაზია</span> — მაგრამ სწორია?</h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:10px">
+      <code-block id="aibad" lang="csharp" cls="xs" title="AI-ის პასუხი">
+var best = Database.Orders
+    .Where(o => o.CreatedAt.Month == DateTime.Now.Month)
+    .SelectMany(o => o.Items)
+    .GroupBy(i => Database.FindProduct(i.ProductId).Category)
+    .Select(g => new
+    {
+        Category = g.Key,
+        Total = g.Sum(i => Database.FindProduct(i.ProductId).Price * i.Quantity)
+    })
+    .OrderByDescending(x => x.Total)
+    .First();
+      </code-block>
+      <div class="step"><code-block id="aifix" lang="csharp" cls="xs" title="Services/ReportService.cs · გასწორებული">
+DateTime monthStart = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+
+CategoryRevenue? best = Database.Orders
+    .Where(o => o.CreatedAt >= monthStart)
+    .SelectMany(o => o.Items)
+    .GroupBy(i => Database.FindProduct(i.ProductId)?.Category)
+    .Where(g => g.Key != null)
+    .Select(g => new CategoryRevenue(g.Key.Value, g.Sum(i => i.Total())))
+    .OrderByDescending(r => r.Total)
+    .FirstOrDefault();
+      </code-block></div>
+    </div>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="aibad" data-lines="2"></i>
+      <div class="problem step" data-with style="display:block;font-size:16px">1 · <code class="i">Month ==</code> — <b>შარშანდელი</b> დეკემბერიც ჩაითვლება</div>
+      <i class="codestep" data-for="aibad" data-lines="8"></i>
+      <div class="problem step" data-with style="display:block;font-size:16px">2 · <code class="i">Price</code> — <b>დღევანდელი</b> ფასი. გაყიდვის ფასი <code class="i">UnitPrice</code>-შია (17)</div>
+      <i class="codestep" data-for="aibad" data-lines="4"></i>
+      <div class="problem step" data-with style="display:block;font-size:16px">3 · წაშლილი პროდუქტი → <code class="i">null.Category</code> 💥</div>
+      <i class="codestep" data-for="aibad" data-lines="11"></i>
+      <div class="problem step" data-with style="display:block;font-size:16px">4 · <code class="i">First()</code> ცარიელზე 💥 · და <code class="i">new { }</code> — ვთხოვეთ, არ გამოეყენებინა</div>
+      <div class="solve step" style="display:block;font-size:17px">წესი: AI-ის კოდს <b>ვკითხულობთ</b> და ვამოწმებთ <b>ცნობილ პასუხზე</b> — მერე ვიყენებთ. პასუხისმგებელი შენ ხარ, არა AI</div>
+    </div>
+  </div>
+  <aside class="study">
+### AI-ის პასუხი: ლამაზი — მაგრამ სწორია?
+
+```csharp AI-ის პასუხი
+var best = Database.Orders
+    .Where(o => o.CreatedAt.Month == DateTime.Now.Month)
+    .SelectMany(o => o.Items)
+    .GroupBy(i => Database.FindProduct(i.ProductId).Category)
+    .Select(g => new
+    {
+        Category = g.Key,
+        Total = g.Sum(i => Database.FindProduct(i.ProductId).Price * i.Quantity)
+    })
+    .OrderByDescending(x => x.Total)
+    .First();
+```
+
+ოთხი პრობლემა — ყველა „სწორად გამოიყურება“:
+
+1. `CreatedAt.Month == DateTime.Now.Month` — წელი არ მოწმდება: შარშანდელი იგივე თვეც ჩაითვლება.
+2. `Price * Quantity` — პროდუქტის **დღევანდელი** ფასი. გაყიდვის მომენტის ფასი `OrderItem.UnitPrice`-შია (ლექცია 17) — ფასი რომ შეიცვალოს, შემოსავალი „გადაიწერება“.
+3. `Database.FindProduct(...)` წაშლილ პროდუქტზე `null`-ს აბრუნებს → `.Category` → `NullReferenceException`.
+4. `First()` ცარიელ თვეზე ვარდება; `new { ... }` (anonymous type) — prompt-ში ვთხოვეთ, არ გამოეყენებინა.
+
+```csharp Services/ReportService.cs · გასწორებული
+DateTime monthStart = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+
+CategoryRevenue? best = Database.Orders
+    .Where(o => o.CreatedAt >= monthStart)
+    .SelectMany(o => o.Items)
+    .GroupBy(i => Database.FindProduct(i.ProductId)?.Category)
+    .Where(g => g.Key != null)
+    .Select(g => new CategoryRevenue(g.Key.Value, g.Sum(i => i.Total())))
+    .OrderByDescending(r => r.Total)
+    .FirstOrDefault();
+```
+
+- `?.Category` წაშლილ პროდუქტზე `null` გასაღებს აძლევს — ასეთ ჯგუფს `Where`-ით ვტოვებთ; `g.Key.Value` — უკვე ნამდვილი `Category`.
+- `i.Total()` — `Quantity * UnitPrice`, გაყიდვის ფასით.
+
+```tip
+AI-ის კოდს ყოველთვის ვკითხულობთ და ვამოწმებთ ისეთ მონაცემზე, რომლის პასუხიც ვიცით (ქაღალდზე დათვლილი). პასუხისმგებელი შენ ხარ, არა AI.
+```
+  </aside>
+</section>
 <section class="slide" data-section="შეჯამება">
   <div class="vcenter" style="max-width:1050px">
     <div class="kicker in" style="color:var(--net)">დღეს</div>
