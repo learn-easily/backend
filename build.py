@@ -276,16 +276,20 @@ def first_code(text):   # the code fence marked with a trailing "!" in its title
 
 # ---------- generated slides ----------
 def qa_rows(review):
-    cls = 'qa-list two' if len(review) > 4 else 'qa-list'   # 5+ questions: two columns, so the slide never overflows
-    return f'<div class="{cls}">' + ''.join(f'<div class="qa"><span class="n">{n}</span><span class="q">{md_inline(r["q"]).replace("<code>", "<code class=\"i\">")}</span>'
-                   f'<span class="a step">{md_inline(r["a"]).replace("<code>", "<code class=\"i\">")}</span></div>' for n, r in enumerate(review, 1)) + '</div>'
+    rows = [f'<div class="qa"><span class="n">{n}</span><span class="q">{md_inline(r["q"]).replace("<code>", "<code class=\"i\">")}</span>'
+            f'<span class="a step">{md_inline(r["a"]).replace("<code>", "<code class=\"i\">")}</span></div>' for n, r in enumerate(review, 1)]
+    if len(review) <= 4:
+        return '<div class="qa-list">' + ''.join(rows) + '</div>'
+    # 5+ questions: two independent columns; a long list scrolls inside the slide, never past it
+    h = (len(rows) + 1) // 2
+    return f'<div class="qa-list two"><div>{"".join(rows[:h])}</div><div>{"".join(rows[h:])}</div></div>'
 
 def check_md(review):
     return '```check\n' + '\n'.join(f'? {r["q"]}\n= {r["a"]}' for r in review) + '\n```'
 
 def gen_review(prev):
     pm, num = prev['meta'], prev['num']
-    return f'''<section class="slide" data-section="გამეორება">
+    return f'''<section class="slide qa-slide" data-section="გამეორება">
   <div class="kicker">გამეორება · ლექცია {num}</div>
   <h2>გავიხსენოთ: <span class="grad">{esc(pm["title"])}</span></h2>
   {qa_rows(pm["review"])}
@@ -305,7 +309,7 @@ def gen_homework_review(prev):
     if code and code[2].strip('\n').count('\n') >= 20:
         print(f'  ⚠ ლექცია {prev["num"]}-ის ამოხსნის კოდი სლაიდზე {code[2].strip(chr(10)).count(chr(10)) + 1} ხაზია — ≤20 ჯობია (მონიშნე სხვა ბლოკი "!"-ით)')
     right = (f'<code-block lang="{code[0]}" cls="sm" title="{esc(code[1])}">\n{code[2]}</code-block>' if code else '')   # code-block escapes itself
-    return f'''<section class="slide" data-section="საშინაოს განხილვა">
+    return f'''<section class="slide task" data-section="საშინაოს განხილვა">
   <div class="kicker">🏠 საშინაოს განხილვა · ლექცია {prev["num"]}</div>
   <h2>{esc(hw["title"])}</h2>
   <div class="grid2" style="grid-template-columns:1fr 1.25fr;align-items:start;gap:30px">
@@ -379,7 +383,7 @@ def gen_task(doc, section, kicker, ico, color, footer, study_head):
 </section>'''
 
 def gen_check(meta):
-    return f'''<section class="slide" data-section="შეჯამება">
+    return f'''<section class="slide qa-slide" data-section="შეჯამება">
   <div class="kicker">შევამოწმოთ</div>
   <h2>{len(meta["review"])} კითხვა</h2>
   {qa_rows(meta["review"])}

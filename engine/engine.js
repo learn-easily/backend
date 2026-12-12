@@ -71,6 +71,7 @@
     } else if (i !== prevI && k > 0) {
       for (let x = 0; x < k; x++) groups[i][x].forEach(e => smil(e, a => !a.hasAttribute('data-auto')));
     }
+    if (i === prevI && k > prevK) groups[i][k - 1].forEach(e => e.classList.contains('codestep') || reveal(e));
     prevI = i; prevK = k;
     // hud
     hud.sec.textContent = sections[i] || '';
@@ -83,6 +84,17 @@
     [...ov.children].forEach((b, x) => b.classList.toggle('cur', x === i));
   }
 
+  // a step shown inside a scrolling block (long card, question list) scrolls that block so the step is visible
+  function reveal(e) {
+    const s = slides[i], z = deck.getBoundingClientRect().width / 1600 || 1;
+    for (let c = e.parentElement; c && c !== s; c = c.parentElement) {
+      if (!/(auto|scroll)/.test(getComputedStyle(c).overflowY) || c.scrollHeight <= c.clientHeight + 2) continue;
+      const r = e.getBoundingClientRect(), cr = c.getBoundingClientRect();
+      const dy = r.height > cr.height ? r.top - cr.top : r.bottom > cr.bottom ? r.bottom - cr.bottom : r.top < cr.top ? r.top - cr.top : 0;
+      if (dy) c.scrollBy({ top: dy / z + Math.sign(dy) * 16, behavior: 'smooth' });
+      return;
+    }
+  }
   function next() { if (k < groups[i].length) k++; else if (i < slides.length - 1) { i++; k = 0; } render(true); }
   function prev() { if (k > 0) { k--; prevK = k; } else if (i > 0) { i--; k = groups[i].length; } render(false); }
   function go(x, all) { i = Math.max(0, Math.min(slides.length - 1, x)); k = all ? groups[i].length : 0; render(true); }
