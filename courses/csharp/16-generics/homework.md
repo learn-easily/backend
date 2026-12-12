@@ -48,7 +48,6 @@ internal class Book : Entity
     public string Title { get; set; }
     public int AvailableCopies { get; private set; }
     public Genre Genre { get; set; }
-    public DateTime AddedAt { get; private set; }
     // Id აღარ წერია — Entity-დან მოდის
 ```
 
