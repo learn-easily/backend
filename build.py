@@ -350,6 +350,41 @@ def gen_intro(meta):
   </aside>
 </section>'''
 
+def gen_demo(meta):
+    # lecture.json "demo": {"title", "run", "lines": [...], "new": [...]} — what the program does at the end of the lecture,
+    # shown right after the intro. In "lines" [[...]] marks what the user types; a line starting with "$ " is a command.
+    d = meta.get('demo')
+    if not d:
+        return ''
+    def line(l):
+        if l.startswith('$ '):
+            return f'<span class="cmd">{esc(l[2:])}</span>'
+        return re.sub(r'\[\[(.*?)\]\]', lambda m: f'<b class="key">{m.group(1)}</b>', esc(l)) or '&nbsp;'
+    body = '<br>'.join(line(l) for l in d['lines'])
+    new = ''.join(f'<li>{md_inline(x).replace("<code>", "<code class=\"i\">")}</li>' for x in d.get('new', []))
+    plain = '\n'.join(re.sub(r'\[\[(.*?)\]\]', r'\1', l) for l in d['lines'])
+    return f'''<section class="slide demo fill" data-section="დემო">
+  <div class="kicker">🎬 დემო · ლექციის ბოლოს ასე იმუშავებს</div>
+  <h2>{md_inline(d["title"])}</h2>
+  <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:28px">
+    <div class="term"><div class="bar"><i></i><i></i><i></i><span>{esc(d.get("run", "Console"))}</span></div><div class="body">{body}</div></div>
+    <div class="col" style="gap:14px">
+      {f'<div class="card accent" style="--a:var(--mvc)"><h3><span class="ico">🆕</span>დღეს ემატება</h3><ul class="clean small">{new}</ul></div>' if new else ''}
+      <div class="callout" style="--a:var(--api);font-size:20px">ლექციის ბოლოს ამას <b>ჩვენი ხელით</b> დავწერთ</div>
+    </div>
+  </div>
+  <aside class="study">
+## 🎬 დემო: {d["title"]}
+
+ლექციის ბოლოს პროგრამა ასე იმუშავებს (რასაც მომხმარებელი წერს, ისიც აქ ჩანს):
+
+```text
+{plain}
+```
+{chr(10).join(["", "**დღეს ემატება:**", ""] + ["- " + x for x in d.get("new", [])]) if d.get("new") else ""}
+  </aside>
+</section>'''
+
 def gen_task(doc, section, kicker, ico, color, footer, study_head):
     bonus = part(doc, 'ბონუს')
     done = part(doc, 'მზადაა')
@@ -400,7 +435,7 @@ def expand(src, meta, ldir, prev):
     gen = {
         'lecture-review': lambda: gen_review(prev) if prev and prev['meta'].get('review') else None,
         'lecture-homework-review': lambda: gen_homework_review(prev) if prev and prev['homework'] else None,
-        'lecture-intro': lambda: gen_intro(meta),
+        'lecture-intro': lambda: gen_intro(meta) + gen_demo(meta),
         'lecture-classwork': lambda: gen_task(md_doc(ldir / 'classwork.md'), 'პრაქტიკა', '🧑‍💻 თქვენ აკეთებთ · კლასში', '📝', 'var(--mvc)',
                                               'წესი: <b>ჯერ ცდი თვითონ</b> → გვერდით მჯდომს ჰკითხე → მერე მე', 'კლასში დავალება'),
         'lecture-check': lambda: gen_check(meta),
