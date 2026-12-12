@@ -350,6 +350,20 @@ def gen_intro(meta):
   </aside>
 </section>'''
 
+def gen_break(nxt, minutes=10):
+    # <lecture-break/> — mid-lecture break; the lecturer starts the timer (click or S) when the break begins
+    after = f'<p class="lead in" style="--d:.3s">შემდეგ: <b class="c-core">{esc(nxt)}</b></p>' if nxt else ''
+    return f'''<section class="slide break" data-section="☕ შესვენება">
+  <div class="center">
+    <div class="big-emoji in" style="font-size:96px">☕</div>
+    <h1 class="in" style="--d:.1s">შესვენება</h1>
+    <button type="button" class="break-timer in" style="--d:.2s" data-min="{minutes}" title="დაწყება / პაუზა — დაწკაპუნება ან S · ორჯერ დაწკაპუნება — თავიდან">
+      <span class="t">{minutes}:00</span><span class="bar"><i></i></span><small>დააჭირე ან S — ტაიმერი დაიწყება</small>
+    </button>
+    {after}
+  </div>
+</section>'''
+
 def gen_demo(meta):
     # lecture.json "demo": {"title", "run", "lines": [...], "new": [...]} — what the program does at the end of the lecture,
     # shown right after the intro. In "lines" [[...]] marks what the user types; a line starting with "$ " is a command.
@@ -456,6 +470,11 @@ def expand(src, meta, ldir, prev):
             if not meta.get(k): problems.append(f'lecture.json: "{k}" აკლია')
         if problems:
             return src, problems
+    while '<lecture-break/>' in src:   # the next part's name comes from the slide after the break
+        i = src.index('<lecture-break/>')
+        m = re.search(r'<section class="slide[^"]*" data-section="([^"]*)"', src[i:])
+        nxt = re.sub(r'^\s*\d+\s*·\s*', '', m.group(1)) if m else ''
+        src = src[:i] + gen_break(nxt) + src[i + len('<lecture-break/>'):]
     for tag, fn in gen.items():
         if f'<{tag}/>' in src:
             out = fn()

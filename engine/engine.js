@@ -117,6 +117,25 @@
     window.open('study.html?live#s-' + (i + 1), 'study-' + document.title, `width=${w},height=${h}`);
   };
 
+  // break timer: click / S — start · pause, double click — reset; at zero: "⏰ დროა!" + a short beep
+  function breakTimer(el) {
+    const total = (+el.dataset.min || 10) * 60000, t = el.querySelector('.t'), small = el.querySelector('small');
+    let left = total, end = 0, tick = 0;
+    const fmt = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    const show = () => { t.textContent = left > 0 ? fmt(left) : '⏰ დროა!'; el.style.setProperty('--left', Math.max(0, left / total)); };
+    const beep = () => { try { const a = new AudioContext(); [0, .35, .7].forEach(d => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.2, a.currentTime + d); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + d + .3); o.connect(g).connect(a.destination); o.start(a.currentTime + d); o.stop(a.currentTime + d + .3); }); } catch (e) {} };
+    const stop = () => { clearInterval(tick); tick = 0; };
+    const run = () => { end = performance.now() + left; el.classList.add('run'); el.classList.remove('paused'); small.textContent = 'მიდის · დააჭირე — პაუზა';
+      tick = setInterval(() => { left = Math.max(0, end - performance.now()); show(); if (!left) { stop(); el.classList.remove('run'); el.classList.add('done'); small.textContent = 'ორჯერ დააჭირე — თავიდან'; beep(); } }, 250); };
+    el.toggle = () => { if (!left) return; if (tick) { stop(); left = Math.max(0, end - performance.now()); el.classList.add('paused'); small.textContent = 'პაუზა · დააჭირე — გაგრძელება'; show(); } else run(); };
+    el.reset = () => { stop(); left = total; el.classList.remove('run', 'paused', 'done'); small.textContent = 'დააჭირე ან S — ტაიმერი დაიწყება'; show(); };
+    el.addEventListener('click', e => { e.stopPropagation(); el.toggle(); });
+    el.addEventListener('dblclick', e => { e.stopPropagation(); el.reset(); });
+    el.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); });
+    show();
+  }
+  document.querySelectorAll('.break-timer').forEach(breakTimer);
+
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const key = e.key, code = e.code;
@@ -127,6 +146,7 @@
     else if (key === 'End') go(slides.length - 1, true);
     else if (code === 'KeyO' || key === 'Escape') ov.classList.toggle('open', key === 'Escape' ? false : !ov.classList.contains('open'));
     else if (code === 'KeyF') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
+    else if (code === 'KeyS' && slides[i].querySelector('.break-timer')) { slides[i].querySelector('.break-timer').toggle(); }
     else if (code === 'KeyA') { k = groups[i].length; render(true); }
     else if (code === 'KeyT' && window.toggleTheme) toggleTheme();
     else if (code === 'KeyP' && document.body.dataset.study) { e.preventDefault(); openStudy(); }
