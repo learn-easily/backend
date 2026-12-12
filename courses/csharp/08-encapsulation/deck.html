@@ -101,7 +101,7 @@ table.t td.mono,table.t th.mono{font-family:var(--mono)}
 .vsline .ar{text-align:center;font:800 26px var(--mono);color:var(--muted)}
 </style>
 <!-- =========================================================
-     C# · ლექცია 8 — ინკაფსულაცია: პრობლემა → public/private, ველი → property get/set + value → private set → მეთოდები-კარები, წამლები → არენა
+     C# · ლექცია 8 — ინკაფსულაცია: პრობლემა → public/private, ველი (ზარდახშა) → property-ის ფორმები → private set + წესები კონსტრუქტორში → მეთოდები-კარები, წამლები, ოქრო → არენა + ზარდახშა-ჯილდო
      ========================================================= -->
 <!-- TITLE -->
 <section class="slide" data-section="შესავალი">
@@ -322,98 +322,61 @@ private — მხოლოდ საკუთარი კლასის შ�
   </aside>
 </section>
 <section class="slide" data-section="2 · property">
-  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Hero.cs</div>
-  <h2>property = <span class="grad">get</span> + <span class="grad">set</span> + წესი</h2>
-  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:24px;align-items:start;margin-top:6px">
-    <code-block id="namep" lang="csharp" cls="xs" title="Hero.cs · class Hero">
-private string name = "";
+  <div class="kicker">💡 ახსნა · property-ის სამი ფორმა</div>
+  <h2><code class="i" style="font-size:1em">{ get; set; }</code> — ველი, <span class="grad">რომელსაც კარი აქვს</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.15fr;gap:26px;align-items:start;margin-top:10px">
+    <div class="col" style="gap:14px">
+      <div class="card accent step" style="--a:var(--red);padding:14px 18px"><h3><span class="ico">🔒</span>ველი</h3><p class="small"><code class="i">private int gold;</code> — მხოლოდ მონაცემი. გარედან — <b>არასდროს</b></p></div>
+      <div class="card accent step" style="--a:var(--net);padding:14px 18px"><h3><span class="ico">⚡</span>auto-property</h3><p class="small"><code class="i">{ get; set; }</code> — C# <b>თვითონ</b> ქმნის დამალულ ველს. 05-ის <code class="i">Name { get; set; }</code> ყოველთვის ასეთი იყო. <b>ამას ვიყენებთ</b></p></div>
+      <div class="card accent step" style="--a:var(--asp);padding:14px 18px"><h3><span class="ico">🚪</span>property ველით (backing field)</h3><p class="small">ველი + <code class="i">get { … } set { … }</code>. <b>მხოლოდ ფორმა</b> — რომ იცნოთ, როცა სხვის კოდში ნახავთ</p></div>
+    </div>
+    <div class="col step" style="gap:12px">
+      <code-block id="bf" lang="csharp" cls="xs" title="ფორმა · რომ იცნოთ (არენაში არ ვწერთ)">
+private int gold;
 
-public string Name
+public int Gold
 {
-    get { return name; }
+    get { return gold; }
     set
     {
-        if (value == "")
-        {
-            name = "უცნობი";
-        }
-        else
-        {
-            name = value;
-        }
+        if (value < 0) gold = 0;
+        else gold = value;
     }
 }
-    </code-block>
-    <div class="col" style="gap:12px">
-      <i class="codestep" data-for="namep" data-lines="1"></i>
-      <div class="callout step" data-with style="--a:var(--red);font-size:18px">დამალული ველი <code class="i">name</code> — <b>სეიფი</b></div>
-      <i class="codestep" data-for="namep" data-lines="5"></i>
-      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">get</code> — სრულდება, როცა <b>კითხულობენ</b>: <code class="i">knight.Name</code></div>
-      <i class="codestep" data-for="namep" data-lines="6-16"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:18px"><code class="i">set</code> — სრულდება, როცა <b>წერენ</b>: <code class="i">knight.Name = ...</code>. <code class="i">value</code> — ის, რაც ჩაწერეს</div>
-      <code-block id="nameuse" lang="csharp" cls="xs" title="Program.cs · Main">
-knight.Name = "";                 // set → value = ""
-Console.WriteLine(knight.Name);   // get → უცნობი
-    </code-block>
-      <div class="solve step" style="display:block;font-size:18px">გარედან — ჩვეულებრივი property. შიგნით — <b>წესი</b></div>
+      </code-block>
+      <div class="callout" style="--a:var(--asp);font-size:18px"><code class="i">get</code> — სრულდება წაკითხვისას, <code class="i">set</code> — ჩაწერისას, <code class="i">value</code> — ის, რაც ჩაწერეს</div>
+      <div class="solve" style="display:block;font-size:18px">ჩვენ ასე <b>არ ვწერთ</b> — ძნელად იკითხება. წესს ვწერთ <b>კონსტრუქტორსა და მეთოდებში</b>, property-ს კი ვუხურავთ ჩაწერას: <code class="i">private set</code> (ნაწილი 3)</div>
     </div>
   </div>
   <aside class="study">
-### ⌨️ property = get + set + წესი
+### 💡 property-ის სამი ფორმა
 
-```csharp Hero.cs · class Hero
-private string name = "";
+1. 🔒 **ველი** — `private int gold;` მხოლოდ მონაცემი, გარედან არასდროს ჩანს.
+2. ⚡ **auto-property** — `{ get; set; }`: C# თვითონ ქმნის დამალულ ველს. 05 ლექციის `public string Name { get; set; }` ყოველთვის ასეთი property იყო. **ჩვენ ამ ფორმას ვიყენებთ.**
+3. 🚪 **property ველით** (backing field) — ველი + `get { … } set { … }` წესით. ამ ფორმას სხვის კოდში ხშირად ნახავ, ამიტომ უნდა იცნო:
 
-public string Name
+```csharp ფორმა · რომ იცნო (არენაში არ ვწერთ)
+private int gold;
+
+public int Gold
 {
-    get { return name; }
+    get { return gold; }
     set
     {
-        if (value == "")
-        {
-            name = "უცნობი";
-        }
-        else
-        {
-            name = value;
-        }
+        if (value < 0) gold = 0;
+        else gold = value;
     }
 }
 ```
 
-```csharp Program.cs · Main
-knight.Name = "";                 // set → value = ""
-Console.WriteLine(knight.Name);   // get → უცნობი
-```
+- `get` — სრულდება, როცა property-ს **კითხულობენ**; `set` — როცა **წერენ**; `value` — ის, რაც ჩაწერეს.
 
-- `name` — დამალული ველი, „სეიფი“.
-- `get` — სრულდება, როცა property-ს **კითხულობენ**: `knight.Name`.
-- `set` — სრულდება, როცა property-ში **წერენ**: `knight.Name = "..."`. `value` — სპეციალური სიტყვაა: ის, რაც ჩაწერეს.
-- გარედან `Name` ჩვეულებრივ property-ს ჰგავს — შიგნით კი წესი მუშაობს: ცარიელი სახელის ნაცვლად „უცნობი“ ჩაიწერება.
+ჩვენ ასე **არ ვწერთ** — ძნელად იკითხება. წესს ვწერთ **კონსტრუქტორსა და მეთოდებში**, property-ს კი ჩაწერას ვუხურავთ: `{ get; private set; }` — ნაწილი 3.
 
 ```terms
-property — „კარი“ ველთან: get (წაკითხვა) და set (ჩაწერა), სურვილისამებრ — წესებით
+property — „კარი“ ველთან: get (წაკითხვა) და set (ჩაწერა)
 value — set-ის შიგნით: მნიშვნელობა, რომელსაც წერენ
 ```
-  </aside>
-</section>
-<section class="slide" data-section="2 · property">
-  <div class="kicker">💡 ახსნა · სამი ფორმა</div>
-  <h2><code class="i" style="font-size:1em">{ get; set; }</code> — <span class="grad">მოკლე ფორმა</span></h2>
-  <div class="grid3" style="margin-top:22px">
-    <div class="card accent step" style="--a:var(--red)"><h3><span class="ico">🔒</span>ველი</h3><p class="small"><code class="i">private int gold;</code><br>მხოლოდ მონაცემი. გარედან — <b>არასდროს</b></p></div>
-    <div class="card accent step" style="--a:var(--asp)"><h3><span class="ico">🚪</span>property წესით</h3><p class="small"><code class="i">get { … } set { … }</code><br>ველი + <b>შენი წესი</b> get-ში ან set-ში</p></div>
-    <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⚡</span>auto-property</h3><p class="small"><code class="i">{ get; set; }</code><br>C# <b>თვითონ</b> ქმნის დამალულ ველს. წესი არ არის</p></div>
-  </div>
-  <div class="solve step" style="display:block;font-size:20px;text-align:center">05-ის <code class="i">public string Name { get; set; }</code> — <b>ყოველთვის property იყო</b>, დამალული ველით</div>
-  <aside class="study">
-### 💡 სამი ფორმა: ველი, property წესით, auto-property
-
-1. 🔒 **ველი** — `private int gold;` მხოლოდ მონაცემი, გარედან არასდროს ჩანს.
-2. 🚪 **property წესით** — `get { … } set { … }`: ველი + შენი წესი.
-3. ⚡ **auto-property** — `{ get; set; }`: C# თვითონ ქმნის დამალულ ველს. მოკლეა, მაგრამ წესი არ აქვს.
-
-05 ლექციის `public string Name { get; set; }` ყოველთვის property იყო — დამალული ველით, რომელიც C#-მა თვითონ შექმნა.
   </aside>
 </section>
 <section class="slide divider" data-section="3 · private set">
@@ -434,11 +397,13 @@ value — set-ის შიგნით: მნიშვნელობა, რ�
   <h2>სიცოცხლე — <span class="grad">მხოლოდ წასაკითხი</span> გარედან</h2>
   <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:24px;align-items:start;margin-top:6px">
     <code-block id="hp" lang="csharp" cls="sm" title="Hero.cs · class Hero">
+public string Name { get; private set; }
 public int Health { get; private set; }
 public int MaxHealth { get; private set; }
 
 public Hero(string name, int maxHealth)
 {
+    if (name == "") name = "უცნობი";
     Name = name;
     if (maxHealth < 1) maxHealth = 1;
     MaxHealth = maxHealth;
@@ -446,10 +411,10 @@ public Hero(string name, int maxHealth)
 }
     </code-block>
     <div class="col" style="gap:12px">
-      <i class="codestep" data-for="hp" data-lines="1-2"></i>
+      <i class="codestep" data-for="hp" data-lines="1-3"></i>
       <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">get</code> — public, <code class="i">private set</code> — <b>მხოლოდ კლასის შიგნით</b></div>
-      <i class="codestep" data-for="hp" data-lines="4-10"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:18px">კონსტრუქტორი კლასის შიგნითაა — <b>შეუძლია</b> ჩაწეროს. და წესიც აქ არის: სიცოცხლე მინიმუმ 1</div>
+      <i class="codestep" data-for="hp" data-lines="5-13"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:18px">კონსტრუქტორი კლასის შიგნითაა — <b>შეუძლია</b> ჩაწეროს. და წესებიც აქ არის: ცარიელი სახელი → „უცნობი“, სიცოცხლე მინიმუმ 1</div>
       <code-block id="hpuse" lang="csharp" cls="xs" title="Program.cs · Main">
 Console.WriteLine(knight.Health);   // ✓ 100
 knight.Health = 99999;              // ❌ CS0272
@@ -461,11 +426,13 @@ knight.Health = 99999;              // ❌ CS0272
 ### ⌨️ სიცოცხლე — მხოლოდ წასაკითხი გარედან
 
 ```csharp Hero.cs · class Hero
+public string Name { get; private set; }
 public int Health { get; private set; }
 public int MaxHealth { get; private set; }
 
 public Hero(string name, int maxHealth)
 {
+    if (name == "") name = "უცნობი";
     Name = name;
     if (maxHealth < 1) maxHealth = 1;
     MaxHealth = maxHealth;
@@ -479,11 +446,11 @@ knight.Health = 99999;              // ❌ CS0272
 ```
 
 - `{ get; private set; }` — წაკითხვა ყველგან შეიძლება, ჩაწერა — მხოლოდ კლასის შიგნით.
-- კონსტრუქტორი კლასის შიგნითაა — მას ჩაწერა შეუძლია. აქვე წესიცაა: სიცოცხლე მინიმუმ 1.
+- კონსტრუქტორი კლასის შიგნითაა — მას ჩაწერა შეუძლია. აქვე წესებიცაა: ცარიელი სახელი → „უცნობი“, სიცოცხლე მინიმუმ 1.
 - `knight.Health = 99999;` → შეცდომა CS0272: *the set accessor is inaccessible*. გაფუჭება აღარ კომპილირდება.
 
 ```note
-კონსტრუქტორში `Name = name;` — მარჯვნივ `name` **პარამეტრია** (ის „ფარავს“ ამავე სახელის ველს). მარცხნივ `Name` — property, ესე იგი `set` სრულდება და წესიც მუშაობს: `new Hero("", 100)` → „უცნობი“.
+`Name`-საც `private set` აქვს: სახელს მხოლოდ კონსტრუქტორი აძლევს, ერთხელ და წესით — `new Hero("", 100)` → „უცნობი“. დაბადების შემდეგ გმირის სახელს გარედან ვეღარავინ შეცვლის.
 ```
   </aside>
 </section>
@@ -547,10 +514,11 @@ public void Heal(int amount)
 </section>
 <section class="slide" data-section="3 · private set">
   <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Hero.cs</div>
-  <h2>🧪 წამლები — <span class="grad">გარედან ვერ „დახატავ“</span></h2>
+  <h2>🧪 წამლები და 💰 ოქრო — <span class="grad">გარედან ვერ „დახატავ“</span></h2>
   <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:26px;align-items:start;margin-top:6px">
     <code-block id="pot" lang="csharp" cls="sm" title="Hero.cs · class Hero">
 public int Potions { get; private set; } = 3;
+public int Gold { get; private set; }
 
 public bool UsePotion()
 {
@@ -560,21 +528,30 @@ public bool UsePotion()
     Heal(30);
     return true;
 }
+
+public void AddGold(int amount)
+{
+    if (amount > 0) Gold += amount;
+}
     </code-block>
     <div class="col" style="gap:12px">
-      <i class="codestep" data-for="pot" data-lines="1"></i>
-      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">= 3</code> — საწყისი მნიშვნელობა. გარედან — მხოლოდ წაკითხვა</div>
-      <i class="codestep" data-for="pot" data-lines="3-10"></i>
+      <i class="codestep" data-for="pot" data-lines="1-2"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">= 3</code> — საწყისი მნიშვნელობა. <code class="i">Gold</code> — ოქრო, 0-დან. გარედან — მხოლოდ წაკითხვა</div>
+      <i class="codestep" data-for="pot" data-lines="4-11"></i>
       <div class="callout step" data-with style="--a:var(--asp);font-size:18px"><code class="i">bool</code> აბრუნებს: <b>მოხერხდა თუ არა</b>. წამალი აღარ არის → <code class="i">false</code></div>
       <div class="callout step" style="--a:var(--mvc);font-size:18px">შიგნით <code class="i">Heal(30)</code> — კლასი <b>საკუთარ</b> მეთოდს იძახებს, ყველა წესით</div>
-      <div class="solve step" style="display:block;font-size:18px"><code class="i">knight.Potions = 100</code> ❌ — წამლების „დახატვა“ შეუძლებელია</div>
+      <i class="codestep" data-for="pot" data-lines="13-16"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">AddGold</code> — ოქროს ერთადერთი კარი: მხოლოდ დადებითი რიცხვი</div>
+      <div class="solve step" style="display:block;font-size:18px"><code class="i">knight.Potions = 100</code>, <code class="i">knight.Gold = 999</code> ❌ — „დახატვა“ შეუძლებელია</div>
     </div>
   </div>
   <aside class="study">
-### ⌨️ 🧪 წამლები — გარედან ვერ „დახატავ“
+### ⌨️ 🧪 წამლები და 💰 ოქრო — გარედან ვერ „დახატავ“
 
 ```csharp Hero.cs · class Hero
 public int Potions { get; private set; } = 3;
+public int Gold { get; private set; }
+public int Gold { get; private set; }
 
 public bool UsePotion()
 {
@@ -583,6 +560,11 @@ public bool UsePotion()
     Potions--;
     Heal(30);
     return true;
+}
+
+public void AddGold(int amount)
+{
+    if (amount > 0) Gold += amount;
 }
 ```
 
@@ -595,7 +577,7 @@ public bool UsePotion()
 <section class="slide" data-section="3 · private set">
   <div class="kicker">❓ შევამოწმოთ · ერთად</div>
   <h2>რომელი <span class="grad">დაკომპილირდება?</span></h2>
-  <div class="grid3" style="gap:16px;margin-top:14px"><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">A · Console.WriteLine(knight.Health);</p><p class="step c-mvc b" style="margin-top:8px">✅ get — public</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">B · knight.Health = 50;</p><p class="step c-red b" style="margin-top:8px">❌ set — private</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">C · knight.Heal(500);</p><p class="step c-mvc b" style="margin-top:8px">✅ კომპილირდება — სიცოცხლე MaxHealth-ზე გაჩერდება</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">D · knight.Potions--;</p><p class="step c-red b" style="margin-top:8px">❌ Potions-ის set — private</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">E · knight.Name = "";</p><p class="step c-mvc b" style="margin-top:8px">✅ set — public, წესით: „უცნობი“</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">F · chest.gold += 10;</p><p class="step c-red b" style="margin-top:8px">❌ gold — private ველი</p></div></div>
+  <div class="grid3" style="gap:16px;margin-top:14px"><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">A · Console.WriteLine(knight.Health);</p><p class="step c-mvc b" style="margin-top:8px">✅ get — public</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">B · knight.Health = 50;</p><p class="step c-red b" style="margin-top:8px">❌ set — private</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">C · knight.Heal(500);</p><p class="step c-mvc b" style="margin-top:8px">✅ კომპილირდება — სიცოცხლე MaxHealth-ზე გაჩერდება</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">D · knight.Potions--;</p><p class="step c-red b" style="margin-top:8px">❌ Potions-ის set — private</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">E · knight.Name = "";</p><p class="step c-red b" style="margin-top:8px">❌ Name-ის set — private: სახელს მხოლოდ კონსტრუქტორი აძლევს</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">F · chest.gold += 10;</p><p class="step c-red b" style="margin-top:8px">❌ gold — private ველი</p></div></div>
   <aside class="study">
 ### ❓ რომელი დაკომპილირდება?
 
@@ -609,7 +591,7 @@ public bool UsePotion()
 ? D — `knight.Potions--;`
 = ❌ — Potions-ის set — private
 ? E — `knight.Name = "";`
-= ✅ — set — public, წესით: „უცნობი“
+= ❌ — Name-ის set — private: სახელს მხოლოდ კონსტრუქტორი აძლევს
 ? F — `chest.gold += 10;`
 = ❌ — gold — private ველი
 ```
@@ -633,12 +615,10 @@ Hero-ს ახალი „ფასადი“ და ბრძოლა წ�
   <h2>Hero-ს <span class="grad">ფასადი</span></h2>
   <div class="grid2" style="gap:30px;margin-top:16px">
     <div class="mock in"><div class="mh">🚪 public — გარედან ჩანს</div><div class="mb tree">
-      <span class="n">Name <span class="muted">· get / set წესით</span></span>
-      <span class="n">Health · MaxHealth · Potions <span class="muted">· მხოლოდ get</span></span>
-      <span class="n">Attack()</span><span class="n">TakeDamage(damage)</span><span class="n">Heal(amount)</span><span class="n">UsePotion()</span><span class="n">IsAlive()</span></div></div>
+      <span class="n">Name · Health · MaxHealth · Potions · Gold <span class="muted">· მხოლოდ get</span></span>
+      <span class="n">Attack()</span><span class="n">TakeDamage(damage)</span><span class="n">Heal(amount)</span><span class="n">UsePotion()</span><span class="n">AddGold(amount)</span><span class="n">IsAlive()</span></div></div>
     <div class="mock step"><div class="mh">🔒 private — მხოლოდ შიგნით</div><div class="mb tree">
-      <span class="n">name <span class="muted">· ველი</span></span>
-      <span class="n">Health, MaxHealth, Potions-ის set</span>
+      <span class="n">ყველა property-ის set</span>
       <span class="n muted">… და ყველა წესი</span></div></div>
   </div>
   <div class="solve step" style="display:block;font-size:21px;text-align:center">Program.cs-მა იცის, <b>რა</b> შეუძლია გმირს. <b>როგორ</b> — მისი საქმე არ არის</div>
@@ -647,11 +627,10 @@ Hero-ს ახალი „ფასადი“ და ბრძოლა წ�
 
 **🚪 public — გარედან ჩანს:**
 
-- `Name` — get / set წესით
-- `Health`, `MaxHealth`, `Potions` — მხოლოდ get
-- `Attack()`, `TakeDamage(damage)`, `Heal(amount)`, `UsePotion()`, `IsAlive()`
+- `Name`, `Health`, `MaxHealth`, `Potions`, `Gold` — მხოლოდ get
+- `Attack()`, `TakeDamage(damage)`, `Heal(amount)`, `UsePotion()`, `AddGold(amount)`, `IsAlive()`
 
-**🔒 private — მხოლოდ შიგნით:** ველი `name`, `Health`/`MaxHealth`/`Potions`-ის set და ყველა წესი.
+**🔒 private — მხოლოდ შიგნით:** ყველა property-ის set და ყველა წესი.
 
 Program.cs-მა იცის, **რა** შეუძლია გმირს. **როგორ** — მისი საქმე არ არის.
   </aside>
@@ -732,6 +711,66 @@ while (knight.IsAlive() && dragon.IsAlive())
 - დრაკონი ახლა 150 სიცოცხლით — რაინდს წამლები დასჭირდება.
 - `knight.Health < 30 && knight.UsePotion()` — ჯერ ვამოწმებთ სიცოცხლეს, მერე ვსვამთ წამალს. წამალი აღარ არის → `UsePotion()` `false`-ს აბრუნებს და არაფერი იბეჭდება.
 - ბოლოს — გამარჯვებული, როგორც წინა ლექციაზე.
+  </aside>
+</section>
+<section class="slide" data-section="4 · არენა">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Chest.cs + ბრძოლის ბოლო</div>
+  <h2>💰 ზარდახშა — <span class="grad">ჯილდო გამარჯვებულს</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:26px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:12px">
+      <code-block id="open" lang="csharp" cls="sm" title="Chest.cs · class Chest">
+public void Open(Hero hero)
+{
+    if (!hero.IsAlive()) return;
+
+    hero.AddGold(gold);
+    gold = 0;
+}
+      </code-block>
+      <code-block id="openuse" lang="csharp" cls="sm" title="Program.cs · Main · ბრძოლის ციკლის შემდეგ">
+Chest chest = new Chest();
+chest.Open(knight);
+chest.Open(knight);   // მეორედ — ცარიელია
+
+Console.WriteLine($"💰 {knight.Name}: {knight.Gold} ოქრო");
+      </code-block>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:18px">ლექციის დასაწყისის <code class="i">Chest</code> ახლა <b>თამაშის ნაწილია</b>: <code class="i">gold</code> ისევ private-ია, გარედან ერთადერთი გზა — <code class="i">Open</code></div>
+      <i class="codestep" data-for="open" data-lines="3"></i>
+      <div class="callout step" data-with style="--a:var(--red);font-size:18px">მკვდარი გმირი ზარდახშას <b>ვერ ხსნის</b> — წესი კლასშია</div>
+      <i class="codestep" data-for="open" data-lines="5-6"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px">ოქრო გადადის <code class="i">AddGold</code>-ით — <b>გმირის</b> კარით. ზარდახშა ცარიელდება — მეორედ გაძარცვა არ გამოვა</div>
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body" style="font-size:16px"><span class="g">🏆 რაინდმა გაიმარჯვა!</span><br>💰 რაინდი: 100 ოქრო</div></div>
+      <div class="solve step" style="display:block;font-size:18px">ორი ობიექტი ერთმანეთს მხოლოდ <b>public მეთოდებით</b> ელაპარაკება — ერთმანეთის მონაცემს ვერ ეხება</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ ზარდახშა — ჯილდო გამარჯვებულს
+
+ლექციის დასაწყისის `Chest` ახლა თამაშის ნაწილია. მას ვუმატებთ მეთოდს `Open`:
+
+```csharp Chest.cs · class Chest
+public void Open(Hero hero)
+{
+    if (!hero.IsAlive()) return;
+
+    hero.AddGold(gold);
+    gold = 0;
+}
+```
+
+```csharp Program.cs · Main · ბრძოლის ციკლის შემდეგ
+Chest chest = new Chest();
+chest.Open(knight);
+chest.Open(knight);   // მეორედ — ცარიელია
+
+Console.WriteLine($"💰 {knight.Name}: {knight.Gold} ოქრო");
+```
+
+- მკვდარი გმირი ზარდახშას ვერ ხსნის — წესი კლასშია, არა Program.cs-ში.
+- ოქრო გადადის `AddGold`-ით — გმირის საკუთარი „კარით“. `gold` ისევ private-ია, ზარდახშა კი გახსნის შემდეგ ცარიელდება — მეორედ გაძარცვა არ გამოვა.
+- ორი ობიექტი ერთმანეთს მხოლოდ **public მეთოდებით** ელაპარაკება — ერთმანეთის მონაცემს ვერ ეხება. ეს ინკაფსულაციის აზრია.
   </aside>
 </section>
 <section class="slide" data-section="შეჯამება">
