@@ -2,7 +2,7 @@
 
 ყველა ლექციის პრეზენტაცია და კონსპექტი ერთ ადგილას, ერთ ძრავზე.
 
-**საიტი:** https://learn-easily.github.io/backend/
+**საიტი:** https://learn-backend-v.vercel.app/
 
 ## სტრუქტურა
 
@@ -19,7 +19,7 @@ courses/
     classwork.md             კლასში დავალება
     homework.md              საშინაო (+ ამოხსნა, რომელიც მხოლოდ შემდეგ ლექციაზე ჩანს)
     materials/               არასავალდებულო — ფაილები ჩამოსატვირთად (მაგ. SQL)
-build.py                     აწყობს ყველაფერს → index.html + <კურსი>/<ლექცია>/ (root-ში, GitHub Pages ამას აჩვენებს)
+build.py                     აწყობს ყველაფერს → dist/ (index.html + <კურსი>/<ლექცია>/; git-ში არ შედის)
 ```
 
 | კურსი | საქაღალდე |
@@ -98,9 +98,9 @@ ASP.NET-ს და DevOps-ს ორი ვარიანტი აქვს �
 
 1. `courses/<კურსი>/<NN-slug>/` — `deck.html`, `lecture.json`, `classwork.md`, `homework.md`.
 2. ახალი კურსისთვის — `courses/<კურსი>/course.json`.
-3. `python3 build.py`, შემდეგ commit + push `main`-ზე. ერთ წუთში საიტზე ახალი ქარდი გამოჩნდება.
+3. commit + push `main`-ზე — Vercel თვითონ აწყობს საიტს, ერთ წუთში ახალი ქარდი გამოჩნდება.
 
-> `csharp/`, `efcore/`, `aspnet/`, `sql/`, `devops/` და root-ის `index.html` ბილდის შედეგია — ხელით არ შეცვალო, შეცვალე `courses/` და გაუშვი ბილდი.
+> ბილდის შედეგი (`dist/`) რეპოში არ ინახება — ყველაფერი `courses/`-ში იცვლება.
 
 ## კოდი
 
@@ -121,7 +121,7 @@ ASP.NET-ს და DevOps-ს ორი ვარიანტი აქვს �
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install pygments markdown cryptography   # ერთხელ
-.venv/bin/python build.py                                          # ყველაფერი → root
+.venv/bin/python build.py                                          # ყველაფერი → dist/
 .venv/bin/python build.py aspnet/03                                # მხოლოდ ერთი ლექცია
-python3 -m http.server 8000                                        # http://localhost:8000
+python3 -m http.server 8000 -d dist                                  # http://localhost:8000
 ```

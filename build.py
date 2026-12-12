@@ -1,5 +1,5 @@
 # ლექციების ბიბლიოთეკის ბილდი.
-#   python3 build.py              → ყველა ლექცია + მთავარი გვერდი → რეპოს root (index.html, <კურსი>/<ლექცია>/)
+#   python3 build.py              → ყველა ლექცია + მთავარი გვერდი → dist/ (index.html, <კურსი>/<ლექცია>/)
 #   python3 build.py efcore/03    → მხოლოდ ის ლექციები, რომელთა გზაც ამას შეიცავს (მთავარი გვერდის გარეშე)
 #
 # courses/<კურსი>/course.json — {"title", "order"}: ერთი კურსი = ერთი ჩანართი მთავარ გვერდზე (C#, EF Core, ASP.NET, SQL, DevOps)
@@ -37,8 +37,8 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 ROOT = pathlib.Path(__file__).parent
 ENGINE = ROOT / 'engine'
-# LECTURES_OUT=dist → separate output folder (Vercel); default: repo root (GitHub Pages serves main/root)
-OUT = (ROOT / os.environ['LECTURES_OUT']).resolve() if os.environ.get('LECTURES_OUT') else ROOT
+# output folder: LECTURES_OUT or dist/ (Vercel publishes dist/; it's gitignored)
+OUT = (ROOT / os.environ.get('LECTURES_OUT', 'dist')).resolve()
 GENERATED = '.generated'   # list of folders build.py created — only these are ever deleted
 CSS = (ENGINE / 'engine.css').read_text() + '\n' + (ENGINE / 'theme-light.css').read_text() + '\n' + (ENGINE / 'theme-dark.css').read_text()
 JS = (ENGINE / 'engine.js').read_text()
@@ -470,11 +470,14 @@ def expand(src, meta, ldir, prev):
             if not meta.get(k): problems.append(f'lecture.json: "{k}" აკლია')
         if problems:
             return src, problems
-    while '<lecture-break/>' in src:   # the next part's name comes from the slide after the break
-        i = src.index('<lecture-break/>')
-        m = re.search(r'<section class="slide[^"]*" data-section="([^"]*)"', src[i:])
-        nxt = re.sub(r'^\s*\d+\s*·\s*', '', m.group(1)) if m else ''
-        src = src[:i] + gen_break(nxt) + src[i + len('<lecture-break/>'):]
+    # <lecture-break/> — the next part's name comes from the slide after the break; <lecture-break next="…"/> sets it
+    while (b := re.search(r'<lecture-break(?:\s+next="([^"]*)")?\s*/>', src)):
+        if b.group(1) is not None:
+            nxt = html.unescape(b.group(1))
+        else:
+            m = re.search(r'<section class="slide[^"]*" data-section="([^"]*)"', src[b.end():])
+            nxt = re.sub(r'^\s*\d+\s*·\s*', '', m.group(1)) if m else ''
+        src = src[:b.start()] + gen_break(nxt) + src[b.end():]
     for tag, fn in gen.items():
         if f'<{tag}/>' in src:
             out = fn()
