@@ -21,7 +21,7 @@
 
 ## ამოხსნა
 
-```csharp Program.cs · ერთი შესაძლო ვერსია !
+```csharp Program.cs · Main · ერთი შესაძლო ვერსია !
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 Console.Write("🚀 უცნობ პლანეტაზე დაეშვი. 1 — გასვლა · 2 — სიგნალი: ");
 string first = Console.ReadLine();

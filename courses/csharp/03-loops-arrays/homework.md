@@ -19,7 +19,7 @@
 
 ## ამოხსნა
 
-```csharp Program.cs !
+```csharp Program.cs · Main !
 string again;
 do
 {

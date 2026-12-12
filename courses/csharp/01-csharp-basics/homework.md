@@ -1,11 +1,11 @@
-# ჯიბის კალკულატორი
+# კალკულატორი და ასაკი
 
 ინსტალაცია + კალკულატორი + ასაკი დღეებში
 
 ## მოთხოვნები
 
 - **Visual Studio 2026** Community დააინსტალირე: ☑ .NET desktop development, ☑ ASP.NET and web development
-- ახალი Console App: **PocketCalculator**
+- ახალი Console App: **Calculator** (☑ Do not use top-level statements — კოდი `Main`-ში)
 - ჰკითხე ორი მთელი რიცხვი და დაბეჭდე: ჯამი, სხვაობა, ნამრავლი, განაყოფი **ათწილადით** (`7 / 2` → `3.5`) და ნაშთი
 - ყოველი პასუხი სხვა ფერით (`Console.ForegroundColor`)
 - მეორე ნაწილი: ჰკითხე ასაკი წლებში → დაბეჭდე, დაახლოებით რამდენი დღის, საათის და წუთის ხარ
@@ -13,7 +13,7 @@
 
 ## ✓ მზადაა, როცა
 
-`7` და `2`-ზე პროგრამა ბეჭდავს: `9`, `5`, `14`, `3.5`, `1` — ხოლო ასაკ `15`-ზე ≈ `5475` დღეს
+`7` და `2`-ზე პროგრამა ბეჭდავს: `9`, `5`, `14`, `3.5`, `1` — ხოლო ასაკ `25`-ზე ≈ `9125` დღეს
 
 ## ⭐ ბონუსი
 
@@ -21,7 +21,7 @@
 
 ## ამოხსნა
 
-```csharp Program.cs !
+```csharp Program.cs · Main !
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 Console.Write("პირველი რიცხვი: ");
@@ -42,7 +42,7 @@ Console.WriteLine($"{a} % {b} = {a % b}");
 Console.ResetColor();
 ```
 
-```csharp ასაკი დღეებში
+```csharp ასაკი დღეებში · Main-ში, კალკულატორის შემდეგ
 Console.Write("რამდენი წლის ხარ? ");
 int years = int.Parse(Console.ReadLine());
 
