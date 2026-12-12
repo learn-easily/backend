@@ -7,8 +7,8 @@
 - **სფერო** — აირჩიე 7-დან ერთი, ან საკუთარი იდეა (შეუთანხმე ლექტორს)
 - **დაგეგმე კოდამდე** (ქაღალდზე ან სქემად): კატალოგის მოდელი (`Product`), „შეკვეთა“ (`Order`) და მისი ხაზი (`OrderItem`), `User`: რა ველები აქვს თითოეულს და ვინ ვის ეკუთვნის (`Order.UserId`). კლიენტი ცალკე კლასი არ არის, ის `User`-ია როლით
 - **პროექტი** შენი სფეროს სახელით, საქაღალდეები `Models`, `Enums`, `Services`, `Data`
-- **კატალოგის მოდელი** `Guid Id`-ით (`private set`, კონსტრუქტორში `Guid.NewGuid()`) და თარიღით (`DateTime`)
-- **ორი enum**: კატეგორია (ნომრებით, 1-დან) და სტატუსი; „შეკვეთის“ მოდელი `Guid Id`, `Guid UserId`, `DateTime CreatedAt` და სტატუსით
+- **კატალოგის მოდელი** `Guid Id`-ით (`private set`, კონსტრუქტორში `Guid.NewGuid()`)
+- **ორი enum**: კატეგორია (ნომრებით, 1-დან) და სტატუსი; „შეკვეთის“ მოდელი `Guid Id`, `Guid UserId` და სტატუსით (თარიღი — HW-17-ზე)
 - **static კლასი** შენი სფეროს პარამეტრებით (მაგ. `ShopSettings.TaxRate`) და მინიმუმ ერთი static მეთოდით, რომელიც მათ იყენებს
 - **`Data/Database`** — static კლასი მასივით, `Add...` და `Get...` მეთოდებით
 - **მენიუ**: კატალოგის ნახვა (კატეგორია ქართულად, switch expression-ით) და დამატება
@@ -19,7 +19,7 @@
 
 ## ⭐ ბონუსი
 
-- სათაურში თარიღთან დაკავშირებული რამე, რაც შენს სფეროს აზრს აძლევს: ბიბლიოთეკაში „დაბრუნების ვადა = დღეს + 14 დღე“, კინოში „დღევანდელი სეანსები“, დარბაზში „აბონემენტი მთავრდება N დღეში“
+- მენიუში სტატისტიკა: ყოველ კატეგორიაში რამდენი ჩანაწერია (`for` + `(Category)i` cast)
 
 ## 💡 მინიშნება
 
@@ -36,7 +36,6 @@ internal class Book
     public string Title { get; set; }
     public int AvailableCopies { get; set; }
     public Genre Genre { get; set; }
-    public DateTime AddedAt { get; private set; }
 
     public Book(string title, int copies, Genre genre)
     {
@@ -44,7 +43,6 @@ internal class Book
         Title = title;
         AvailableCopies = copies;
         Genre = genre;
-        AddedAt = DateTime.Now;
     }
 }
 ```
@@ -56,9 +54,10 @@ internal static class LibrarySettings
     public static int LoanDays = 14;
     public static decimal FinePerDay = 0.5m;
 
-    public static DateTime DueDate(DateTime loanedAt)
+    public static decimal Fine(int lateDays)
     {
-        return loanedAt.AddDays(LoanDays);
+        if (lateDays <= 0) return 0;
+        return lateDays * FinePerDay;
     }
 }
 ```
@@ -86,14 +85,12 @@ internal class Loan
 {
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }
-    public DateTime CreatedAt { get; private set; }
     public LoanStatus Status { get; private set; }
 
     public Loan(Guid userId)
     {
         Id = Guid.NewGuid();
         UserId = userId;
-        CreatedAt = DateTime.Now;
         Status = LoanStatus.Active;
     }
 }
