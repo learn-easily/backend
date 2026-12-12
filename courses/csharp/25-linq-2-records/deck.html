@@ -47,7 +47,7 @@ i.codestep{display:none}
 .static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
 </style>
 <!-- =========================================================
-     C# · ლექცია 25 — LINQ II: ანგარიში → SelectMany/Join/GroupBy → record → Skip/Take/Distinct → deferred → extension
+     C# · ლექცია 25 — LINQ II: ანგარიში → SelectMany/Join/GroupBy → record → Skip/Take/Distinct → extension
      ========================================================= -->
 <section class="slide" data-section="შესავალი">
   <div class="vcenter" style="max-width:860px">
@@ -356,53 +356,6 @@ int categories = Database.Products.Select(p => p.Category).Distinct().Count();
 - ადმინის „4. შეკვეთები“ ახლა `ShowPaged`-ს იძახებს. ASP.NET-ში სიებს ზუსტად ასე გამოვიტანთ.
   </aside>
 </section>
-<section class="slide" data-section="3 · გვერდები">
-  <div class="kicker">💡 ახსნა · deferred execution</div>
-  <h2>LINQ <span class="grad">ზარმაცია</span></h2>
-  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-top:10px">
-    <code-block id="lazy" lang="csharp" cls="sm" title="Program.cs · ექსპერიმენტი">
-IEnumerable<Product> cheap = Database.Products.Where(p => p.Price < 50);
-List<Product> snapshot = cheap.ToList();
-
-Database.Products.Add(new Product("ჩაი", 12m, 30, Category.Food));
-
-Console.WriteLine(cheap.Count());      // 3 — ჩაიც!
-Console.WriteLine(snapshot.Count);     // 2 — ძველი ასლი
-    </code-block>
-    <div class="col" style="gap:12px">
-      <i class="codestep" data-for="lazy" data-lines="1"></i>
-      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">Where</code> — <b>ჯერ არაფერს</b> აკეთებს. ეს „რეცეპტია“, არა შედეგი</div>
-      <i class="codestep" data-for="lazy" data-lines="6"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:18px">სრულდება, როცა <b>შედეგს ითხოვ</b>: foreach, Count, First… — და ყოველ ჯერზე <b>თავიდან</b></div>
-      <i class="codestep" data-for="lazy" data-lines="7"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px"><code class="i">ToList()</code> — ახლავე შეასრულე და <b>შეინახე</b></div>
-      <div class="solve step" style="display:block;font-size:17px">EF Core-ში: query ბაზაში <b>ToList-ზე</b> მიდის — ეს იქ ძალიან მნიშვნელოვანია</div>
-    </div>
-  </div>
-  <aside class="study">
-### 💡 deferred execution: LINQ ზარმაცია
-
-```csharp Program.cs · ექსპერიმენტი
-IEnumerable<Product> cheap = Database.Products.Where(p => p.Price < 50);
-List<Product> snapshot = cheap.ToList();
-
-Database.Products.Add(new Product("ჩაი", 12m, 30, Category.Food));
-
-Console.WriteLine(cheap.Count());      // 3 — ჩაიც!
-Console.WriteLine(snapshot.Count);     // 2 — ძველი ასლი
-```
-
-- `Where`, `Select`, `OrderBy` მაშინვე არაფერს აკეთებენ — ისინი „რეცეპტს“ აბრუნებენ.
-- რეცეპტი სრულდება, როცა შედეგს ითხოვ: `foreach`, `Count()`, `First()`, `Sum()`… — და ყოველ ჯერზე **თავიდან**. ამიტომ `cheap` ჩაისაც ხედავს.
-- `ToList()` — „ახლავე შეასრულე და შეინახე“: იმ მომენტის ასლი.
-- რჩევა: თუ ერთ შედეგს რამდენჯერმე იყენებ, ჯერ `ToList()` — თორემ ყოველ ჯერზე თავიდან გაივლის.
-- EF Core-ში ეს ძალიან მნიშვნელოვანია: მოთხოვნა ბაზაში მხოლოდ `ToList()`-ზე (ან `First`, `Count`…) მიდის.
-
-```terms
-deferred execution — LINQ-ის მოთხოვნა სრულდება არა შექმნისას, არამედ შედეგის მოთხოვნისას
-```
-  </aside>
-</section>
 <section class="slide" data-section="4 · extension">
   <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Extensions/ShopExtensions.cs</div>
   <h2>LINQ — extension-ებია. <span class="grad">დავწეროთ ჩვენი</span></h2>
@@ -467,7 +420,7 @@ Database.Products.InStock().OrderBy(p => p.Price);  // ჯაჭვშიც
 - იძახება ჩვეულებრივი მეთოდივით და ჯაჭვშიც ერთვება: `Products.InStock().OrderBy(...)`. სადაც იყენებ, ფაილის თავში: `using Shop.Extensions;`.
 
 ```note
-LINQ-ის კიდევ ერთი ჩანაწერი — query syntax: `from p in products where p.Price < 50 select p.Name` — SQL-ს ჰგავს. იგივეს აკეთებს; ჩვენ method syntax-ს ვიყენებთ. `yield return` — საკუთარი „ზარმაცი“ სიის დასაწერად — უბრალოდ იცოდეთ, რომ არსებობს.
+LINQ-ის კიდევ ერთი ჩანაწერი — query syntax: `from p in products where p.Price < 50 select p.Name` — SQL-ს ჰგავს. იგივეს აკეთებს; ჩვენ method syntax-ს ვიყენებთ.
 ```
 
 ```terms
@@ -505,7 +458,7 @@ extension method — static მეთოდი, რომელიც არს�
     <div class="kicker in" style="color:var(--net)">დღეს</div>
     <h1 class="in" style="--d:.1s;font-size:62px">მონაცემიდან —<br><span class="grad">ანგარიში</span></h1>
     <div class="grid2 mt2">
-      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><code class="i">SelectMany</code> → <code class="i">Join</code> → <code class="i">GroupBy</code></li><li><code class="i">Skip</code> / <code class="i">Take</code>, <code class="i">Distinct</code></li><li>LINQ ზარმაცია — <code class="i">ToList()</code></li><li><code class="i">record</code> — მონაცემი; extension — <code class="i">this</code></li></ul></div>
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><code class="i">SelectMany</code> → <code class="i">Join</code> → <code class="i">GroupBy</code></li><li><code class="i">Skip</code> / <code class="i">Take</code>, <code class="i">Distinct</code></li><li><code class="i">record</code> — მონაცემი; extension — <code class="i">this</code></li></ul></div>
       <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🏋️ <b>LINQ III — პრაქტიკა</b>: ბიზნესის კითხვები → LINQ. ტოპ-5, საუკეთესო მყიდველი, თვის შემოსავალი</p></div>
     </div>
   </div>
@@ -517,9 +470,8 @@ extension method — static მეთოდი, რომელიც არს�
 
 1. `SelectMany` — სიების სია → ერთი სია. `Join` — ორი სია საერთო გასაღებით. `GroupBy` — ჯგუფები: `g.Key` და `g.Sum(...)`, `g.Count()`.
 2. `Skip` / `Take` — გვერდები: `Skip((page - 1) * size).Take(size)`. `Distinct` — უნიკალური.
-3. **deferred execution:** LINQ „რეცეპტია“ და შედეგის მოთხოვნისას სრულდება — ყოველ ჯერზე თავიდან. `ToList()` — ახლავე და ასლით.
-4. `record` — ერთ ხაზში ტიპი მონაცემისთვის; `==` ადარებს მნიშვნელობებს; `ToString` მზაა.
-5. **extension method** — static კლასი, static მეთოდი, `this` პირველ პარამეტრზე. LINQ თვითონ ასეა დაწერილი.
+3. `record` — ერთ ხაზში ტიპი მონაცემისთვის; `==` ადარებს მნიშვნელობებს; `ToString` მზაა.
+4. **extension method** — static კლასი, static მეთოდი, `this` პირველ პარამეტრზე. LINQ თვითონ ასეა დაწერილი.
 
 ### ⏭️ შემდეგ
 

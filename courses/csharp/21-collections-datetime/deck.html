@@ -540,7 +540,7 @@ public decimal Total()
   <aside class="study">
 ## ნაწილი 4 · კალათა → შეკვეთა
 
-16-ე ლექციის სქემის OrderItem — ბოლოს და ბოლოს კოდში.
+შეკვეთაში რამდენიმე პროდუქტია, თითოეული თავისი რაოდენობით: **შეკვეთა → ხაზები (`OrderItem`) → ყოველი ხაზი პროდუქტის Id-ს ინახავს** (`ProductId`), ზუსტად ისე, როგორც შეკვეთა მომხმარებლის Id-ს (`UserId`).
 
 ### ⌨️ შეკვეთას აქვს ხაზები
 
@@ -847,18 +847,28 @@ internal class OrderService
   </aside>
 </section>
 <section class="slide" data-section="6 · როდის რომელი">
-  <div class="kicker">💡 ახსნა · როდის რომელი</div>
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · HashSet + 💡 როდის რომელი</div>
   <h2>კოლექციის <span class="grad">არჩევა</span></h2>
-  <table class="data" style="font-size:19px;margin-top:18px">
-    <tr><th>კოლექცია</th><th>როდის</th><th>Shop-ში</th></tr>
-    <tr><td><b>T[]</b></td><td>ზომა ცნობილია და არ იცვლება</td><td>კვირის დღეები</td></tr>
-    <tr><td class="new">List&lt;T&gt;</td><td>რიგით, ემატება / იშლება — <b>ყველაზე ხშირი</b></td><td>პროდუქტები, შეკვეთები, ხაზები</td></tr>
-    <tr><td class="new">Dictionary&lt;K, V&gt;</td><td>ძებნა <b>გასაღებით</b>, ერთი გასაღები — ერთი მნიშვნელობა</td><td>კალათა: id → რაოდენობა</td></tr>
-    <tr><td class="new">HashSet&lt;T&gt;</td><td>მხოლოდ <b>უნიკალური</b>, „არის თუ არა?“</td><td>კატეგორიები</td></tr>
-    <tr><td>Queue&lt;T&gt;</td><td>რიგი: ვინც პირველი მოვიდა, პირველი გადის</td><td>შეკვეთების დამუშავების რიგი</td></tr>
-    <tr><td>Stack&lt;T&gt;</td><td>დასტა: ბოლო შემოსული პირველი გადის</td><td>„უკან“ ღილაკი, Undo</td></tr>
-  </table>
-  <div class="callout step mt" style="--a:var(--muted);font-size:17px"><code class="i">ArrayList</code>, <code class="i">Hashtable</code> — ძველი, <b>generic-ის გარეშე</b> (object). ძველ კოდში შეხვდებით — ახალში <b>არა</b></div>
+  <div class="grid2" style="grid-template-columns:1fr 1fr;gap:24px;align-items:start;margin-top:10px">
+    <table class="data" style="font-size:18px">
+      <tr><th>კოლექცია</th><th>როდის</th><th>Shop-ში</th></tr>
+      <tr><td><b>T[]</b></td><td>ზომა ცნობილია და არ იცვლება</td><td>კვირის დღეები</td></tr>
+      <tr><td class="new">List&lt;T&gt;</td><td>რიგით, ემატება / იშლება — <b>ყველაზე ხშირი</b></td><td>პროდუქტები, შეკვეთები, ხაზები</td></tr>
+      <tr><td class="new">Dictionary&lt;K, V&gt;</td><td>ძებნა <b>გასაღებით</b></td><td>კალათა: id → რაოდენობა</td></tr>
+      <tr class="step"><td class="new">HashSet&lt;T&gt;</td><td>მხოლოდ <b>უნიკალური</b>, „არის თუ არა?“</td><td>კატეგორიები</td></tr>
+    </table>
+    <div class="col step" data-with style="gap:12px">
+      <code-block id="hs" lang="csharp" cls="sm" title="ProductService.cs · ShowAll-ის დასაწყისი">
+HashSet<Category> categories = new HashSet<Category>();
+foreach (Product p in Database.Products)
+{
+    categories.Add(p.Category);
+}
+Console.WriteLine($"\n📦 პროდუქტები: {Database.Products.Count} · კატეგორიები: {categories.Count}");
+      </code-block>
+      <div class="callout" style="--a:var(--net);font-size:18px">5 წიგნი — კატეგორია მაინც <b>ერთხელ</b>: დუბლიკატზე <code class="i">Add</code> არაფერს ამატებს</div>
+    </div>
+  </div>
   <aside class="study">
 ### 💡 კოლექციის არჩევა
 
@@ -868,10 +878,6 @@ internal class OrderService
 | `List<T>` | რიგით, ემატება / იშლება — ყველაზე ხშირი | პროდუქტები, შეკვეთები, ხაზები |
 | `Dictionary<K, V>` | ძებნა გასაღებით, ერთი გასაღები — ერთი მნიშვნელობა | კალათა: id → რაოდენობა |
 | `HashSet<T>` | მხოლოდ უნიკალური, „არის თუ არა?“ | კატეგორიები |
-| `Queue<T>` | რიგი: ვინც პირველი მოვიდა, პირველი გადის (`Enqueue` / `Dequeue`) | შეკვეთების დამუშავების რიგი |
-| `Stack<T>` | დასტა: ბოლო შემოსული პირველი გადის (`Push` / `Pop`) | „უკან“ ღილაკი, Undo |
-
-`ArrayList`, `Hashtable` — ძველი კოლექციები generic-ის გარეშე (`object`-ზე, 20-ე ლექციის `ObjectList`-ივით). ძველ კოდში შეხვდებით, ახალში — არა.
 
 ### ⌨️ HashSet&lt;T&gt;: რამდენი სხვადასხვა კატეგორიაა?
 
@@ -896,7 +902,7 @@ HashSet — კოლექცია უნიკალური მნიშვ
 <section class="slide" data-section="შეჯამება">
   <div class="kicker">❓ შევამოწმოთ · ერთად</div>
   <h2>რომელი <span class="grad">კოლექცია</span>?</h2>
-  <div class="grid3" style="gap:16px;margin-top:14px"><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">A · მომხმარებლები email-ით სწრაფი ძებნისთვის</p><p class="step c-mvc b" style="margin-top:8px">Dictionary&lt;string, User&gt;</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">B · შეკვეთის ხაზები</p><p class="step c-mvc b" style="margin-top:8px">List&lt;OrderItem&gt;</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">C · ფავორიტი პროდუქტები (ერთი ორჯერ — არა)</p><p class="step c-mvc b" style="margin-top:8px">HashSet&lt;Guid&gt;</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">D · მიტანის რიგი: ვინც პირველი შეუკვეთა</p><p class="step c-mvc b" style="margin-top:8px">Queue&lt;Order&gt;</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">E · cart.Add(id, 1) — id უკვე არის</p><p class="step c-red b" style="margin-top:8px">💥 ArgumentException</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">F · cart[id] = 1 — id უკვე არის</p><p class="step c-mvc b" style="margin-top:8px">ანაცვლებს → 1</p></div></div>
+  <div class="grid3" style="gap:16px;margin-top:14px"><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">A · მომხმარებლები email-ით სწრაფი ძებნისთვის</p><p class="step c-mvc b" style="margin-top:8px">Dictionary&lt;string, User&gt;</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">B · შეკვეთის ხაზები</p><p class="step c-mvc b" style="margin-top:8px">List&lt;OrderItem&gt;</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">C · ფავორიტი პროდუქტები (ერთი ორჯერ — არა)</p><p class="step c-mvc b" style="margin-top:8px">HashSet&lt;Guid&gt;</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">D · კვირის შვიდი დღე</p><p class="step c-mvc b" style="margin-top:8px">string[]</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">E · cart.Add(id, 1) — id უკვე არის</p><p class="step c-red b" style="margin-top:8px">💥 ArgumentException</p></div><div class="card" style="padding:16px 20px"><p style="font:600 17px var(--mono)">F · cart[id] = 1 — id უკვე არის</p><p class="step c-mvc b" style="margin-top:8px">ანაცვლებს → 1</p></div></div>
   <aside class="study">
 ### ❓ რომელი კოლექცია?
 
@@ -907,8 +913,8 @@ HashSet — კოლექცია უნიკალური მნიშვ
 = List<OrderItem> — რიგით, ემატება
 ? C — ფავორიტი პროდუქტები (ერთი ორჯერ — არა)
 = HashSet<Guid> — მხოლოდ უნიკალური
-? D — მიტანის რიგი: ვინც პირველი შეუკვეთა
-= Queue<Order> — პირველი შემოსული პირველი გადის
+? D — კვირის შვიდი დღე
+= string[] — ზომა ცნობილია და არ იცვლება
 ? E — `cart.Add(id, 1)` — id უკვე არის
 = 💥 ArgumentException — Add არსებულ გასაღებს არ იღებს
 ? F — `cart[id] = 1` — id უკვე არის
@@ -936,7 +942,6 @@ HashSet — კოლექცია უნიკალური მნიშვ
 1. `List<T>` — ზრდადი სია: `Add`, `Insert`, `Remove`, `Contains`, `[i]`, `Count`, `foreach`. შიგნით — 20-ე ლექციის `MyList`.
 2. `Dictionary<K, V>` — „გასაღები → მნიშვნელობა“, უნიკალური გასაღებით. `[k] = v` ქმნის ან ანაცვლებს; `TryGetValue` — უსაფრთხო წაკითხვა; `foreach` → `KeyValuePair` (`.Key`, `.Value`).
 3. `HashSet<T>` — მხოლოდ უნიკალური მნიშვნელობები, სწრაფი `Contains`.
-4. `Queue` — რიგი, `Stack` — დასტა. `ArrayList` / `Hashtable` — ძველი, generic-ის გარეშე.
 5. შეკვეთას აქვს ხაზები (`List<OrderItem>`) და ფასს ყიდვის მომენტისას ინახავს.
 6. ბევრი ცვლილება ერთად: **ჯერ ყველაფრის შემოწმება, მერე ცვლილება**.
 7. `DateTime.Now`, `AddDays`, შედარება; ორი თარიღის სხვაობა `TimeSpan`-ია; ფორმატი `dd.MM.yyyy HH:mm`. შეკვეთის დრო — `Order.CreatedAt`, კონსტრუქტორში.

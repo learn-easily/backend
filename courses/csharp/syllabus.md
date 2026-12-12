@@ -133,13 +133,13 @@
 
 ## ენის ძალა — Shop (12 ლექცია)
 
-### 16. Shop იწყება: დაგეგმვა, static და enum
+### 16. Shop იწყება: საქაღალდეები, static და enum
 
-**პრობლემა:** დიდი პროექტი დაგეგმვის გარეშე იშლება; ზოგი რამ ობიექტს კი არა, მთელ მაღაზიას ეკუთვნის (დღგ); ტექსტური სტატუსები (`"pending"`) შეცდომებს იწვევს. **თემები:** მოდელების დაგეგმვა (რა კლასები, რა კავშირები, ვის რა ეკუთვნის) და საქაღალდეები (`Models`, `Enums`, `Services`, `Data`); `static` ველი, მეთოდი და კლასი; `enum` და switch expression enum-ზე; `Program.cs` Main-ის გარეშე (top-level statements). ლექტორთან ერთად სტუდენტიც იწყებს თავის საფინალო პროექტს. **საშინაო:** [HW-16](materials/project.html#hw-16) — იგივე შენს პროექტში.
+**პრობლემა:** დიდ პროექტში ათობით კლასია და ყველაფერი Program.cs-ში ვეღარ ეტევა; ზოგი რამ ობიექტს კი არა, მთელ მაღაზიას ეკუთვნის (დღგ); ტექსტური სტატუსები (`"pending"`) შეცდომებს იწვევს. **თემები:** პროექტი საქაღალდეებით (`Models`, `Enums`, `Services`, `Data`) და namespace; `static` ველი, მეთოდი და კლასი; `enum` და switch expression enum-ზე; `Program.cs` Main-ის გარეშე (top-level statements). ლექტორთან ერთად სტუდენტიც იწყებს თავის საფინალო პროექტს. **საშინაო:** [HW-16](materials/project.html#hw-16) — იგივე შენს პროექტში.
 
-📚 დააგეგმავს მოდელებს კოდის დაწერამდე და დაალაგებს პროექტს საქაღალდეებად
+📚 დაალაგებს დიდ პროექტს საქაღალდეებად (namespace)
 📚 გამოიყენებს `static`-ს და `enum`-ს
-🛠 Shop | მოდელების სქემა: `Product`, `Order` → `OrderItem`, `User` (`Order.UserId`) — მყიდველი ცალკე კლასი არ არის, ის `User`-ია როლით · საქაღალდეები `Models` / `Enums` / `Services` / `Data`
+🛠 Shop | საქაღალდეები `Models` / `Enums` / `Services` / `Data`
 🛠 `Category`, `OrderStatus` (enum) · `ShopSettings.TaxRate`, `WithTax()` (static)
 
 ### 17. Shop ცოცხლდება: Guid, ბაზა და მენიუ
@@ -152,7 +152,7 @@
 
 ### 18. Exceptions — Shop აღარ ვარდება
 
-**პრობლემა:** მარაგზე მეტის ყიდვა ან არასწორი შეყვანა პროგრამას აჩერებს ან ჩუმად აფუჭებს. **თემები:** `try` / `catch` / `finally`; exception-ების იერარქია; `TryParse`; `throw`; საკუთარი exception კლასი; სად ვიჭერთ და სად არა. **საშინაო:** [HW-18](materials/project.html#hw-18) — იგივე შენს პროექტში.
+**პრობლემა:** მარაგზე მეტის ყიდვა ან არასწორი შეყვანა პროგრამას აჩერებს ან ჩუმად აფუჭებს. **თემები:** `try` / `catch`; exception-ების იერარქია; `TryParse`; `throw`; საკუთარი exception კლასი; სად ვიჭერთ და სად არა. **საშინაო:** [HW-18](materials/project.html#hw-18) — იგივე შენს პროექტში.
 
 📚 დაიჭერს შეცდომას და პროგრამას გააგრძელებინებს
 📚 შექმნის და ისვრის საკუთარ exception-ს
@@ -215,10 +215,9 @@
 
 ### 25. LINQ II, record და Extension Methods
 
-**პრობლემა:** ანგარიშები: შემოსავალი კატეგორიით, ტოპ-5 პროდუქტი, მყიდველი და მისი შეკვეთები — შედეგს თავისი პატარა ტიპი სჭირდება. **თემები:** `GroupBy`; `Join` მოკლედ (EF-ში მის ნაცვლად navigation property-ს გამოვიყენებთ); `Take` / `Skip`; `Distinct`; deferred execution და `ToList()`; ანგარიშის შედეგი — `record` (მოკლე ჩანაწერი, value equality); LINQ თავად extension method-ებია — საკუთარი extension method. query syntax და `yield` — მხოლოდ ნახსენები. **საშინაო:** [HW-25](materials/project.html#hw-25) — იგივე შენს პროექტში.
+**პრობლემა:** ანგარიშები: შემოსავალი კატეგორიით, ტოპ-5 პროდუქტი, მყიდველი და მისი შეკვეთები — შედეგს თავისი პატარა ტიპი სჭირდება. **თემები:** `GroupBy`; `Join` მოკლედ (EF-ში მის ნაცვლად navigation property-ს გამოვიყენებთ); `Take` / `Skip`; `Distinct`; ანგარიშის შედეგი — `record` (მოკლე ჩანაწერი, value equality); LINQ თავად extension method-ებია — საკუთარი extension method. query syntax და `yield` — მხოლოდ ნახსენები. **საშინაო:** [HW-25](materials/project.html#hw-25) — იგივე შენს პროექტში.
 
 📚 დააჯგუფებს და შეაერთებს მონაცემს LINQ-ით
-📚 გაიგებს deferred execution-ს
 📚 გამოიყენებს `record`-ს ანგარიშის შედეგისთვის
 📚 დაწერს საკუთარ extension method-ს
 🛠 Shop | `record CategoryRevenue(Category Category, decimal Total)` · შემოსავალი კატეგორიით (`SelectMany` → `Join` → `GroupBy`) · შეკვეთების გვერდებად ჩვენება · `Distinct` HashSet-ის ნაცვლად
