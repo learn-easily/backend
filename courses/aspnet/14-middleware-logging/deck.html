@@ -262,7 +262,7 @@ A ← 200
   <div class="kicker">⌨️ ერთად ვწერთ · RequestTimingMiddleware</div>
   <h2>middleware — <span class="grad">class-ად</span></h2>
   <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:22px;align-items:start">
-    <code-block id="rt" lang="csharp" cls="xs" title="Common/Middleware/RequestTimingMiddleware.cs">
+    <code-block id="rt" lang="csharp" cls="xs" title="Middleware/RequestTimingMiddleware.cs">
 public class RequestTimingMiddleware
 {
     private readonly RequestDelegate _next;
@@ -304,10 +304,10 @@ app.UseMiddleware<RequestTimingMiddleware>();
   <aside class="study">
 ### middleware class-ად
 
-```csharp Common/Middleware/RequestTimingMiddleware.cs
+```csharp Middleware/RequestTimingMiddleware.cs
 using System.Diagnostics;
 
-namespace Lms.Api.Common.Middleware;
+namespace Lms.Api.Middleware;
 
 public class RequestTimingMiddleware
 {
@@ -349,7 +349,7 @@ app.UseMiddleware<RequestTimingMiddleware>();
   <div class="kicker">⌨️ ერთად ვწერთ · short-circuit</div>
   <h2>ტექნიკური სამუშაოები — <span class="grad">503, endpoint-მდე არ მიდის</span></h2>
   <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:22px;align-items:start">
-    <code-block id="mm" lang="csharp" cls="xs" title="Common/Middleware/MaintenanceMiddleware.cs · InvokeAsync">
+    <code-block id="mm" lang="csharp" cls="xs" title="Middleware/MaintenanceMiddleware.cs · InvokeAsync">
 public async Task InvokeAsync(HttpContext context)
 {
     if (_configuration.GetValue<bool>("Maintenance:Enabled"))
@@ -383,7 +383,7 @@ app.UseMiddleware<MaintenanceMiddleware>();
 
 ბაზის მიგრაციისას API უნდა „დაიკეტოს“: ყველა მოთხოვნაზე 503, ისე, რომ endpoint-მდე არაფერი მივიდეს.
 
-```csharp Common/Middleware/MaintenanceMiddleware.cs · InvokeAsync
+```csharp Middleware/MaintenanceMiddleware.cs · InvokeAsync
 public async Task InvokeAsync(HttpContext context)
 {
     if (_configuration.GetValue<bool>("Maintenance:Enabled"))
@@ -620,18 +620,18 @@ private readonly ILogger<EnrollStudentHandler> _logger;
 
 // …
 
-var result = group.Enroll(request.StudentId, DateOnly.FromDateTime(now), now);
+var result = group.Enroll(student.Id, today);
 if (result.IsFailure)
 {
     _logger.LogWarning("ჩარიცხვა უარყოფილია: {ErrorCode} · ჯგუფი {GroupId}, სტუდენტი {StudentId}",
-        result.Error.Code, groupId, request.StudentId);
-    return Result<EnrollmentResponse>.Failure(result.Error);
+        result.Error.Code, groupId, student.Id);
+    return result;
 }
 
 // … SaveChangesAsync, catch → LogWarning
 
 _logger.LogInformation("სტუდენტი {StudentId} ჩაირიცხა ჯგუფში {GroupId} ({EnrolledCount}/{Capacity})",
-    request.StudentId, groupId, group.EnrolledCount, group.Capacity);
+    student.Id, groupId, group.EnrolledCount, group.Capacity);
     </code-block>
     <div class="col" style="gap:10px">
       <i class="codestep" data-for="en" data-lines="1"></i>
@@ -646,23 +646,23 @@ _logger.LogInformation("სტუდენტი {StudentId} ჩაირიც�
   <aside class="study">
 ### ლოგები ჩარიცხვის handler-ში
 
-```csharp Features/Groups/EnrollStudent/EnrollStudentHandler.cs · ნაწილი (სრული — LMS / 12)
+```csharp Features/Groups/EnrollStudent/EnrollStudentHandler.cs · ნაწილი (სრული — LMS / 14)
 private readonly ILogger<EnrollStudentHandler> _logger;
 
 // …
 
-var result = group.Enroll(request.StudentId, DateOnly.FromDateTime(now), now);
+var result = group.Enroll(student.Id, today);
 if (result.IsFailure)
 {
     _logger.LogWarning("ჩარიცხვა უარყოფილია: {ErrorCode} · ჯგუფი {GroupId}, სტუდენტი {StudentId}",
-        result.Error.Code, groupId, request.StudentId);
-    return Result<EnrollmentResponse>.Failure(result.Error);
+        result.Error.Code, groupId, student.Id);
+    return result;
 }
 
 // … SaveChangesAsync, catch (DbUpdateConcurrencyException) → LogWarning
 
 _logger.LogInformation("სტუდენტი {StudentId} ჩაირიცხა ჯგუფში {GroupId} ({EnrolledCount}/{Capacity})",
-    request.StudentId, groupId, group.EnrolledCount, group.Capacity);
+    student.Id, groupId, group.EnrolledCount, group.Capacity);
 ```
 
 - `ILogger<EnrollStudentHandler>` — constructor-ში, `DataContext`-ის გვერდით (handler Scoped-ია, ორივე შეიძლება).
