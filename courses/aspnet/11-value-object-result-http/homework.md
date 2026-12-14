@@ -4,8 +4,8 @@
 
 ## მოთხოვნები
 
-- `Domain/Common/Result.cs`: `ErrorType` (Validation · NotFound · Conflict) და `Error.Validation / NotFound / Conflict` factory-ები · ყველა `…Errors` სწორი ტიპით · + `<კატალოგი>.NotFound`
-- `Common/ResultExtensions.cs`: `ToOk`, `ToCreated`, `ToNoContent`, `ToProblem`
+- `Domain/Common/Result/Error.cs`: `ErrorType` (Validation · NotFound · Conflict) და `Error.Validation / NotFound / Conflict` factory-ები · ყველა `…Errors` სწორი ტიპით · + `<კატალოგი>.NotFound`
+- `Extensions/ResultExtensions.cs`: `ToOk`, `ToCreated`, `ToNoContent`, `ToProblem`
 - კატალოგის **ყველა** handler აბრუნებს `Result` / `Result<T>`-ს · endpoint-ი თარგმნის ერთი ხაზით
 - `Domain/Users`: `User` (FirstName, LastName, Email, Role) · `Role` — შენი სფეროს სამი როლი · `Email` Value Object (`sealed record`) · `UserErrors`
 - `DataContext`: `Email` → `HasConversion` + unique index · `Role` → `HasConversion<string>()` · `JsonStringEnumConverter` · მიგრაცია
@@ -36,7 +36,7 @@ public async Task<Result<UserResponse>> HandleAsync(Guid id)
 ```
 
 ```csharp Features/Users/GetUserById/GetUserByIdEndpoint.cs
-using Lms.Api.Common;
+using Lms.Api.Extensions;
 
 namespace Lms.Api.Features.Users.GetUserById;
 
@@ -54,7 +54,7 @@ public static class GetUserByIdEndpoint
 ```
 
 ```csharp Domain/Users/UserErrors.cs
-using Lms.Api.Domain.Common;
+using Lms.Api.Domain.Common.Result;
 
 namespace Lms.Api.Domain.Users;
 

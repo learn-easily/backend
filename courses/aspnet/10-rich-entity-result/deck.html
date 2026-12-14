@@ -209,7 +209,7 @@ Factory method — static მეთოდი (Create), რომელიც ო
       <span class="n hi"><i>📁</i>Lms.Api</span>
       <span class="n lvl1"><i>📁</i>Data<small>DataContext</small></span>
       <span class="n lvl1 hi"><i>📁</i>Domain<small>ბიზნესი და წესები</small></span>
-      <span class="n lvl2"><i>📁</i>Common<small>Result · Error</small></span>
+      <span class="n lvl2"><i>📁</i>Common/Result<small>Error · Result</small></span>
       <span class="n lvl2"><i>📁</i>Courses<small>Course · CourseErrors</small></span>
       <span class="n lvl1"><i>📁</i>Features<small>slice-ები: Request · Handler · Endpoint</small></span>
       <span class="n lvl1" style="text-decoration:line-through;color:var(--muted)"><i>📁</i>Entities</span>
@@ -233,7 +233,8 @@ namespace Lms.Api.Domain.Courses;
 Lms.Api/
   Data/          DataContext
   Domain/        ბიზნესი და მისი წესები
-    Common/      Result · Error
+    Common/
+      Result/    Error.cs · Result.cs
     Courses/     Course · CourseErrors
   Features/      slice-ები (09 ლექცია)
   Program.cs
@@ -242,7 +243,7 @@ Lms.Api/
 - **`Domain/`** ამბობს, **რას** აკეთებს ბიზნესი: კურსი 1–52 კვირაა, სახელი სავალდებულოა. ამ კოდმა HTTP-ზე და ბაზაზე არაფერი იცის: მასში არ წერია `Results.Ok`, არც `DataContext`.
 - **`Features/`** ამბობს, **როგორ** მივიდეთ ბიზნესამდე: მოთხოვნა მოვიდა → ბაზიდან წავიკითხეთ → entity-ს ვკითხეთ → შევინახეთ → HTTP პასუხი.
 - **საქაღალდე aggregate-ზეა** და არა ტიპზე: არა `Domain/Entities` + `Domain/Errors`, არამედ `Domain/Courses`, სადაც კურსის ყველაფერი ერთად დევს. ეს იგივე იდეაა, რაც VSA-ში: რაც ერთად იცვლება, ერთად დევს.
-- `Domain/Common` საერთოა ყველა aggregate-ისთვის. იქ დღეს `Result` ჩაჯდება.
+- `Domain/Common` საერთოა ყველა aggregate-ისთვის. დღეს იქ `Result/` საქაღალდე ჩაჯდება: `Error.cs` და `Result.cs`.
 
 namespace საქაღალდეს მიჰყვება: `Lms.Api.Domain.Courses`. `Entities/` იშლება, `DataContext`-სა და `CourseMapper`-ში კი `using` იცვლება.
   </aside>
@@ -335,7 +336,7 @@ handler-ში ეს უბრალო `if (result.IsFailure) return ...;`-ე
   <div class="kicker">კოდი</div>
   <h2><span class="c-net">Result</span>, <span class="c-net">Result&lt;T&gt;</span> და <span class="c-net">Error</span></h2>
   <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:26px;align-items:start">
-    <code-block id="rs" lang="csharp" cls="xs" title="Domain/Common/Result.cs">
+    <code-block id="rs" lang="csharp" cls="xs" title="Domain/Common/Result/ · Error.cs + Result.cs">
 public record Error(string Code, string Message)
 {
     public static readonly Error None = new("", "");
@@ -389,15 +390,19 @@ public class Result<T> : Result
   <aside class="study">
 ### Result, Result&lt;T&gt; და Error
 
-ეს ერთი ფაილია, `Domain/Common/Result.cs`. package არ გვჭირდება: 35 ხაზია და ყველა ხაზი ჩანს.
+ორი პატარა ფაილია `Domain/Common/Result/` საქაღალდეში. package არ გვჭირდება: 35 ხაზია და ყველა ხაზი ჩანს.
 
-```csharp Domain/Common/Result.cs
-namespace Lms.Api.Domain.Common;
+```csharp Domain/Common/Result/Error.cs
+namespace Lms.Api.Domain.Common.Result;
 
 public record Error(string Code, string Message)
 {
     public static readonly Error None = new("", "");
 }
+```
+
+```csharp Domain/Common/Result/Result.cs
+namespace Lms.Api.Domain.Common.Result;
 
 public class Result
 {
@@ -511,7 +516,7 @@ public static class CourseErrors
 ### Course + Result
 
 ```csharp Domain/Courses/Course.cs
-using Lms.Api.Domain.Common;
+using Lms.Api.Domain.Common.Result;
 
 namespace Lms.Api.Domain.Courses;
 
@@ -569,7 +574,7 @@ public class Course
 ```
 
 ```csharp Domain/Courses/CourseErrors.cs
-using Lms.Api.Domain.Common;
+using Lms.Api.Domain.Common.Result;
 
 namespace Lms.Api.Domain.Courses;
 
@@ -725,7 +730,7 @@ public async Task<IResult> HandleAsync(Guid id, UpdateCourseRequest request)
 
 1. **ანემიური entity** მხოლოდ მონაცემებია: ნებისმიერ კოდს შეუძლია მისი არასწორ მდგომარეობაში ჩაგდება.
 2. **Rich entity** თავის წესებს თვითონ იცავს: `private set`, `private` constructor, შექმნა `Create`-ით, ცვლილება მეთოდებით (`Update`).
-3. **`Domain/`** ბიზნესის საქაღალდეა: aggregate-ზე დაყოფილი (`Domain/Courses`), საერთო კი `Domain/Common`-შია. HTTP-ს და ბაზას არ იცნობს.
+3. **`Domain/`** ბიზნესის საქაღალდეა: aggregate-ზე დაყოფილი (`Domain/Courses`), საერთო კი `Domain/Common/Result`-ში. HTTP-ს და ბაზას არ იცნობს.
 4. **Result pattern:** მოსალოდნელი ბიზნეს-შეცდომა ბრუნდება `Result`-ით (`Error`: Code + Message), exception-ის გარეშე. exception მოულოდნელისთვისაა.
 5. **entity მხოლოდ საკუთარ მდგომარეობას იცავს.** წესები, რომლებსაც ბაზა სჭირდება (R1: სახელი უნიკალურია, „კურსი არსებობს“), handler-ში რჩება.
 6. handler ჯერ სტატუსს **ხელით** ირჩევს: 400, 404, 409. შემდეგ ლექციაზე ვნახავთ, რატომ არის ეს პრობლემა და როგორ გადავიტანთ მას ერთ ადგილას.

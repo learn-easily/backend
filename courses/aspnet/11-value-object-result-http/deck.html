@@ -113,7 +113,7 @@ if (course is null)
   <div class="kicker">⌨️ ერთად ვწერთ · ErrorType</div>
   <h2>შეცდომამ <span class="grad">თავისი ტიპი</span> იცის</h2>
   <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:22px;align-items:start">
-    <code-block id="et" lang="csharp" cls="xs" title="Domain/Common/Result.cs · ნაწილი">
+    <code-block id="et" lang="csharp" cls="xs" title="Domain/Common/Result/Error.cs">
 public enum ErrorType
 {
     Validation,   // 400
@@ -149,7 +149,9 @@ public static readonly Error TitleTaken = Error.Conflict(
   <aside class="study">
 ### ErrorType: შეცდომამ თავისი ტიპი იცის
 
-```csharp Domain/Common/Result.cs · ნაწილი
+```csharp Domain/Common/Result/Error.cs
+namespace Lms.Api.Domain.Common.Result;
+
 public enum ErrorType
 {
     Validation,   // 400 — მოთხოვნა თავისთავად არასწორია
@@ -167,7 +169,7 @@ public record Error(string Code, string Message, ErrorType Type)
 }
 ```
 
-`Result` და `Result<T>` არ იცვლება, მხოლოდ `Error`-ს ემატება მესამე ველი.
+`Result.cs` არ იცვლება, მხოლოდ `Error.cs`-ში `Error`-ს ემატება მესამე ველი.
 
 ```csharp Domain/Courses/CourseErrors.cs
 public static class CourseErrors
@@ -193,7 +195,7 @@ public static class CourseErrors
   <div class="kicker">⌨️ ერთად ვწერთ · ResultExtensions</div>
   <h2>Result → HTTP — <span class="grad">ერთადერთი ადგილი</span></h2>
   <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:22px;align-items:start">
-    <code-block id="re" lang="csharp" cls="xs" title="Common/ResultExtensions.cs">
+    <code-block id="re" lang="csharp" cls="xs" title="Extensions/ResultExtensions.cs">
 public static class ResultExtensions
 {
     public static IResult ToOk<T>(this Result<T> result)
@@ -240,10 +242,10 @@ public static class ResultExtensions
   <aside class="study">
 ### ResultExtensions: Result → HTTP ერთ ადგილას
 
-```csharp Common/ResultExtensions.cs
-using Lms.Api.Domain.Common;
+```csharp Extensions/ResultExtensions.cs
+using Lms.Api.Domain.Common.Result;
 
-namespace Lms.Api.Common;
+namespace Lms.Api.Extensions;
 
 // Result → HTTP: ერთადერთი ადგილი, სადაც შეცდომის ტიპი სტატუსად იქცევა
 public static class ResultExtensions
@@ -283,7 +285,7 @@ public static class ResultExtensions
 - წარმატების სამი გზა: **200** (მონაცემით), **201** (მისამართით და მონაცემით), **204** (ცარიელი). შეცდომა სამივეში ერთნაირად მიდის: `ToProblem()`.
 - `ToCreated`-ს URI **ფუნქციად** გადაეცემა: Id მხოლოდ წარმატების შემდეგ არსებობს.
 - `ErrorType` → სტატუსი: **ერთადერთი ადგილი** მთელ პროექტში. ახალ slice-ში სტატუსს აღარ ვირჩევთ, რადგან `Error`-მა უკვე იცის.
-- **რატომ `Common/` და არა `Domain/Common`?** `Results.Ok`, `IResult` HTTP-ია. `Domain/` HTTP-ს არ იცნობს, ამიტომ ეს ფაილი პროექტის ძირში, `Common/`-ში დევს.
+- **რატომ `Extensions/` და არა `Domain/`?** `Results.Ok`, `IResult` HTTP-ია. `Domain/` HTTP-ს არ იცნობს, ამიტომ ეს ფაილი პროექტის ძირში, `Extensions/`-ში დევს.
 - body ისევ `{ code, message }`-ია. 15 ლექციაზე მას სტანდარტულ ფორმაზე (ProblemDetails) გადავიყვანთ და ამისთვის **მხოლოდ `ToProblem`-ს** შევცვლით.
   </aside>
 </section>
@@ -353,7 +355,7 @@ public async Task<Result<CourseResponse>> HandleAsync(CreateCourseRequest reques
 ```
 
 ```csharp Features/Courses/CreateCourse/CreateCourseEndpoint.cs
-using Lms.Api.Common;
+using Lms.Api.Extensions;
 
 namespace Lms.Api.Features.Courses.CreateCourse;
 
@@ -587,7 +589,7 @@ public sealed record Email
 
 ```csharp Domain/Users/Email.cs
 using System.Net.Mail;
-using Lms.Api.Domain.Common;
+using Lms.Api.Domain.Common.Result;
 
 namespace Lms.Api.Domain.Users;
 
@@ -630,7 +632,7 @@ public sealed record Email
 - შეცდომები `UserErrors`-შია: email მომხმარებლის ნაწილია, ამიტომ `Domain/Users`-ში დევს.
 
 ```csharp Domain/Users/UserErrors.cs
-using Lms.Api.Domain.Common;
+using Lms.Api.Domain.Common.Result;
 
 namespace Lms.Api.Domain.Users;
 
@@ -705,7 +707,7 @@ modelBuilder.Entity<User>(user =>
 ### User + EF Core
 
 ```csharp Domain/Users/User.cs
-using Lms.Api.Domain.Common;
+using Lms.Api.Domain.Common.Result;
 
 namespace Lms.Api.Domain.Users;
 
@@ -831,7 +833,7 @@ public record CreateUserRequest(string FirstName, string LastName, string Email,
 
 ```csharp Features/Users/CreateUser/CreateUserHandler.cs
 using Lms.Api.Data;
-using Lms.Api.Domain.Common;
+using Lms.Api.Domain.Common.Result;
 using Lms.Api.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -868,7 +870,7 @@ public class CreateUserHandler
 ```
 
 ```csharp Features/Users/CreateUser/CreateUserEndpoint.cs
-using Lms.Api.Common;
+using Lms.Api.Extensions;
 
 namespace Lms.Api.Features.Users.CreateUser;
 
@@ -930,7 +932,7 @@ public static class UserEndpoints
     <tr><th style="width:40%">რას ხედავ</th><th style="width:28%">მიზეზი</th><th>გამოსწორება</th></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">The property 'User.Email' could not be mapped because it is of type 'Email'</td><td>EF-მა არ იცის, როგორ შეინახოს Email</td><td><code class="i">HasConversion(...)</code> OnModelCreating-ში</td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">Cannot implicitly convert type 'IResult' to 'Result&lt;CourseResponse&gt;'</td><td>handler-ში ისევ <code class="i">Results.BadRequest(...)</code> წერია</td><td><code class="i">Result&lt;T&gt;.Failure(...)</code> · HTTP — endpoint-ში</td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">'Result' does not contain a definition for 'ToOk'</td><td><code class="i">using</code> აკლია</td><td><code class="i">using Lms.Api.Common;</code></td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">'Result' does not contain a definition for 'ToOk'</td><td><code class="i">using</code> აკლია</td><td><code class="i">using Lms.Api.Extensions;</code></td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">"role": 1 პასუხში, "Lecturer"-ის ნაცვლად</td><td>enum JSON-ში რიცხვად იწერება</td><td><code class="i">JsonStringEnumConverter</code> Program.cs-ში</td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">იგივე email სხვა რეგისტრით → 201, არა 409</td><td>email სადმე გვერდს უვლის <code class="i">Email.Create</code>-ს</td><td>შექმნა მხოლოდ <code class="i">Email.Create</code>-ით</td></tr>
   </table>
@@ -941,7 +943,7 @@ public static class UserEndpoints
 |---|---|
 | `The property 'User.Email' could not be mapped because it is of type 'Email'` | EF-მა არ იცის, როგორ შეინახოს Email → `HasConversion` OnModelCreating-ში |
 | `Cannot implicitly convert type 'IResult' to 'Result<CourseResponse>'` | handler-ში ისევ `Results.BadRequest(...)` წერია → `Result<T>.Failure(...)`, HTTP კი endpoint-ში (`ToCreated`, `ToOk`, `ToNoContent`) |
-| `'Result' does not contain a definition for 'ToOk'` | endpoint-ის ფაილს `using Lms.Api.Common;` აკლია |
+| `'Result' does not contain a definition for 'ToOk'` | endpoint-ის ფაილს `using Lms.Api.Extensions;` აკლია |
 | პასუხში `"role": 1` | enum JSON-ში რიცხვად იწერება → `JsonStringEnumConverter` Program.cs-ში |
 | იგივე email სხვა რეგისტრით → 201 | email სადმე `Email.Create`-ის გვერდის ავლით იქმნება → შექმნა მხოლოდ `Email.Create`-ით |
 
@@ -975,7 +977,7 @@ public static class UserEndpoints
 
 1. **`ErrorType`** (Validation, NotFound, Conflict) ამბობს, რა მოხდა. სტატუსად თარგმნა მთელ პროექტში ერთ ადგილასაა: `ToProblem()`.
 2. **handler** აბრუნებს `Result`-ს და HTTP-ს არ იცნობს. **endpoint** თარგმნის ერთი ხაზით: `ToOk`, `ToCreated`, `ToNoContent`. 404-საც ახლა body აქვს.
-3. `ResultExtensions` `Common/`-შია და არა `Domain/`-ში: ეს HTTP-ია.
+3. `ResultExtensions` `Extensions/`-შია და არა `Domain/`-ში: ეს HTTP-ია.
 4. ერთი **`User`** კლასი სამი როლით (`Role` enum): ველები ერთნაირია, R2 ყველას ერთად ეხება.
 5. **Value Object**-ს Id არ აქვს, მნიშვნელობით დარდება და არ იცვლება. C#-ში: `sealed record`. `Email` ერთხელ მოწმდება და ყველგან სანდოა.
 6. EF Core Value Object-ს `HasConversion`-ით ინახავს ჩვეულებრივ სვეტად. enum — `HasConversion<string>()`.

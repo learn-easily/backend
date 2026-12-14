@@ -18,7 +18,8 @@
 
 | საქაღალდე | რა არის შიგნით |
 | --- | --- |
-| `Domain/Common` | `Result`, `Result<T>`, `Error`, `ErrorType` |
+| `Domain/Common/Result` | `Error.cs` (`Error`, `ErrorType`) · `Result.cs` (`Result`, `Result<T>`) |
+| `Extensions` | `ResultExtensions` — Result → HTTP (`Domain`-ის გარეთ) |
 | `Domain/Users` | `User`, `Role` (Manager · Lecturer · Student), `Email` (Value Object), `UserErrors` |
 | `Domain/Courses` | `Course`, `CourseErrors` |
 | `Domain/Groups` | `Group`, `Enrollment`, `GroupErrors` |
@@ -149,7 +150,7 @@ Layers და Vertical Slice Architecture; SRP და DIP; slice: Request · Han
 📚 გაარჩევს ანემიურ და rich entity-ს; იცის, რატომ უნდა იცავდეს entity თავის წესებს
 📚 გამოიყენებს Result pattern-ს: მოსალოდნელი შეცდომა exception-ის გარეშე
 📚 იცის, რომელი წესი ეკუთვნის entity-ს და რომელი handler-ს
-🛠 LMS | `Domain/Common/Result.cs` — `Error`, `Result`, `Result<T>`
+🛠 LMS | `Domain/Common/Result/` — `Error.cs`, `Result.cs` (`Result`, `Result<T>`)
 🛠 `Domain/Courses`: `Course.Create` / `Update` + `CourseErrors` — „1–52 კვირა“ ერთ ადგილას
 🛠 Course-ის handler-ები: entity-ს შეცდომა → 400 · R1 → 409 · არ არსებობს → 404
 
@@ -161,7 +162,7 @@ Layers და Vertical Slice Architecture; SRP და DIP; slice: Request · Han
 📚 თარგმნის Result-ს HTTP პასუხად ერთ ადგილას (ErrorType → სტატუსი)
 📚 გაარჩევს Entity-ს და Value Object-ს
 📚 დაწერს Value Object-ს და შეინახავს მას EF Core-ით
-🛠 LMS | `ErrorType` · `Common/ResultExtensions.cs` · Course-ის endpoint-ები ერთ ხაზზე · 404 body-ით
+🛠 LMS | `ErrorType` · `Extensions/ResultExtensions.cs` · Course-ის endpoint-ები ერთ ხაზზე · 404 body-ით
 🛠 `Domain/Users`: `User` (FirstName, LastName, Email, Role) · `Role` · `Email` + `HasConversion` · `UserErrors`
 🛠 `POST /api/users` (R2 → 409) · `GET /api/users` · `GET /api/users/{id}`
 

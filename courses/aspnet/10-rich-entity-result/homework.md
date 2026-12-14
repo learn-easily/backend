@@ -4,7 +4,7 @@
 
 ## მოთხოვნები
 
-- საქაღალდე **`Domain/`**: `Domain/Common/Result.cs` (`Error`, `Result`, `Result<T>`) და `Domain/<კატალოგი>/` — როგორც ლექციაზე · `Entities/` აღარ არის
+- საქაღალდე **`Domain/`**: `Domain/Common/Result/` — `Error.cs` და `Result.cs` (`Error`, `Result`, `Result<T>`) და `Domain/<კატალოგი>/` — როგორც ლექციაზე · `Entities/` აღარ არის
 - **კატალოგი** (შენი „კურსი“) — rich entity: `private set`, `private` constructor, `Create` და `Update` აბრუნებს `Result`-ს · წესები ერთ ადგილას (`Validate`)
 - ყველა შეცდომა `…Errors` კლასში: `Code` + `Message`
 - handler-ები entity-ს ეკითხებიან: entity-ს შეცდომა → **400** (`Error` body-ით) · R1 → **409** · არ არსებობს → **404**
@@ -42,7 +42,7 @@ public async Task<IResult> HandleAsync(Guid id, UpdateCourseRequest request)
 ```
 
 ```csharp Domain/Courses/CourseErrors.cs
-using Lms.Api.Domain.Common;
+using Lms.Api.Domain.Common.Result;
 
 namespace Lms.Api.Domain.Courses;
 
