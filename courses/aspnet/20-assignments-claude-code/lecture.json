@@ -1,0 +1,52 @@
+{
+  "title": "დავალებები, Repository და Claude Code",
+  "repo": "aspnet-api-20-assignments-claude-code",
+  "why": "LMS-ს დავალებები ემატება, და თითქმის ყველა ახალ handler-ს ჯგუფი სჭირდება — ლექტორის ან წევრობის შესამოწმებლად. Include თუ ერთგან დაგავიწყდა, ჩარიცხვების სია ცარიელია და ჩარიცხული სტუდენტი 403-ს იღებს — EF კი შეცდომას არ ისვრის. ამიტომ ჯგუფს ერთი კარიდან ვტვირთავთ: Repository-დან. მერე ვწერთ დავალებას — ცალკე aggregate-ს — და R4-ს: „დავალებას აძლევს მხოლოდ ამ ჯგუფის ლექტორი“. დავალებების სიას გვერდებად ვაბრუნებთ. ბოლოს slice-ები ერთნაირ pattern-ს მისდევს: სამს ხელით ვწერთ, დანარჩენს Claude Code-ს ვანდობთ და ვამოწმებთ.",
+  "outcomes": [
+    "Repository aggregate-ზე: `IGroupRepository` (`GetAsync` — ყოველთვის სრული, `Add`) · query-ები — მის გარეშე",
+    "შვილი თუ ცალკე aggregate: `Assignment` ჯგუფს `GroupId`-ით იცნობს",
+    "R4: policy — როლი, handler — კონკრეტული ჯგუფი → 403",
+    "pagination: `OrderBy` → `Skip` → `Take`, `CountAsync`, `PagedResponse<T>`, ზედა ზღვარი",
+    "Claude Code: `CLAUDE.md`, დავალება ნიმუშით, AI-ის კოდის review"
+  ],
+  "demo": {
+    "title": "დავალებები და გვერდები",
+    "run": "Scalar · ლექტორის ტოკენით",
+    "lines": [
+      "$ POST /api/groups/{myGroup}/assignments  { \"title\": \"HW-20\", \"deadline\": \"2026-12-20T20:00:00Z\" }",
+      "201  { \"id\": \"…\", \"title\": \"HW-20\", … }",
+      "$ POST /api/groups/{otherGroup}/assignments  { … }",
+      "403  { \"code\": \"Group.NotYourGroup\" }",
+      "",
+      "$ GET /api/groups/{myGroup}/assignments?page=2&pageSize=10",
+      "200  { \"items\": [ … ], \"page\": 2, \"pageSize\": 10, \"totalCount\": 23, \"totalPages\": 3 }"
+    ],
+    "new": [
+      "`IGroupRepository` — ჯგუფი ყოველთვის სრული",
+      "`Assignment` + R4 · `PagedResponse<T>`",
+      "`CLAUDE.md` · Update / Delete / `/me/assignments` — Claude Code-ით"
+    ]
+  },
+  "review": [
+    {
+      "q": "რას აგვარებს ჩვენი Repository და რატომ არ ვწერთ generic `IRepository<T>`-ს?",
+      "a": "ერთ რამეს: aggregate ყოველთვის სრულად იტვირთება (Include ერთ ადგილას) · generic Repository EF-ის `DbSet`-ს იმეორებს და მხოლოდ მალავს"
+    },
+    {
+      "q": "`Assignment` ჯგუფის შვილი რატომ არ არის?",
+      "a": "ჯგუფის არცერთ წესს დავალებები არ სჭირდება · შვილი რომ ყოფილიყო, ყოველ ჩარიცხვაზე ყველა დავალება ჩაიტვირთებოდა · ამიტომ ცალკე aggregate, `GroupId`-ით"
+    },
+    {
+      "q": "`LecturerOnly` policy უკვე არის. R4 რატომ მოწმდება handler-შიც?",
+      "a": "policy მხოლოდ როლს ხედავს — „ლექტორია“ · R4 კონკრეტულ ჯგუფს ეხება — „ამ ჯგუფის ლექტორია“ · ამისთვის ჯგუფი ჯერ უნდა ჩაიტვირთოს → handler → 403"
+    },
+    {
+      "q": "pagination-ში რატომ გვჭირდება `OrderBy` და `pageSize`-ის ზღვარი?",
+      "a": "`OrderBy`-ის გარეშე ბაზა რიგს არ გვპირდება — ჩანაწერები გვერდებს შორის მეორდება ან ქრება · ზღვრის გარეშე `pageSize=1000000` მთელ ცხრილს წამოიღებს"
+    },
+    {
+      "q": "რა უნდა ეწეროს `CLAUDE.md`-ში და რა — არა?",
+      "a": "რაც კოდიდან არ ჩანს: „არ გამოიყენება“, „მხოლოდ Repository-ით“, უსაფრთხოების წესები · რაც კოდიდან ჩანს, AI ნიმუშიდან ისწავლის · review-ზე ნაპოვნი შეცდომა → ახალი ხაზი"
+    }
+  ]
+}
