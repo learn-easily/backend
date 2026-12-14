@@ -1,16 +1,16 @@
 # შენი სფერო: სრული აპლიკაცია — და Frontend-ის ჩაბარება
 
-საშინაო · HW-26 · შენი სფერო · **Full-stack-ის საბოლოო ნამუშევარი**
+საშინაო · HW-30 · შენი სფერო · **Full-stack-ის საბოლოო ნამუშევარი**
 
 ## მოთხოვნები
 
-- API: frontend-ს რაც აკლია, ის **წაკითხვის** endpoint-ები (plan mode-ში იპოვე) — წვდომის შემოწმებით (შენი R5)
-- ჩანართები / child route-ები შენი მთავარი რესურსისთვის
-- თარიღი-დრო: გაგზავნა UTC-ში, ჩვენება ადგილობრივში
-- რედაქტირებადი სია (შენი „დასწრების“ ვერსია) — `linkedSignal`, ერთი `PUT`
+- API: frontend-ს რაც აკლია (plan mode-ში იპოვე) — ახალი ველი პასუხში ან წაკითხვის endpoint, წვდომის შემოწმებით (შენი R4)
+- ჩანართები / child route-ები შენი მთავარი რესურსისთვის · `paramsInheritanceStrategy: 'always'`
+- თარიღი-დრო: გაგზავნა UTC-ში (`toISOString()`), ჩვენება ადგილობრივში (`DatePipe`)
+- რედაქტირებადი სია სერვერის მონაცემიდან (შენი „შეფასების“ ვერსია) — `linkedSignal`
 - ფაილი: ატვირთვა (`FormData` + პროგრესი + კლიენტის შემოწმება) · ჩამოტვირთვა (Blob, სახელი `Content-Disposition`-იდან)
-- შეფასება / სტატუსის ცვლილება შენს სფეროში — API-ის წესის დარღვევა ProblemDetails-ით ჩანს
-- შეტყობინებები ან სხვა „ცოცხალი“ მონაცემი — polling-ით
+- ერთ ეკრანზე ორი resource → `computed`
+- API-ის წესის დარღვევა (ვადა, ზღვარი, „უკვე…“) UI-ში ProblemDetails-ით ჩანს
 - `REVIEW.md`: საბოლოო review-ის სია (როლები, შეცდომები, ჩატვირთვა, დრო, build) — თითო პუნქტზე შედეგი
 
 ## ✓ მზადაა, როცა
@@ -21,28 +21,26 @@
 
 ## ⭐ ბონუსი
 
-- წაუკითხავი შეტყობინებების რაოდენობა — ცალკე endpoint (`GET /api/notifications/me/unread-count`) და badge მისით
-- polling ჩერდება, როცა tab დამალულია (`document.visibilityState`)
+- „ჩემი ქულები“ — სტუდენტის საშუალო ქულა `computed`-ით, ცალკე ბარათად
+- `GET /api/me/submissions` — პოლინგი 60 წამში, მხოლოდ ხილულ tab-ზე (`document.visibilityState`)
 
 ## ამოხსნა
 
-ლექტორის LMS-ში (ნიმუში): API — LMS / 26, frontend — LMS / 26 (`lms-web/…` ფაილები). ბონუსი — polling მხოლოდ ხილულ tab-ზე:
+ლექტორის LMS-ში (ნიმუში): API — LMS / 30, frontend — LMS / 30 (`lms-web/…` ფაილები). ბონუსი — საშუალო ქულა იმავე resource-იდან:
 
-```typescript notifications.service.ts · constructor
-constructor() {
-  setInterval(() => {
-    // დამალულ tab-ზე სერვერს ტყუილად არ ვაწვალებთ
-    if (this.auth.isLoggedIn() && document.visibilityState === 'visible') this.list.reload();
-  }, REFRESH_MS);
-
-  // tab-ს დაუბრუნდა → მაშინვე განახლება, 60 წამის ლოდინის გარეშე
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && this.auth.isLoggedIn()) this.list.reload();
-  });
-}
+```typescript features/my/my-assignments.page.ts · საშუალო
+// მხოლოდ შეფასებული ნამუშევრები · null — ჯერ არაფერია შეფასებული
+protected readonly average = computed(() => {
+  const scores = this.submissions.value()
+    .map(s => s.score)
+    .filter((score): score is number => score !== null);
+  return scores.length === 0 ? null : scores.reduce((a, b) => a + b, 0) / scores.length;
+});
 ```
 
 ```check
-? რატომ ჩერდება polling დამალულ tab-ზე?
-= 30 სტუდენტი × 5 გახსნილი tab × ყოველ წუთში = ტყუილი მოთხოვნები, რომლებსაც არავინ ხედავს · rate limit-საც (20) ხარჯავს · დაბრუნებისას მაშინვე ვანახლებთ — მომხმარებელი განსხვავებას ვერ ამჩნევს
+? საშუალოს რატომ ვითვლით `computed`-ით და არა ცალკე API-ით?
+= მონაცემი უკვე ეკრანზეა (`submissions`) — დამატებითი მოთხოვნა ზედმეტია · `computed` თავისით განახლდება `reload()`-ის შემდეგ · თუ საშუალო ოფიციალური შედეგია (ტრანსკრიპტი), მაშინ — API-ში, წესით
+? `filter`-ში `(score): score is number` რისთვისაა?
+= type guard: TypeScript-ს ეუბნება, რომ ფილტრის შემდეგ მასივში მხოლოდ `number`-ია (არა `number | null`) · ამის გარეშე `reduce`-ში `a + b` კომპილაციას ვერ გაივლის
 ```
