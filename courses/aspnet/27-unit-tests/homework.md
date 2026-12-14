@@ -1,6 +1,6 @@
 # შენი სფერო: წესები ტესტებით
 
-საშინაო · HW-23 · შენი სფერო
+საშინაო · HW-27 · შენი სფერო
 
 ## მოთხოვნები
 
@@ -8,8 +8,8 @@
 - `TestData` — ფიქსირებული „ახლა“ და helper-ები (`NewGroup()`-ის მსგავსად)
 - ტესტი **ყველა** წესზე, რაც შენს entity-ებსა და Value Object-ებშია · Result-ის `Error`-ის შემოწმებით (არა მხოლოდ `IsFailure`)
 - ყოველ რიცხვით / დროის წესზე — **ზღვრები** `[Theory]`-ით (ზღვარი და ზღვარი ± 1)
-- ვადის წესი (HW-18) — `FakeTimeProvider` + `Advance`
-- გარე client (HW-22) — fake `HttpMessageHandler`: წარმატება + მინიმუმ ორი შეცდომა
+- ვადის წესი (HW-22) — `FakeTimeProvider` + `Advance`
+- გარე client (HW-26) — fake `HttpMessageHandler`: წარმატება + მინიმუმ ორი შეცდომა
 - სახელები: `Method_Situation_Result`
 
 ## ✓ მზადაა, როცა
@@ -18,38 +18,30 @@ Run All — მწვანე, 5 წამზე ნაკლებ დრო�
 
 ## ⭐ ბონუსი
 
-- `ValidationBehavior`-ის unit ტესტი: fake validator + `next`, რომელიც არ უნდა გამოიძახოს
+- „ერთხელ“-ის წესი (HW-23): ჩანაწერი მონიშნულია → მეორედ აღარ მუშავდება · ვადის გადაწევა → ისევ მუშავდება
 
 ## ამოხსნა
 
-ლექტორის LMS-ში (ნიმუში): behavior — ჩვეულებრივი კლასია: validator — ნამდვილი, `next` — lambda, რომელიც ითვლის, გამოიძახეს თუ არა.
+ლექტორის LMS-ში (ნიმუში): დედლაინის გადაწევა შეხსენებას ანულებს — ახალ ვადამდე ახალი შეხსენება.
 
-```csharp Lms.Tests/Behaviors/ValidationBehaviorTests.cs !
-public class ValidationBehaviorTests
+```csharp Lms.Tests/Domain/AssignmentTests.cs · ნაწილი !
+// გადაწევის შემდეგ — ახალი შეხსენება
+[Fact]
+public void ExtendDeadline_Later_ResetsReminder()
 {
-    [Fact]
-    public async Task InvalidCommand_ReturnsValidationError_WithoutCallingHandler()
-    {
-        var behavior = new ValidationBehavior<CreateCourseCommand, Result<CourseResponse>>([new CreateCourseValidator()]);
-        bool handlerCalled = false;
-        RequestHandlerDelegate<Result<CourseResponse>> next = delegate
-        {
-            handlerCalled = true;
-            return Task.FromResult(Result<CourseResponse>.Failure(Error.None));
-        };
+    var assignment = NewAssignment();
+    assignment.MarkReminderSent(Deadline.AddHours(-20));
 
-        var result = await behavior.Handle(new CreateCourseCommand("", null, 60), next, CancellationToken.None);
+    var result = assignment.ExtendDeadline(Deadline.AddDays(2), Deadline.AddHours(-1));
 
-        ValidationError error = Assert.IsType<ValidationError>(result.Error);
-        Assert.Contains("Title", error.Errors.Keys);
-        Assert.False(handlerCalled);
-    }
+    Assert.True(result.IsSuccess);
+    Assert.Null(assignment.ReminderSentAt);
 }
 ```
 
 ```check
-? `next = delegate { … }` — რატომ არა lambda?
-= `delegate { }` (პარამეტრების სიის გარეშე) ნებისმიერ delegate-ს ერგება, რამდენი პარამეტრიც არ უნდა ჰქონდეს. MediatR-ის ვერსიებში `RequestHandlerDelegate`-ის ხელმოწერა იცვლებოდა (`CancellationToken` დაემატა) — ასე ტესტი ორივეზე კომპილირდება
-? რატომ ნამდვილი `CreateCourseValidator` და არა fake?
-= ის სუფთა კლასია, დამოკიდებულებების გარეშე — fake მხოლოდ სირთულეს დაამატებდა. fake გვჭირდება მხოლოდ იმისთვის, რაც ნელია ან ჩვენს კონტროლს გარეთაა (ქსელი, დრო, ბაზა)
+? ამ ტესტს `FakeTimeProvider` რატომ არ სჭირდება?
+= entity-ს დრო პარამეტრად გადაეცემა (`now`) — ტესტი მას პირდაპირ აწვდის · `FakeTimeProvider` მაშინ გვჭირდება, როცა კოდი დროს თვითონ ითხოვს (handler, job)
+? `ExtendDeadline` რომ `ReminderSentAt`-ს არ ანულებდეს, სხვა რომელი ტესტი გაწითლდებოდა?
+= არცერთი — სწორედ ამიტომ სჭირდება ამ ქცევას საკუთარი ტესტი: ტესტით დაუფარავი წესი ჩუმად შეიძლება გაქრეს
 ```

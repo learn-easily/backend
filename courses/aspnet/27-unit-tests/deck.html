@@ -61,8 +61,9 @@ i.codestep{display:none}
 </style>
 <!-- =========================================================
      ლექცია 27 — Unit ტესტები
-     ფერები: test = core · წესი = mvc · fake = asp · პრობლემა = წითელი
+     ფერები: ტესტი = mvc · დრო = core · ქსელი = asp · შეცდომა = წითელი
      ========================================================= -->
+
 <section class="slide" data-section="შესავალი">
   <div class="vcenter" style="max-width:760px">
     <div class="kicker in" style="color:var(--core)">ASP.NET Core Web API · ლექცია 27</div>
@@ -70,11 +71,11 @@ i.codestep{display:none}
     <p class="lead in mt" style="--d:.35s"><b>xUnit</b> · <b>[Theory]</b> · <b>ზღვრები</b> · <b>FakeTimeProvider</b> · <b>fake HttpMessageHandler</b></p>
   </div>
   <div class="abs" style="right:100px;top:230px;width:440px">
-    <div class="logline in" style="--d:.5s"><span class="i">✓</span> MarkAttendance_SetsStatusByMinutesLate(15, Late)
-<span class="e">✗</span> MarkAttendance_SetsStatusByMinutesLate(16, Absent)
-<span class="d">   Expected: Absent · Actual: Late</span>
-<span class="i">✓</span> Enroll_FullGroup_ReturnsFull
-<span class="d">   62 passed · 1 failed · 1.8 s</span></div>
+    <div class="logline in" style="--d:.5s"><span class="i">✓</span> Enroll_UntilStartDate_Only(6, True)
+<span class="i">✓</span> Enroll_UntilStartDate_Only(7, False)
+<span class="e">✗</span> IsClosed_AtDeadline_False_OneSecondLater_True
+<span class="d">   Expected: False · Actual: True</span>
+<span class="d">   39 passed · 1 failed · 1.2 s</span></div>
     <p class="tiny in" style="--d:.9s;margin-top:12px">ვიღაცამ <code class="i">&gt;</code> <code class="i">&gt;=</code>-ით შეცვალა</p>
   </div>
 </section>
@@ -83,31 +84,31 @@ i.codestep{display:none}
 <lecture-intro/>
 <section class="slide" data-section="დღის თემა">
   <div class="kicker">პრობლემა</div>
-  <h2>8 წესი · 40 შემთხვევა · <span class="c-red">ყოველ ცვლილებაზე</span></h2>
+  <h2>6 წესი · 40 შემთხვევა · <span class="c-red">ყოველ ცვლილებაზე</span></h2>
   <div class="grid2" style="gap:22px;align-items:start">
     <div class="col" style="gap:12px">
-      <div class="problem step" style="display:block;font-size:16px">18-ში <code class="i">DateTime.UtcNow</code> → <code class="i">TimeProvider</code> · 22-ში <code class="i">ScheduleLecture</code>-ს დღესასწაული — R4 <b>ისევ</b> მუშაობს?</div>
-      <div class="problem step" style="display:block;font-size:16px">Scalar-ში ხელით: 15 წუთი, 16 წუთი, 6 დღე, 7 დღე, 74%, 75%… — <b>ყოველ ჯერზე</b>?</div>
-      <div class="problem step" style="display:block;font-size:16px">Claude Code-ის კოდი (17): „მუშაობს“ — <b>რით</b> ამტკიცებ?</div>
+      <div class="problem step" style="display:block;font-size:16px">22-ში <code class="i">DateTime.UtcNow</code> → <code class="i">TimeProvider</code> · 26-ში დედლაინს დღესასწაული — R3, R5 <b>ისევ</b> მუშაობს?</div>
+      <div class="problem step" style="display:block;font-size:16px">Scalar-ში ხელით: 1 და 52 კვირა, 12 და 13 ქულა, 20:00:00 და 20:00:01… — <b>ყოველ ჯერზე</b>?</div>
+      <div class="problem step" style="display:block;font-size:16px">Claude Code-ის კოდი (20): „მუშაობს“ — <b>რით</b> ამტკიცებ?</div>
     </div>
     <div class="col" style="gap:10px">
       <div class="solve step" style="display:block;font-size:16px"><b>unit ტესტი</b> — კოდი, რომელიც კოდს ამოწმებს: წამებში, ყოველ ცვლილებაზე, ზღვრებით</div>
       <div class="callout step" style="--a:var(--mvc);font-size:16px">წესები <b>entity-შია</b> და ბაზას არ იცნობენ → ტესტი: <code class="i">Create</code> → მეთოდი → <code class="i">Result</code></div>
-      <div class="callout step" style="--a:var(--muted);font-size:15px">xUnit, AAA, <code class="i">[Fact]</code> — C#-ის კურსიდან (26) ნაცნობია</div>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">xUnit, AAA, <code class="i">[Fact]</code> — C#-ის კურსიდან ნაცნობია</div>
     </div>
   </div>
   <aside class="study">
-### პრობლემა: 8 წესი, 40 შემთხვევა, ყოველ ცვლილებაზე
+### პრობლემა: 6 წესი, 40 შემთხვევა, ყოველ ცვლილებაზე
 
-- 18-ში `DateTime.UtcNow` `TimeProvider`-ით შევცვალეთ, 22-ში `ScheduleLecture`-ს დღესასწაული დავამატეთ. R4 ისევ მუშაობს? R3?
-- Scalar-ში ხელით: 15 წუთი, 16 წუთი, 6 დღე, 7 დღე, 74%, 75%, 26 მაისი 01:00 თბილისით… ყოველ ცვლილებაზე? არავინ გააკეთებს.
-- Claude Code-ის კოდი (17) „მუშაობს“ — რით ამტკიცებ?
+- 22-ში `DateTime.UtcNow` `TimeProvider`-ით შევცვალეთ, 26-ში დედლაინს დღესასწაულის წესი დავამატეთ. R3 ისევ მუშაობს? R5?
+- Scalar-ში ხელით: 1 და 52 კვირა, 12 და 13 ქულა, 20:00:00 და 20:00:01, 26 მაისი 01:00 თბილისით… ყოველ ცვლილებაზე? არავინ გააკეთებს.
+- Claude Code-ის კოდი (20) „მუშაობს“ — რით ამტკიცებ?
 
 **unit ტესტი** — კოდი, რომელიც კოდს ამოწმებს: წამებში, ყოველ ცვლილებაზე, ზღვრების ჩათვლით.
 
-LMS-ში ეს **ადვილია**: წესები entity-შია (10, 11, 17–22) და ბაზას, HTTP-ს, DI-ს არ იცნობენ. დრო და გარე მონაცემი პარამეტრად მოდის (`now`, `HolidaySet`). ტესტი: `Group.Create` → `Enroll` → `Result`-ის შემოწმება.
+LMS-ში ეს **ადვილია**: წესები entity-შია (10–13, 20–26) და ბაზას, HTTP-ს, DI-ს არ იცნობენ. დრო და გარე მონაცემი პარამეტრად მოდის (`now`, `today`, `HolidaySet`). ტესტი: `Group.Create` → `Enroll` → `Result`-ის შემოწმება.
 
-xUnit, Arrange-Act-Assert, `[Fact]`, `[Theory]` — C#-ის კურსიდან (26, Shop.Tests) ნაცნობია. დღეს — API-ს კონტექსტში.
+xUnit, Arrange-Act-Assert, `[Fact]`, `[Theory]` — C#-ის კურსიდან ნაცნობია. დღეს — API-ს კონტექსტში.
   </aside>
 </section>
 
@@ -122,12 +123,15 @@ xUnit, Arrange-Act-Assert, `[Fact]`, `[Theory]` — C#-ის კურსიდ
   <aside class="study">
 ## ნაწილი 1 · domain-ის ტესტები
 
-ახალი პროექტი solution-ში: **xUnit Test Project** → `Lms.Tests` (Lms.Api-ის **გვერდით**) → Project Reference → `Lms.Api`.
+ახალი პროექტი solution-ში: **xUnit Test Project** → `Lms.Tests` (Lms.Api-ის **გვერდით**) → Project Reference → `Lms.Api`. Package: `Microsoft.Extensions.TimeProvider.Testing`.
 
 ```text Solution
 Lms.sln
 ├── Lms.Api     (ASP.NET Core Web API)
 └── Lms.Tests   (xUnit)   → reference: Lms.Api
+    ├── TestData.cs     საერთო „ახლა“ და ჯგუფის შექმნა
+    ├── Domain/         Email · Course · Enroll (R3) · Score (R6) · Assignment (R5, დღესასწაული, შეხსენება) · Submission
+    └── Holidays/       HolidaysClient — fake HttpMessageHandler
 ```
   </aside>
 </section>
@@ -139,19 +143,22 @@ Lms.sln
       <code-block id="td" lang="csharp" cls="xs" title="Lms.Tests/TestData.cs · ნაწილი">
 public static readonly DateTime Now = new DateTime(2026, 3, 2, 10, 0, 0, DateTimeKind.Utc);
 public static readonly DateOnly Today = DateOnly.FromDateTime(Now);
+public static readonly DateOnly NextWeek = Today.AddDays(7);
 
 public static Group NewGroup(int capacity = 20)
 {
-    return Group.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), "C# 101", Today, capacity, Today).Value;
+    return Group.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), "C# 101", NextWeek, capacity, Today).Value;
 }
       </code-block>
       <code-block id="en" lang="csharp" cls="xs" title="Lms.Tests/Domain/GroupEnrollTests.cs · ნაწილი">
 [Fact]
 public void Enroll_SameStudentTwice_ReturnsAlreadyEnrolled()
 {
-    var (group, studentId) = TestData.GroupWithStudent();
+    var group = TestData.NewGroup();
+    var studentId = Guid.CreateVersion7();
+    group.Enroll(studentId, TestData.Today);
 
-    var result = group.Enroll(studentId, TestData.Today, TestData.Now);
+    var result = group.Enroll(studentId, TestData.Today);
 
     Assert.Equal(GroupErrors.AlreadyEnrolled, result.Error);
     Assert.Equal(1, group.EnrolledCount);
@@ -163,41 +170,113 @@ public void Enroll_SameStudentTwice_ReturnsAlreadyEnrolled()
       <div class="callout step" data-with style="--a:var(--core);font-size:14px"><code class="i">UtcNow</code> ტესტში — ხვალ სხვა შედეგი · ფიქსირებული — <b>deterministic</b></div>
       <i class="codestep" data-for="en" data-lines="2"></i>
       <div class="callout step" data-with style="--a:var(--asp);font-size:14px">სახელი: <b>Method_Situation_Result</b> — წითელი ტესტი თვითონ ამბობს, რა გატყდა</div>
-      <i class="codestep" data-for="en" data-lines="8-9"></i>
+      <i class="codestep" data-for="en" data-lines="10-11"></i>
       <div class="callout step" data-with style="--a:var(--mvc);font-size:14px"><b>რომელი</b> Error (არა მხოლოდ IsFailure) · და რომ <b>არაფერი შეიცვალა</b></div>
     </div>
   </div>
   <aside class="study">
 ### TestData და პირველი ტესტები
 
-```csharp Lms.Tests/TestData.cs · ნაწილი (სრული — LMS / 23)
+```csharp Lms.Tests/TestData.cs
+using Lms.Api.Domain.Common;
+using Lms.Api.Domain.Groups;
+
+namespace Lms.Tests;
+
 // ტესტებს საკუთარი, ფიქსირებული „ახლა“ აქვთ — DateTime.UtcNow-ზე დამოკიდებული ტესტი ხვალ შეიძლება ჩავარდეს
-public static readonly DateTime Now = new DateTime(2026, 3, 2, 10, 0, 0, DateTimeKind.Utc);   // ორშაბათი
-public static readonly DateOnly Today = DateOnly.FromDateTime(Now);
-
-public static Group NewGroup(int capacity = 20)
+public static class TestData
 {
-    return Group.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), "C# 101", Today, capacity, Today).Value;
+    public static readonly DateTime Now = new DateTime(2026, 3, 2, 10, 0, 0, DateTimeKind.Utc);   // ორშაბათი
+    public static readonly DateOnly Today = DateOnly.FromDateTime(Now);
+    public static readonly DateOnly NextWeek = Today.AddDays(7);
+
+    public static readonly HolidaySet NoHolidays = HolidaySet.None;
+
+    // ჯგუფი, რომელიც ერთ კვირაში იწყება — ჩარიცხვა ღიაა
+    public static Group NewGroup(int capacity = 20)
+    {
+        return Group.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), "C# 101", NextWeek, capacity, Today).Value;
+    }
 }
 ```
 
-```csharp Lms.Tests/Domain/GroupEnrollTests.cs · ნაწილი
-[Fact]
-public void Enroll_SameStudentTwice_ReturnsAlreadyEnrolled()
+```csharp Lms.Tests/Domain/GroupEnrollTests.cs
+using Lms.Api.Domain.Groups;
+
+namespace Lms.Tests.Domain;
+
+// R3: ადგილი · ერთხელ · მხოლოდ დაწყებამდე
+public class GroupEnrollTests
 {
-    var (group, studentId) = TestData.GroupWithStudent();
+    [Fact]
+    public void Enroll_FreeSeat_AddsEnrollment()
+    {
+        var group = TestData.NewGroup();
 
-    var result = group.Enroll(studentId, TestData.Today, TestData.Now);
+        var result = group.Enroll(Guid.CreateVersion7(), TestData.Today);
 
-    Assert.Equal(GroupErrors.AlreadyEnrolled, result.Error);
-    Assert.Equal(1, group.EnrolledCount);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, group.EnrolledCount);
+        Assert.Single(group.Enrollments);
+    }
+
+    [Fact]
+    public void Enroll_SameStudentTwice_ReturnsAlreadyEnrolled()
+    {
+        var group = TestData.NewGroup();
+        var studentId = Guid.CreateVersion7();
+        group.Enroll(studentId, TestData.Today);
+
+        var result = group.Enroll(studentId, TestData.Today);
+
+        Assert.Equal(GroupErrors.AlreadyEnrolled, result.Error);
+        Assert.Equal(1, group.EnrolledCount);
+    }
+
+    [Fact]
+    public void Enroll_FullGroup_ReturnsFull()
+    {
+        var group = TestData.NewGroup(capacity: 2);
+        group.Enroll(Guid.CreateVersion7(), TestData.Today);
+        group.Enroll(Guid.CreateVersion7(), TestData.Today);
+
+        var result = group.Enroll(Guid.CreateVersion7(), TestData.Today);
+
+        Assert.Equal(GroupErrors.Full, result.Error);
+        Assert.Equal(0, group.FreeSeats);
+    }
+
+    // დაწყების წინა დღე — კი · დაწყების დღე — უკვე არა
+    [Theory]
+    [InlineData(6, true)]
+    [InlineData(7, false)]
+    public void Enroll_UntilStartDate_Only(int daysFromToday, bool expected)
+    {
+        var group = TestData.NewGroup();   // იწყება 7 დღეში
+
+        var result = group.Enroll(Guid.CreateVersion7(), TestData.Today.AddDays(daysFromToday));
+
+        Assert.Equal(expected, result.IsSuccess);
+    }
+
+    [Fact]
+    public void IsMember_LecturerAndEnrolledStudent_True_Others_False()
+    {
+        var group = TestData.NewGroup();
+        var studentId = Guid.CreateVersion7();
+        group.Enroll(studentId, TestData.Today);
+
+        Assert.True(group.IsMember(group.LecturerId));
+        Assert.True(group.IsMember(studentId));
+        Assert.False(group.IsMember(Guid.CreateVersion7()));
+    }
 }
 ```
 
-- **ფიქსირებული დრო:** `DateTime.UtcNow`-ით ტესტი სხვადასხვა დღეს სხვადასხვა შედეგს მისცემდა („ჯგუფი წარსულში“, „პირველი კვირა“). ფიქსირებული — ყოველთვის ერთნაირად (deterministic). წითელი ტესტი = ნამდვილი პრობლემა.
-- **`TestData`** — helper-ები: ჯგუფი, ჯგუფი სტუდენტით, PDF. ტესტში მხოლოდ ის ჩანს, რაც **ამ** ტესტისთვის მნიშვნელოვანია.
+- **ფიქსირებული დრო:** `DateTime.UtcNow`-ით ტესტი სხვადასხვა დღეს სხვადასხვა შედეგს მისცემდა („ჯგუფი წარსულში“, „უკვე დაიწყო“). ფიქსირებული — ყოველთვის ერთნაირად (deterministic). წითელი ტესტი = ნამდვილი პრობლემა.
+- **`TestData`** — helper-ები: ფიქსირებული „ახლა“, ჯგუფი, რომელიც ერთ კვირაში იწყება. ტესტში მხოლოდ ის ჩანს, რაც **ამ** ტესტისთვის მნიშვნელოვანია.
 - **სახელი:** `Method_Situation_Result` — Test Explorer-ში წითელი ტესტი თვითონ ამბობს, რა გატყდა.
-- **Assert:** რომელი `Error` (Result-ის record-ები ტოლობას მნიშვნელობით ადარებს) — და რომ წესმა მდგომარეობა **არ** შეცვალა (`EnrolledCount` ისევ 1).
+- **Assert:** რომელი `Error` (`record` — ტოლობა მნიშვნელობით) — და რომ წესმა მდგომარეობა **არ** შეცვალა (`EnrolledCount` ისევ 1).
 - Arrange — Act — Assert ცარიელი ხაზებით: სამი ნაწილი თვალით ჩანს.
   </aside>
 </section>
@@ -205,74 +284,131 @@ public void Enroll_SameStudentTwice_ReturnsAlreadyEnrolled()
   <div class="kicker">⌨️ ერთად ვწერთ · ზღვრები [Theory]-ით</div>
   <h2>შეცდომა <span class="c-red">ზღვარზე</span> ცხოვრობს</h2>
   <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:18px;align-items:start">
-    <code-block id="th" lang="csharp" cls="xs" title="Lms.Tests/Domain/AttendanceTests.cs · ნაწილი">
+    <code-block id="th" lang="csharp" cls="xs" title="Lms.Tests/Domain/CourseTests.cs · ნაწილი">
+// ზღვრები: 0 და 53 — არა · 1 და 52 — კი
 [Theory]
-[InlineData(null, AttendanceStatus.Absent)]
-[InlineData(0, AttendanceStatus.Present)]
-[InlineData(1, AttendanceStatus.Late)]
-[InlineData(Attendance.MaxLateMinutes, AttendanceStatus.Late)]
-[InlineData(Attendance.MaxLateMinutes + 1, AttendanceStatus.Absent)]
-public void MarkAttendance_SetsStatusByMinutesLate(int? minutesLate, AttendanceStatus expected)
+[InlineData(0, false)]
+[InlineData(Course.MinWeeks, true)]
+[InlineData(Course.MaxWeeks, true)]
+[InlineData(Course.MaxWeeks + 1, false)]
+public void Create_Duration_RespectsLimits(int weeks, bool expected)
 {
-    var (group, studentId) = TestData.GroupWithStudent();
-    Lecture lecture = group.ScheduleLecture("EF Core", TestData.Now.AddDays(1), 120, TestData.Now, HolidaySet.None).Value;
+    var result = Course.Create("ASP.NET Core", null, weeks);
 
-    group.MarkAttendance(lecture.Id, studentId, minutesLate, lecture.StartsAt.AddHours(1));
-
-    Assert.Equal(expected, lecture.Attendances.Single().Status);
+    Assert.Equal(expected, result.IsSuccess);
 }
     </code-block>
     <div class="col" style="gap:10px">
       <i class="codestep" data-for="th" data-lines="5-6"></i>
-      <div class="callout step" data-with style="--a:var(--red);font-size:14px"><b>15 და 16</b> — სწორედ აქ განსხვავდება <code class="i">&gt;</code> და <code class="i">&gt;=</code> · 5 წუთი ორივეში ერთნაირია</div>
-      <i class="codestep" data-for="th" data-lines="1"></i>
-      <div class="callout step" data-with style="--a:var(--core);font-size:14px"><b>[Theory]</b> — ერთი ტესტი, 5 შემთხვევა · Test Explorer-ში — 5 ხაზი</div>
+      <div class="callout step" data-with style="--a:var(--red);font-size:14px"><b>52 და 53</b> — სწორედ აქ განსხვავდება <code class="i">&gt;</code> და <code class="i">&gt;=</code> · 12 კვირა ორივეში ერთნაირია</div>
+      <i class="codestep" data-for="th" data-lines="2"></i>
+      <div class="callout step" data-with style="--a:var(--core);font-size:14px"><b>[Theory]</b> — ერთი ტესტი, 4 შემთხვევა · Test Explorer-ში — 4 ხაზი</div>
       <table class="data step" style="font-size:13px">
         <tr><th>წესი</th><th>ზღვრები</th></tr>
-        <tr><td>R3</td><td>6 / 7 დღე · capacity</td></tr>
-        <tr><td>R4</td><td>17:00 = 17:00 · ±1 წთ</td></tr>
-        <tr><td>R7</td><td>20:00:00 / 20:00:01</td></tr>
-        <tr><td>R8</td><td>6 · 75%</td></tr>
+        <tr><td>R1</td><td>0 · 1 · 52 · 53 კვირა</td></tr>
+        <tr><td>R3</td><td>დაწყების წინა დღე / დაწყების დღე · ბოლო ადგილი</td></tr>
+        <tr><td>R5</td><td>20:00:00 / 20:00:01</td></tr>
+        <tr><td>R6</td><td>0 · 1 · 12 · 13</td></tr>
       </table>
     </div>
   </div>
   <aside class="study">
 ### ზღვრები [Theory]-ით
 
-```csharp Lms.Tests/Domain/AttendanceTests.cs · ნაწილი
-[Theory]
-[InlineData(null, AttendanceStatus.Absent)]
-[InlineData(0, AttendanceStatus.Present)]
-[InlineData(1, AttendanceStatus.Late)]
-[InlineData(Attendance.MaxLateMinutes, AttendanceStatus.Late)]          // 15 — ჯერ კიდევ Late
-[InlineData(Attendance.MaxLateMinutes + 1, AttendanceStatus.Absent)]    // 16 — გაცდენა
-public void MarkAttendance_SetsStatusByMinutesLate(int? minutesLate, AttendanceStatus expected)
+```csharp Lms.Tests/Domain/CourseTests.cs
+using Lms.Api.Domain.Courses;
+
+namespace Lms.Tests.Domain;
+
+// R1: სათაური სავალდებულოა · ხანგრძლივობა 1–52 კვირა
+public class CourseTests
 {
-    var (group, studentId) = TestData.GroupWithStudent();
-    Lecture lecture = group.ScheduleLecture("EF Core", TestData.Now.AddDays(1), 120, TestData.Now, HolidaySet.None).Value;
+    [Fact]
+    public void Create_ValidData_TrimsTitle()
+    {
+        var result = Course.Create("  ASP.NET Core ", null, 12);
 
-    group.MarkAttendance(lecture.Id, studentId, minutesLate, lecture.StartsAt.AddHours(1));
+        Assert.True(result.IsSuccess);
+        Assert.Equal("ASP.NET Core", result.Value.Title);
+    }
 
-    Assert.Equal(expected, lecture.Attendances.Single().Status);
+    [Fact]
+    public void Create_EmptyTitle_ReturnsTitleRequired()
+    {
+        var result = Course.Create("", null, 12);
+
+        Assert.Equal(CourseErrors.TitleRequired, result.Error);
+    }
+
+    // ზღვრები: 0 და 53 — არა · 1 და 52 — კი
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(Course.MinWeeks, true)]
+    [InlineData(Course.MaxWeeks, true)]
+    [InlineData(Course.MaxWeeks + 1, false)]
+    public void Create_Duration_RespectsLimits(int weeks, bool expected)
+    {
+        var result = Course.Create("ASP.NET Core", null, weeks);
+
+        Assert.Equal(expected, result.IsSuccess);
+    }
 }
 ```
 
-- **შეცდომა ზღვარზე ცხოვრობს:** `>` vs `>=`, `<` vs `<=`. 5 წუთი ორივე ვერსიაში Late-ია — ასეთი ტესტი შეცდომას ვერ დაიჭერს. 15 და 16 — სწორედ აქ განსხვავდება.
-- ზღვრები — **კონსტანტებიდან** (`Attendance.MaxLateMinutes`): წესი შეიცვალა (20 წუთი) → ტესტი თვითონ მიჰყვება.
+```csharp Lms.Tests/Domain/ScoreTests.cs
+using Lms.Api.Domain.Submissions;
+
+namespace Lms.Tests.Domain;
+
+// R6: ქულა 1–12
+public class ScoreTests
+{
+    [Theory]
+    [InlineData(Score.Min)]
+    [InlineData(6)]
+    [InlineData(Score.Max)]
+    public void Create_InRange_Succeeds(int value)
+    {
+        var result = Score.Create(value);
+
+        Assert.Equal(value, result.Value.Value);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(13)]
+    [InlineData(-5)]
+    public void Create_OutOfRange_ReturnsInvalidScore(int value)
+    {
+        var result = Score.Create(value);
+
+        Assert.Equal(SubmissionErrors.InvalidScore, result.Error);
+    }
+
+    [Fact]
+    public void TwoScores_WithSameValue_AreEqual()
+    {
+        Assert.Equal(Score.Create(11).Value, Score.Create(11).Value);   // record — ტოლობა მნიშვნელობით
+    }
+}
+```
+
+- **შეცდომა ზღვარზე ცხოვრობს:** `>` vs `>=`, `<` vs `<=`. 12 კვირა ორივე ვერსიაში სწორია — ასეთი ტესტი შეცდომას ვერ დაიჭერს. 52 და 53 — სწორედ აქ განსხვავდება.
+- ზღვრები — **კონსტანტებიდან** (`Course.MaxWeeks`, `Score.Max`): წესი შეიცვალა → ტესტი თვითონ მიჰყვება.
 - **`[Theory]` + `[InlineData]`** — ერთი ტესტი, ბევრი შემთხვევა; Test Explorer-ში თითო ხაზი.
 
-**LMS-ის ზღვრები** (ყველა — LMS / 23):
+**LMS-ის ზღვრები** (ყველა — LMS / 27):
 
 | წესი | ზღვრები |
 |---|---|
-| R3 | პირველი კვირა: მე-6 დღე — კი, მე-7 — არა · ბოლო ადგილი |
-| R4 | 15:00–17:00 და 17:00–19:00 — **არ** ფარავს · 16:59 — ფარავს · დღესასწაული: 21:00 UTC = 01:00 თბილისით |
-| R6 | 15 / 16 წუთი |
-| R7 | 20:00:00 — კი · 20:00:01 — არა |
-| R8 | ქულა 6 და 5 · დასწრება 3/4 (75%) და 2/4 |
-| Score / Course | 0, 1, 12, 13 · 0, 1, 52, 53 კვირა |
+| R1 | 0, 1, 52, 53 კვირა |
+| R3 | დაწყების წინა დღე — კი, დაწყების დღე — არა · ბოლო ადგილი · ორჯერ |
+| R5 | 20:00:00 — კი · 20:00:01 — არა |
+| R6 | 0, 1, 12, 13 |
+| დღესასწაული | 21:00 UTC = 01:00 თბილისით |
+| შეხსენება | დედლაინამდე 24 სთ — კი, 24 სთ და 1 წმ — არა · ერთხელ |
 
-**ცდა:** `Attendance.cs`-ში `>` → `>=` → Run All → `(16, Absent)` მწვანეა, `(15, Late)` — **წითელი**. დააბრუნე.
+**ცდა:** `Course.cs`-ში `> MaxWeeks` → `>= MaxWeeks` → Run All → `(52, True)` — **წითელი**. დააბრუნე.
   </aside>
 </section>
 <lecture-break next="დრო და ქსელი — ტესტში"/>
@@ -288,148 +424,267 @@ public void MarkAttendance_SetsStatusByMinutesLate(int? minutesLate, AttendanceS
   <aside class="study">
 ## ნაწილი 2 · დრო და ქსელი — fake
 
-ის, რასაც ტესტი ვერ მართავს (საათი, ქსელი), **fake**-ით ვცვლით: იგივე ინტერფეისი, მაგრამ ჩვენი ქცევით. ამიტომ ვწერდით `TimeProvider`-ს (18) და typed client-ს (22).
+ის, რასაც ტესტი ვერ მართავს (საათი, ქსელი), **fake**-ით ვცვლით: იგივე ტიპი, მაგრამ ჩვენი ქცევით. ამიტომ ვწერდით `TimeProvider`-ს (22) და typed client-ს (26).
   </aside>
 </section>
 <section class="slide" data-section="2 · fake">
-  <div class="kicker">⌨️ ერთად ვწერთ · R7 + FakeTimeProvider</div>
+  <div class="kicker">⌨️ ერთად ვწერთ · R5 + FakeTimeProvider</div>
   <h2>დრო, რომელსაც <span class="grad">ჩვენ ვატარებთ</span></h2>
   <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:18px;align-items:start">
-    <code-block id="ft" lang="csharp" cls="xs" title="Lms.Tests/Domain/DeadlineTests.cs · ნაწილი">
+    <code-block id="ft" lang="csharp" cls="xs" title="Lms.Tests/Domain/AssignmentTests.cs · ნაწილი">
 [Fact]
-public void Submit_UntilDeadline_Accepted_AfterIt_Rejected()
+public void IsClosed_AtDeadline_False_OneSecondLater_True()
 {
-    var (group, studentId) = TestData.GroupWithStudent();
-    Assignment assignment = group.CreateAssignment("EF Core", null, Deadline, TestData.Now).Value;
-    FakeTimeProvider time = new FakeTimeProvider(new DateTimeOffset(Deadline));
+    var assignment = NewAssignment();
+    var time = new FakeTimeProvider(new DateTimeOffset(Deadline));
 
-    var atDeadline = group.EnsureCanSubmit(assignment.Id, studentId, time.GetUtcNow().UtcDateTime);
+    bool atDeadline = assignment.IsClosed(time.GetUtcNow().UtcDateTime);   // 20:00:00
+    time.Advance(TimeSpan.FromSeconds(1));                                 // 20:00:01
+    bool afterDeadline = assignment.IsClosed(time.GetUtcNow().UtcDateTime);
 
-    time.Advance(TimeSpan.FromSeconds(1));
-    var afterDeadline = group.EnsureCanSubmit(assignment.Id, studentId, time.GetUtcNow().UtcDateTime);
-
-    Assert.True(atDeadline.IsSuccess);
-    Assert.Equal(GroupErrors.DeadlinePassed, afterDeadline.Error);
+    Assert.False(atDeadline);
+    Assert.True(afterDeadline);
 }
     </code-block>
     <div class="col" style="gap:10px">
-      <i class="codestep" data-for="ft" data-lines="6"></i>
-      <div class="callout step" data-with style="--a:var(--core);font-size:14px"><b>FakeTimeProvider</b> — <code class="i">Microsoft.Extensions.TimeProvider.Testing</code> · საათი ჩერდება</div>
-      <i class="codestep" data-for="ft" data-lines="10"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:14px"><b>Advance(1 წამი)</b> — „დრო გავიდა“ ლოდინის გარეშე</div>
-      <div class="callout step" style="--a:var(--muted);font-size:14px">domain-ში <code class="i">now</code> პარამეტრია — მარტივი DateTime-იც კმარა · FakeTimeProvider-ის ძალა — <b>24-ში</b>: მთელ API-ს მივაწვდით</div>
+      <i class="codestep" data-for="ft" data-lines="5"></i>
+      <div class="callout step" data-with style="--a:var(--core);font-size:14px">„ახლა“ — <b>ზუსტად</b> დედლაინი</div>
+      <i class="codestep" data-for="ft" data-lines="8"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px"><code class="i">Advance</code> — 1 წამი წინ, <b>ლოდინის გარეშე</b></div>
+      <i class="codestep" data-for="ft" data-lines="11-12"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">ზღვრის ორივე მხარე — ერთ ტესტში</div>
+      <div class="callout step" style="--a:var(--muted);font-size:14px">იგივე: <code class="i">NeedsReminder</code> — 24 სთ / 24 სთ და 1 წმ · დღესასწაული დრო-ზონით</div>
     </div>
   </div>
   <aside class="study">
-### R7 და FakeTimeProvider
+### FakeTimeProvider: დრო, რომელსაც ჩვენ ვატარებთ
 
-```csharp Lms.Tests/Domain/DeadlineTests.cs · ნაწილი
-[Fact]
-public void Submit_UntilDeadline_Accepted_AfterIt_Rejected()
+```csharp Lms.Tests/Domain/AssignmentTests.cs
+using Lms.Api.Domain.Assignments;
+using Lms.Api.Domain.Common;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Lms.Tests.Domain;
+
+// დედლაინი: მომავალში · დღესასწაულზე არა · ზუსტად დედლაინზე ჯერ კიდევ ღიაა (R5)
+public class AssignmentTests
 {
-    var (group, studentId) = TestData.GroupWithStudent();
-    Assignment assignment = group.CreateAssignment("EF Core", null, Deadline, TestData.Now).Value;
-    FakeTimeProvider time = new FakeTimeProvider(new DateTimeOffset(Deadline));
+    private static readonly DateTime Deadline = new DateTime(2026, 3, 10, 20, 0, 0, DateTimeKind.Utc);
 
-    // ზუსტად 20:00:00 — ჯერ კიდევ მიიღება
-    var atDeadline = group.EnsureCanSubmit(assignment.Id, studentId, time.GetUtcNow().UtcDateTime);
+    private static Assignment NewAssignment()
+    {
+        return Assignment.Create(Guid.CreateVersion7(), "EF Core", null, Deadline, TestData.Now,
+            TestData.NoHolidays).Value;
+    }
 
-    time.Advance(TimeSpan.FromSeconds(1));   // 20:00:01
-    var afterDeadline = group.EnsureCanSubmit(assignment.Id, studentId, time.GetUtcNow().UtcDateTime);
+    [Fact]
+    public void Create_DeadlineInPast_ReturnsDeadlineInPast()
+    {
+        var result = Assignment.Create(Guid.CreateVersion7(), "EF Core", null, TestData.Now.AddMinutes(-1),
+            TestData.Now, TestData.NoHolidays);
 
-    Assert.True(atDeadline.IsSuccess);
-    Assert.Equal(GroupErrors.DeadlinePassed, afterDeadline.Error);
+        Assert.Equal(AssignmentErrors.DeadlineInPast, result.Error);
+    }
+
+    [Fact]
+    public void IsClosed_AtDeadline_False_OneSecondLater_True()
+    {
+        var assignment = NewAssignment();
+        var time = new FakeTimeProvider(new DateTimeOffset(Deadline));
+
+        bool atDeadline = assignment.IsClosed(time.GetUtcNow().UtcDateTime);   // 20:00:00
+        time.Advance(TimeSpan.FromSeconds(1));                                 // 20:00:01
+        bool afterDeadline = assignment.IsClosed(time.GetUtcNow().UtcDateTime);
+
+        Assert.False(atDeadline);
+        Assert.True(afterDeadline);
+    }
+
+    // 2026-05-25T21:00Z = თბილისში 26 მაისი, 01:00 → დღესასწაულია
+    [Fact]
+    public void Create_DeadlineOnHolidayInLocalTime_ReturnsDeadlineOnHoliday()
+    {
+        var tbilisi = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tbilisi");
+        var holidays = new HolidaySet(new HashSet<DateOnly> { new DateOnly(2026, 5, 26) }, tbilisi);
+        var deadline = new DateTime(2026, 5, 25, 21, 0, 0, DateTimeKind.Utc);
+
+        var result = Assignment.Create(Guid.CreateVersion7(), "EF Core", null, deadline, TestData.Now, holidays);
+
+        Assert.Equal(AssignmentErrors.DeadlineOnHoliday, result.Error);
+    }
+
+    // შეხსენება: დედლაინამდე 24 საათი — კი · 24 საათი და 1 წამი — ჯერ არა · ერთხელ
+    [Fact]
+    public void NeedsReminder_From24HoursBefore_Once()
+    {
+        var assignment = NewAssignment();
+        var dayBefore = Deadline - Assignment.ReminderBefore;
+
+        Assert.False(assignment.NeedsReminder(dayBefore.AddSeconds(-1)));
+        Assert.True(assignment.NeedsReminder(dayBefore));
+
+        assignment.MarkReminderSent(dayBefore);
+        Assert.False(assignment.NeedsReminder(dayBefore.AddMinutes(10)));
+    }
+
+    [Fact]
+    public void ExtendDeadline_Earlier_ReturnsDeadlineNotLater()
+    {
+        var assignment = NewAssignment();
+
+        var result = assignment.ExtendDeadline(Deadline.AddHours(-1), TestData.Now);
+
+        Assert.Equal(AssignmentErrors.DeadlineNotLater, result.Error);
+        Assert.Equal(Deadline, assignment.Deadline);
+    }
+
+    // გადაწევის შემდეგ — ახალი შეხსენება
+    [Fact]
+    public void ExtendDeadline_Later_ResetsReminder()
+    {
+        var assignment = NewAssignment();
+        assignment.MarkReminderSent(Deadline.AddHours(-20));
+
+        var result = assignment.ExtendDeadline(Deadline.AddDays(2), Deadline.AddHours(-1));
+
+        Assert.True(result.IsSuccess);
+        Assert.Null(assignment.ReminderSentAt);
+    }
 }
 ```
 
-- **`FakeTimeProvider`** (`Microsoft.Extensions.TimeProvider.Testing`) — `TimeProvider`, რომლის საათი გაჩერებულია: `SetUtcNow(…)`, `Advance(…)`.
-- `Advance(1 წამი)` — „დრო გავიდა“ წამიერად, ლოდინის გარეშე. ზუსტად დედლაინზე — მიიღება, ერთი წამის შემდეგ — არა.
-- domain-ის მეთოდი `now`-ს პარამეტრად იღებს — აქ მარტივი `DateTime`-იც საკმარისი იქნებოდა. FakeTimeProvider-ის ნამდვილი ძალა იქ ჩანს, სადაც კოდი დროს **თვითონ** კითხულობს (`_time.GetUtcNow()` handler-ებში, `PeriodicTimer` ფონურ სამუშაოებში) — 24-ში მას მთელ API-ს მივაწვდით.
-- დანარჩენი R7: შეფასებულს ვეღარ ჩაანაცვლებ · ხელახლა ატვირთვა ძველი ფაილის სახელს აბრუნებს · დედლაინის მოახლოება — არა (LMS / 23).
+- **`FakeTimeProvider`** (`Microsoft.Extensions.TimeProvider.Testing`) — `TimeProvider`, რომლის დროსაც ჩვენ ვაყენებთ (`new FakeTimeProvider(start)`, `SetUtcNow`) და ვწევთ (`Advance`). ტესტი წამს არ ელოდება — დრო მყისიერად „გადის“.
+- **ზღვრის ორივე მხარე** ერთ ტესტში: 20:00:00 — ღიაა, 20:00:01 — დახურულია.
+- **დღესასწაული დრო-ზონით:** `2026-05-25T21:00Z` = თბილისში 26 მაისი, 01:00 → `DeadlineOnHoliday`. `HolidaySet` — ჩვეულებრივი `record`: ტესტი მას თვითონ ქმნის, ქსელი არ სჭირდება.
+- **შეხსენება:** დედლაინამდე 24 საათი და 1 წამი — ჯერ არა, ზუსტად 24 საათი — კი, გაგზავნის შემდეგ — აღარ.
+- entity-ს დრო პარამეტრად გადაეცემა, ამიტომ ბევრგან `FakeTimeProvider`-იც არ გვჭირდება — უბრალოდ `TestData.Now.AddDays(…)`. ის მაშინ გამოგვადგება, როცა კოდი თვითონ ითხოვს დროს (handler-ი, background job — `PeriodicTimer`).
   </aside>
 </section>
 <section class="slide" data-section="2 · fake">
   <div class="kicker">⌨️ ერთად ვწერთ · HolidaysClient</div>
   <h2>ქსელის გარეშე — <span class="grad">StubHandler</span></h2>
-  <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:18px;align-items:start">
+  <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:18px;align-items:start">
     <code-block id="sh" lang="csharp" cls="xs" title="Lms.Tests/Holidays/HolidaysClientTests.cs · ნაწილი">
 [Theory]
 [InlineData(HttpStatusCode.NotFound, "")]
 [InlineData(HttpStatusCode.ServiceUnavailable, "")]
-[InlineData(HttpStatusCode.OK, "<html>maintenance</html>")]
-public async Task GetAsync_ExternalProblem_ReturnsFailure(HttpStatusCode status, string body)
+[InlineData(HttpStatusCode.OK, "&lt;html&gt;maintenance&lt;/html&gt;")]
+public async Task GetAsync_ExternalProblem_ReturnsNull(HttpStatusCode status, string body)
 {
-    HolidaysClient client = CreateClient(status, body);
+    var client = CreateClient(status, body);
 
-    var result = await client.GetAsync(2026, CancellationToken.None);
+    var dates = await client.GetAsync(2026, CancellationToken.None);
 
-    Assert.Equal(HolidayErrors.Unavailable, result.Error);
+    Assert.Null(dates);
 }
 
 private class StubHandler : HttpMessageHandler
 {
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+    protected override Task&lt;HttpResponseMessage&gt; SendAsync(HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
-        return Task.FromResult(new HttpResponseMessage(_status)
-        {
-            Content = new StringContent(_body, Encoding.UTF8, "application/json")
-        });
+        return Task.FromResult(new HttpResponseMessage(_status) { Content = new StringContent(_body) });
     }
 }
     </code-block>
     <div class="col" style="gap:10px">
-      <i class="codestep" data-for="sh" data-lines="14"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:14px"><b>HttpMessageHandler</b> — HttpClient-ის ბოლო რგოლი, რომელიც ქსელში აგზავნის · ჩვენი — მზა პასუხს აბრუნებს</div>
       <i class="codestep" data-for="sh" data-lines="2-4"></i>
-      <div class="callout step" data-with style="--a:var(--red);font-size:14px">404 · 503 · HTML JSON-ის ნაცვლად — სამივე → <b>Failure</b>, exception არა</div>
-      <div class="callout step" style="--a:var(--core);font-size:14px">Options — <code class="i">Options.Create(…)</code> · ლოგი — <code class="i">NullLogger</code></div>
-      <div class="callout step" style="--a:var(--muted);font-size:14px">mock-ის ბიბლიოთეკა არ გვჭირდება — fake ჩვეულებრივი კლასია</div>
+      <div class="callout step" data-with style="--a:var(--red);font-size:14px">404 · 503 · ცუდი JSON — გარე სერვისის <b>ყველა</b> „ცუდი დღე“</div>
+      <i class="codestep" data-for="sh" data-lines="11"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px"><code class="i">null</code> — და <b>exception არ გამოვიდა</b></div>
+      <i class="codestep" data-for="sh" data-lines="14-20"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">HttpClient-ის <b>ბოლო რგოლი</b> — ქსელის ნაცვლად მზა პასუხი</div>
     </div>
   </div>
   <aside class="study">
-### HolidaysClient ქსელის გარეშე
+### StubHandler: ქსელის გარეშე
 
-```csharp Lms.Tests/Holidays/HolidaysClientTests.cs · ნაწილი (სრული — LMS / 23)
-[Theory]
-[InlineData(HttpStatusCode.NotFound, "")]
-[InlineData(HttpStatusCode.ServiceUnavailable, "")]
-[InlineData(HttpStatusCode.OK, "<html>maintenance</html>")]   // ცუდი JSON
-public async Task GetAsync_ExternalProblem_ReturnsFailure(HttpStatusCode status, string body)
+```csharp Lms.Tests/Holidays/HolidaysClientTests.cs
+using System.Net;
+using System.Text;
+using Lms.Api.Holidays;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace Lms.Tests.Holidays;
+
+// გარე სერვისი — fake: HttpClient-ს ნამდვილი ქსელის ნაცვლად ჩვენი handler-ი აქვს
+public class HolidaysClientTests
 {
-    HolidaysClient client = CreateClient(status, body);
-
-    var result = await client.GetAsync(2026, CancellationToken.None);
-
-    Assert.Equal(HolidayErrors.Unavailable, result.Error);   // exception არ გამოვიდა
-}
-
-// HttpClient-ის „ბოლო რგოლი“ — ქსელის ნაცვლად მზა პასუხი
-private class StubHandler : HttpMessageHandler
-{
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
-        CancellationToken cancellationToken)
+    [Fact]
+    public async Task GetAsync_ValidJson_ReturnsDates()
     {
-        return Task.FromResult(new HttpResponseMessage(_status)
+        var client = CreateClient(HttpStatusCode.OK,
+            """[ { "date": "2026-05-26", "localName": "დამოუკიდებლობის დღე", "name": "Independence Day" } ]""");
+
+        var dates = await client.GetAsync(2026, CancellationToken.None);
+
+        var holiday = Assert.Single(dates!);
+        Assert.Equal(new DateOnly(2026, 5, 26), holiday);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound, "")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "")]
+    [InlineData(HttpStatusCode.OK, "<html>maintenance</html>")]   // ცუდი JSON
+    public async Task GetAsync_ExternalProblem_ReturnsNull(HttpStatusCode status, string body)
+    {
+        var client = CreateClient(status, body);
+
+        var dates = await client.GetAsync(2026, CancellationToken.None);
+
+        Assert.Null(dates);   // exception არ გამოვიდა
+    }
+
+    private static HolidaysClient CreateClient(HttpStatusCode status, string body)
+    {
+        var http = new HttpClient(new StubHandler(status, body))
         {
-            Content = new StringContent(_body, Encoding.UTF8, "application/json")
+            BaseAddress = new Uri("https://holidays.test/")
+        };
+        var options = Options.Create(new HolidaysOptions
+        {
+            BaseAddress = "https://holidays.test/",
+            CountryCode = "GE",
+            TimeZone = "Asia/Tbilisi"
         });
+        return new HolidaysClient(http, options, NullLogger<HolidaysClient>.Instance);
+    }
+
+    // HttpClient-ის „ბოლო რგოლი“ — ქსელის ნაცვლად მზა პასუხი
+    private class StubHandler : HttpMessageHandler
+    {
+        private readonly HttpStatusCode _status;
+        private readonly string _body;
+
+        public StubHandler(HttpStatusCode status, string body)
+        {
+            _status = status;
+            _body = body;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            return Task.FromResult(new HttpResponseMessage(_status)
+            {
+                Content = new StringContent(_body, Encoding.UTF8, "application/json")
+            });
+        }
     }
 }
 ```
 
-```csharp CreateClient
-HttpClient http = new HttpClient(new StubHandler(status, body)) { BaseAddress = new Uri("https://holidays.test/") };
-IOptions<HolidaysOptions> options = Options.Create(new HolidaysOptions { BaseAddress = "https://holidays.test/", CountryCode = "GE", TimeZone = "Asia/Tbilisi" });
-return new HolidaysClient(http, options, NullLogger<HolidaysClient>.Instance);
+- `HttpClient` ყველა მოთხოვნას `HttpMessageHandler`-ს გადასცემს — ჩვეულებრივ, ის ქსელში აგზავნის. ტესტში ჩვენს **`StubHandler`**-ს ვაწვდით: ქსელი არ არის, პასუხი — მზა.
+- ასე ვამოწმებთ გარე სერვისის **ყველა** „ცუდ დღეს“, რომელსაც ნამდვილად ვერ გამოვიწვევთ: 404, 503, HTML JSON-ის ნაცვლად. client აბრუნებს `null`-ს და exception **არ** გამოდის.
+- typed client constructor-ში `HttpClient`-ს იღებს (26) — სწორედ ამიტომ შეიძლება მისი ასე შექმნა, DI-ის გარეშე. `NullLogger` — ლოგი, რომელიც არსად წერს.
+- mock-ის ბიბლიოთეკა (Moq, NSubstitute) არ დაგვჭირდა: fake — ჩვეულებრივი კლასია.
+
+```terms
+Fake — ნამდვილის მარტივი შემცვლელი, რომელიც ტესტში ჩვენს ქცევას აკეთებს (FakeTimeProvider, StubHandler)
 ```
 
-- `HttpClient` თვითონ არაფერს აგზავნის — ბოლო რგოლი, **`HttpMessageHandler`**, აგზავნის ქსელში. ჩვენი `StubHandler` მზა პასუხს აბრუნებს. client-ის კოდი იგივეა.
-- typed client-ის სარგებელი (22): constructor-ში `HttpClient`, `IOptions`, `ILogger` — სამივეს ტესტში ჩვენ ვაწვდით (`Options.Create`, `NullLogger`).
-- ვამოწმებთ **კონტრაქტს**: 200 JSON → თარიღები · 404, 503, ცუდი JSON → `Result.Failure` და **არა** exception (ჩვენი API არ ვარდება).
-- mock-ის ბიბლიოთეკა (Moq, NSubstitute) აქ არ გვჭირდება — fake ჩვეულებრივი, 10-ხაზიანი კლასია.
-
-**რას არ ვამოწმებთ unit-ით:** handler-ებს ბაზით, endpoint-ებს, auth-ს, middleware-ების რიგს — ესენი ერთად უნდა იმუშაონ: integration (24). ბაზის „mock“-ით handler-ის ტესტი ხშირად იმას ამოწმებს, რომ mock სწორად დავწერეთ.
+**შემოწმება:** Test → Test Explorer → Run All → ყველა მწვანეა, 2 წამზე ნაკლებ დროში.
   </aside>
 </section>
 <section class="slide" data-section="საშინაოსთვის">
@@ -439,7 +694,7 @@ return new HolidaysClient(http, options, NullLogger<HolidaysClient>.Instance);
     <tr><th style="width:38%">რას ხედავ</th><th style="width:30%">მიზეზი</th><th>გამოსწორება</th></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">ტესტი გუშინ მწვანე იყო, დღეს — წითელი</td><td><code class="i">DateTime.UtcNow</code> ტესტში</td><td><code class="i">TestData.Now</code></td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">Test Explorer-ში ტესტები არ ჩანს</td><td>reference / Build</td><td>Project Reference → Lms.Api · Build</td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">InvalidOperationException: შეცდომას მნიშვნელობა არ აქვს</td><td><code class="i">.Value</code> Failure-ზე</td><td>Arrange-ში ჯერ IsSuccess</td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">InvalidOperationException .Value-ზე</td><td><code class="i">.Value</code> Failure-ზე</td><td>Arrange-ში ჯერ IsSuccess</td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">ტესტი ყოველთვის მწვანეა</td><td>მხოლოდ შუა მნიშვნელობები</td><td>ზღვრები · „გატეხე“ წესი</td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">ერთი ტესტი მეორეზეა დამოკიდებული</td><td>static მდგომარეობა</td><td>ყოველ ტესტში — ახალი ობიექტები</td></tr>
   </table>
@@ -450,7 +705,7 @@ return new HolidaysClient(http, options, NullLogger<HolidaysClient>.Instance);
 |---|---|
 | ტესტი გუშინ მწვანე იყო, დღეს — წითელი | `DateTime.UtcNow` ტესტში → `TestData.Now` |
 | Test Explorer-ში ტესტები არ ჩანს | Project Reference აკლია ან Build არ გაკეთებულა |
-| `InvalidOperationException: შეცდომას მნიშვნელობა არ აქვს` | Arrange-ში `.Value` Failure-ზე (მაგ. ლექცია წარსულში) → შეამოწმე Arrange-ის მონაცემი |
+| `InvalidOperationException` `.Value`-ზე | Arrange-ში `.Value` Failure-ზე (მაგ. ჯგუფი წარსულში, დედლაინი წარსულში) → შეამოწმე Arrange-ის მონაცემი |
 | ტესტი ყოველთვის მწვანეა — წესის შეცვლისასაც | მხოლოდ შუა მნიშვნელობები → ზღვრები; „გატეხე“ წესი და ნახე, წითლდება თუ არა |
 | ტესტი მარტო მწვანეა, ყველასთან ერთად — წითელი | საერთო (static) მდგომარეობა → ყოველ ტესტში ახალი ობიექტები |
 
@@ -487,7 +742,7 @@ return new HolidaysClient(http, options, NullLogger<HolidaysClient>.Instance);
 4. **ზღვრები** `[Theory]` + `[InlineData]`-ით — შეცდომა ზღვარზე ცხოვრობს. ზღვრები — კონსტანტებიდან.
 5. „გატეხე“ წესი (`>` → `>=`) — თუ ტესტი არ გაწითლდა, ის არაფერს ამოწმებს.
 6. **fake** იმისთვის, რასაც ვერ ვმართავთ: `FakeTimeProvider` (`Advance`) — დრო; `HttpMessageHandler` — ქსელი. mock-ის ბიბლიოთეკა არ დაგვჭირდა.
-7. handler-ები ბაზით, auth, endpoint-ები — integration (24).
+7. handler-ები ბაზით, auth, endpoint-ები — integration (28).
 
 ```prompt Unit ტესტები — გასაუბრებისთვის
 ვემზადები .NET Junior გასაუბრებისთვის. დამისვი კითხვები: რა არის unit ტესტი, Arrange-Act-Assert, [Fact] vs [Theory], რას ვტესტავთ unit-ით API-ში, boundary value testing, fake vs mock vs stub, დროზე დამოკიდებული კოდის ტესტირება (TimeProvider), HttpClient-ის ტესტირება, deterministic ტესტები, ტესტების პირამიდა.
