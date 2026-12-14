@@ -1,0 +1,734 @@
+<style>
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.opt{display:flex;gap:16px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-left:6px solid var(--a);border-radius:12px;padding:12px 18px;box-shadow:var(--shadow)}
+.opt .n{font:800 26px var(--mono);color:var(--a);line-height:1}
+.opt h3{font-size:20px;margin-bottom:3px}
+.opt p{font-size:17px}
+.flowrow{display:flex;align-items:center;gap:12px}
+.fbox{flex:1;border-radius:14px;padding:12px 14px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:30px;line-height:1.2}
+.fbox .l{font-size:19px;font-weight:800;color:var(--ink)}
+.fbox .s{font:14px var(--mono);color:var(--muted)}
+.farrow{font:800 24px var(--mono);color:var(--muted)}
+/* railway: success / failure tracks */
+.rail{display:grid;grid-template-columns:120px repeat(3,1fr);gap:10px 12px;align-items:center}
+.rail .lbl{font:800 15px var(--mono)}
+.rail .st{border-radius:10px;padding:10px;text-align:center;font:700 16px var(--mono);background:#fff;border:2px solid var(--a)}
+.rail .ok{--a:#16a34a;color:#166534}
+.rail .bad{--a:var(--red);color:#991b1b;background:color-mix(in srgb,var(--red) 8%,#fff)}
+.rail .drop{text-align:center;font:800 22px var(--mono);color:var(--red)}
+/* entity vs value object */
+.idcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;box-shadow:var(--shadow);font:600 16px/1.6 var(--mono);color:var(--ink2)}
+.idcard .h{font:800 15px var(--mono);color:var(--a);margin-bottom:4px}
+.idcard b{color:var(--ink)}
+.eq{font:800 28px var(--mono);text-align:center}
+.reason{display:flex;gap:10px;align-items:center;border-radius:10px;padding:8px 12px;background:#fff;border:1px solid var(--line);font-size:17px;color:var(--ink2);box-shadow:var(--shadow)}
+.reason b.k{font:800 14px var(--mono);color:#fff;background:var(--a);border-radius:6px;padding:2px 8px}
+.scalar{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.scalar .row1{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.scalar .verb{display:inline-block;font:800 13px var(--mono);color:#fff;background:#16a34a;border-radius:6px;padding:2px 8px}
+.scalar .url{font:700 16px var(--mono);color:var(--ink)}
+.scalar .box{margin:10px 14px;background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 14px;font:500 14px/1.6 var(--mono);white-space:pre}
+.scalar .res{margin:0 14px 12px;font:700 15px var(--mono)}
+.tree{font:19px/1.85 var(--mono);color:var(--ink2);background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 20px;box-shadow:var(--shadow)} .tree .n{display:block;white-space:nowrap} .tree .n i{font-style:normal;margin-right:8px} .tree .lvl1{padding-left:30px} .tree .lvl2{padding-left:60px} .tree .hi{color:var(--ink);font-weight:700} .tree small{color:var(--muted);font-size:14px;margin-left:10px}
+.tree small{font:13px var(--sans,inherit);color:var(--muted);margin-left:10px}
+.tree .hi{color:var(--ink);font-weight:700}
+</style>
+<!-- =========================================================
+     ლექცია 10 — Rich Entity და Result
+     ფერები: entity = core · Result = net (ლურჯი) · პრობლემა = წითელი
+     ========================================================= -->
+
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:760px">
+    <div class="kicker in" style="color:var(--core)">ASP.NET Core Web API · ლექცია 10</div>
+    <h1 class="in" style="--d:.15s">Entity, რომელიც<br><span class="grad">თავს იცავს</span></h1>
+    <p class="lead in mt" style="--d:.35s"><b>Rich Entity</b> · <b>Result</b> · <code class="i">Domain/</code></p>
+  </div>
+  <div class="abs" style="right:90px;top:210px;width:520px">
+    <code-block lang="csharp" cls="sm" title="Domain/Courses/Course.cs" style="--d:.5s">
+var result = Course.Create("", null, 60);
+
+result.IsFailure   // true
+result.Error.Code  // "Course.TitleRequired"
+    </code-block>
+    <p class="tiny in" style="--d:.9s;text-align:center;margin-top:14px">არასწორი კურსი ვეღარ შეიქმნება — <b>არსად</b></p>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+<section class="slide" data-section="დღის თემა">
+  <div class="kicker">სადაც შევჩერდით</div>
+  <h2>წესები ისევ <span class="c-red">გაბნეულია</span></h2>
+  <div class="grid3" style="grid-template-columns:1fr 1fr 1fr;gap:18px;align-items:start">
+    <div class="opt step" style="--a:var(--red)"><span class="n">1</span><div><h3>ორჯერ ერთი წესი</h3><p>„1–52 კვირა“ — CreateCourse-შიც და UpdateCourse-შიც</p></div></div>
+    <div class="opt step" style="--a:var(--red)"><span class="n">2</span><div><h3>handler ყველაფერს აკეთებს</h3><p>ამოწმებს, ასუფთავებს (<code class="i">Trim</code>), ქმნის, ინახავს, HTTP-ს აბრუნებს</p></div></div>
+    <div class="opt step" style="--a:var(--red)"><span class="n">3</span><div><h3>არავინ იცავს</h3><p><code class="i">course.DurationWeeks = -5;</code> — კომპილირდება და ინახება</p></div></div>
+  </div>
+  <div class="callout step mt" style="--a:var(--core)">VSA-მ ფაილები დაალაგა, მაგრამ <b>წესების ადგილი</b> არ შეცვლილა. დღეს წესებს <b>entity-ში</b> გადავიტანთ</div>
+  <aside class="study">
+### სადაც შევჩერდით
+
+09-ის საშინაოს ბოლოს ერთი კითხვა დარჩა: **Create-ისა და Update-ის შემოწმებები ისევ მეორდება. VSA-მ ეს რატომ ვერ მოაგვარა?**
+
+VSA ფაილებს feature-ის მიხედვით ალაგებს, წესების ადგილს კი არ ცვლის. დღეს LMS-ში სამი პრობლემა გვაქვს:
+
+1. **ერთი წესი ორჯერ.** „ხანგრძლივობა 1–52 კვირა“ CreateCourse-შიც წერია და UpdateCourse-შიც. თუ ბიზნესი იტყვის „ახლა 1–40“, ორივე უნდა შეცვალო და ერთი შეიძლება დაგავიწყდეს.
+2. **handler ყველაფერს აკეთებს.** ამოწმებს სახელს და კვირებს, ასუფთავებს (`Trim`), ქმნის ობიექტს, ინახავს ბაზაში და HTTP პასუხს აწყობს. ბიზნესის წესი HTTP-ის კოდში დევს.
+3. **entity-ს არავინ იცავს.** ნებისმიერ კოდს შეუძლია დაწეროს `course.DurationWeeks = -5;`: კომპილირდება, ბაზაშიც ჩაიწერება.
+
+დღეს წესებს მათ ნამდვილ ადგილას გადავიტანთ: **entity-ში**. ამისთვის პროექტს ახალი საქაღალდე, `Domain/`, დაემატება.
+  </aside>
+</section>
+<section class="slide" data-section="1 · Rich Entity">
+  <div class="kicker">პრობლემა კოდში</div>
+  <h2>ანემიური entity — <span class="c-red">ყველას შეუძლია ყველაფერი</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.15fr;gap:28px;align-items:start">
+    <code-block id="an" lang="csharp" cls="sm" title="Domain/Courses/Course.cs">
+public class Course
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public int DurationWeeks { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <code-block lang="csharp" cls="sm step" title="სადმე სხვა handler-ში…">
+var course = await _db.Courses.FindAsync(id);
+course.Title = "";
+course.DurationWeeks = -5;
+await _db.SaveChangesAsync();   // ✅ ინახება
+      </code-block>
+      <div class="problem step" style="font-size:19px">კომპილერი ჩუმადაა, ბაზა იღებს. წესი მხოლოდ <b>იმ handler-ში</b> მოქმედებს, სადაც დავწერეთ</div>
+      <div class="callout step" style="--a:var(--muted);font-size:17px"><b>ანემიური</b> (anemic) entity — მხოლოდ <code class="i">get; set;</code>, ქცევა და წესები გარეთაა</div>
+    </div>
+  </div>
+  <aside class="study">
+### ანემიური entity
+
+ჩვენი `Course` ასეთია:
+
+```csharp Domain/Courses/Course.cs
+public class Course
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public int DurationWeeks { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+```
+
+ყველა თვისებას `public set` აქვს. ეს ნიშნავს, რომ ნებისმიერ კოდს, ნებისმიერ handler-ში, შეუძლია ჩაწეროს რაც უნდა:
+
+```csharp
+var course = await _db.Courses.FindAsync(id);
+course.Title = "";
+course.DurationWeeks = -5;
+await _db.SaveChangesAsync();   // ინახება
+```
+
+კომპილერი არაფერს ამბობს, ბაზა იღებს. „1–52 კვირა“ მხოლოდ იმ handler-ში მოქმედებს, სადაც დავწერეთ. ახალი handler-ის ავტორს შეიძლება არც კი სცოდნოდა, რომ ასეთი წესი არსებობს.
+
+ასეთ entity-ს **ანემიური** ჰქვია: მასში მხოლოდ მონაცემებია, ქცევა და წესები კი სხვაგანაა.
+
+```terms
+ანემიური entity (anemic) — მხოლოდ get; set; თვისებები; წესები და ქცევა entity-ს გარეთაა
+```
+  </aside>
+</section>
+<section class="slide" data-section="1 · Rich Entity">
+  <div class="kicker">გამოსავალი</div>
+  <h2>Rich entity — <span class="grad">ცვლილება მხოლოდ კარიდან</span></h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:28px;align-items:start">
+    <code-block id="re" lang="csharp" cls="xs" title="Domain/Courses/Course.cs">
+public class Course
+{
+    public Guid Id { get; private set; }
+    public string Title { get; private set; } = string.Empty;
+    public string? Description { get; private set; }
+    public int DurationWeeks { get; private set; }
+    public DateTime CreatedAt { get; private set; }
+
+    private Course() { }   // EF Core-ისთვის
+
+    public static ??? Create(string title, string? description, int durationWeeks)
+    {
+        // 1. შეამოწმე წესები
+        // 2. შექმენი კურსი
+    }
+
+    public ??? Update(string title, string? description, int durationWeeks)
+    {
+        // 1. შეამოწმე წესები
+        // 2. შეცვალე
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="re" data-lines="3-7"></i>
+      <div class="reason step" data-with style="--a:var(--core)"><b class="k">1</b><span><code class="i">private set</code> — გარედან წაიკითხავ, <b>ვერ შეცვლი</b></span></div>
+      <i class="codestep" data-for="re" data-lines="9"></i>
+      <div class="reason step" data-with style="--a:var(--core)"><b class="k">2</b><span><code class="i">private</code> constructor — <code class="i">new Course()</code> გარედან აღარ შეიძლება · EF-ს მაინც შეუძლია</span></div>
+      <i class="codestep" data-for="re" data-lines="11-15"></i>
+      <div class="reason step" data-with style="--a:var(--core)"><b class="k">3</b><span>შექმნა მხოლოდ <code class="i">Create</code>-ით — <b>factory method</b></span></div>
+      <i class="codestep" data-for="re" data-lines="17-21"></i>
+      <div class="reason step" data-with style="--a:var(--core)"><b class="k">4</b><span>ცვლილება მხოლოდ მეთოდით — <code class="i">Update</code></span></div>
+      <div class="callout step" style="--a:var(--red);font-size:18px">კითხვა: წესი დაირღვა. <b>რა დააბრუნოს</b> <code class="i">Create</code>-მა?</div>
+    </div>
+  </div>
+  <aside class="study">
+### Rich entity: ცვლილება მხოლოდ „კარიდან“
+
+**Rich entity** (მდიდარი entity) თავის მონაცემებს თვითონ იცავს. ამისთვის ოთხი რამ ვცვალეთ:
+
+1. **`private set`.** თვისებას გარედან წაიკითხავ (`course.Title`), მაგრამ ვერ შეცვლი. `course.DurationWeeks = -5;` აღარ კომპილირდება.
+2. **`private` constructor.** `new Course { ... }` გარედან აღარ შეიძლება. EF Core-ს მაინც შეუძლია მისი გამოძახება, როცა ბაზიდან კითხულობს: მას private constructor-იც „ხედავს“.
+3. **შექმნა მხოლოდ `Create`-ით.** ეს static მეთოდია, რომელიც ჯერ წესს ამოწმებს და მხოლოდ მერე ქმნის ობიექტს. ასეთ მეთოდს **factory method** ჰქვია.
+4. **ცვლილება მხოლოდ მეთოდით.** `Update` ჯერ წესს ამოწმებს, მერე ცვლის.
+
+ასე წესი **ერთ ადგილას** იწერება და ყველა handler, ახალიც, ავტომატურად ემორჩილება მას.
+
+ერთი კითხვა დარჩა: თუ წესი დაირღვა, **რა დააბრუნოს `Create`-მა?** ამაზე შემდეგ ნაწილში.
+
+```terms
+Rich entity — entity, რომელიც თავის წესებს თვითონ იცავს: private set, ცვლილება მხოლოდ მეთოდებით
+Factory method — static მეთოდი (Create), რომელიც ობიექტს ქმნის მხოლოდ მაშინ, თუ წესი დაცულია
+```
+  </aside>
+</section>
+<section class="slide" data-section="1 · Rich Entity">
+  <div class="kicker">⌨️ ერთად ვწერთ · სტრუქტურა</div>
+  <h2><code class="i" style="font-size:inherit">Domain/</code> — <span class="grad">ბიზნესის საქაღალდე</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.15fr;align-items:start;gap:34px">
+    <div class="tree step">
+      <span class="n hi"><i>📁</i>Lms.Api</span>
+      <span class="n lvl1"><i>📁</i>Data<small>DataContext</small></span>
+      <span class="n lvl1 hi"><i>📁</i>Domain<small>ბიზნესი და წესები</small></span>
+      <span class="n lvl2"><i>📁</i>Common<small>Result · Error</small></span>
+      <span class="n lvl2"><i>📁</i>Courses<small>Course · CourseErrors</small></span>
+      <span class="n lvl1"><i>📁</i>Features<small>slice-ები: Request · Handler · Endpoint</small></span>
+      <span class="n lvl1" style="text-decoration:line-through;color:var(--muted)"><i>📁</i>Entities</span>
+      <span class="n lvl1"><i>📄</i>Program.cs</span>
+    </div>
+    <div class="col" style="gap:14px">
+      <div class="callout step" style="--a:var(--core)"><b>Domain</b> — რას აკეთებს ბიზნესი · HTTP-ს და ბაზას <b>არ</b> იცნობს</div>
+      <div class="callout step" style="--a:var(--net)"><b>Features</b> — როგორ მივიდეთ ბიზნესამდე: HTTP, ბაზა, პასუხი</div>
+      <div class="callout step" style="--a:#0d9488">საქაღალდე <b>aggregate-ზე</b>: ყველაფერი, რაც კურსს ეხება, <code class="i">Domain/Courses</code>-შია</div>
+      <code-block lang="csharp" cls="xs step" title="Domain/Courses/Course.cs">
+namespace Lms.Api.Domain.Courses;
+      </code-block>
+    </div>
+  </div>
+  <aside class="study">
+### Domain/: ბიზნესის საქაღალდე
+
+`Course` აქამდე `Entities/`-ში იდო, ბაზის ცხრილების გვერდით. დღეს ის **ქცევას და წესებს** იძენს, ამიტომ მისთვის ცალკე ადგილი გვინდა:
+
+```text
+Lms.Api/
+  Data/          DataContext
+  Domain/        ბიზნესი და მისი წესები
+    Common/      Result · Error
+    Courses/     Course · CourseErrors
+  Features/      slice-ები (09 ლექცია)
+  Program.cs
+```
+
+- **`Domain/`** ამბობს, **რას** აკეთებს ბიზნესი: კურსი 1–52 კვირაა, სახელი სავალდებულოა. ამ კოდმა HTTP-ზე და ბაზაზე არაფერი იცის: მასში არ წერია `Results.Ok`, არც `DataContext`.
+- **`Features/`** ამბობს, **როგორ** მივიდეთ ბიზნესამდე: მოთხოვნა მოვიდა → ბაზიდან წავიკითხეთ → entity-ს ვკითხეთ → შევინახეთ → HTTP პასუხი.
+- **საქაღალდე aggregate-ზეა** და არა ტიპზე: არა `Domain/Entities` + `Domain/Errors`, არამედ `Domain/Courses`, სადაც კურსის ყველაფერი ერთად დევს. ეს იგივე იდეაა, რაც VSA-ში: რაც ერთად იცვლება, ერთად დევს.
+- `Domain/Common` საერთოა ყველა aggregate-ისთვის. იქ დღეს `Result` ჩაჯდება.
+
+namespace საქაღალდეს მიჰყვება: `Lms.Api.Domain.Courses`. `Entities/` იშლება, `DataContext`-სა და `CourseMapper`-ში კი `using` იცვლება.
+  </aside>
+</section>
+<lecture-break next="Result: რა დააბრუნოს Create-მა, როცა წესი დაირღვა"/>
+<section class="slide" data-section="2 · Result">
+  <div class="kicker">ორი გზა</div>
+  <h2>exception <span class="muted">თუ</span> <span class="c-net">Result</span>?</h2>
+  <div class="grid2" style="grid-template-columns:1fr 1fr;gap:28px;align-items:start">
+    <div class="col step" style="gap:10px">
+      <code-block lang="csharp" cls="sm" title="❌ exception">
+if (durationWeeks is < 1 or > 52)
+    throw new ArgumentException("1–52 კვირა");
+      </code-block>
+      <div class="reason" style="--a:var(--red)"><b class="k">?</b>ხელმოწერა (<code class="i">Course Create(...)</code>) <b>არ ამბობს</b>, რომ შეიძლება ჩავარდეს</div>
+      <div class="reason" style="--a:var(--red)"><b class="k">?</b>თუ handler-მა არ დაიჭირა → <b>500</b>, თუმცა ბრალი კლიენტისაა (400)</div>
+      <div class="reason" style="--a:var(--red)"><b class="k">?</b>exception ძვირია და „მოულოდნელისთვის“ შეიქმნა</div>
+    </div>
+    <div class="col step" style="gap:10px">
+      <code-block lang="csharp" cls="sm" title="✅ Result">
+if (durationWeeks is < 1 or > 52)
+    return Result<Course>.Failure(CourseErrors.InvalidDuration);
+      </code-block>
+      <div class="reason" style="--a:#16a34a"><b class="k">✓</b>ხელმოწერა <code class="i">Result&lt;Course&gt;</code> — <b>ჩანს</b>, რომ შეიძლება ჩავარდეს</div>
+      <div class="reason" style="--a:#16a34a"><b class="k">✓</b>handler <b>იძულებულია</b> შეამოწმოს და თვითონ წყვეტს: 400, 404, 409</div>
+      <div class="reason" style="--a:#16a34a"><b class="k">✓</b>ჩვეულებრივი <code class="i">return</code> — არაფერი „ფრინავს“</div>
+    </div>
+  </div>
+  <div class="callout step mt" style="--a:var(--net)"><b>მოსალოდნელი</b> შეცდომა (ცარიელი სახელი) → <b>Result</b> · <b>მოულოდნელი</b> (ბაზა გაითიშა, ბაგი) → <b>exception</b></div>
+  <aside class="study">
+### exception თუ Result?
+
+**exception-ით:**
+
+```csharp
+if (durationWeeks is < 1 or > 52)
+    throw new ArgumentException("ხანგრძლივობა 1-დან 52 კვირამდეა");
+```
+
+სამი პრობლემა აქვს:
+
+- მეთოდის ხელმოწერა `Course Create(...)` **არ ამბობს**, რომ შეიძლება ჩავარდეს. ამას მხოლოდ კოდის წაკითხვით გაიგებ.
+- თუ handler-მა `try/catch` დაავიწყდა, კლიენტი **500**-ს მიიღებს („სერვერის შეცდომა“), თუმცა ბრალი მისია და სწორი პასუხი **400**-ია.
+- exception შეიქმნა **მოულოდნელი** სიტუაციებისთვის და შედარებით ძვირია. ცარიელი სახელი მოულოდნელი არ არის: მომხმარებლები ამას ყოველდღე აკეთებენ.
+
+**Result-ით:**
+
+```csharp
+if (durationWeeks is < 1 or > 52)
+    return Result<Course>.Failure(CourseErrors.InvalidDuration);
+```
+
+- ხელმოწერა `Result<Course> Create(...)` თვითონ ამბობს: „შეიძლება კურსი მოგცე, შეიძლება შეცდომა“.
+- handler-ი შედეგს ამოწმებს და **თვითონ წყვეტს**, რა უპასუხოს: 400, 404 თუ 409.
+- ჩვეულებრივი `return`-ია, არაფერი „ფრინავს“.
+
+**წესი:** მოსალოდნელი, ბიზნესის შეცდომა → **Result**. მოულოდნელი (ბაზა გაითიშა, კოდში ბაგი) → **exception**.
+
+```terms
+Result pattern — მეთოდი აბრუნებს ან მნიშვნელობას (წარმატება), ან შეცდომას (Error), exception-ის სროლის ნაცვლად
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · Result">
+  <div class="kicker">როგორ მიედინება</div>
+  <h2>ორი <span class="grad">ლიანდაგი</span></h2>
+  <div class="rail step" style="margin-top:18px">
+    <span class="lbl" style="color:#166534">✅ წარმატება</span>
+    <div class="st ok">Course.Create</div><div class="st ok">R1 · ბაზა</div><div class="st ok">შენახვა → 201</div>
+    <span></span><div class="drop">↓</div><div class="drop">↓</div><div class="drop">↓</div>
+    <span class="lbl" style="color:#991b1b">❌ შეცდომა</span>
+    <div class="st bad">400 · 60 კვირა</div><div class="st bad">409 · სახელი დაკავებულია</div><div class="st bad" style="visibility:hidden"></div>
+  </div>
+  <div class="grid2 mt" style="grid-template-columns:1fr 1fr;gap:24px">
+    <div class="callout step" style="--a:#16a34a;font-size:18px">ყოველი ნაბიჯი გადადის შემდეგზე <b>მხოლოდ წარმატებისას</b></div>
+    <div class="callout step" style="--a:var(--red);font-size:18px">პირველივე შეცდომა <b>გადაჰყავს</b> ქვედა ლიანდაგზე — და პასუხი მზადაა</div>
+  </div>
+  <aside class="study">
+### ორი ლიანდაგი
+
+Result-ს ხშირად „რკინიგზას“ ადარებენ (Railway-Oriented Programming). გვაქვს ორი ლიანდაგი:
+
+- **ზედა, წარმატების:** `Course.Create` → R1-ის შემოწმება ბაზაში → შენახვა → **201**;
+- **ქვედა, შეცდომის:** თუ რომელიმე ნაბიჯი ჩავარდა, მატარებელი ქვედა ლიანდაგზე გადადის და დანარჩენ ნაბიჯებს აღარ გადის. კლიენტი იღებს ზუსტად იმ შეცდომას, რომელიც მოხდა: **400** ან **409**.
+
+handler-ში ეს უბრალო `if (result.IsFailure) return ...;`-ებით იწერება, ზედიზედ.
+  </aside>
+</section>
+<section class="slide" data-section="2 · Result">
+  <div class="kicker">კოდი</div>
+  <h2><span class="c-net">Result</span>, <span class="c-net">Result&lt;T&gt;</span> და <span class="c-net">Error</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:26px;align-items:start">
+    <code-block id="rs" lang="csharp" cls="xs" title="Domain/Common/Result.cs">
+public record Error(string Code, string Message)
+{
+    public static readonly Error None = new("", "");
+}
+
+public class Result
+{
+    public bool IsSuccess { get; }
+    public bool IsFailure => !IsSuccess;
+    public Error Error { get; }
+
+    protected Result(bool isSuccess, Error error)
+    {
+        IsSuccess = isSuccess;
+        Error = error;
+    }
+
+    public static Result Success() => new(true, Error.None);
+    public static Result Failure(Error error) => new(false, error);
+}
+
+public class Result<T> : Result
+{
+    private readonly T? _value;
+
+    private Result(T? value, bool isSuccess, Error error) : base(isSuccess, error)
+    {
+        _value = value;
+    }
+
+    public T Value => IsSuccess
+        ? _value!
+        : throw new InvalidOperationException("შეცდომას მნიშვნელობა არ აქვს");
+
+    public static Result<T> Success(T value) => new(value, true, Error.None);
+    public static new Result<T> Failure(Error error) => new(default, false, error);
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="rs" data-lines="1-4"></i>
+      <div class="reason step" data-with style="--a:var(--net)"><b class="k">Error</b><span><b>Code</b> — პროგრამისთვის (<code class="i">Course.TitleRequired</code>) · <b>Message</b> — ადამიანისთვის</span></div>
+      <i class="codestep" data-for="rs" data-lines="6-20"></i>
+      <div class="reason step" data-with style="--a:var(--net)"><b class="k">Result</b><span>მნიშვნელობის გარეშე — <code class="i">Update</code>-ისთვის</span></div>
+      <i class="codestep" data-for="rs" data-lines="22-36"></i>
+      <div class="reason step" data-with style="--a:var(--net)"><b class="k">Result&lt;T&gt;</b><span>მნიშვნელობით — <code class="i">Create</code>-ისთვის</span></div>
+      <i class="codestep" data-for="rs" data-lines="31-33"></i>
+      <div class="callout step" data-with style="--a:var(--red);font-size:17px">შეცდომის <code class="i">Value</code> წაკითხვა = <b>ბაგი</b> → exception</div>
+      <div class="callout step" style="--a:var(--muted);font-size:17px">package არ გვჭირდება — <b>35 ხაზი</b>, ყველა ჩანს</div>
+    </div>
+  </div>
+  <aside class="study">
+### Result, Result&lt;T&gt; და Error
+
+ეს ერთი ფაილია, `Domain/Common/Result.cs`. package არ გვჭირდება: 35 ხაზია და ყველა ხაზი ჩანს.
+
+```csharp Domain/Common/Result.cs
+namespace Lms.Api.Domain.Common;
+
+public record Error(string Code, string Message)
+{
+    public static readonly Error None = new("", "");
+}
+
+public class Result
+{
+    public bool IsSuccess { get; }
+    public bool IsFailure => !IsSuccess;
+    public Error Error { get; }
+
+    protected Result(bool isSuccess, Error error)
+    {
+        IsSuccess = isSuccess;
+        Error = error;
+    }
+
+    public static Result Success() => new(true, Error.None);
+    public static Result Failure(Error error) => new(false, error);
+}
+
+public class Result<T> : Result
+{
+    private readonly T? _value;
+
+    private Result(T? value, bool isSuccess, Error error) : base(isSuccess, error)
+    {
+        _value = value;
+    }
+
+    public T Value => IsSuccess
+        ? _value!
+        : throw new InvalidOperationException("შეცდომას მნიშვნელობა არ აქვს");
+
+    public static Result<T> Success(T value) => new(value, true, Error.None);
+    public static new Result<T> Failure(Error error) => new(default, false, error);
+}
+```
+
+- **`Error`** ორი ველისგან შედგება: **Code** პროგრამისთვისაა (მაგ. frontend-ი `Course.TitleRequired`-ზე სწორ ველს გაწითლებს), **Message** ადამიანისთვის. `Error.None` წარმატების შემთხვევაში დგას, რომ `Error` არასოდეს იყოს `null`.
+- **`Result`** მნიშვნელობის გარეშეა: მაგალითად `Update`, რომელსაც დასაბრუნებელი არაფერი აქვს, მხოლოდ „გამოვიდა / არ გამოვიდა“.
+- **`Result<T>`** მნიშვნელობითაა: `Create` აბრუნებს `Result<Course>`-ს.
+- constructor-ები დახურულია: ობიექტს მხოლოდ `Success` ან `Failure` ქმნის, ამიტომ „წარმატება შეცდომით“ ვერ შეიქმნება.
+- შეცდომის `Value`-ს წაკითხვა exception-ს ისვრის. ეს მოულოდნელი სიტუაციაა: კოდში ბაგია, რადგან `IsFailure` არ შეამოწმე.
+
+```note
+`new` სიტყვა `Failure`-ზე იმიტომ წერია, რომ მემკვიდრე კლასში იგივე სახელის მეთოდს ვქმნით, ოღონდ სხვა დასაბრუნებელი ტიპით (`Result<T>`). კომპილერს ვეუბნებით: „ვიცი, რომ მშობლის მეთოდს ვფარავ“.
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · Result">
+  <div class="kicker">Course + Result</div>
+  <h2>წესი <span class="grad">ერთ ადგილას</span></h2>
+  <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:26px;align-items:start">
+    <code-block id="cr" lang="csharp" cls="xs" title="Domain/Courses/Course.cs">
+public static Result<Course> Create(string title, string? description, int durationWeeks)
+{
+    var check = Validate(title, durationWeeks);
+    if (check.IsFailure)
+        return Result<Course>.Failure(check.Error);
+
+    var course = new Course
+    {
+        Id = Guid.CreateVersion7(),
+        Title = title.Trim(),
+        Description = description?.Trim(),
+        DurationWeeks = durationWeeks,
+        CreatedAt = DateTime.UtcNow
+    };
+    return Result<Course>.Success(course);
+}
+
+public Result Update(string title, string? description, int durationWeeks)
+{
+    var check = Validate(title, durationWeeks);
+    if (check.IsFailure)
+        return check;
+
+    Title = title.Trim();
+    Description = description?.Trim();
+    DurationWeeks = durationWeeks;
+    return Result.Success();
+}
+
+private static Result Validate(string title, int durationWeeks)
+{
+    if (string.IsNullOrWhiteSpace(title))
+        return Result.Failure(CourseErrors.TitleRequired);
+    if (durationWeeks is < MinWeeks or > MaxWeeks)
+        return Result.Failure(CourseErrors.InvalidDuration);
+    return Result.Success();
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="cr" data-lines="30-37"></i>
+      <div class="reason step" data-with style="--a:var(--core)"><b class="k">1</b><span>წესი <b>ერთხელ</b> — <code class="i">Validate</code></span></div>
+      <i class="codestep" data-for="cr" data-lines="1-16"></i>
+      <div class="reason step" data-with style="--a:var(--core)"><b class="k">2</b><span><code class="i">Create</code> — შეამოწმა, მერე შექმნა · <code class="i">Guid.CreateVersion7()</code></span></div>
+      <i class="codestep" data-for="cr" data-lines="18-28"></i>
+      <div class="reason step" data-with style="--a:var(--core)"><b class="k">3</b><span><code class="i">Update</code> — იგივე წესი, <b>ერთი ხაზი</b></span></div>
+      <code-block lang="csharp" cls="xs step" title="Domain/Courses/CourseErrors.cs">
+public static class CourseErrors
+{
+    public static readonly Error TitleRequired = new(
+        "Course.TitleRequired", "კურსის სახელი სავალდებულოა");
+    public static readonly Error InvalidDuration = new(
+        "Course.InvalidDuration", "ხანგრძლივობა 1-დან 52 კვირამდეა");
+    public static readonly Error TitleTaken = new(
+        "Course.TitleTaken", "ამ სახელით კურსი უკვე არსებობს");
+}
+      </code-block>
+    </div>
+  </div>
+  <aside class="study">
+### Course + Result
+
+```csharp Domain/Courses/Course.cs
+using Lms.Api.Domain.Common;
+
+namespace Lms.Api.Domain.Courses;
+
+public class Course
+{
+    public const int MinWeeks = 1;
+    public const int MaxWeeks = 52;
+
+    public Guid Id { get; private set; }
+    public string Title { get; private set; } = string.Empty;
+    public string? Description { get; private set; }
+    public int DurationWeeks { get; private set; }
+    public DateTime CreatedAt { get; private set; }
+
+    private Course() { }   // EF Core-ისთვის
+
+    public static Result<Course> Create(string title, string? description, int durationWeeks)
+    {
+        var check = Validate(title, durationWeeks);
+        if (check.IsFailure)
+            return Result<Course>.Failure(check.Error);
+
+        var course = new Course
+        {
+            Id = Guid.CreateVersion7(),
+            Title = title.Trim(),
+            Description = description?.Trim(),
+            DurationWeeks = durationWeeks,
+            CreatedAt = DateTime.UtcNow
+        };
+        return Result<Course>.Success(course);
+    }
+
+    public Result Update(string title, string? description, int durationWeeks)
+    {
+        var check = Validate(title, durationWeeks);
+        if (check.IsFailure)
+            return check;
+
+        Title = title.Trim();
+        Description = description?.Trim();
+        DurationWeeks = durationWeeks;
+        return Result.Success();
+    }
+
+    private static Result Validate(string title, int durationWeeks)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            return Result.Failure(CourseErrors.TitleRequired);
+        if (durationWeeks is < MinWeeks or > MaxWeeks)
+            return Result.Failure(CourseErrors.InvalidDuration);
+        return Result.Success();
+    }
+}
+```
+
+```csharp Domain/Courses/CourseErrors.cs
+using Lms.Api.Domain.Common;
+
+namespace Lms.Api.Domain.Courses;
+
+public static class CourseErrors
+{
+    public static readonly Error TitleRequired = new(
+        "Course.TitleRequired", "კურსის სახელი სავალდებულოა");
+    public static readonly Error InvalidDuration = new(
+        "Course.InvalidDuration", "ხანგრძლივობა 1-დან 52 კვირამდეა");
+    public static readonly Error TitleTaken = new(
+        "Course.TitleTaken", "ამ სახელით კურსი უკვე არსებობს");
+}
+```
+
+- „1–52 კვირა“ ახლა **ერთ ადგილას** წერია, `Validate`-ში. `Create` და `Update` ორივე მას იძახებს.
+- 1 და 52 კონსტანტებად გავიტანეთ (`MinWeeks`, `MaxWeeks`): რიცხვს სახელი აქვს და ერთ ადგილას იცვლება.
+- **შეცდომები ერთ კლასშია**, `CourseErrors`. ასე ერთი და იგივე შეცდომა ყველგან ერთნაირი კოდით და ტექსტით ბრუნდება.
+- **Id ახლა entity თვითონ ქმნის**: `Guid.CreateVersion7()` (.NET 9+) ახალი სტანდარტის Guid-ია, რომელიც დროით ლაგდება და ბაზის ინდექსისთვის უკეთესია. კურსს Id შენახვამდეც აქვს.
+- object initializer (`new Course { Title = ... }`) კლასის შიგნით მუშაობს: `private set` მხოლოდ **გარედან** კრძალავს ჩაწერას.
+  </aside>
+</section>
+<section class="slide" data-section="2 · Result">
+  <div class="kicker">handler-ი ახლა</div>
+  <h2>handler <span class="grad">თხელდება</span>: შეამოწმე Result, უპასუხე</h2>
+  <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:26px;align-items:start">
+    <code-block id="hc" lang="csharp" cls="xs" title="Features/Courses/CreateCourse/CreateCourseHandler.cs">
+public async Task<IResult> HandleAsync(CreateCourseRequest request)
+{
+    var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
+    if (result.IsFailure)
+        return Results.BadRequest(result.Error);
+
+    var course = result.Value;
+    if (await _db.Courses.AnyAsync(c => c.Title == course.Title))
+        return Results.Conflict(CourseErrors.TitleTaken);
+
+    _db.Courses.Add(course);
+    await _db.SaveChangesAsync();
+    return Results.Created($"/api/courses/{course.Id}", course.ToResponse());
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="hc" data-lines="3-5"></i>
+      <div class="reason step" data-with style="--a:var(--core)"><b class="k">1</b><span>წესები — entity-ში · შეცდომა → <b>400</b></span></div>
+      <i class="codestep" data-for="hc" data-lines="7-9"></i>
+      <div class="reason step" data-with style="--a:var(--red)"><b class="k">2</b><span><b>R1</b> handler-ში რჩება → <b>409</b></span></div>
+      <div class="callout step" style="--a:var(--net);font-size:17px">R1-ს სხვა კურსები სჭირდება, ანუ <b>ბაზა</b>. entity მხოლოდ <b>საკუთარ</b> მდგომარეობას იცავს</div>
+      <code-block lang="json" cls="xs step" title="400 · პასუხი">
+{
+  "code": "Course.InvalidDuration",
+  "message": "ხანგრძლივობა 1-დან 52 კვირამდეა"
+}
+      </code-block>
+    </div>
+  </div>
+  <aside class="study">
+### handler-ი თხელდება
+
+```csharp Features/Courses/CreateCourse/CreateCourseHandler.cs
+public async Task<IResult> HandleAsync(CreateCourseRequest request)
+{
+    var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
+    if (result.IsFailure)
+        return Results.BadRequest(result.Error);
+
+    var course = result.Value;
+    if (await _db.Courses.AnyAsync(c => c.Title == course.Title))
+        return Results.Conflict(CourseErrors.TitleTaken);
+
+    _db.Courses.Add(course);
+    await _db.SaveChangesAsync();
+    return Results.Created($"/api/courses/{course.Id}", course.ToResponse());
+}
+```
+
+handler-ში აღარც `IsNullOrWhiteSpace`-ია და აღარც „1–52“. ის ორ რამეს აკეთებს: **ეკითხება entity-ს** და **პასუხს HTTP-ად თარგმნის**.
+
+- **წესები entity-შია.** `Create` ჩავარდა → **400** და კლიენტი იღებს `Error`-ს: `code` და `message`.
+- **R1 handler-ში რჩება.** „სახელი უნიკალურია“ შესამოწმებლად **სხვა კურსები** სჭირდება, ანუ ბაზა. entity მხოლოდ **საკუთარ** მდგომარეობას იცავს და ბაზაზე არაფერი იცის. ეს მნიშვნელოვანი წესია: entity არ იძახებს DataContext-ს.
+- R1-ის შემოწმება `Create`-ის **შემდეგ** მოდის: ასე `course.Title` უკვე გასუფთავებულია (`Trim`).
+
+```csharp Features/Courses/UpdateCourse/UpdateCourseHandler.cs
+public async Task<IResult> HandleAsync(Guid id, UpdateCourseRequest request)
+{
+    var course = await _db.Courses.FindAsync(id);
+    if (course is null)
+        return Results.NotFound();
+
+    var result = course.Update(request.Title, request.Description, request.DurationWeeks);
+    if (result.IsFailure)
+        return Results.BadRequest(result.Error);
+
+    if (await _db.Courses.AnyAsync(c => c.Title == course.Title && c.Id != id))
+        return Results.Conflict(CourseErrors.TitleTaken);
+
+    await _db.SaveChangesAsync();
+    return Results.NoContent();
+}
+```
+
+```tip
+ყოველ handler-ში `if (result.IsFailure) return Results.BadRequest(...)` ცოტა მეორდება. ეს შეგნებულად ასეა: ჯერ ხელით უნდა ნახოთ, როგორ ითარგმნება Result HTTP-ად. შემდეგ ლექციაზე ამას ერთ ადგილას გადავიტანთ.
+```
+  </aside>
+</section>
+<section class="slide" data-section="საშინაოსთვის">
+  <div class="kicker">გაჭედე?</div>
+  <h2>ხშირი შეცდომები</h2>
+  <table class="t" style="font-size:16px">
+    <tr><th style="width:40%">რას ხედავ</th><th style="width:28%">მიზეზი</th><th>გამოსწორება</th></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">'Course.Course()' is inaccessible due to its protection level</td><td>სადმე ისევ <code class="i">new Course { … }</code> წერია (მაგ. Mapper-ის ToEntity)</td><td><code class="i">Course.Create(...)</code> · ToEntity წაშალე</td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">The property or indexer 'Title' cannot be used… the set accessor is inaccessible</td><td>handler-ი თვისებას პირდაპირ ცვლის</td><td><code class="i">course.Update(...)</code></td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">The type or namespace name 'Entities' does not exist</td><td><code class="i">Course</code> <code class="i">Domain/Courses</code>-ში გადავიდა</td><td><code class="i">using Lms.Api.Domain.Courses;</code></td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">InvalidOperationException: შეცდომას მნიშვნელობა არ აქვს</td><td><code class="i">.Value</code> წაიკითხე <code class="i">IsFailure</code>-ის შემოწმებამდე</td><td>ჯერ <code class="i">if (result.IsFailure) return …</code></td></tr>
+  </table>
+  <aside class="study">
+### ხშირი შეცდომები
+
+| რას ხედავ | მიზეზი და გამოსწორება |
+|---|---|
+| `'Course.Course()' is inaccessible due to its protection level` | სადმე ისევ `new Course { ... }` წერია, ხშირად Mapper-ის `ToEntity`-ში → `Course.Create(...)`, `ToEntity` წაშალე |
+| `The property or indexer 'Title' cannot be used in this context because the set accessor is inaccessible` | handler-ი თვისებას პირდაპირ ცვლის → `course.Update(...)` |
+| `The type or namespace name 'Entities' does not exist` | `Course` `Domain/Courses`-ში გადავიდა → `using Lms.Api.Domain.Courses;` |
+| `InvalidOperationException: შეცდომას მნიშვნელობა არ აქვს` | `.Value` წაიკითხე `IsFailure`-ის შემოწმებამდე → ჯერ `if (result.IsFailure) return ...;` |
+
+```prompt Rich entity — შეამოწმე ჩემი კოდი
+ვსწავლობ ASP.NET Core Web API-ს (.NET 10) და DDD-ს. ჩემი entity rich-ად გადავაკეთე: private set, private constructor, static Create, Update მეთოდი, შეცდომა Result-ით (Result / Result<T> / Error(Code, Message)), exception-ის გარეშე. entity Domain/ საქაღალდეშია. handler entity-ს ეკითხება და Result-ის მიხედვით აბრუნებს 400 / 404 / 409-ს.
+აი ჩემი კოდი: [ჩასვი entity, Errors კლასი და handler]
+შეამოწმე: შეიძლება თუ არა entity-ის გარედან არასწორ მდგომარეობაში ჩაგდება? რომელი წესი უნდა იყოს entity-ში და რომელი handler-ში (ბაზის საჭიროებით)? მზა კოდი ნუ დამიწერე, მიმითითე და ამიხსენი რატომ. ქართულად.
+```
+  </aside>
+</section>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker in" style="color:var(--core)">დღეს</div>
+  <h2 class="in" style="--d:.1s">წესი ცხოვრობს <span class="grad">იქ, სადაც მონაცემი</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.05fr;gap:36px;align-items:start">
+    <div class="col" style="gap:16px">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><b>Rich entity</b> — private set · Create · Update</li><li>მოსალოდნელი შეცდომა → <b>Result</b> · მოულოდნელი → exception</li><li>entity — საკუთარი წესები · <b>ბაზის</b> წესი (R1) — handler</li><li><code class="i">Domain/</code> — ბიზნესი, HTTP-ის და ბაზის გარეშე</li></ul></div>
+    </div>
+    <div class="col step" data-with style="gap:12px">
+      <div class="flowrow">
+        <div class="fbox" style="--a:var(--core)"><div class="l">Course.Create</div><div class="s">წესები</div></div><span class="farrow">→</span>
+        <div class="fbox" style="--a:#0d9488"><div class="l">handler</div><div class="s">R1 · ბაზა</div></div><span class="farrow">→</span>
+        <div class="fbox" style="--a:var(--net)"><div class="l">HTTP</div><div class="s">400 · 409 · 201</div></div>
+      </div>
+      <div class="problem" style="font-size:17px">ჯერ კიდევ: სტატუსს <b>ყოველი</b> handler ხელით ირჩევს — შემდეგი ლექციის თემა</div>
+      <div class="card accent" style="--a:var(--pink)"><h3><span class="ico">🏠</span>საშინაოზე</h3><p class="small"><b>შენი სფერო</b> — კატალოგი rich entity-ად, <code class="i">Domain/</code> და <code class="i">Result</code></p></div>
+    </div>
+  </div>
+  <aside class="study">
+## შეჯამება · წესი ცხოვრობს იქ, სადაც მონაცემი
+
+1. **ანემიური entity** მხოლოდ მონაცემებია: ნებისმიერ კოდს შეუძლია მისი არასწორ მდგომარეობაში ჩაგდება.
+2. **Rich entity** თავის წესებს თვითონ იცავს: `private set`, `private` constructor, შექმნა `Create`-ით, ცვლილება მეთოდებით (`Update`).
+3. **`Domain/`** ბიზნესის საქაღალდეა: aggregate-ზე დაყოფილი (`Domain/Courses`), საერთო კი `Domain/Common`-შია. HTTP-ს და ბაზას არ იცნობს.
+4. **Result pattern:** მოსალოდნელი ბიზნეს-შეცდომა ბრუნდება `Result`-ით (`Error`: Code + Message), exception-ის გარეშე. exception მოულოდნელისთვისაა.
+5. **entity მხოლოდ საკუთარ მდგომარეობას იცავს.** წესები, რომლებსაც ბაზა სჭირდება (R1: სახელი უნიკალურია, „კურსი არსებობს“), handler-ში რჩება.
+6. handler ჯერ სტატუსს **ხელით** ირჩევს: 400, 404, 409. შემდეგ ლექციაზე ვნახავთ, რატომ არის ეს პრობლემა და როგორ გადავიტანთ მას ერთ ადგილას.
+  </aside>
+</section>
+<lecture-homework/>

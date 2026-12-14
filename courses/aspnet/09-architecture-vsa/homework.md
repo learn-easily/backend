@@ -5,13 +5,12 @@
 ## მოთხოვნები
 
 - **კატალოგი**: ხუთივე slice (Create · GetAll · GetById · Update · Delete), `Features/<კატალოგი>/`
-- **ორი როლის ადამიანები**: ხუთ-ხუთი slice, თავ-თავის საქაღალდეში · R2 handler-ში
-- თითო საქაღალდეს თავისი `…Endpoints.cs`: handler-ების რეგისტრაცია + `MapGroup`
+- `…Endpoints.cs`: handler-ების რეგისტრაცია + `MapGroup`
 - `Controllers`, `AddControllers()`, `MapControllers()` და Swashbuckle **აღარ არის**; მხოლოდ Scalar
 
 ## ✓ მზადაა, როცა
 
-`/scalar`-ში სამი ჯგუფია, 15 endpoint, და ყოველი პასუხი იგივეა, რაც Controller-ებით იყო
+`/scalar`-ში კატალოგის ჯგუფია, 5 endpoint, და ყოველი პასუხი იგივეა, რაც Controller-ებით იყო
 
 ## ⭐ ბონუსი
 
@@ -20,109 +19,95 @@
 
 ## ამოხსნა
 
-ლექტორის LMS-ში (ნიმუში): სტუდენტების slice-ები. შენს სფეროში იგივე ფორმა იქნება, შენი სახელებით.
+ლექტორის LMS-ში (ნიმუში): `UpdateCourse` slice და რეგისტრაცია. შენს სფეროში იგივე ფორმა იქნება, შენი სახელებით.
 
-```csharp Features/Students/CreateStudent/CreateStudentEndpoint.cs !
-public static class CreateStudentEndpoint
-{
-    public static void Map(IEndpointRouteBuilder app)
-    {
-        app.MapPost("/", async (CreateStudentRequest request, CreateStudentHandler handler) =>
-            await handler.HandleAsync(request));
-    }
-}
+```csharp Features/Courses/UpdateCourse/UpdateCourseHandler.cs
+using Lms.Api.Data;
+using Microsoft.EntityFrameworkCore;
 
-// StudentEndpoints.cs
-var group = app.MapGroup("/api/students").WithTags("Students");
-CreateStudentEndpoint.Map(group);
-// … დანარჩენი ოთხი slice
-```
+namespace Lms.Api.Features.Courses.UpdateCourse;
 
-```csharp Features/Students/CreateStudent/CreateStudentHandler.cs
-public class CreateStudentHandler
+public class UpdateCourseHandler
 {
     private readonly DataContext _db;
 
-    public CreateStudentHandler(DataContext db)
+    public UpdateCourseHandler(DataContext db)
     {
         _db = db;
     }
 
-    public async Task<IResult> HandleAsync(CreateStudentRequest request)
+    public async Task<IResult> HandleAsync(Guid id, UpdateCourseRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.FirstName) ||
-            string.IsNullOrWhiteSpace(request.LastName) ||
-            string.IsNullOrWhiteSpace(request.Email))
-            return Results.BadRequest("სახელი, გვარი და Email სავალდებულოა");
+        if (string.IsNullOrWhiteSpace(request.Title))
+            return Results.BadRequest("კურსის სახელი სავალდებულოა");
+        if (request.DurationWeeks is < 1 or > 52)
+            return Results.BadRequest("ხანგრძლივობა 1-დან 52 კვირამდეა");
 
-        var email = request.Email.Trim().ToLowerInvariant();
-        if (await _db.Students.AnyAsync(s => s.Email == email))
-            return Results.Conflict("ამ Email-ით სტუდენტი უკვე არსებობს");
+        var course = await _db.Courses.FindAsync(id);
+        if (course is null) return Results.NotFound();
 
-        var student = new Student
-        {
-            FirstName = request.FirstName.Trim(),
-            LastName = request.LastName.Trim(),
-            Email = email,
-            CreatedAt = DateTime.UtcNow
-        };
-        _db.Students.Add(student);
+        var title = request.Title.Trim();
+        if (await _db.Courses.AnyAsync(c => c.Title == title && c.Id != id))
+            return Results.Conflict($"კურსი „{title}“ უკვე არსებობს");
+
+        course.Title = title;
+        course.Description = request.Description;
+        course.DurationWeeks = request.DurationWeeks;
         await _db.SaveChangesAsync();
-        return Results.Created($"/api/students/{student.Id}", student.ToResponse());
+        return Results.NoContent();
     }
 }
 ```
 
-```csharp Features/Students/StudentEndpoints.cs
-public static class StudentEndpoints
-{
-    public static void AddStudentHandlers(this IServiceCollection services)
-    {
-        services.AddScoped<CreateStudentHandler>();
-        services.AddScoped<GetStudentsHandler>();
-        services.AddScoped<GetStudentByIdHandler>();
-        services.AddScoped<UpdateStudentHandler>();
-        services.AddScoped<DeleteStudentHandler>();
-    }
+```csharp Features/Courses/UpdateCourse/UpdateCourseEndpoint.cs !
+namespace Lms.Api.Features.Courses.UpdateCourse;
 
-    public static void MapStudentEndpoints(this IEndpointRouteBuilder app)
+public static class UpdateCourseEndpoint
+{
+    public static void Map(IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/students").WithTags("Students");
-        CreateStudentEndpoint.Map(group);
-        GetStudentsEndpoint.Map(group);
-        GetStudentByIdEndpoint.Map(group);
-        UpdateStudentEndpoint.Map(group);
-        DeleteStudentEndpoint.Map(group);
+        app.MapPut("/{id:guid}", async (Guid id, UpdateCourseRequest request, UpdateCourseHandler handler) =>
+            await handler.HandleAsync(id, request));
     }
 }
 ```
 
-```csharp Program.cs
-var builder = WebApplication.CreateBuilder(args);
+```csharp Features/Courses/CourseEndpoints.cs
+using Lms.Api.Features.Courses.CreateCourse;
+using Lms.Api.Features.Courses.GetCourses;
+using Lms.Api.Features.Courses.GetCourseById;
+using Lms.Api.Features.Courses.UpdateCourse;
+using Lms.Api.Features.Courses.DeleteCourse;
 
-builder.Services.AddOpenApi();
-builder.Services.AddDbContext<DataContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
-builder.Services.AddCourseHandlers();
-builder.Services.AddStudentHandlers();
+namespace Lms.Api.Features.Courses;
 
-var app = builder.Build();
-
-if (app.Environment.IsDevelopment())
+public static class CourseEndpoints
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
-}
+    public static void AddCourseHandlers(this IServiceCollection services)
+    {
+        services.AddScoped<CreateCourseHandler>();
+        services.AddScoped<GetCoursesHandler>();
+        services.AddScoped<GetCourseByIdHandler>();
+        services.AddScoped<UpdateCourseHandler>();
+        services.AddScoped<DeleteCourseHandler>();
+    }
 
-app.UseHttpsRedirection();
-app.MapCourseEndpoints();
-app.MapStudentEndpoints();
-app.Run();
+    public static void MapCourseEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/courses").WithTags("Courses");
+
+        CreateCourseEndpoint.Map(group);
+        GetCoursesEndpoint.Map(group);
+        GetCourseByIdEndpoint.Map(group);
+        UpdateCourseEndpoint.Map(group);
+        DeleteCourseEndpoint.Map(group);
+    }
+}
 ```
 
 ```check
-? Student-ის `ToEntity` Mapper-ში აღარ არის. რატომ?
-= მას მხოლოდ ერთი slice იყენებს (CreateStudent), ამიტომ handler-ში დევს. საერთო რჩება მხოლოდ `ToResponse`: მას ხუთივე slice იყენებს
+? კურსის `ToEntity` Mapper-ში აღარ არის. რატომ?
+= მას მხოლოდ ერთი slice იყენებს (CreateCourse), ამიტომ handler-ში დევს. საერთო რჩება მხოლოდ `ToResponse`: მას ოთხი slice იყენებს
 ? Create-ისა და Update-ის შემოწმებები ისევ მეორდება. VSA-მ ეს რატომ ვერ მოაგვარა?
-= VSA ფაილებს აწყობს feature-ის მიხედვით, წესების ადგილს კი არ ცვლის. წესები, რომლებიც ბიზნესის ცნებას (სტუდენტს, Email-ს) ეკუთვნის, ცალკე თემაა და შემდეგ ლექციებში მოგვარდება
+= VSA ფაილებს აწყობს feature-ის მიხედვით, წესების ადგილს კი არ ცვლის. წესები, რომლებიც ბიზნესის ცნებას (კურსს) ეკუთვნის, ცალკე თემაა: შემდეგ ლექციაზე ისინი entity-ში გადავა
 ```

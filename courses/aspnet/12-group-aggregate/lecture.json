@@ -1,0 +1,54 @@
+{
+  "title": "Aggregate: ჯგუფი და ჩარიცხვა",
+  "repo": "aspnet-api-12-group-aggregate",
+  "why": "კურსები და მომხმარებლები გვაქვს. შემდეგი story-ები: მენეჯერი ხსნის ჯგუფს ლექტორით და რიცხავს მასში სტუდენტებს. R3 (ადგილი, ერთხელ, მხოლოდ დაწყებამდე) ერთ ჩარიცხვას კი არა, მთელ ჯგუფს ეხება. თუ ამ წესს handler-ში დავწერთ, ხვალინდელი slice მას გვერდს აუვლის. დღეს ვისწავლით, როგორ ხდება ჯგუფი ერთადერთი კარი, რომლითაც ჩარიცხვა იცვლება: Aggregate და Aggregate Root.",
+  "outcomes": [
+    "`Group` — rich entity თავიდანვე, კურსს და ლექტორს Id-ით იცნობს; ლექტორი = `User` როლით",
+    "Aggregate და Aggregate Root: შვილი მხოლოდ root-ის მეთოდით (`group.Enroll`), `DbSet` არ აქვს",
+    "რომელი შემოწმება root-ში (R3) და რომელი handler-ში (არსებობს? როლი?)",
+    "aggregate-ის საზღვარი ბაზაში: შიგნით Cascade, გარეთ Restrict + 409"
+  ],
+  "demo": {
+    "title": "ჯგუფი, რომელიც თავის ადგილებს იცავს",
+    "run": "Scalar · /api/groups",
+    "lines": [
+      "$ POST /api/groups  { \"courseId\": \"…\", \"lecturerId\": \"…\", \"name\": \"ASP-1\", \"startDate\": \"2027-02-01\", \"capacity\": 2 }",
+      "201 Created",
+      "",
+      "$ POST /api/groups/{id}/enrollments  { \"studentId\": \"ნინო\" }   → 204",
+      "$ POST /api/groups/{id}/enrollments  { \"studentId\": \"ნინო\" }   → 409 Group.AlreadyEnrolled",
+      "$ POST /api/groups/{id}/enrollments  { \"studentId\": \"გიორგი\" } → 204",
+      "$ POST /api/groups/{id}/enrollments  { \"studentId\": \"ანა\" }    → 409 Group.Full",
+      "",
+      "$ DELETE /api/courses/{courseId}",
+      "409 Conflict  { \"code\": \"Course.HasGroups\", … }"
+    ],
+    "new": [
+      "`Domain/Groups`: `Group` (root) + `Enrollment`",
+      "`group.Enroll(...)` — R3 ერთ ადგილას",
+      "Cascade / Restrict"
+    ]
+  },
+  "review": [
+    {
+      "q": "რა არის Aggregate და Aggregate Root?",
+      "a": "ობიექტები, რომლებიც ერთად იცვლება და ერთ წესს ემორჩილება (`Group` + მისი `Enrollment`-ები) · root ერთადერთი კარია: გარედან მხოლოდ მას მივმართავთ"
+    },
+    {
+      "q": "რატომ არ აქვს `Enrollment`-ს `DbSet`?",
+      "a": "რომ ჩარიცხვა `group.Enroll`-ის გვერდის ავლით ვერ დაემატოს · ასე R3 ერთ ადგილასაა და ახალი slice მას ვერ აუვლის გვერდს"
+    },
+    {
+      "q": "რატომ არის `Include(g => g.Enrollments)` აუცილებელი ჩარიცხვისას?",
+      "a": "aggregate მთლიანად უნდა ჩაიტვირთოს · მის გარეშე სია ცარიელია და `Enroll` ჩათვლის, რომ ადგილი არის და სტუდენტი ჯერ არ ჩარიცხულა"
+    },
+    {
+      "q": "რომელი შემოწმება არის `Group`-ში და რომელი handler-ში?",
+      "a": "`Group`-ში — R3 (ადგილი, ერთხელ, დაწყებამდე) და ჯგუფის საკუთარი წესები · handler-ში — ბაზის კითხვები: კურსი არსებობს? მომხმარებელი არსებობს და ლექტორი / სტუდენტია?"
+    },
+    {
+      "q": "ჯგუფი ↔ ჩარიცხვა Cascade, ჯგუფი ↔ კურსი Restrict. რატომ?",
+      "a": "ჩარიცხვა ჯგუფის ნაწილია: ჯგუფთან ერთად იშლება · კურსი სხვა aggregate-ია: მისმა წაშლამ ჯგუფები ჩუმად არ უნდა წაშალოს · Restrict-ზე handler წინასწარ ამოწმებს და 409-ს აბრუნებს, 500-ის ნაცვლად"
+    }
+  ]
+}

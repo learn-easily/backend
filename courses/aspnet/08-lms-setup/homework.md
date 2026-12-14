@@ -1,59 +1,53 @@
-# შენი სფერო: პროექტი, კატალოგი და ადამიანები
+# შენი სფერო: პროექტი და კატალოგი
 
-საშინაო · HW-08 · შენი სფერო · backlog №1–2
+საშინაო · HW-08 · შენი სფერო · backlog №1
 
 ## მოთხოვნები
 
 - პროექტი **`<სფერო>.Api`** (მაგ. `FitHub.Api`): Controllers, DataContext, PostgreSQL, მიგრაციები. სახელები [სფეროს ცხრილიდან](../07-lms-discovery/materials/domains.html)
 - **კატალოგი** (შენი „კურსი“): სრული CRUD · **R1** სახელი უნიკალურია → **409** · ცარიელი ან არასწორი → **400**
-- **ორი როლის ადამიანები** (შენი „სტუდენტი“ და „ლექტორი“): FirstName, LastName, Email · **R2** → **409** · სრული CRUD
 - ყველგან async, DTO + Mapper, `Guid` Id
 
 ## ✓ მზადაა, როცა
 
-Swagger-ში იგივე სახელით მეორე კატალოგის ჩანაწერი და იგივე Email-ით მეორე ადამიანი **409**-ს აბრუნებს, Update-ისას საკუთარი სახელის ან Email-ის შენარჩუნება კი 409-ს **არ** აბრუნებს
+Swagger-ში იგივე სახელით მეორე კატალოგის ჩანაწერი **409**-ს აბრუნებს, ცარიელი სახელი ან არასწორი რიცხვი **400**-ს, Update-ისას საკუთარი სახელის შენარჩუნება კი 409-ს **არ** აბრუნებს
 
 ## ⭐ ბონუსი
 
-- Email შენახვამდე გაასუფთავე: `Trim()` + `ToLowerInvariant()`
-- R2 ზუსტად წაიკითხე: „ერთ email-ზე **ერთი ადამიანი**“. შეიძლება თუ არა ორი სხვადასხვა როლის ადამიანს ერთი email ჰქონდეს? რა უნდა შეამოწმო?
+- სახელი შენახვამდე გაასუფთავე (`Trim()`), რომ `" Yoga "` და `"Yoga"` ორ სხვადასხვა ჩანაწერად არ ჩაითვალოს
+- `GET` სიაში ახალი ჩანაწერები ზემოთ გამოიტანე (`OrderByDescending(x => x.CreatedAt)`)
 
 ## ამოხსნა
 
-ლექტორის LMS-ში (ნიმუში): სტუდენტის შექმნა. შენს სფეროში იგივე ფორმა იქნება, შენი სახელებით.
+ლექტორის LMS-ში (ნიმუში): კურსის შეცვლა. შენს სფეროში იგივე ფორმა იქნება, შენი სახელებით.
 
-```csharp Controllers/StudentsController.cs · Create !
-[HttpPost]
-public async Task<IActionResult> Create(CreateStudentRequest request)
+```csharp Controllers/CoursesController.cs · Update !
+[HttpPut("{id:guid}")]
+public async Task<IActionResult> Update(Guid id, UpdateCourseRequest request)
 {
-    if (string.IsNullOrWhiteSpace(request.FirstName) ||
-        string.IsNullOrWhiteSpace(request.LastName) ||
-        string.IsNullOrWhiteSpace(request.Email))
-        return BadRequest("სახელი, გვარი და Email სავალდებულოა");
+    if (string.IsNullOrWhiteSpace(request.Title))
+        return BadRequest("კურსის სახელი სავალდებულოა");
+    if (request.DurationWeeks is < 1 or > 52)
+        return BadRequest("ხანგრძლივობა 1-დან 52 კვირამდეა");
 
-    var email = request.Email.Trim().ToLowerInvariant();
-    if (await _db.Students.AnyAsync(s => s.Email == email))
-        return Conflict("ამ Email-ით სტუდენტი უკვე არსებობს");
+    var course = await _db.Courses.FindAsync(id);
+    if (course is null) return NotFound();
 
-    var student = request.ToEntity(email);
-    _db.Students.Add(student);
+    var title = request.Title.Trim();
+    if (await _db.Courses.AnyAsync(c => c.Title == title && c.Id != id))
+        return Conflict($"კურსი „{title}“ უკვე არსებობს");
+
+    course.Title = title;
+    course.Description = request.Description;
+    course.DurationWeeks = request.DurationWeeks;
     await _db.SaveChangesAsync();
-    return CreatedAtAction(nameof(GetById),
-        new { id = student.Id }, student.ToResponse());
+    return NoContent();
 }
 ```
 
-```csharp Data/DataContext.cs · OnModelCreating
-modelBuilder.Entity<Student>(student =>
-{
-    student.Property(s => s.Email).HasMaxLength(200);
-    student.HasIndex(s => s.Email).IsUnique();
-});
-```
-
 ```check
-? Update-ში Email-ის შემოწმება როგორ გამოიყურება?
-= `await _db.Students.AnyAsync(s => s.Email == email && s.Id != id)`: ვეძებთ **სხვა** სტუდენტს ამავე Email-ით, საკუთარ თავს გარდა
-? ბონუსი: სტუდენტს და ლექტორს ერთი email შეიძლება ჰქონდეთ?
-= R2-ით არა: „ერთ email-ზე ერთი ადამიანი“. ამიტომ სტუდენტის შექმნისას `Lecturers`-შიც უნდა შეამოწმო. unique index ამას ვერ დაიცავს: ის ერთ ცხრილს ხედავს. ამ წესს შემდეგ ლექციებში დავუბრუნდებით
+? რატომ წერია `c.Id != id`?
+= ვეძებთ **სხვა** ჩანაწერს ამავე სახელით. მის გარეშე კურსი საკუთარ თავს შეეჯახება და სახელის შეუცვლელად სხვა ველის შეცვლაც 409-ს დააბრუნებს
+? სახელის უნიკალურობა კოდში ვამოწმეთ. unique index მაინც რატომ გვჭირდება?
+= ორი ერთდროული მოთხოვნა შეიძლება `AnyAsync`-ს ერთად გაცდეს. unique index ბოლო დაცვაა: ბაზა დუბლიკატს მაინც არ ჩაწერს
 ```

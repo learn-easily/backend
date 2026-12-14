@@ -87,82 +87,96 @@ tr.hit td:first-child{box-shadow:inset 5px 0 0 #ca8a04}
 /* ---------------------------------------------------------------
    ყველა სფეროს ერთი და იგივე ჩონჩხი აქვს — ზუსტად ისეთი, როგორიც LMS-ს:
    catalog (კურსი) → container (ჯგუფი, ადგილებით) → membership (ჩარიცხვა)
-   → schedule (ლექცია) → attendance (დასწრება) → deliverable (ნამუშევარი, დედლაინით)
-   → rating (შეფასება) → completion (კურსის ჩაბარება). წესები R1–R8 — იგივე ნომრებით.
+   → deliverable (ნამუშევარი, დედლაინით) → rating (შეფასება). წესები R1–R6 — იგივე ნომრებით.
+   schedule / attendance / completion ველები სფეროებში დარჩა, მაგრამ კურსში აღარ შედის:
+   გვერდი მათ „არ შედის“ სიაში აჩვენებს. წესები R1–R6 სფეროს ძველი R1–R8-იდან გამოდის (rules6).
    --------------------------------------------------------------- */
 const CONCEPTS = [
   ["catalog",    "კატალოგი",          "რას ვთავაზობთ"],
   ["container",  "ადგილებიანი ერთეული", "ვინ ერთად, რამდენი ადგილი"],
   ["membership", "ჩაწერა",            "ადამიანი ↔ ერთეული"],
-  ["schedule",   "განრიგი",           "როდის · სად · ვინ"],
-  ["attendance", "დასწრება",          "მოვიდა · დააგვიანა · არ მოვიდა"],
   ["deliverable","ფაილი დედლაინით",   "ატვირთვა + ვადა"],
-  ["rating",     "შეფასება",          "ქულა — Value Object"],
-  ["completion", "დასრულების წესი",   "როდის „დასრულდა წარმატებით“"]
+  ["rating",     "შეფასება",          "ქულა — Value Object"]
 ];
 const SHEET = "homework-sheet.html";
 // [ID, ლექცია, თემა, f(domain)] — ერთი ლექცია = ერთი საშინაო = ერთი ID
 const LECTURES = [
   ["HW-06", "06", "DDD: რა არის", () => "საერთო ყველასთვის (სფეროს ჯერ არ ირჩევ): LMS-ის ხედვა, ლექსიკონი, კითხვები"],
-  ["HW-07", "07", "სფეროს აღმოჩენა", () => `ხედვა · ლექსიკონი · აქტორები · მოვლენები · წესები R1–R8 · რუკა · backlog — <a href="${SHEET}" target="_blank">📝 დაგეგმვის ფურცელში</a>`],
-  ["HW-08", "08", "პროექტი + პირველი feature", d => `პროექტი <code>${d.id === "lms" ? "Lms" : d.brand}.Api</code> · ${d.catalog.ka} — <code>${d.catalog.code}</code> CRUD (R1) · <code>${d.actors[2].code}</code> და <code>${d.actors[1].code}</code> CRUD (R2)`],
-  ["HW-09", "09", "Layers vs VSA · Minimal API", () => "ყველა არსებული feature → slice-ები · Controllers აღარ არის · Scalar"],
-  ["HW-10", "10", "Rich entity + Value Object + Result", d => `${d.catalog.ka} და ადამიანები — rich entity · <code>Email</code> · <code>${d.container.code}</code> (${d.container.note}): Create + GetById`],
-  ["HW-11", "11", "Aggregate + Concurrency", d => `${d.membership.ka} (<code>${d.membership.code}</code>) <code>${d.container.code}</code>-ის გავლით · ბოლო ადგილი → 409 · R3 · ${d.catalog.ka}ს წაშლა → 409`],
-  ["HW-12", "12", "Middleware + Logging", () => "საკუთარი middleware: ყოველი მოთხოვნის ლოგი (მეთოდი, მისამართი, სტატუსი, დრო) · ILogger handler-ებში"],
-  ["HW-13", "13", "შეცდომები და პასუხები", () => "ყველა შეცდომა ProblemDetails-ით · ErrorType · ResultExtensions (ToOk, ToCreated, ToNoContent) · global exception handler · try/catch აღარ არის handler-ებში"],
-  ["HW-14", "14", "Authentication + Configuration", d => `ანგარიშები სამ როლზე (${d.actors.map(a => `<code>${a.code}</code>`).join(" · ")}) — ადამიანებს მენეჯერი ქმნის · პირველი მენეჯერი seed-ით · Argon2 · JWT · Options · user-secrets`],
-  ["HW-15", "15", "Authorization", d => `როლები და policy-ები ყველა არსებულ endpoint-ზე · მიმდინარე მომხმარებელი handler-ში · R5: ${d.rules[4]}`],
-  ["HW-16", "16", "ვალიდაცია + MediatR", () => "FluentValidation ყველა Create/Update request-ზე · slice-ები MediatR-ზე · ValidationBehavior"],
-  ["HW-17", "17", "განრიგი + დასწრება", d => `${d.schedule.ka} — <code>${d.schedule.code}</code> · R4 · ${d.attendance.ka} — <code>${d.attendance.code}</code> · R6 · R5 · <code>${d.container.code}</code>-ის Repository · სია pagination-ით`],
-  ["HW-18", "18", "ფაილები + დრო + შეფასება", d => `${d.deliverable.ka} — <code>${d.deliverable.code}</code> · <code>${d.rating.code}</code> · R7 · TimeProvider`],
-  ["HW-19", "19", "Background jobs + დასრულება", d => `${d.reminder} · email SMTP-ით · ${d.completion.ka} — R8`],
-  ["HW-20", "20", "Rate Limiting", () => "login-ის დაცვა (IP-ით) · ზოგადი ლიმიტი მომხმარებლით · 429 ProblemDetails + Retry-After"],
-  ["HW-21", "21", "Caching + Redis", d => `Redis Docker-ში · HybridCache: ${d.catalog.ka}ს სია და ${d.container.ka}ს დეტალები · გასუფთავება ცვლილებისას`],
-  ["HW-22", "22", "HttpClient + Resilience", () => "გარე API typed client-ით (შენს სფეროში მისაღები წყარო, მაგ. დღესასწაულები) · resilience · პასუხის ქეში"],
-  ["HW-23", "23", "Unit ტესტები", d => `xUnit: <code>Email</code>, <code>${d.container.code}</code> (R3), <code>${d.rating.code}</code>, R7 FakeTimeProvider-ით, R8`],
-  ["HW-24", "24", "Integration ტესტები", d => `WebApplicationFactory: ${d.membership.ka} → 409 ბოლო ადგილზე → 403 სხვისზე · 400 · 429`],
-  ["HW-25", "25", "Angular + Claude Code #1", d => `Angular Claude Code-ით: შესვლა, layout, ${d.catalog.ka} და ${d.container.ka}`],
-  ["HW-26", "26", "Angular + Claude Code #2", d => `Angular: ${d.schedule.ka}, ${d.attendance.ka}, ${d.deliverable.ka}, ${d.rating.ka} · frontend დასრულებულია`]
+  ["HW-07", "07", "სფეროს აღმოჩენა", () => `ხედვა · ლექსიკონი · აქტორები · მოვლენები · წესები R1–R6 · რუკა · backlog — <a href="${SHEET}" target="_blank">📝 დაგეგმვის ფურცელში</a>`],
+  ["HW-08", "08", "პროექტი + პირველი feature", d => `პროექტი <code>${d.id === "lms" ? "Lms" : d.brand}.Api</code> · ${d.catalog.ka} — <code>${d.catalog.code}</code> სრული CRUD · R1 → 409`],
+  ["HW-09", "09", "Layers vs VSA · Minimal API", d => `<code>${d.catalog.code}</code>-ის ხუთი slice · Controllers აღარ არის · Scalar`],
+  ["HW-10", "10", "Rich Entity + Result", d => `<code>${d.catalog.code}</code> — rich entity · <code>Domain/</code> · <code>Result</code> · handler-ი Result-ს ამოწმებს`],
+  ["HW-11", "11", "Value Object + Result → HTTP", d => `<code>User</code> როლით (${d.actors.map(a => `<code>${a.code}</code>`).join(" · ")}) · <code>Email</code> Value Object · R2 → 409 · <code>ErrorType</code> + <code>ResultExtensions</code>`],
+  ["HW-12", "12", "Aggregate", d => `<code>${d.container.code}</code> (${d.container.note}) · ${d.membership.ka} — <code>${d.membership.code}</code> <code>${d.container.code}</code>-ის გავლით · R3 · ${d.catalog.ka}ს წაშლა → 409`],
+  ["HW-13", "13", "Concurrency", d => `ბოლო ადგილზე ორი ერთდროული ${d.membership.ka} → ერთი 409 · ვერსია (<code>xmin</code>) · unique index`],
+  ["HW-14", "14", "Middleware + Logging", () => "საკუთარი middleware: ყოველი მოთხოვნის ლოგი (მეთოდი, მისამართი, სტატუსი, დრო) · ILogger handler-ებში"],
+  ["HW-15", "15", "შეცდომები: ProblemDetails", () => "ყველა შეცდომა ProblemDetails-ით · global exception handler · 404/405 იგივე ფორმით"],
+  ["HW-16", "16", "Configuration + პაროლები", d => `Options · user-secrets · პაროლი Argon2id-ით · პირველი <code>${d.actors[0].code}</code> seed-ით`],
+  ["HW-17", "17", "Authentication: JWT", () => "login → JWT · /me · AddJwtBearer · 401 ProblemDetails-ით"],
+  ["HW-18", "18", "Authorization", d => `როლები და policy-ები ყველა endpoint-ზე · მიმდინარე მომხმარებელი handler-ში · R4: მხოლოდ ${d.container.ka}ს ${d.actors[1].ka}`],
+  ["HW-19", "19", "ვალიდაცია", () => "FluentValidation ყველა Create/Update request-ზე · ValidationFilter · ველების შეცდომები ერთად"],
+  ["HW-20", "20", "დავალება + Repository + Claude Code", d => `${d.task ? d.task.ka + " — <code>" + d.task.code + "</code>" : "მოთხოვნა დედლაინით (LMS-ის <code>Assignment</code>-ის წყვილი)"} · <code>${d.container.code}</code>-ის Repository · სია pagination-ით · R4`],
+  ["HW-21", "21", "ფაილის ატვირთვა", d => `${d.deliverable.ka} — <code>${d.deliverable.code}</code>: ატვირთვა და ჩამოტვირთვა · R5 (მხოლოდ ჩარიცხული)`],
+  ["HW-22", "22", "დრო + შეფასება", d => `დედლაინი TimeProvider-ით (R5) · <code>${d.rating.code}</code> ${d.rating.scale} — Value Object (R6)`],
+  ["HW-23", "23", "Background job + email", d => `${d.reminder.split(" · ")[0]} · email SMTP-ით`],
+  ["HW-24", "24", "Rate Limiting", () => "login-ის დაცვა (IP-ით) · ზოგადი ლიმიტი მომხმარებლით · 429 ProblemDetails + Retry-After"],
+  ["HW-25", "25", "Caching + Redis", d => `Redis Docker-ში · HybridCache: ${d.catalog.ka}ს სია და ${d.container.ka}ს დეტალები · გასუფთავება ცვლილებისას`],
+  ["HW-26", "26", "HttpClient + Resilience", () => "გარე API typed client-ით (მაგ. დღესასწაულები: დედლაინი დღესასწაულზე არ ინიშნება) · resilience · პასუხის ქეში"],
+  ["HW-27", "27", "Unit ტესტები", d => `xUnit: <code>Email</code>, <code>${d.container.code}</code> (R3), <code>${d.rating.code}</code> (R6), დედლაინი FakeTimeProvider-ით (R5)`],
+  ["HW-28", "28", "Integration ტესტები", d => `WebApplicationFactory: ${d.membership.ka} → 409 ბოლო ადგილზე → 403 სხვისზე · 400 · 429`],
+  ["HW-29", "29", "Angular + Claude Code #1", d => `Angular Claude Code-ით: შესვლა, layout, ${d.catalog.ka} და ${d.container.ka}`],
+  ["HW-30", "30", "Angular + Claude Code #2", d => `Angular: ${d.deliverable.ka}, ${d.rating.ka} · frontend დასრულებულია`]
 ];
+
+// R1–R6: LMS-ს თავისი აქვს; სხვა სფეროებში ძველი რვა წესიდან გამოდის
+function rules6(d){
+  if (d.rules6) return d.rules6;
+  const r3 = d.rules[2].split(" · ").filter(x => !/დაწყებულ|პირველ კვირ/.test(x)).join(" · ") + " · ჩაწერა მხოლოდ დაწყებამდე";
+  return [
+    d.rules[0],
+    d.rules[1],
+    r3,
+    `${d.deliverable.ka} — ითხოვს და აფასებს მხოლოდ ${d.container.ka}ს ${d.actors[1].ka}`,
+    `${d.deliverable.ka} — აბარებს მხოლოდ ჩაწერილი ${d.actors[2].ka}, დედლაინამდე`,
+    `${d.rating.ka}: მთელი რიცხვი ${d.rating.scale}`
+  ];
+}
+// კურსში არ შედის: სფეროს „out“ + განრიგი, დასწრება და დასრულების წესი
+const outOf = d => d.id === "lms" ? d.out : [...d.out, d.schedule.ka, d.attendance.ka, d.completion.ka];
 
 const DOMAINS = [
 {
-  id: "lms", story1: "მენეჯერი ქმნის კურსს", events: "კურსი შეიქმნა → ჯგუფი გაიხსნა → სტუდენტი ჩაირიცხა → … → კურსი ჩაბარდა", example: true, e: "🏫", name: "სასწავლო პლატფორმა", brand: "LMS", color: "#4f46e5",
-  tagline: "კურსები, ჯგუფები, ლექციები, დასწრება, დავალებები და შეფასება 1–12. ამას ლექტორი აწყობს კლასში.",
+  id: "lms", story1: "მენეჯერი ქმნის კურსს", events: "კურსი შეიქმნა → ჯგუფი გაიხსნა → სტუდენტი ჩაირიცხა → დავალება მიეცა → ნამუშევარი ჩაბარდა → ნამუშევარი შეფასდა", example: true, e: "🏫", name: "სასწავლო პლატფორმა", brand: "LMS", color: "#4f46e5",
+  tagline: "კურსები, ჯგუფები, ჩარიცხვა, დავალებები, ნამუშევრები და ქულა 1–12. ამას ლექტორი აწყობს კლასში.",
   owner: "აკადემიის დირექტორი",
-  brief: "აკადემიაში რამდენიმე კურსი გვაქვს: ASP.NET, Angular, DevOps. ყოველ კურსს რამდენიმე ნაკადი გადის, დილის, საღამოს, ონლაინ. სტუდენტი კურსზე ირიცხება და ლექციებზე დადის. თუ ხშირად აცდენს, ლექტორმა უნდა იცოდეს. ლექტორი ყოველი ლექციის შემდეგ დავალებას აძლევს, დედლაინით. სტუდენტი დავალებას ფაილად ტვირთავს, ლექტორი აფასებს. ბოლოს ვიცით, ვინ ჩააბარა კურსი.",
+  brief: "აკადემიაში რამდენიმე კურსი გვაქვს: ASP.NET, Angular, DevOps. ყოველ კურსს რამდენიმე ნაკადი გადის, დილის, საღამოს, ონლაინ. სტუდენტი კურსზე ირიცხება. ლექტორი ჯგუფს დავალებებს აძლევს ვადით, სტუდენტი ნამუშევარს ფაილად აბარებს, ლექტორი კი აფასებს. ვადაზე ადრე სტუდენტს შეხსენება უნდა მიუვიდეს. მომხმარებლებს მენეჯერი ამატებს.",
   interview: [
     ["„კურსზე ჩაირიცხა“: ზუსტად სად ირიცხება?", "ფაქტობრივად, ჯგუფში. კურსი პროგრამაა, ჯგუფი კი ის ხალხია, ვინც მას ერთად გადის."],
     ["ჯგუფი სავსეა. მერე?", "20-ზე მეტი არ ეტევა. მენეჯერი ახალ ჯგუფს ხსნის."],
-    ["„ხშირად აცდენს“: რამდენი?", "მე-4 გაცდენაზე ლექტორი იღებს შეტყობინებას. 15 წუთზე მეტი დაგვიანებაც გაცდენაა."],
-    ["„ჩააბარა კურსი“ რას ნიშნავს?", "საშუალო ქულა ≥ 6 და დასწრება ≥ 75%."]
+    ["ჯგუფი უკვე დაიწყო. სტუდენტი მაინც ჩაირიცხება?", "არა, მხოლოდ დაწყებამდე."],
+    ["ვადის შემდეგ ნამუშევარი მიიღება?", "არა. ქულას მხოლოდ ჯგუფის ლექტორი წერს, 1-დან 12-მდე."]
   ],
   actors: [
-    {ka: "მენეჯერი", code: "Manager", c: "#d97706", does: ["ქმნის კურსებს და ჯგუფებს", "რიცხავს სტუდენტებს", "გეგმავს ლექციებს"]},
-    {ka: "ლექტორი", code: "Lecturer", c: "#4f46e5", does: ["ატარებს ლექციებს", "აღრიცხავს დასწრებას", "აფასებს ნამუშევრებს"]},
-    {ka: "სტუდენტი", code: "Student", c: "#16a34a", does: ["ხედავს განრიგს", "აბარებს ნამუშევრებს", "ხედავს ქულებს"]}
+    {ka: "მენეჯერი", code: "Manager", c: "#d97706", does: ["ქმნის კურსებს და ჯგუფებს", "ამატებს მომხმარებლებს", "რიცხავს სტუდენტებს"]},
+    {ka: "ლექტორი", code: "Lecturer", c: "#4f46e5", does: ["აძლევს დავალებებს დედლაინით", "აფასებს ნამუშევრებს"]},
+    {ka: "სტუდენტი", code: "Student", c: "#16a34a", does: ["ხედავს თავის დავალებებს", "აბარებს ნამუშევრებს", "ხედავს ქულებს"]}
   ],
   catalog:    {ka: "კურსი", code: "Course"},
   container:  {ka: "ჯგუფი", code: "Group", note: "≤ 20 ადგილი"},
   membership: {ka: "ჩარიცხვა", code: "Enrollment"},
-  schedule:   {ka: "ლექცია", code: "Lecture"},
-  attendance: {ka: "დასწრება", code: "Attendance"},
+  task:       {ka: "დავალება", code: "Assignment"},
   deliverable:{ka: "ნამუშევარი დავალებაზე", code: "Submission"},
-  rating:     {ka: "შეფასება", code: "Grade", scale: "1–12"},
-  completion: {ka: "კურსის ჩაბარება", code: "CourseResult"},
-  reminder: "შეხსენება დედლაინამდე 24 სთ-ით ადრე · მე-4 გაცდენა → ლექტორს შეტყობინება",
-  rules: [
-    "კურსის სახელი უნიკალურია",
-    "ერთ email-ზე ერთი ადამიანია",
-    "ჯგუფში მაქსიმუმ 20 სტუდენტი · სტუდენტი ჯგუფში ერთხელ · დაწყებულ ჯგუფში — მხოლოდ პირველ კვირაში",
-    "ჯგუფის ლექციები დროში არ ფარავს ერთმანეთს · ლექტორი ერთ დროს ერთ ლექციაზეა",
-    "დასწრებას აღრიცხავს და აფასებს მხოლოდ ჯგუფის ლექტორი",
-    "15 წთ-ზე მეტი დაგვიანება = გაცდენა · მე-4 გაცდენაზე ლექტორი იღებს შეტყობინებას",
-    "დედლაინის შემდეგ ნამუშევარი არ მიიღება (მენეჯერს გადაწევა შეუძლია) · ქულა 1–12",
-    "კურსი ჩაბარებულია: საშუალო ≥ 6 და დასწრება ≥ 75%"
+  rating:     {ka: "ქულა", code: "Score", scale: "1–12"},
+  reminder: "შეხსენება დედლაინამდე 24 სთ-ით ადრე",
+  rules6: [
+    "კურსის სახელი უნიკალურია · ხანგრძლივობა 1–52 კვირა",
+    "ერთ email-ზე ერთი მომხმარებელია",
+    "ჯგუფში მაქსიმუმ 20 სტუდენტი · სტუდენტი ჯგუფში ერთხელ · ჩარიცხვა მხოლოდ დაწყებამდე",
+    "დავალებას აძლევს და ნამუშევარს აფასებს მხოლოდ ჯგუფის ლექტორი",
+    "ნამუშევარს აბარებს მხოლოდ ჩარიცხული სტუდენტი, დედლაინამდე",
+    "ქულა მთელი რიცხვია 1–12"
   ],
-  out: ["გადახდები", "ხელშეკრულებები", "ჩატი"]
+  out: ["გადახდები", "ლექციების განრიგი", "დასწრება", "ჩატი"]
 },
 {
   id: "fitness", story1: "ადმინისტრატორი ქმნის პროგრამას", events: "პროგრამა შეიქმნა → ნაკადი გაიხსნა → წევრი ჩაეწერა → … → პროგრამა დასრულდა", e: "🏋️", name: "ფიტნეს-კლუბი", brand: "FitHub", color: "#ea580c",
@@ -548,7 +562,7 @@ function home(){
       <div class="brand">${d.brand}</div>
       <h3>${d.name}</h3>
       <p>${d.tagline}</p>
-      <div class="tags">${[d.catalog, d.container, d.schedule, d.rating].map(c => `<span class="tag">${c.code}</span>`).join("")}</div>
+      <div class="tags">${[d.catalog, d.container, d.membership, d.rating].map(c => `<span class="tag">${c.code}</span>`).join("")}</div>
     </a>`).join("")}
   </div>`;
   window.scrollTo(0, 0);
@@ -594,14 +608,14 @@ function detail(d){
       <li><div><b>ხედვა</b> · <span>3–5 წინადადება: ვინ იყენებს, რა პრობლემას ხსნის, რა არ შედის.</span><div class="ex">LMS: „LMS აკადემიის სასწავლო ცხოვრებას ერთ ადგილას აგროვებს… გადახდები <b>არ</b> შედის.“</div></div></li>
       <li><div><b>ლექსიკონი</b> · <span>მფლობელის სიტყვებიდან და ინტერვიუდან ამოწერე ტერმინები. სინონიმები გააერთიანე, ბუნდოვანი სიტყვები გაყავი. ყოველ ტერმინს მიუწერე სახელი კოდში.</span><div class="ex">LMS: ჯგუფი — ვინ გადის კურსს ერთად, ერთი ლექტორით — <code>Group</code></div></div></li>
       <li><div><b>აქტორები</b> · <span>სამი როლი, მათი მიზანი და მოქმედებები (ზემოთ).</span><div class="ex">LMS: ლექტორი — მიზანი: ასწავლოს და შეაფასოს — ატარებს ლექციას, აფასებს</div></div></li>
-      <li><div><b>მოვლენები</b> · <span>მთელი პროცესი წარსულ დროში, აქტორით, რიგით (12+): „${d.events}“.</span><div class="ex">LMS: მენეჯერი — სტუდენტი ჩაირიცხა</div></div></li>
-      <li><div><b>წესები R1–R8</b> · <span>იპოვე ტექსტში თვითონ, მერე შეამოწმე ქვემოთ. ნომრები LMS-ის წესებს ემთხვევა: ყოველი ლექცია ერთსა და იმავე წესს ეხება.</span><div class="ex">LMS: R3 — ჯგუფში მაქსიმუმ 20 სტუდენტი · გამონაკლისი: დაწყებულში მხოლოდ პირველ კვირაში</div></div></li>
+      <li><div><b>მოვლენები</b> · <span>მთელი პროცესი წარსულ დროში, აქტორით, რიგით (10+): „${d.events}“.</span><div class="ex">LMS: მენეჯერი — სტუდენტი ჩაირიცხა</div></div></li>
+      <li><div><b>წესები R1–R6</b> · <span>იპოვე ტექსტში თვითონ, მერე შეამოწმე ქვემოთ. ნომრები LMS-ის წესებს ემთხვევა: ყოველი ლექცია ერთსა და იმავე წესს ეხება.</span><div class="ex">LMS: R3 — ჯგუფში მაქსიმუმ 20 სტუდენტი · ერთხელ · ჩარიცხვა მხოლოდ დაწყებამდე</div></div></li>
       <li><div><b>დომენის რუკა</b> · <span>ცნებები და კავშირები: <span class="mono">${d.catalog.code} → ${d.container.code} → ${d.membership.code} ← ${d.actors[2].code}</span> …</span><div class="ex">LMS: კურსი — 1 → ბევრი — ჯგუფი</div></div></li>
-      <li><div><b>Backlog</b> · <span>15+ story რიგით. №1 ყოველთვის: „${d.story1}“ (R1).</span><div class="ex">LMS: №4 — როგორც მენეჯერი, მინდა ჩავრიცხო სტუდენტი ჯგუფში, რომ… — კრიტერიუმი: ადგილი უნდა იყოს — R3</div></div></li>
+      <li><div><b>Backlog</b> · <span>10+ story რიგით. №1 ყოველთვის: „${d.story1}“ (R1).</span><div class="ex">LMS: №4 — როგორც მენეჯერი, მინდა ჩავრიცხო სტუდენტი ჯგუფში, რომ… — კრიტერიუმი: ადგილი უნდა იყოს — R3</div></div></li>
     </ol>
     <details><summary>🔒 შეამოწმე წესები (ჯერ თვითონ იპოვე!)</summary>
-      ${d.rules.map((r, i) => `<div class="rule"><div class="r">R${i + 1}</div><div>${r}</div></div>`).join("")}
-      <div style="margin-top:10px"><b>არ შედის:</b><div class="out">${d.out.map(o => `<span>${o}</span>`).join("")}</div></div>
+      ${rules6(d).map((r, i) => `<div class="rule"><div class="r">R${i + 1}</div><div>${r}</div></div>`).join("")}
+      <div style="margin-top:10px"><b>კურსში არ შედის:</b><div class="out">${outOf(d).map(o => `<span>${o}</span>`).join("")}</div></div>
     </details>
   </div>
 

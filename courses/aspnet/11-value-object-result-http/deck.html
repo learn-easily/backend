@@ -1,0 +1,984 @@
+<style>
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.opt{display:flex;gap:16px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-left:6px solid var(--a);border-radius:12px;padding:12px 18px;box-shadow:var(--shadow)}
+.opt .n{font:800 26px var(--mono);color:var(--a);line-height:1}
+.opt h3{font-size:20px;margin-bottom:3px}
+.opt p{font-size:17px}
+.flowrow{display:flex;align-items:center;gap:12px}
+.fbox{flex:1;border-radius:14px;padding:12px 14px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:30px;line-height:1.2}
+.fbox .l{font-size:19px;font-weight:800;color:var(--ink)}
+.fbox .s{font:14px var(--mono);color:var(--muted)}
+.farrow{font:800 24px var(--mono);color:var(--muted)}
+/* railway: success / failure tracks */
+.rail{display:grid;grid-template-columns:120px repeat(3,1fr);gap:10px 12px;align-items:center}
+.rail .lbl{font:800 15px var(--mono)}
+.rail .st{border-radius:10px;padding:10px;text-align:center;font:700 16px var(--mono);background:#fff;border:2px solid var(--a)}
+.rail .ok{--a:#16a34a;color:#166534}
+.rail .bad{--a:var(--red);color:#991b1b;background:color-mix(in srgb,var(--red) 8%,#fff)}
+.rail .drop{text-align:center;font:800 22px var(--mono);color:var(--red)}
+/* entity vs value object */
+.idcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;box-shadow:var(--shadow);font:600 16px/1.6 var(--mono);color:var(--ink2)}
+.idcard .h{font:800 15px var(--mono);color:var(--a);margin-bottom:4px}
+.idcard b{color:var(--ink)}
+.eq{font:800 28px var(--mono);text-align:center}
+.reason{display:flex;gap:10px;align-items:center;border-radius:10px;padding:8px 12px;background:#fff;border:1px solid var(--line);font-size:17px;color:var(--ink2);box-shadow:var(--shadow)}
+.reason b.k{font:800 14px var(--mono);color:#fff;background:var(--a);border-radius:6px;padding:2px 8px}
+.scalar{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.scalar .row1{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.scalar .verb{display:inline-block;font:800 13px var(--mono);color:#fff;background:#16a34a;border-radius:6px;padding:2px 8px}
+.scalar .url{font:700 16px var(--mono);color:var(--ink)}
+.scalar .box{margin:10px 14px;background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 14px;font:500 14px/1.6 var(--mono);white-space:pre}
+.scalar .res{margin:0 14px 12px;font:700 15px var(--mono)}
+.tree{font:19px/1.85 var(--mono);color:var(--ink2);background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 20px;box-shadow:var(--shadow)} .tree .n{display:block;white-space:nowrap} .tree .n i{font-style:normal;margin-right:8px} .tree .lvl1{padding-left:30px} .tree .lvl2{padding-left:60px} .tree .hi{color:var(--ink);font-weight:700} .tree small{color:var(--muted);font-size:14px;margin-left:10px}
+.tree small{color:var(--muted);font-size:14px;margin-left:10px}
+.tree .hi{color:var(--ink);font-weight:700}
+</style>
+<!-- =========================================================
+     ლექცია 11 — Value Object და Result → HTTP
+     ფერები: entity = core · Result = net (ლურჯი) · Value Object = ნარინჯისფერი · პრობლემა = წითელი
+     ========================================================= -->
+
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:760px">
+    <div class="kicker in" style="color:var(--core)">ASP.NET Core Web API · ლექცია 11</div>
+    <h1 class="in" style="--d:.15s">შეცდომამ იცის,<br><span class="grad">რა მოხდა</span></h1>
+    <p class="lead in mt" style="--d:.35s"><b>Result → HTTP</b> ერთ ადგილას · <b>Value Object</b> · მომხმარებლები</p>
+  </div>
+  <div class="abs" style="right:90px;top:210px;width:520px">
+    <code-block lang="csharp" cls="sm" title="endpoint" style="--d:.5s">
+var result = await handler.HandleAsync(request);
+return result.ToCreated(u => $"/api/users/{u.Id}");
+    </code-block>
+    <p class="tiny in" style="--d:.9s;text-align:center;margin-top:14px">400 · 404 · 409 — სტატუსს <b>ერთი</b> ადგილი ირჩევს</p>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+<section class="slide" data-section="1 · Result → HTTP">
+  <div class="kicker">სადაც შევჩერდით</div>
+  <h2>სტატუსს ყოველი handler <span class="c-red">ხელით ირჩევს</span></h2>
+  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:26px;align-items:start">
+    <code-block id="pb" lang="csharp" cls="xs" title="CreateCourseHandler · UpdateCourseHandler">
+var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
+if (result.IsFailure)
+    return Results.BadRequest(result.Error);
+
+if (await _db.Courses.AnyAsync(c => c.Title == course.Title))
+    return Results.Conflict(CourseErrors.TitleTaken);
+…
+var course = await _db.Courses.FindAsync(id);
+if (course is null)
+    return Results.NotFound();
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="pb" data-lines="2-3,5-6"></i>
+      <div class="reason step" data-with style="--a:var(--red)"><b class="k">1</b><span>400 თუ 409? — <b>ყოველ</b> <code class="i">if</code>-ში ახლიდან ვწყვეტთ</span></div>
+      <i class="codestep" data-for="pb" data-lines="8-10"></i>
+      <div class="reason step" data-with style="--a:var(--red)"><b class="k">2</b><span>404 — <b>ცარიელი</b>, სხვები <code class="i">{ code, message }</code>-ით</span></div>
+      <div class="reason step" style="--a:var(--red)"><b class="k">3</b><span>handler იცნობს <b>HTTP-ს</b>: ბაზაც, წესიც, პასუხიც ერთ ადგილას</span></div>
+      <div class="callout step" style="--a:var(--net);font-size:17px">იდეა: შეცდომამ <b>თვითონ</b> იცოდეს, რა ტიპისაა · სტატუსი — <b>ერთ</b> ადგილას</div>
+    </div>
+  </div>
+  <aside class="study">
+### სტატუსს ყოველი handler ხელით ირჩევს
+
+10 ლექციაზე წესები `Course`-ში გადავიტანეთ, handler-ში კი ასეთი კოდი დარჩა:
+
+```csharp CreateCourseHandler · UpdateCourseHandler
+var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
+if (result.IsFailure)
+    return Results.BadRequest(result.Error);
+
+if (await _db.Courses.AnyAsync(c => c.Title == course.Title))
+    return Results.Conflict(CourseErrors.TitleTaken);
+…
+var course = await _db.Courses.FindAsync(id);
+if (course is null)
+    return Results.NotFound();
+```
+
+სამი პრობლემა:
+
+1. **სტატუსს ყოველი `if` ახლიდან ირჩევს.** `TitleTaken` 409-ია, `InvalidDuration` — 400. ახალ slice-ში ისევ უნდა გაიხსენო. თუ ვინმე `Results.BadRequest(CourseErrors.TitleTaken)` დაწერს, კომპილერი არაფერს იტყვის, და ერთი შეცდომა სხვადასხვა slice-ში სხვადასხვა სტატუსით დაბრუნდება.
+2. **404 ცარიელია.** `Results.NotFound()` body-ს არ აბრუნებს, დანარჩენი შეცდომები კი `{ code, message }`-ით მოდის. frontend-ს ორი ფორმის გარჩევა უწევს.
+3. **handler HTTP-ს იცნობს.** ის ბაზასაც ეკითხება, entity-საც და HTTP პასუხსაც თვითონ აწყობს.
+
+**იდეა:** `Error`-მა თვითონ თქვას, **რა მოხდა** (არასწორი მოთხოვნა, არ არსებობს, კონფლიქტი). სტატუსად თარგმნა კი მთელ პროექტში **ერთ ადგილას** მოხდეს. დღეს ამას ჯერ კურსებზე გავაკეთებთ, მერე კი ახალ feature-ს, მომხმარებლებს, თავიდანვე ასე დავწერთ.
+  </aside>
+</section>
+<section class="slide" data-section="1 · Result → HTTP">
+  <div class="kicker">⌨️ ერთად ვწერთ · ErrorType</div>
+  <h2>შეცდომამ <span class="grad">თავისი ტიპი</span> იცის</h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:22px;align-items:start">
+    <code-block id="et" lang="csharp" cls="xs" title="Domain/Common/Result.cs · ნაწილი">
+public enum ErrorType
+{
+    Validation,   // 400
+    NotFound,     // 404
+    Conflict      // 409
+}
+
+public record Error(string Code, string Message, ErrorType Type)
+{
+    public static readonly Error None = new("", "", ErrorType.Validation);
+
+    public static Error Validation(string code, string message) => new(code, message, ErrorType.Validation);
+    public static Error NotFound(string code, string message) => new(code, message, ErrorType.NotFound);
+    public static Error Conflict(string code, string message) => new(code, message, ErrorType.Conflict);
+}
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="et" data-lines="1-6"></i>
+      <div class="callout step" data-with style="--a:var(--core);font-size:15px">ტიპი — <b>რა მოხდა</b>, არა სტატუსის რიცხვი: entity-ებმა HTTP არ იციან</div>
+      <i class="codestep" data-for="et" data-lines="12-14"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px">factory-ები <code class="i">new(…)</code>-ის ნაცვლად: ტიპი <b>სახელშივე</b> ჩანს</div>
+      <code-block lang="csharp" cls="xs step" title="Domain/Courses/CourseErrors.cs">
+public static readonly Error TitleRequired = Error.Validation(
+    "Course.TitleRequired", "კურსის სახელი სავალდებულოა");
+public static readonly Error NotFound = Error.NotFound(
+    "Course.NotFound", "კურსი ვერ მოიძებნა");
+public static readonly Error TitleTaken = Error.Conflict(
+    "Course.TitleTaken", "ამ სახელით კურსი უკვე არსებობს");
+      </code-block>
+      <div class="callout step" style="--a:var(--muted);font-size:14px">+ <code class="i">Course.NotFound</code> — 404-საც ახლა body აქვს</div>
+    </div>
+  </div>
+  <aside class="study">
+### ErrorType: შეცდომამ თავისი ტიპი იცის
+
+```csharp Domain/Common/Result.cs · ნაწილი
+public enum ErrorType
+{
+    Validation,   // 400 — მოთხოვნა თავისთავად არასწორია
+    NotFound,     // 404
+    Conflict      // 409 — სისტემის მდგომარეობას ეწინააღმდეგება
+}
+
+public record Error(string Code, string Message, ErrorType Type)
+{
+    public static readonly Error None = new("", "", ErrorType.Validation);
+
+    public static Error Validation(string code, string message) => new(code, message, ErrorType.Validation);
+    public static Error NotFound(string code, string message) => new(code, message, ErrorType.NotFound);
+    public static Error Conflict(string code, string message) => new(code, message, ErrorType.Conflict);
+}
+```
+
+`Result` და `Result<T>` არ იცვლება, მხოლოდ `Error`-ს ემატება მესამე ველი.
+
+```csharp Domain/Courses/CourseErrors.cs
+public static class CourseErrors
+{
+    public static readonly Error TitleRequired = Error.Validation(
+        "Course.TitleRequired", "კურსის სახელი სავალდებულოა");
+    public static readonly Error InvalidDuration = Error.Validation(
+        "Course.InvalidDuration", "ხანგრძლივობა 1-დან 52 კვირამდეა");
+    public static readonly Error NotFound = Error.NotFound(
+        "Course.NotFound", "კურსი ვერ მოიძებნა");
+    public static readonly Error TitleTaken = Error.Conflict(
+        "Course.TitleTaken", "ამ სახელით კურსი უკვე არსებობს");
+}
+```
+
+- `ErrorType` ამბობს **რა მოხდა**, არა რომელი სტატუსია. `Domain/` HTTP-ს არ იცნობს და არც უნდა იცნობდეს. ტიპის სტატუსად თარგმნა ერთ ადგილას მოხდება (შემდეგი სლაიდი).
+- **factory-ები** (`Error.Validation(...)`): ტიპი სახელიდანვე ჩანს და `new(...)`-ის მესამე არგუმენტი არ დაგავიწყდება.
+- დაემატა `Course.NotFound`: 404-საც ახლა body აქვს.
+- `Error.None`-ის ტიპს მნიშვნელობა არ აქვს: ის წარმატებისას დგას და არასოდეს ითარგმნება.
+  </aside>
+</section>
+<section class="slide" data-section="1 · Result → HTTP">
+  <div class="kicker">⌨️ ერთად ვწერთ · ResultExtensions</div>
+  <h2>Result → HTTP — <span class="grad">ერთადერთი ადგილი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:22px;align-items:start">
+    <code-block id="re" lang="csharp" cls="xs" title="Common/ResultExtensions.cs">
+public static class ResultExtensions
+{
+    public static IResult ToOk<T>(this Result<T> result)
+    {
+        return result.IsSuccess ? Results.Ok(result.Value) : result.Error.ToProblem();
+    }
+
+    public static IResult ToCreated<T>(this Result<T> result, Func<T, string> uri)
+    {
+        return result.IsSuccess
+            ? Results.Created(uri(result.Value), result.Value)
+            : result.Error.ToProblem();
+    }
+
+    public static IResult ToNoContent(this Result result)
+    {
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblem();
+    }
+
+    public static IResult ToProblem(this Error error)
+    {
+        var body = new { code = error.Code, message = error.Message };
+
+        return error.Type switch
+        {
+            ErrorType.NotFound => Results.NotFound(body),
+            ErrorType.Conflict => Results.Conflict(body),
+            _ => Results.BadRequest(body)
+        };
+    }
+}
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="re" data-lines="3-6"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px">წარმატება → <b>200</b> · შეცდომა → <code class="i">ToProblem()</code></div>
+      <i class="codestep" data-for="re" data-lines="8-13"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>201</b> — URI ახალი ობიექტიდან: <code class="i">c =&gt; $"/api/courses/{c.Id}"</code></div>
+      <i class="codestep" data-for="re" data-lines="15-18"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>204</b> — Update, Delete</div>
+      <i class="codestep" data-for="re" data-lines="20-30"></i>
+      <div class="solve step" data-with style="display:block;font-size:15px">ტიპი → სტატუსი: <b>მხოლოდ აქ</b>. ახალ slice-ში არჩევა აღარ გჭირდება</div>
+    </div>
+  </div>
+  <aside class="study">
+### ResultExtensions: Result → HTTP ერთ ადგილას
+
+```csharp Common/ResultExtensions.cs
+using Lms.Api.Domain.Common;
+
+namespace Lms.Api.Common;
+
+// Result → HTTP: ერთადერთი ადგილი, სადაც შეცდომის ტიპი სტატუსად იქცევა
+public static class ResultExtensions
+{
+    public static IResult ToOk<T>(this Result<T> result)
+    {
+        return result.IsSuccess ? Results.Ok(result.Value) : result.Error.ToProblem();
+    }
+
+    public static IResult ToCreated<T>(this Result<T> result, Func<T, string> uri)
+    {
+        return result.IsSuccess
+            ? Results.Created(uri(result.Value), result.Value)
+            : result.Error.ToProblem();
+    }
+
+    public static IResult ToNoContent(this Result result)
+    {
+        return result.IsSuccess ? Results.NoContent() : result.Error.ToProblem();
+    }
+
+    public static IResult ToProblem(this Error error)
+    {
+        var body = new { code = error.Code, message = error.Message };
+
+        return error.Type switch
+        {
+            ErrorType.NotFound => Results.NotFound(body),
+            ErrorType.Conflict => Results.Conflict(body),
+            _ => Results.BadRequest(body)
+        };
+    }
+}
+```
+
+- **extension method-ები** (`this Result<T> result`): `result.ToOk()` ისე იწერება, თითქოს მეთოდი Result-შივე იყოს.
+- წარმატების სამი გზა: **200** (მონაცემით), **201** (მისამართით და მონაცემით), **204** (ცარიელი). შეცდომა სამივეში ერთნაირად მიდის: `ToProblem()`.
+- `ToCreated`-ს URI **ფუნქციად** გადაეცემა: Id მხოლოდ წარმატების შემდეგ არსებობს.
+- `ErrorType` → სტატუსი: **ერთადერთი ადგილი** მთელ პროექტში. ახალ slice-ში სტატუსს აღარ ვირჩევთ, რადგან `Error`-მა უკვე იცის.
+- **რატომ `Common/` და არა `Domain/Common`?** `Results.Ok`, `IResult` HTTP-ია. `Domain/` HTTP-ს არ იცნობს, ამიტომ ეს ფაილი პროექტის ძირში, `Common/`-ში დევს.
+- body ისევ `{ code, message }`-ია. 15 ლექციაზე მას სტანდარტულ ფორმაზე (ProblemDetails) გადავიყვანთ და ამისთვის **მხოლოდ `ToProblem`-ს** შევცვლით.
+  </aside>
+</section>
+<section class="slide" data-section="1 · Result → HTTP">
+  <div class="kicker">⌨️ ერთად ვწერთ · handler + endpoint</div>
+  <h2>handler-მა <span class="grad">HTTP აღარ იცის</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:22px;align-items:start">
+    <div class="col" style="gap:10px">
+      <code-block id="hd" lang="csharp" cls="xs" title="Features/Courses/CreateCourse/CreateCourseHandler.cs · HandleAsync">
+public async Task<Result<CourseResponse>> HandleAsync(CreateCourseRequest request)
+{
+    var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
+    if (result.IsFailure)
+        return Result<CourseResponse>.Failure(result.Error);
+
+    var course = result.Value;
+    if (await _db.Courses.AnyAsync(c => c.Title == course.Title))
+        return Result<CourseResponse>.Failure(CourseErrors.TitleTaken);
+
+    _db.Courses.Add(course);
+    await _db.SaveChangesAsync();
+    return Result<CourseResponse>.Success(course.ToResponse());
+}
+      </code-block>
+      <code-block id="ep" lang="csharp" cls="xs" title="Features/Courses/CreateCourse/CreateCourseEndpoint.cs · Map">
+app.MapPost("/", async (CreateCourseRequest request, CreateCourseHandler handler) =>
+{
+    var result = await handler.HandleAsync(request);
+    return result.ToCreated(course => $"/api/courses/{course.Id}");
+});
+      </code-block>
+    </div>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="hd" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px"><code class="i">Task&lt;IResult&gt;</code> → <code class="i">Task&lt;Result&lt;CourseResponse&gt;&gt;</code></div>
+      <i class="codestep" data-for="hd" data-lines="4-5,8-9"></i>
+      <div class="callout step" data-with style="--a:var(--core);font-size:15px"><code class="i">BadRequest</code> / <code class="i">Conflict</code> აღარ არის — მხოლოდ <b>რა მოხდა</b></div>
+      <i class="codestep" data-for="ep" data-lines="3-4"></i>
+      <div class="solve step" data-with style="display:block;font-size:15px">endpoint — HTTP-ის ერთადერთი ადგილი slice-ში</div>
+      <table class="t step" style="font-size:13px">
+        <tr><th>handler</th><th>endpoint</th></tr>
+        <tr><td>Result&lt;T&gt; · Create</td><td>ToCreated(…)</td></tr>
+        <tr><td>Result&lt;T&gt; · GetById</td><td>ToOk()</td></tr>
+        <tr><td>Result · Update, Delete</td><td>ToNoContent()</td></tr>
+        <tr><td>Result&lt;List&lt;T&gt;&gt; · GetAll</td><td>ToOk()</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="study">
+### handler-მა HTTP აღარ იცის
+
+```csharp Features/Courses/CreateCourse/CreateCourseHandler.cs · HandleAsync
+public async Task<Result<CourseResponse>> HandleAsync(CreateCourseRequest request)
+    {
+        var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
+        if (result.IsFailure)
+            return Result<CourseResponse>.Failure(result.Error);
+
+        var course = result.Value;
+        if (await _db.Courses.AnyAsync(c => c.Title == course.Title))
+            return Result<CourseResponse>.Failure(CourseErrors.TitleTaken);
+
+        _db.Courses.Add(course);
+        await _db.SaveChangesAsync();
+        return Result<CourseResponse>.Success(course.ToResponse());
+    }
+```
+
+```csharp Features/Courses/CreateCourse/CreateCourseEndpoint.cs
+using Lms.Api.Common;
+
+namespace Lms.Api.Features.Courses.CreateCourse;
+
+public static class CreateCourseEndpoint
+{
+    public static void Map(IEndpointRouteBuilder app)
+    {
+        app.MapPost("/", async (CreateCourseRequest request, CreateCourseHandler handler) =>
+        {
+            var result = await handler.HandleAsync(request);
+            return result.ToCreated(course => $"/api/courses/{course.Id}");
+        });
+    }
+}
+```
+
+- handler აბრუნებს **`Result<CourseResponse>`**-ს და არა `IResult`-ს. მასში აღარ წერია `BadRequest` ან `Conflict`: მხოლოდ **რა მოხდა**.
+- endpoint ერთი ხაზით თარგმნის: `result.ToCreated(...)`. slice-ში HTTP-ის ერთადერთი ადგილი endpoint-ია.
+- დანარჩენი slice-ებიც ასე გადადის:
+
+| handler აბრუნებს | endpoint |
+|---|---|
+| `Result<T>` · Create | `ToCreated(...)` |
+| `Result<T>` · GetById | `ToOk()` · არ არსებობს → `Course.NotFound` (404 body-ით) |
+| `Result` · Update, Delete | `ToNoContent()` |
+| `Result<List<T>>` · GetAll | `ToOk()` |
+
+```csharp Features/Courses/GetCourseById/GetCourseByIdHandler.cs · HandleAsync
+public async Task<Result<CourseResponse>> HandleAsync(Guid id)
+    {
+        var course = await _db.Courses.FindAsync(id);
+        if (course is null)
+            return Result<CourseResponse>.Failure(CourseErrors.NotFound);
+
+        return Result<CourseResponse>.Success(course.ToResponse());
+    }
+```
+
+```tip
+handler, რომელიც `Result`-ს აბრუნებს, HTTP-ის გარეშეც გამოდგება: ტესტში (27 ლექცია) ან background job-ში (23 ლექცია) მას პირდაპირ გამოვიძახებთ.
+```
+  </aside>
+</section>
+<lecture-break next="მომხმარებლები: User, Role და Email — Value Object"/>
+<section class="slide" data-section="2 · მომხმარებლები">
+  <div class="kicker">backlog №2 · R2</div>
+  <h2>მომხმარებლები — <span class="grad">ერთი User, სამი როლი</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:30px;align-items:start">
+    <div class="col" style="gap:14px">
+      <div class="story step" style="font-size:20px"><span class="k">backlog №2</span>როგორც <b>მენეჯერი</b>, მინდა <b>დავამატო მომხმარებელი</b> — სტუდენტი ან ლექტორი, რომ ჯგუფებში გავანაწილო</div>
+      <div class="card accent step" style="--a:var(--red);padding:14px 18px"><h3 style="font-size:19px">✅ კრიტერიუმები</h3><ul class="clean small"><li>სახელი და გვარი სავალდებულოა</li><li>email — სწორი ფორმატით</li><li><b>R2</b>: ერთ email-ზე ერთი მომხმარებელი → 409</li></ul></div>
+    </div>
+    <div class="col" style="gap:12px">
+      <code-block id="ro" lang="csharp" cls="sm step" title="Domain/Users/Role.cs">
+public enum Role
+{
+    Manager,
+    Lecturer,
+    Student
+}
+      </code-block>
+      <div class="reason step" style="--a:var(--core)"><b class="k">?</b><span>რატომ არა <code class="i">Student</code> + <code class="i">Lecturer</code> კლასები? ველები <b>ერთნაირია</b>, R2 კი <b>ყველას</b> ერთად ეხება</span></div>
+      <div class="callout step" style="--a:#0d9488;font-size:17px">ერთი ცხრილი · ერთი unique index email-ზე · როლი — <b>ველი</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### მომხმარებლები: ერთი User, სამი როლი
+
+backlog-ის მეორე story:
+
+> როგორც **მენეჯერი**, მინდა **დავამატო მომხმარებელი** (სტუდენტი ან ლექტორი), რომ ჯგუფებში გავანაწილო.
+
+**კრიტერიუმები:** სახელი და გვარი სავალდებულოა · email სწორი ფორმატითაა · **R2**: ერთ email-ზე ერთი მომხმარებელი.
+
+ბიზნესისთვის სტუდენტი და ლექტორი სხვადასხვა ადამიანია. მაგრამ სისტემისთვის ორივე **მომხმარებელია**: სახელი, გვარი, email და **როლი**. ამიტომ კოდში ერთი კლასი იქნება, `User`, და როლი მისი ველია:
+
+```csharp Domain/Users/Role.cs
+namespace Lms.Api.Domain.Users;
+
+public enum Role
+{
+    Manager,
+    Lecturer,
+    Student
+}
+```
+
+**რატომ არა ცალკე `Student` და `Lecturer` კლასები?**
+
+- ველები ერთნაირია. ორი კლასი = ორი ცხრილი, ორი Create, ორი Mapper: ერთი და იგივე კოდი ორჯერ.
+- **R2** ყველა მომხმარებელს ერთად ეხება: ორ ცხრილში email-ის უნიკალურობას ერთი unique index ვერ დაიცავს.
+- 16–18 ლექციებზე მომხმარებელს პაროლი და შესვლა დაემატება. შესვლა ყველა როლს ერთნაირად სჭირდება.
+
+დღეს `User`-ს შევქმნით და `Email`-ზე ახალ ცნებას ვისწავლით: **Value Object**-ს.
+
+```terms
+enum — ტიპი, რომელსაც მხოლოდ ჩამოთვლილი მნიშვნელობები აქვს (Manager, Lecturer, Student)
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · მომხმარებლები">
+  <div class="kicker">პრობლემა</div>
+  <h2>Email — <span class="c-red">ნებისმიერი string</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:28px;align-items:start">
+    <div class="col" style="gap:10px">
+      <code-block lang="csharp" cls="sm" title="string-ით რომ დაგვეწერა…">
+public string Email { get; private set; }
+
+user.Email = "გიორგი";            // ✅ კომპილირდება
+user.Email = " Giorgi@LMS.ge ";   // ✅ და ≠ "giorgi@lms.ge"
+      </code-block>
+      <div class="reason step" style="--a:var(--red)"><b class="k">?</b><span>ფორმატს არავინ ამოწმებს</span></div>
+      <div class="reason step" style="--a:var(--red)"><b class="k">?</b><span><code class="i">Trim().ToLowerInvariant()</code> — ყოველ ადგილას, სადაც email შემოდის: Create, Update, Login…</span></div>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="problem step" style="font-size:19px">ტიპი <code class="i">string</code> არაფერს გვპირდება: შემოწმებულია? გასუფთავებული? <b>არ ვიცით</b></div>
+      <div class="callout step" style="--a:#ea580c;font-size:18px">იდეა: <b>საკუთარი ტიპი</b> <code class="i">Email</code>. თუ ცვლადი <code class="i">Email</code>-ია — ის <b>უკვე სწორია</b></div>
+    </div>
+  </div>
+  <aside class="study">
+### Email: ნებისმიერი string
+
+email-ი რომ `string` იყოს, ასეთი კოდი კომპილირდება:
+
+```csharp
+user.Email = "გიორგი";            // ფორმატი არასწორია
+user.Email = " Giorgi@LMS.ge ";   // და ის ≠ "giorgi@lms.ge"
+```
+
+- **ფორმატს არავინ ამოწმებს.** „გიორგი“ email-ად ჩაიწერება.
+- **გასუფთავება ყველგან მეორდება.** `" Giorgi@LMS.ge "` და `"giorgi@lms.ge"` ერთი ადამიანია, მაგრამ R2-ის შემოწმება მათ სხვადასხვად ჩათვლის, თუ ორივე `Trim().ToLowerInvariant()`-ით არ გაასუფთავე. ეს კი ყველა ადგილას უნდა გაიმეორო, სადაც email შემოდის: შექმნა, შეცვლა, მოგვიანებით login.
+
+ტიპი `string` არაფერს გვპირდება. **იდეა:** საკუთარი ტიპი `Email`. თუ ცვლადის ტიპი `Email`-ია, ის **უკვე შემოწმებული და გასუფთავებულია**: სხვაგვარად ვერ შეიქმნებოდა.
+  </aside>
+</section>
+<section class="slide" data-section="2 · მომხმარებლები">
+  <div class="kicker">Entity vs Value Object</div>
+  <h2>ვინ <span class="c-core">არის</span> თუ რა <span style="color:#ea580c">ღირს</span>?</h2>
+  <div class="grid2" style="grid-template-columns:1fr 1fr;gap:30px;align-items:start">
+    <div class="col step" style="gap:10px">
+      <div class="tiny" style="font:800 16px var(--mono);color:var(--core)">Entity — Id აქვს</div>
+      <div class="flowrow">
+        <div class="idcard" style="--a:var(--core)"><div class="h">User</div>Id: <b>7f3a…</b><br>გიორგი ბერიძე</div>
+        <span class="eq c-red">≠</span>
+        <div class="idcard" style="--a:var(--core)"><div class="h">User</div>Id: <b>c91e…</b><br>გიორგი ბერიძე</div>
+      </div>
+      <p class="small">ერთნაირი სახელი — მაინც <b>ორი ადამიანი</b>. სახელი შეიცვლება — ადამიანი იგივე რჩება</p>
+    </div>
+    <div class="col step" style="gap:10px">
+      <div class="tiny" style="font:800 16px var(--mono);color:#ea580c">Value Object — Id არ აქვს</div>
+      <div class="flowrow">
+        <div class="idcard" style="--a:#ea580c"><div class="h">Email</div><b>giorgi@lms.ge</b></div>
+        <span class="eq" style="color:#16a34a">=</span>
+        <div class="idcard" style="--a:#ea580c"><div class="h">Email</div><b>giorgi@lms.ge</b></div>
+      </div>
+      <p class="small">ერთნაირი მნიშვნელობა = <b>ერთი და იგივე</b>. შეცვლა = <b>ახალი</b> Email</p>
+    </div>
+  </div>
+  <div class="callout step mt" style="--a:#ea580c">C#-ში ამისთვის მზა ინსტრუმენტი გვაქვს: <code class="i">record</code> — მნიშვნელობით ადარებს</div>
+  <aside class="study">
+### Entity vs Value Object
+
+DDD-ში ობიექტები ორ ჯგუფად იყოფა:
+
+| | **Entity** | **Value Object** |
+|---|---|---|
+| რით განსხვავდება | **Id-ით** | **მნიშვნელობით** |
+| მაგალითი | User, Course, Group | Email, ქულა (1–12), ფული, მისამართი |
+| ორი ერთნაირი მონაცემით | **ორი სხვადასხვაა** (ორი გიორგი ბერიძე = ორი ადამიანი) | **ერთი და იგივეა** (`giorgi@lms.ge` = `giorgi@lms.ge`) |
+| ცვლილება | იგივე ობიექტი იცვლება (სახელი შეიცვალა, მომხმარებელი იგივეა) | ახალი იქმნება (სხვა Email = სხვა მნიშვნელობა) |
+
+Value Object-ს **Id არ აქვს** და **არ იცვლება** (immutable). თუ მომხმარებელს Email შეეცვალა, ძველ Email-ს არ ვასწორებთ: ახალ `Email`-ს ვქმნით და მომხმარებელს ვაძლევთ.
+
+C#-ში ამისთვის მზა ინსტრუმენტი გვაქვს: **`record`**. ის ობიექტებს მნიშვნელობით ადარებს, `class` კი მიმართვით (reference).
+
+```terms
+Value Object — ობიექტი Id-ის გარეშე, რომელიც მნიშვნელობით დარდება და არ იცვლება (Email, ქულა, ფული)
+Immutable — შექმნის შემდეგ არ იცვლება
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · მომხმარებლები">
+  <div class="kicker">კოდი</div>
+  <h2><span style="color:#ea580c">Email</span> — ერთხელ შემოწმდი, ყველგან ენდე</h2>
+  <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:26px;align-items:start">
+    <code-block id="em" lang="csharp" cls="xs" title="Domain/Users/Email.cs">
+public sealed record Email
+{
+    public const int MaxLength = 200;
+
+    public string Value { get; }
+
+    private Email(string value)
+    {
+        Value = value;
+    }
+
+    public static Result<Email> Create(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+            return Result<Email>.Failure(UserErrors.EmailRequired);
+
+        var value = input.Trim().ToLowerInvariant();
+        if (value.Length > MaxLength ||
+            !MailAddress.TryCreate(value, out var address) ||
+            address.Address != value)
+            return Result<Email>.Failure(UserErrors.EmailInvalid);
+
+        return Result<Email>.Success(new Email(value));
+    }
+
+    // ბაზიდან წაკითხვისთვის: იქ მხოლოდ შემოწმებული Email ხვდება
+    public static Email FromDatabase(string value) => new(value);
+
+    public override string ToString() => Value;
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="em" data-lines="1"></i>
+      <div class="reason step" data-with style="--a:#ea580c"><b class="k">1</b><span><code class="i">record</code> — მნიშვნელობით ადარებს · <code class="i">sealed</code> — მემკვიდრე არ ჰყავს</span></div>
+      <i class="codestep" data-for="em" data-lines="5-10"></i>
+      <div class="reason step" data-with style="--a:#ea580c"><b class="k">2</b><span>მხოლოდ <code class="i">get</code> · private constructor</span></div>
+      <i class="codestep" data-for="em" data-lines="12-24"></i>
+      <div class="reason step" data-with style="--a:#ea580c"><b class="k">3</b><span>გასუფთავება + ფორმატი — <b>ერთადერთი</b> ადგილი</span></div>
+      <i class="codestep" data-for="em" data-lines="26-27"></i>
+      <div class="reason step" data-with style="--a:#ea580c"><b class="k">4</b><span><code class="i">FromDatabase</code> — EF-ისთვის, შემოწმების გარეშე</span></div>
+    </div>
+  </div>
+  <aside class="study">
+### Email: ერთხელ შემოწმდი, ყველგან ენდე
+
+```csharp Domain/Users/Email.cs
+using System.Net.Mail;
+using Lms.Api.Domain.Common;
+
+namespace Lms.Api.Domain.Users;
+
+public sealed record Email
+{
+    public const int MaxLength = 200;
+
+    public string Value { get; }
+
+    private Email(string value)
+    {
+        Value = value;
+    }
+
+    public static Result<Email> Create(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+            return Result<Email>.Failure(UserErrors.EmailRequired);
+
+        var value = input.Trim().ToLowerInvariant();
+        if (value.Length > MaxLength ||
+            !MailAddress.TryCreate(value, out var address) ||
+            address.Address != value)
+            return Result<Email>.Failure(UserErrors.EmailInvalid);
+
+        return Result<Email>.Success(new Email(value));
+    }
+
+    // ბაზიდან წაკითხვისთვის: იქ მხოლოდ შემოწმებული Email ხვდება
+    public static Email FromDatabase(string value) => new(value);
+
+    public override string ToString() => Value;
+}
+```
+
+- **`record`** მნიშვნელობით ადარებს: `Email.Create("a@b.ge").Value == Email.Create(" A@B.ge").Value` → `true`. `sealed` — მემკვიდრე არ ჰყავს.
+- **მხოლოდ `get`** და **private constructor**: Email-ს შექმნის შემდეგ ვერ შეცვლი, და `new Email(...)` გარედან ვერ დაწერ. ერთადერთი კარი `Create`-ია.
+- **`Create`** ერთადერთი ადგილია, სადაც email სუფთავდება (`Trim`, `ToLowerInvariant`) და მოწმდება. `MailAddress.TryCreate` .NET-ის ჩაშენებული შემოწმებაა. `address.Address != value` კი იჭერს ისეთ შემთხვევას, როცა .NET სტრიქონს „ლამაზად“ ყოფს (მაგ. `"ნინო <n@b.ge>"`).
+- **`FromDatabase`** EF Core-ისთვისაა: ბაზაში მხოლოდ უკვე შემოწმებული email ხვდება, ხელახლა შემოწმება საჭირო არ არის.
+- შეცდომები `UserErrors`-შია: email მომხმარებლის ნაწილია, ამიტომ `Domain/Users`-ში დევს.
+
+```csharp Domain/Users/UserErrors.cs
+using Lms.Api.Domain.Common;
+
+namespace Lms.Api.Domain.Users;
+
+public static class UserErrors
+{
+    public static readonly Error NameRequired = Error.Validation(
+        "User.NameRequired", "სახელი და გვარი სავალდებულოა");
+    public static readonly Error InvalidRole = Error.Validation(
+        "User.InvalidRole", "როლი: Manager, Lecturer ან Student");
+    public static readonly Error EmailRequired = Error.Validation(
+        "User.EmailRequired", "Email სავალდებულოა");
+    public static readonly Error EmailInvalid = Error.Validation(
+        "User.EmailInvalid", "Email-ის ფორმატი არასწორია");
+    public static readonly Error NotFound = Error.NotFound(
+        "User.NotFound", "მომხმარებელი ვერ მოიძებნა");
+    public static readonly Error EmailTaken = Error.Conflict(
+        "User.EmailTaken", "ამ Email-ით მომხმარებელი უკვე არსებობს");
+}
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · მომხმარებლები">
+  <div class="kicker">⌨️ ერთად ვწერთ · User + EF Core</div>
+  <h2><code class="i" style="font-size:.9em">User</code> — Email <span class="grad">ტიპად</span>, ბაზაში სტრიქონად</h2>
+  <div class="grid2" style="grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+    <div class="col" style="gap:12px">
+      <code-block id="us" lang="csharp" cls="xs" title="Domain/Users/User.cs · Create">
+public static Result<User> Create(string firstName, string lastName, Email email, Role role)
+{
+    if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName))
+        return Result<User>.Failure(UserErrors.NameRequired);
+    if (!Enum.IsDefined(role))
+        return Result<User>.Failure(UserErrors.InvalidRole);
+
+    var user = new User
+    {
+        Id = Guid.CreateVersion7(),
+        FirstName = firstName.Trim(),
+        LastName = lastName.Trim(),
+        Email = email,
+        Role = role,
+        CreatedAt = DateTime.UtcNow
+    };
+    return Result<User>.Success(user);
+}
+      </code-block>
+      <div class="callout step" style="--a:#ea580c;font-size:16px">პარამეტრი <code class="i">Email email</code> — User მას <b>აღარ ამოწმებს</b>: ტიპი უკვე იძლევა გარანტიას</div>
+    </div>
+    <div class="col" style="gap:12px">
+      <code-block id="cf" lang="csharp" cls="xs step" title="Data/DataContext.cs">
+modelBuilder.Entity<User>(user =>
+{
+    user.Property(u => u.Email)
+        .HasConversion(
+            email => email.Value,
+            value => Email.FromDatabase(value))
+        .HasMaxLength(Email.MaxLength);
+    user.HasIndex(u => u.Email).IsUnique();
+    user.Property(u => u.Role)
+        .HasConversion<string>()
+        .HasMaxLength(20);
+});
+      </code-block>
+      <div class="flowrow step">
+        <div class="fbox" style="--a:#ea580c"><div class="l">Email</div><div class="s">C#</div></div><span class="farrow">⇄</span>
+        <div class="fbox" style="--a:#d97706"><div class="l">varchar(200)</div><div class="s">ბაზა</div></div>
+      </div>
+      <div class="callout step" style="--a:var(--muted);font-size:16px">Role ბაზაში <b>"Lecturer"</b>, JSON-ში <b>"Lecturer"</b> — <code class="i">JsonStringEnumConverter</code></div>
+    </div>
+  </div>
+  <aside class="study">
+### User + EF Core
+
+```csharp Domain/Users/User.cs
+using Lms.Api.Domain.Common;
+
+namespace Lms.Api.Domain.Users;
+
+public class User
+{
+    public Guid Id { get; private set; }
+    public string FirstName { get; private set; } = string.Empty;
+    public string LastName { get; private set; } = string.Empty;
+    public Email Email { get; private set; } = null!;
+    public Role Role { get; private set; }
+    public DateTime CreatedAt { get; private set; }
+
+    private User() { }   // EF Core-ისთვის
+
+    public static Result<User> Create(string firstName, string lastName, Email email, Role role)
+    {
+        if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName))
+            return Result<User>.Failure(UserErrors.NameRequired);
+        if (!Enum.IsDefined(role))
+            return Result<User>.Failure(UserErrors.InvalidRole);
+
+        var user = new User
+        {
+            Id = Guid.CreateVersion7(),
+            FirstName = firstName.Trim(),
+            LastName = lastName.Trim(),
+            Email = email,
+            Role = role,
+            CreatedAt = DateTime.UtcNow
+        };
+        return Result<User>.Success(user);
+    }
+}
+```
+
+- `User` ისეთივე rich entity-ა, როგორც `Course`: `private set`, `private` constructor, `Create` → `Result<User>`.
+- `Create` იღებს **`Email`**-ს და არა `string`-ს. ამიტომ email-ს აღარ ამოწმებს: თუ `Email` ობიექტი არსებობს, ის უკვე სწორია.
+- `Enum.IsDefined(role)`: JSON-იდან ან რიცხვიდან შეიძლება მოვიდეს როლი, რომელიც enum-ში არ არის (მაგ. `7`).
+
+```csharp Data/DataContext.cs · OnModelCreating
+modelBuilder.Entity<User>(user =>
+{
+    user.Property(u => u.FirstName).HasMaxLength(50);
+    user.Property(u => u.LastName).HasMaxLength(50);
+    user.Property(u => u.Email)
+        .HasConversion(
+            email => email.Value,
+            value => Email.FromDatabase(value))
+        .HasMaxLength(Email.MaxLength);
+    user.HasIndex(u => u.Email).IsUnique();
+    user.Property(u => u.Role)
+        .HasConversion<string>()
+        .HasMaxLength(20);
+});
+```
+
+- **`HasConversion`** EF-ს ეუბნება, როგორ გადააქციოს `Email` სტრიქონად შენახვისას (`email.Value`) და სტრიქონი `Email`-ად წაკითხვისას (`Email.FromDatabase`). ბაზაში ჩვეულებრივი სვეტია.
+- **R2 ბაზაშიც:** unique index email-ზე.
+- **`HasConversion<string>()`** როლს ბაზაში სიტყვით ინახავს (`"Lecturer"`), არა რიცხვით (`1`): ცხრილი იკითხება, და enum-ში რიგის შეცვლა ძველ მონაცემს არ გააფუჭებს.
+
+```csharp Program.cs · ნაწილი
+// enum JSON-ში სიტყვით: "Lecturer" და არა 1
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+```
+
+ბოლოს მიგრაცია:
+
+```
+Add-Migration AddUsers
+Update-Database
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · მომხმარებლები">
+  <div class="kicker">⌨️ ერთად ვწერთ · slice · CreateUser</div>
+  <h2>ორი ლიანდაგი — <span class="grad">ერთი ხაზი HTTP</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:22px;align-items:start">
+    <code-block id="cu" lang="csharp" cls="xs" title="Features/Users/CreateUser/CreateUserHandler.cs · HandleAsync">
+public async Task<Result<UserResponse>> HandleAsync(CreateUserRequest request)
+    {
+        var email = Email.Create(request.Email);
+        if (email.IsFailure)
+            return Result<UserResponse>.Failure(email.Error);
+
+        var result = User.Create(request.FirstName, request.LastName, email.Value, request.Role);
+        if (result.IsFailure)
+            return Result<UserResponse>.Failure(result.Error);
+
+        var user = result.Value;
+        if (await _db.Users.AnyAsync(u => u.Email == user.Email))
+            return Result<UserResponse>.Failure(UserErrors.EmailTaken);
+
+        _db.Users.Add(user);
+        await _db.SaveChangesAsync();
+        return Result<UserResponse>.Success(user.ToResponse());
+    }
+    </code-block>
+    <div class="col" style="gap:10px">
+      <i class="codestep" data-for="cu" data-lines="3-5"></i>
+      <div class="reason step" data-with style="--a:#ea580c"><b class="k">1</b><span><code class="i">Email.Create</code> → <b>400</b> <code class="i">User.EmailInvalid</code></span></div>
+      <i class="codestep" data-for="cu" data-lines="7-9"></i>
+      <div class="reason step" data-with style="--a:var(--core)"><b class="k">2</b><span><code class="i">User.Create</code> → <b>400</b> <code class="i">User.NameRequired</code></span></div>
+      <i class="codestep" data-for="cu" data-lines="11-13"></i>
+      <div class="reason step" data-with style="--a:var(--red)"><b class="k">3</b><span><b>R2</b> — ბაზა → <b>409</b> <code class="i">User.EmailTaken</code></span></div>
+      <code-block lang="csharp" cls="xs step" title="CreateUserEndpoint.cs · Map">
+var result = await handler.HandleAsync(request);
+return result.ToCreated(user => $"/api/users/{user.Id}");
+      </code-block>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">+ <code class="i">GET /api/users</code> · <code class="i">GET /api/users/{id}</code> — იგივე ფორმით</div>
+    </div>
+  </div>
+  <aside class="study">
+### slice: CreateUser
+
+```csharp Features/Users/CreateUser/CreateUserRequest.cs
+using Lms.Api.Domain.Users;
+
+namespace Lms.Api.Features.Users.CreateUser;
+
+public record CreateUserRequest(string FirstName, string LastName, string Email, Role Role);
+```
+
+```csharp Features/Users/CreateUser/CreateUserHandler.cs
+using Lms.Api.Data;
+using Lms.Api.Domain.Common;
+using Lms.Api.Domain.Users;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lms.Api.Features.Users.CreateUser;
+
+public class CreateUserHandler
+{
+    private readonly DataContext _db;
+
+    public CreateUserHandler(DataContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<Result<UserResponse>> HandleAsync(CreateUserRequest request)
+    {
+        var email = Email.Create(request.Email);
+        if (email.IsFailure)
+            return Result<UserResponse>.Failure(email.Error);
+
+        var result = User.Create(request.FirstName, request.LastName, email.Value, request.Role);
+        if (result.IsFailure)
+            return Result<UserResponse>.Failure(result.Error);
+
+        var user = result.Value;
+        if (await _db.Users.AnyAsync(u => u.Email == user.Email))
+            return Result<UserResponse>.Failure(UserErrors.EmailTaken);
+
+        _db.Users.Add(user);
+        await _db.SaveChangesAsync();
+        return Result<UserResponse>.Success(user.ToResponse());
+    }
+}
+```
+
+```csharp Features/Users/CreateUser/CreateUserEndpoint.cs
+using Lms.Api.Common;
+
+namespace Lms.Api.Features.Users.CreateUser;
+
+public static class CreateUserEndpoint
+{
+    public static void Map(IEndpointRouteBuilder app)
+    {
+        app.MapPost("/", async (CreateUserRequest request, CreateUserHandler handler) =>
+        {
+            var result = await handler.HandleAsync(request);
+            return result.ToCreated(user => $"/api/users/{user.Id}");
+        });
+    }
+}
+```
+
+ეს ის „ორი ლიანდაგია“, რომელიც 10 ლექციაზე ვნახეთ, ოღონდ სამი ნაბიჯით:
+
+1. **`Email.Create`**: ფორმატი არასწორია → `User.EmailInvalid` (400).
+2. **`User.Create`**: სახელი ცარიელია → `User.NameRequired` (400).
+3. **R2 ბაზაში**: ასეთი email უკვე არის → `User.EmailTaken` (409). `u.Email == user.Email` ორ `Email`-ს ადარებს. EF მას `HasConversion`-ის წყალობით SQL-ში სტრიქონების შედარებად თარგმნის.
+
+handler-ში არცერთი სტატუსის რიცხვი არ წერია. endpoint ერთი ხაზით თარგმნის: `ToCreated`. 
+
+`GET /api/users` და `GET /api/users/{id}` იგივე ფორმითაა, როგორც კურსებში (სრული კოდი LMS-ის კოდის გვერდზეა). `GET /api/users?role=Lecturer` მხოლოდ ლექტორებს აბრუნებს: შემდეგ ლექციაზე, ჯგუფის გახსნისას, გამოგვადგება.
+
+```csharp Features/Users/UserEndpoints.cs
+using Lms.Api.Features.Users.CreateUser;
+using Lms.Api.Features.Users.GetUsers;
+using Lms.Api.Features.Users.GetUserById;
+
+namespace Lms.Api.Features.Users;
+
+public static class UserEndpoints
+{
+    public static void AddUserHandlers(this IServiceCollection services)
+    {
+        services.AddScoped<CreateUserHandler>();
+        services.AddScoped<GetUsersHandler>();
+        services.AddScoped<GetUserByIdHandler>();
+    }
+
+    public static void MapUserEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/users").WithTags("Users");
+
+        CreateUserEndpoint.Map(group);
+        GetUsersEndpoint.Map(group);
+        GetUserByIdEndpoint.Map(group);
+    }
+}
+```
+  </aside>
+</section>
+<section class="slide" data-section="საშინაოსთვის">
+  <div class="kicker">გაჭედე?</div>
+  <h2>ხშირი შეცდომები</h2>
+  <table class="t" style="font-size:16px">
+    <tr><th style="width:40%">რას ხედავ</th><th style="width:28%">მიზეზი</th><th>გამოსწორება</th></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">The property 'User.Email' could not be mapped because it is of type 'Email'</td><td>EF-მა არ იცის, როგორ შეინახოს Email</td><td><code class="i">HasConversion(...)</code> OnModelCreating-ში</td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">Cannot implicitly convert type 'IResult' to 'Result&lt;CourseResponse&gt;'</td><td>handler-ში ისევ <code class="i">Results.BadRequest(...)</code> წერია</td><td><code class="i">Result&lt;T&gt;.Failure(...)</code> · HTTP — endpoint-ში</td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">'Result' does not contain a definition for 'ToOk'</td><td><code class="i">using</code> აკლია</td><td><code class="i">using Lms.Api.Common;</code></td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">"role": 1 პასუხში, "Lecturer"-ის ნაცვლად</td><td>enum JSON-ში რიცხვად იწერება</td><td><code class="i">JsonStringEnumConverter</code> Program.cs-ში</td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">იგივე email სხვა რეგისტრით → 201, არა 409</td><td>email სადმე გვერდს უვლის <code class="i">Email.Create</code>-ს</td><td>შექმნა მხოლოდ <code class="i">Email.Create</code>-ით</td></tr>
+  </table>
+  <aside class="study">
+### ხშირი შეცდომები
+
+| რას ხედავ | მიზეზი და გამოსწორება |
+|---|---|
+| `The property 'User.Email' could not be mapped because it is of type 'Email'` | EF-მა არ იცის, როგორ შეინახოს Email → `HasConversion` OnModelCreating-ში |
+| `Cannot implicitly convert type 'IResult' to 'Result<CourseResponse>'` | handler-ში ისევ `Results.BadRequest(...)` წერია → `Result<T>.Failure(...)`, HTTP კი endpoint-ში (`ToCreated`, `ToOk`, `ToNoContent`) |
+| `'Result' does not contain a definition for 'ToOk'` | endpoint-ის ფაილს `using Lms.Api.Common;` აკლია |
+| პასუხში `"role": 1` | enum JSON-ში რიცხვად იწერება → `JsonStringEnumConverter` Program.cs-ში |
+| იგივე email სხვა რეგისტრით → 201 | email სადმე `Email.Create`-ის გვერდის ავლით იქმნება → შექმნა მხოლოდ `Email.Create`-ით |
+
+```prompt Value Object და Result → HTTP — შეამოწმე ჩემი კოდი
+ვსწავლობ ASP.NET Core Web API-ს (.NET 10) და DDD-ს. მაქვს Result / Result<T> / Error(Code, Message, Type) და ResultExtensions (ToOk / ToCreated / ToNoContent / ToProblem). შევქმენი User (Role enum-ით) და Email Value Object (sealed record, EF Core HasConversion).
+აი ჩემი კოდი: [ჩასვი Email, User, UserErrors, handler და endpoint]
+შეამოწმე: შეიძლება თუ არა Email შეიქმნას Create-ის გვერდის ავლით? ყველა Error-ს სწორი ტიპი აქვს (Validation / NotFound / Conflict)? handler-ში ხომ არ დარჩა HTTP? მზა კოდი ნუ დამიწერე, მიმითითე და ამიხსენი რატომ. ქართულად.
+```
+  </aside>
+</section>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker in" style="color:var(--core)">დღეს</div>
+  <h2 class="in" style="--d:.1s">შეცდომამ იცის, <span class="grad">რა მოხდა</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.05fr;gap:36px;align-items:start">
+    <div class="col" style="gap:16px">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><code class="i">ErrorType</code> → სტატუსი <b>ერთ ადგილას</b> (<code class="i">ToProblem</code>)</li><li>handler → <b>Result</b> · endpoint → HTTP</li><li><b>Value Object</b> — Id-ის გარეშე, მნიშვნელობით · <code class="i">sealed record</code></li><li>EF: <code class="i">HasConversion</code></li><li>ერთი <code class="i">User</code> + <code class="i">Role</code></li></ul></div>
+    </div>
+    <div class="col step" data-with style="gap:12px">
+      <div class="flowrow">
+        <div class="fbox" style="--a:#ea580c"><div class="l">Email.Create</div></div><span class="farrow">→</span>
+        <div class="fbox" style="--a:var(--core)"><div class="l">User.Create</div></div><span class="farrow">→</span>
+        <div class="fbox" style="--a:#0d9488"><div class="l">handler</div><div class="s">R2 · Result</div></div><span class="farrow">→</span>
+        <div class="fbox" style="--a:var(--net)"><div class="l">endpoint</div><div class="s">HTTP</div></div>
+      </div>
+      <div class="card accent" style="--a:var(--pink)"><h3><span class="ico">🏠</span>საშინაოზე</h3><p class="small"><b>შენი სფერო</b> — <code class="i">ResultExtensions</code>, მომხმარებლები როლით და <code class="i">Email</code></p></div>
+    </div>
+  </div>
+  <aside class="study">
+## შეჯამება · შეცდომამ იცის, რა მოხდა
+
+1. **`ErrorType`** (Validation, NotFound, Conflict) ამბობს, რა მოხდა. სტატუსად თარგმნა მთელ პროექტში ერთ ადგილასაა: `ToProblem()`.
+2. **handler** აბრუნებს `Result`-ს და HTTP-ს არ იცნობს. **endpoint** თარგმნის ერთი ხაზით: `ToOk`, `ToCreated`, `ToNoContent`. 404-საც ახლა body აქვს.
+3. `ResultExtensions` `Common/`-შია და არა `Domain/`-ში: ეს HTTP-ია.
+4. ერთი **`User`** კლასი სამი როლით (`Role` enum): ველები ერთნაირია, R2 ყველას ერთად ეხება.
+5. **Value Object**-ს Id არ აქვს, მნიშვნელობით დარდება და არ იცვლება. C#-ში: `sealed record`. `Email` ერთხელ მოწმდება და ყველგან სანდოა.
+6. EF Core Value Object-ს `HasConversion`-ით ინახავს ჩვეულებრივ სვეტად. enum — `HasConversion<string>()`.
+  </aside>
+</section>
+<lecture-homework/>

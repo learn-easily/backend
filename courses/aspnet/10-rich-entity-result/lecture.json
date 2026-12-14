@@ -1,0 +1,55 @@
+{
+  "title": "Rich Entity და Result",
+  "repo": "aspnet-api-10-rich-entity",
+  "why": "09-ის საშინაოში ერთი კითხვა დარჩა: Create-ისა და Update-ის შემოწმებები ისევ მეორდება, ნებისმიერ კოდს კი შეუძლია დაწეროს `course.DurationWeeks = -5`. Entity ჯერ მხოლოდ მონაცემების ყუთია და თავის წესებს ვერ იცავს. დღეს წესებს მათ ნამდვილ ადგილას გადავიტანთ: entity-ში, ახალ `Domain/` საქაღალდეში. შეცდომას exception-ით კი არ ვისვრით, Result-ით დავაბრუნებთ.",
+  "outcomes": [
+    "ანემიური და rich entity-ის განსხვავება: ვინ იცავს წესს და რატომ",
+    "`Domain/` საქაღალდე: ბიზნესი HTTP-ისა და ბაზის გარეშე, aggregate-ზე დაყოფილი",
+    "Result pattern: მოსალოდნელი შეცდომა დაბრუნებით, exception-ის გარეშე",
+    "რომელი წესი ეკუთვნის entity-ს და რომელი handler-ს (R1 — ბაზა)"
+  ],
+  "review": [
+    {
+      "q": "რას ნიშნავს ანემიური entity და რა პრობლემა აქვს?",
+      "a": "მხოლოდ `get; set;` თვისებებია, წესები გარეთაა (handler-ებში) · ნებისმიერ კოდს შეუძლია არასწორი მდგომარეობის ჩაწერა (`DurationWeeks = -5`) · ერთი წესი რამდენიმე ადგილას მეორდება"
+    },
+    {
+      "q": "როგორ იცავს rich entity თავის წესებს?",
+      "a": "`private set` · `private` constructor (მხოლოდ EF-ისთვის) · შექმნა მხოლოდ `Create`-ით, ცვლილება მხოლოდ მეთოდებით (`Update`) · ორივე ჯერ წესს ამოწმებს"
+    },
+    {
+      "q": "როდის Result და როდის exception?",
+      "a": "Result: მოსალოდნელი ბიზნეს-შეცდომა (ცარიელი სახელი, 25 ადგილი) — ის შედეგია და handler-მა უნდა გადაწყვიტოს, რა უპასუხოს · exception: მოულოდნელი რამ (ბაზა გაითიშა, კოდში ბაგი)"
+    },
+    {
+      "q": "R1 (სახელი უნიკალურია) რატომ დარჩა handler-ში და არ გადავიდა Course-ში?",
+      "a": "მის შესამოწმებლად სხვა კურსები, ანუ ბაზა სჭირდება · entity მხოლოდ საკუთარ მდგომარეობას იცავს და ბაზაზე არაფერი იცის"
+    },
+    {
+      "q": "რატომ გადავიდა `Course` `Domain/`-ში და არა `Features/`-ში?",
+      "a": "`Domain/` ბიზნესია: წესები, რომლებიც HTTP-ს და ბაზას არ იცნობს · `Features/` გზაა ბიზნესამდე: მოთხოვნა, ბაზა, პასუხი · `Domain/Courses` — aggregate-ზე: კურსის ყველაფერი ერთად"
+    }
+  ],
+  "demo": {
+    "title": "კურსი, რომელიც არასწორად ვეღარ შეიქმნება",
+    "run": "Scalar · /api/courses",
+    "lines": [
+      "$ POST /api/courses  { \"title\": \"\", \"durationWeeks\": 12 }",
+      "400 Bad Request",
+      "{ \"code\": \"Course.TitleRequired\", \"message\": \"კურსის სახელი სავალდებულოა\" }",
+      "",
+      "$ PUT /api/courses/{id}  { \"title\": \"ASP.NET\", \"durationWeeks\": 60 }",
+      "400 Bad Request",
+      "{ \"code\": \"Course.InvalidDuration\", \"message\": \"ხანგრძლივობა 1-დან 52 კვირამდეა\" }",
+      "",
+      "$ POST /api/courses  { \"title\": \" ASP.NET \", \"durationWeeks\": 12 }",
+      "409 Conflict",
+      "{ \"code\": \"Course.TitleTaken\", … }"
+    ],
+    "new": [
+      "`Domain/Courses/Course.cs` — rich entity: `Create`, `Update`",
+      "`Domain/Common/Result.cs` — `Result`, `Error`",
+      "შეცდომა `code`-ით და `message`-ით"
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "title": "Value Object და Result → HTTP",
+  "repo": "aspnet-api-11-value-object",
+  "why": "10 ლექციაზე წესები entity-ში გადავიტანეთ, მაგრამ სტატუსს (400, 404, 409) ჯერ ყოველი handler ხელით ირჩევს, 404 კი ცარიელია. დღეს შეცდომას თავის ტიპს მივცემთ და Result-ის HTTP-ად თარგმნას ერთ ადგილას გადავიტანთ. მერე backlog-ის მეორე story-ს ავიღებთ: სისტემას მომხმარებლები სჭირდება — მენეჯერი, ლექტორი, სტუდენტი. მათ email-ს საკუთარ ტიპს, Value Object-ს, მივცემთ, რომ ერთხელ შემოწმებული email ყველგან სანდო იყოს.",
+  "outcomes": [
+    "`ErrorType` და `ResultExtensions`: Result → HTTP ერთ ადგილას, handler-ი HTTP-ს აღარ იცნობს",
+    "ერთი `User` სამი როლით (`Role` enum): რატომ არა ცალკე კლასები",
+    "Entity vs Value Object · `Email` (`sealed record`) · EF Core-ის `HasConversion`",
+    "R2 → 409: მომხმარებლის შექმნა, სია და ერთი მომხმარებელი"
+  ],
+  "demo": {
+    "title": "მომხმარებლები და ერთი ფორმის შეცდომები",
+    "run": "Scalar · /api/users",
+    "lines": [
+      "$ POST /api/users  { \"firstName\": \"ნინო\", \"lastName\": \"ბერიძე\", \"email\": \" Nino@Mail.ge \", \"role\": \"Lecturer\" }",
+      "201 Created  { \"id\": \"0193…\", \"email\": \"nino@mail.ge\", \"role\": \"Lecturer\" }",
+      "",
+      "$ POST /api/users  { …, \"email\": \"NINO@mail.ge\", \"role\": \"Student\" }",
+      "409 Conflict  { \"code\": \"User.EmailTaken\", … }",
+      "",
+      "$ POST /api/users  { …, \"email\": \"nino@\" }",
+      "400 Bad Request  { \"code\": \"User.EmailInvalid\", … }",
+      "",
+      "$ GET /api/courses/0193-არარსებული",
+      "404 Not Found  { \"code\": \"Course.NotFound\", \"message\": \"კურსი ვერ მოიძებნა\" }"
+    ],
+    "new": [
+      "`ErrorType` + `ResultExtensions` — სტატუსი ერთ ადგილას",
+      "`Domain/Users`: `User`, `Role`, `Email`",
+      "`/api/users` — სამი endpoint"
+    ]
+  },
+  "review": [
+    {
+      "q": "რატომ უნდა იცოდეს `Error`-მა თავისი ტიპი (`ErrorType`)?",
+      "a": "რომ სტატუსი ერთ ადგილას (`ToProblem`) განისაზღვროს და არა ყოველ handler-ში · `Course.TitleTaken` ყველგან 409 იქნება, `Course.NotFound` — ყველგან 404 · ახალ slice-ში სტატუსის არჩევა აღარ გჭირდება"
+    },
+    {
+      "q": "რა სარგებელი აქვს იმას, რომ handler-ი `Result`-ს აბრუნებს და არა `IResult`-ს?",
+      "a": "handler-ი HTTP-ს აღარ იცნობს: მხოლოდ ამბობს, რა მოხდა · HTTP-ად თარგმნა endpoint-შია (`ToOk`, `ToCreated`, `ToNoContent`) · handler-ს ტესტიდან ან background job-იდანაც გამოიძახებ"
+    },
+    {
+      "q": "`ResultExtensions` რატომ დევს `Common/`-ში და არა `Domain/Common`-ში?",
+      "a": "ის HTTP-ია (`IResult`, `Results.Ok`) · `Domain/` HTTP-ს არ იცნობს"
+    },
+    {
+      "q": "რატომ ერთი `User` როლით და არა ცალკე `Student` და `Lecturer` კლასები?",
+      "a": "ველები ერთნაირია — ორი კლასი ერთ კოდს გაიმეორებდა · R2 ყველა მომხმარებელს ერთად ეხება: ერთი ცხრილი, ერთი unique index · შესვლა ყველა როლს ერთნაირად სჭირდება"
+    },
+    {
+      "q": "რით განსხვავდება Value Object Entity-სგან?",
+      "a": "Entity-ს Id აქვს: ორი მომხმარებელი ერთნაირი სახელით მაინც ორი ადამიანია · Value Object-ს Id არ აქვს და მნიშვნელობით დარდება: ორი `a@b.ge` ერთი და იგივეა · `record` ამას თვითონ აკეთებს"
+    },
+    {
+      "q": "რას აძლევს `Email` ტიპი `string`-თან შედარებით?",
+      "a": "შემოწმება და გასუფთავება (Trim, lower) ერთ ადგილასაა · თუ ცვლადის ტიპი `Email`-ია, ის უკვე სწორია: `User.Create` მას აღარ ამოწმებს · ბაზაში `HasConversion`-ით ჩვეულებრივ სტრიქონად ინახება"
+    }
+  ]
+}
