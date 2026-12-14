@@ -325,7 +325,10 @@ public async Task<Result<GroupResponse>> HandleAsync(CreateGroupRequest request)
     var group = result.Value;
     _db.Groups.Add(group);
     await _db.SaveChangesAsync();
-    return Result<GroupResponse>.Success(group.ToResponse());
+    var response = new GroupResponse(group.Id, group.CourseId, group.LecturerId, group.Name,
+        group.StartDate, group.Capacity, group.FreeSeats,
+        group.Enrollments.Select(e => e.StudentId).ToList());
+    return Result<GroupResponse>.Success(response);
 }
     </code-block>
     <div class="col" style="gap:10px">
@@ -388,7 +391,11 @@ public class CreateGroupHandler
         var group = result.Value;
         _db.Groups.Add(group);
         await _db.SaveChangesAsync();
-        return Result<GroupResponse>.Success(group.ToResponse());
+
+        var response = new GroupResponse(group.Id, group.CourseId, group.LecturerId, group.Name,
+            group.StartDate, group.Capacity, group.FreeSeats,
+            group.Enrollments.Select(e => e.StudentId).ToList());
+        return Result<GroupResponse>.Success(response);
     }
 }
 ```
@@ -407,7 +414,7 @@ public record GroupResponse(Guid Id, Guid CourseId, Guid LecturerId, string Name
     DateOnly StartDate, int Capacity, int FreeSeats, List<Guid> StudentIds);
 ```
 
-`GET /api/groups/{id}`, `GroupMapper` და `GroupEndpoints` ნაცნობი ფორმისაა (LMS-ის კოდის გვერდზე). `Program.cs`-ში: `AddGroupHandlers()` და `MapGroupEndpoints()`. `DataContext`-ში: `DbSet<Group> Groups`.
+`GET /api/groups/{id}` და `GroupEndpoints` ნაცნობი ფორმისაა (LMS-ის კოდის გვერდზე). `Program.cs`-ში: `AddGroupHandlers()` და `MapGroupEndpoints()`. `DataContext`-ში: `DbSet<Group> Groups`.
   </aside>
 </section>
 <section class="slide" data-section="2 · Aggregate">

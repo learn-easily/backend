@@ -174,7 +174,6 @@ backlog-ის პირველი story:
       <span class="n lvl1"><i>📁</i>Data<small>DataContext</small></span>
       <span class="n lvl1"><i>📁</i>Dtos<small>რა შემოდის · რა გადის</small></span>
       <span class="n lvl1"><i>📁</i>Entities<small>ბაზის ცხრილები</small></span>
-      <span class="n lvl1"><i>📁</i>Mappers<small>Entity ⇄ DTO</small></span>
       <span class="n lvl1"><i>📁</i>Migrations<small>EF Core ქმნის</small></span>
       <span class="n lvl1"><i>📄</i>appsettings.json</span>
       <span class="n lvl1"><i>📄</i>Program.cs</span>
@@ -194,12 +193,11 @@ backlog-ის პირველი story:
 | `Data` | `DataContext`: კავშირი ბაზასთან |
 | `Dtos` | რა შემოდის მოთხოვნაში და რა გადის პასუხში |
 | `Entities` | ბაზის ცხრილების კლასები |
-| `Mappers` | Entity ⇄ DTO გადაყვანა |
 | `Migrations` | EF Core თვითონ ქმნის |
 
 **სახელები ლექსიკონიდან მოდის:** `Course`, `Group`, `Enrollment`. არა `Item`, `Data1` ან `StudentCourse`. 06 ლექციაზე ვნახეთ, რომ სახელი ბიზნესის ენით უნდა იყოს.
 
-ამ სტრუქტურაში საქაღალდე **ტექნიკურ როლს** ნიშნავს: ყველა Controller ერთად, ყველა DTO ერთად, ყველა Mapper ერთად. ShopApi-ში ეს კარგად მუშაობდა. ლექციის ბოლოს ვნახავთ, რა ემართება ამ სტრუქტურას, როცა პროექტი იზრდება.
+ამ სტრუქტურაში საქაღალდე **ტექნიკურ როლს** ნიშნავს: ყველა Controller ერთად, ყველა DTO ერთად. ShopApi-ში ეს კარგად მუშაობდა. ლექციის ბოლოს ვნახავთ, რა ემართება ამ სტრუქტურას, როცა პროექტი იზრდება.
   </aside>
 </section>
 
@@ -404,126 +402,63 @@ DBeaver-ში (F5) ჩანს: ბაზა `lms`, ცხრილი `Course
   </aside>
 </section>
 
-<lecture-break next="DTO, Mapper და CoursesController"/>
+<lecture-break next="DTO და CoursesController"/>
 
 <!-- ================= PART 3 ================= -->
-<section class="slide divider" data-section="3 · DTO და Mapper">
+<section class="slide divider" data-section="3 · DTO">
   <div class="vcenter">
     <div class="kicker in">ნაწილი 3</div>
-    <h1 class="in" style="--d:.1s">DTO და <span class="grad">Mapper</span></h1>
+    <h1 class="in" style="--d:.1s"><span class="grad">DTO</span></h1>
     <p class="lead mt in" style="--d:.3s">რა შემოდის · რა გადის</p>
   </div>
   <div class="big-num">03</div>
   <aside class="study">
-## ნაწილი 3 · DTO და Mapper
+## ნაწილი 3 · DTO
 
-03 ლექციიდან ვიცით: entity-ს გარეთ არ ვაჩენთ. შემოსვლისთვის და გასვლისთვის ცალკე DTO გვჭირდება, გადაყვანისთვის კი Mapper.
+03 ლექციიდან ვიცით: entity-ს გარეთ არ ვაჩენთ. შემოსვლისთვის და გასვლისთვის ცალკე DTO გვჭირდება.
   </aside>
 </section>
-<section class="slide" data-section="3 · DTO და Mapper">
+<section class="slide" data-section="3 · DTO">
   <div class="kicker">03 ლექციიდან</div>
-  <h2>სამი <span class="c-core">record</span> + <span class="c-core">CourseMapper</span></h2>
-  <div class="grid2" style="grid-template-columns:1fr 1.15fr;gap:24px;align-items:start">
-    <div class="col" style="gap:14px">
+  <h2>სამი <span class="c-core">record</span> — რა შემოდის, რა გადის</h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:26px;align-items:start">
     <code-block id="dt" lang="csharp" cls="sm" title="Dtos/CourseDtos.cs">
-public record CreateCourseRequest(
-    string Title, string? Description, int DurationWeeks);
+public record CreateCourseRequest(string Title, string? Description, int DurationWeeks);
 
-public record UpdateCourseRequest(
-    string Title, string? Description, int DurationWeeks);
+public record UpdateCourseRequest(string Title, string? Description, int DurationWeeks);
 
-public record CourseResponse(
-    Guid Id, string Title, string? Description,
-    int DurationWeeks, DateTime CreatedAt);
+public record CourseResponse(Guid Id, string Title, string? Description, int DurationWeeks, DateTime CreatedAt);
     </code-block>
-    <i class="codestep" data-for="dt" data-lines="1-2"></i>
-    <div class="callout step" data-with style="--a:var(--core);font-size:18px">Request-ში <b>Id არ არის</b> — Id-ს ბაზა ქმნის, <b>CreatedAt</b>-ს — Mapper</div>
-    <i class="codestep" data-for="mp" data-lines="13,16"></i>
-    <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">Trim()</code> — „ ASP.NET “ და „ASP.NET“ ერთი სახელია</div>
+    <div class="col" style="gap:14px">
+      <i class="codestep" data-for="dt" data-lines="1-2"></i>
+      <div class="callout step" data-with style="--a:var(--core);font-size:18px">Request-ში <b>Id არ არის</b> — Id-ს ბაზა ქმნის · <b>CreatedAt</b>-ს — სერვერი</div>
+      <i class="codestep" data-for="dt" data-lines="7-9"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px">გარეთ — მხოლოდ <b>CourseResponse</b></div>
+      <code-block lang="csharp" cls="xs step" title="Controller-ში — პირდაპირ">
+new CourseResponse(course.Id, course.Title, course.Description,
+    course.DurationWeeks, course.CreatedAt)
+      </code-block>
+      <div class="callout step" style="--a:var(--muted);font-size:16px">Mapper LMS-ში <b>არ გვაქვს</b>: პასუხი ერთ ადგილას იქმნება და ყველა ველი ჩანს</div>
     </div>
-    <code-block id="mp" lang="csharp" cls="xs" title="Mappers/CourseMapper.cs">
-public static class CourseMapper
-{
-    public static CourseResponse ToResponse(this Course course)
-    {
-        return new CourseResponse(course.Id, course.Title,
-            course.Description, course.DurationWeeks, course.CreatedAt);
-    }
-
-    public static Course ToEntity(this CreateCourseRequest request)
-    {
-        return new Course
-        {
-            Title = request.Title.Trim(),
-            Description = request.Description,
-            DurationWeeks = request.DurationWeeks,
-            CreatedAt = DateTime.UtcNow
-        };
-    }
-
-    public static void UpdateFrom(this Course course, UpdateCourseRequest request)
-    {
-        course.Title = request.Title.Trim();
-        course.Description = request.Description;
-        course.DurationWeeks = request.DurationWeeks;
-    }
-}
-    </code-block>
   </div>
   <aside class="study">
-### სამი record და CourseMapper
+### სამი record: რა შემოდის, რა გადის
 
 ```csharp Dtos/CourseDtos.cs
 namespace Lms.Api.Dtos;
 
-public record CreateCourseRequest(
-    string Title, string? Description, int DurationWeeks);
+public record CreateCourseRequest(string Title, string? Description, int DurationWeeks);
 
-public record UpdateCourseRequest(
-    string Title, string? Description, int DurationWeeks);
+public record UpdateCourseRequest(string Title, string? Description, int DurationWeeks);
 
-public record CourseResponse(
-    Guid Id, string Title, string? Description,
-    int DurationWeeks, DateTime CreatedAt);
+public record CourseResponse(Guid Id, string Title, string? Description, int DurationWeeks, DateTime CreatedAt);
 ```
 
 - **Request-ებში Id არ არის**: Id-ს EF Core ქმნის (Guid). კლიენტი მას არ გვიგზავნის.
-- **CreatedAt** არც Request-შია: მას Mapper წერს. კლიენტს არ ვენდობით, როცა საქმე დროს ეხება.
+- **CreatedAt** არც Request-შია: მას სერვერი წერს (`DateTime.UtcNow`). კლიენტს არ ვენდობით, როცა საქმე დროს ეხება.
+- გარეთ მხოლოდ **`CourseResponse`** გადის, entity არასოდეს.
 
-```csharp Mappers/CourseMapper.cs
-public static class CourseMapper
-{
-    public static CourseResponse ToResponse(this Course course)
-    {
-        return new CourseResponse(course.Id, course.Title,
-            course.Description, course.DurationWeeks, course.CreatedAt);
-    }
-
-    public static Course ToEntity(this CreateCourseRequest request)
-    {
-        return new Course
-        {
-            Title = request.Title.Trim(),
-            Description = request.Description,
-            DurationWeeks = request.DurationWeeks,
-            CreatedAt = DateTime.UtcNow
-        };
-    }
-
-    public static void UpdateFrom(this Course course, UpdateCourseRequest request)
-    {
-        course.Title = request.Title.Trim();
-        course.Description = request.Description;
-        course.DurationWeeks = request.DurationWeeks;
-    }
-}
-```
-
-`Trim()` სახელის თავში და ბოლოში ჰარებს აცილებს: „ ASP.NET “ და „ASP.NET“ ერთი და იგივე სახელია. თუ ამას არ გავაკეთებთ, R1 (უნიკალური სახელი) ჰარის ერთი დამატებით გვერდს აუვლის.
-
-```note
-03 ლექციაზე Mapperly-იც ვნახეთ. LMS-ში Mapper-ს ხელით ვწერთ: ის მოკლეა და ყველა ხაზი ჩანს. თუ შენს LMS-ში Mapperly გირჩევნია, ესეც სწორია.
-```
+03 ლექციაზე Mapper-იც ვნახეთ (ხელით დაწერილიც და Mapperly-იც). LMS-ში Mapper-ს **არ** ვიყენებთ: პასუხს პირდაპირ ვქმნით, `new CourseResponse(...)`-ით, სიაში კი `Select(...)`-ით, რომ ბაზიდან მხოლოდ საჭირო სვეტები წამოვიდეს. ასე ყველა ველი იქ ჩანს, სადაც პასუხი იქმნება.
   </aside>
 </section>
 
@@ -558,8 +493,9 @@ public class CoursesController : ControllerBase
     {
         var courses = await _db.Courses
             .OrderBy(c => c.Title)
+            .Select(c => new CourseResponse(c.Id, c.Title, c.Description, c.DurationWeeks, c.CreatedAt))
             .ToListAsync();
-        return Ok(courses.Select(c => c.ToResponse()));
+        return Ok(courses);
     }
 
     [HttpGet("{id:guid}")]
@@ -567,16 +503,17 @@ public class CoursesController : ControllerBase
     {
         var course = await _db.Courses.FindAsync(id);
         if (course is null) return NotFound();
-        return Ok(course.ToResponse());
+        return Ok(new CourseResponse(course.Id, course.Title, course.Description,
+            course.DurationWeeks, course.CreatedAt));
     }
 }
     </code-block>
     <div class="col" style="gap:14px">
       <i class="codestep" data-for="cg" data-lines="5-6"></i>
       <div class="callout step" data-with style="--a:var(--net)">DataContext — <b>constructor-ით</b> (04)</div>
-      <i class="codestep" data-for="cg" data-lines="11-13"></i>
-      <div class="callout step" data-with style="--a:var(--core)"><code class="i">OrderBy</code> — SQL-ში <b>ORDER BY</b> · ბაზაში მიდის მხოლოდ <code class="i">ToListAsync</code>-ზე</div>
-      <i class="codestep" data-for="cg" data-lines="14,22"></i>
+      <i class="codestep" data-for="cg" data-lines="11-14"></i>
+      <div class="callout step" data-with style="--a:var(--core)"><code class="i">OrderBy</code> + <code class="i">Select</code> — SQL-ში · ბაზაში მიდის მხოლოდ <code class="i">ToListAsync</code>-ზე</div>
+      <i class="codestep" data-for="cg" data-lines="13,23-24"></i>
       <div class="callout step" data-with style="--a:var(--mvc)">გარეთ — მხოლოდ <b>CourseResponse</b></div>
     </div>
   </div>
@@ -600,8 +537,9 @@ public class CoursesController : ControllerBase
     {
         var courses = await _db.Courses
             .OrderBy(c => c.Title)
+            .Select(c => new CourseResponse(c.Id, c.Title, c.Description, c.DurationWeeks, c.CreatedAt))
             .ToListAsync();
-        return Ok(courses.Select(c => c.ToResponse()));
+        return Ok(courses);
     }
 
     [HttpGet("{id:guid}")]
@@ -609,7 +547,8 @@ public class CoursesController : ControllerBase
     {
         var course = await _db.Courses.FindAsync(id);
         if (course is null) return NotFound();
-        return Ok(course.ToResponse());
+        return Ok(new CourseResponse(course.Id, course.Title, course.Description,
+            course.DurationWeeks, course.CreatedAt));
     }
 }
 ```
@@ -628,11 +567,19 @@ public class CoursesController : ControllerBase
 [HttpPost]
 public async Task<IActionResult> Create(CreateCourseRequest request)
 {
-    var course = request.ToEntity();
+    var course = new Course
+    {
+        Title = title,
+        Description = request.Description,
+        DurationWeeks = request.DurationWeeks,
+        CreatedAt = DateTime.UtcNow
+    };
     _db.Courses.Add(course);
     await _db.SaveChangesAsync();
-    return CreatedAtAction(nameof(GetById),
-        new { id = course.Id }, course.ToResponse());
+
+    var response = new CourseResponse(course.Id, course.Title, course.Description,
+        course.DurationWeeks, course.CreatedAt);
+    return CreatedAtAction(nameof(GetById), new { id = course.Id }, response);
 }
       </code-block>
       <div class="resp step" style="--a:var(--mvc)"><span class="c">201</span>პირველი „ASP.NET“<span class="b">Created</span></div>
@@ -654,11 +601,19 @@ Create-ის პირველი ვერსია შემოწმებ�
 [HttpPost]
 public async Task<IActionResult> Create(CreateCourseRequest request)
 {
-    var course = request.ToEntity();
+    var course = new Course
+    {
+        Title = title,
+        Description = request.Description,
+        DurationWeeks = request.DurationWeeks,
+        CreatedAt = DateTime.UtcNow
+    };
     _db.Courses.Add(course);
     await _db.SaveChangesAsync();
-    return CreatedAtAction(nameof(GetById),
-        new { id = course.Id }, course.ToResponse());
+
+    var response = new CourseResponse(course.Id, course.Title, course.Description,
+        course.DurationWeeks, course.CreatedAt);
+    return CreatedAtAction(nameof(GetById), new { id = course.Id }, response);
 }
 ```
 
@@ -694,11 +649,19 @@ public async Task<IActionResult> Create(CreateCourseRequest request)
     if (await _db.Courses.AnyAsync(c => c.Title == title))
         return Conflict($"კურსი „{title}“ უკვე არსებობს");
 
-    var course = request.ToEntity();
+    var course = new Course
+    {
+        Title = title,
+        Description = request.Description,
+        DurationWeeks = request.DurationWeeks,
+        CreatedAt = DateTime.UtcNow
+    };
     _db.Courses.Add(course);
     await _db.SaveChangesAsync();
-    return CreatedAtAction(nameof(GetById),
-        new { id = course.Id }, course.ToResponse());
+
+    var response = new CourseResponse(course.Id, course.Title, course.Description,
+        course.DurationWeeks, course.CreatedAt);
+    return CreatedAtAction(nameof(GetById), new { id = course.Id }, response);
 }
     </code-block>
     <div class="col" style="gap:12px">
@@ -706,7 +669,7 @@ public async Task<IActionResult> Create(CreateCourseRequest request)
       <div class="resp step" data-with style="--a:var(--red)"><span class="c">400</span>მოთხოვნა <b>თვითონ</b> არასწორია</div>
       <i class="codestep" data-for="cc" data-lines="10-12"></i>
       <div class="resp step" data-with style="--a:#d97706"><span class="c">409</span>მოთხოვნა სწორია — <b>სისტემას</b> ეწინააღმდეგება (R1)</div>
-      <i class="codestep" data-for="cc" data-lines="14-18"></i>
+      <i class="codestep" data-for="cc" data-lines="14-26"></i>
       <div class="resp step" data-with style="--a:var(--mvc)"><span class="c">201</span>ყველა კრიტერიუმი შესრულდა</div>
       <div class="callout step" style="--a:var(--net);font-size:18px">კოდი — <b>გასაგები პასუხი</b> · ბაზა — <b>ბოლო დაცვა</b>, თუ ორი მოთხოვნა ერთად მოვიდა</div>
     </div>
@@ -730,11 +693,19 @@ public async Task<IActionResult> Create(CreateCourseRequest request)
     if (await _db.Courses.AnyAsync(c => c.Title == title))
         return Conflict($"კურსი „{title}“ უკვე არსებობს");
 
-    var course = request.ToEntity();
+    var course = new Course
+    {
+        Title = title,
+        Description = request.Description,
+        DurationWeeks = request.DurationWeeks,
+        CreatedAt = DateTime.UtcNow
+    };
     _db.Courses.Add(course);
     await _db.SaveChangesAsync();
-    return CreatedAtAction(nameof(GetById),
-        new { id = course.Id }, course.ToResponse());
+
+    var response = new CourseResponse(course.Id, course.Title, course.Description,
+        course.DurationWeeks, course.CreatedAt);
+    return CreatedAtAction(nameof(GetById), new { id = course.Id }, response);
 }
 ```
 
@@ -769,7 +740,9 @@ public async Task<IActionResult> Update(Guid id, UpdateCourseRequest request)
     var title = request.Title.Trim();
     if (await _db.Courses.AnyAsync(c => c.Title == title && c.Id != id))
         return Conflict($"კურსი „{title}“ უკვე არსებობს");
-    course.UpdateFrom(request);
+    course.Title = title;
+    course.Description = request.Description;
+    course.DurationWeeks = request.DurationWeeks;
     await _db.SaveChangesAsync();
     return NoContent();
 }
@@ -811,7 +784,9 @@ public async Task<IActionResult> Update(Guid id, UpdateCourseRequest request)
     if (await _db.Courses.AnyAsync(c => c.Title == title && c.Id != id))
         return Conflict($"კურსი „{title}“ უკვე არსებობს");
 
-    course.UpdateFrom(request);
+    course.Title = title;
+    course.Description = request.Description;
+    course.DurationWeeks = request.DurationWeeks;
     await _db.SaveChangesAsync();
     return NoContent();
 }
@@ -851,12 +826,10 @@ public async Task<IActionResult> Delete(Guid id)
       <span class="n lvl2" style="color:var(--red);font-weight:700"><i>📄</i>CourseDtos.cs <small>← CreateCourseRequest</small></span>
       <span class="n lvl1"><i>📁</i>Entities</span>
       <span class="n lvl2"><i>📄</i>Course.cs</span>
-      <span class="n lvl1"><i>📁</i>Mappers</span>
-      <span class="n lvl2" style="color:var(--red);font-weight:700"><i>📄</i>CourseMapper.cs <small>← ToEntity</small></span>
     </div>
     <div class="col" style="gap:12px">
-      <div class="opt step" style="--a:var(--red)"><span class="n">1</span><div><h3>ერთი feature — 3–4 საქაღალდე</h3><p>„კურსის შექმნა“ რომ შეცვალო, ყველგან უნდა იარო</p></div></div>
-      <div class="opt step" style="--a:var(--red)"><span class="n">2</span><div><h3>Controller იზრდება</h3><p>ჯგუფი, ჩარიცხვა, ლექცია… — <b>ასობით ხაზი</b> ერთ ფაილში</p></div></div>
+      <div class="opt step" style="--a:var(--red)"><span class="n">1</span><div><h3>ერთი feature — 3 საქაღალდე</h3><p>„კურსის შექმნა“ რომ შეცვალო, ყველგან უნდა იარო</p></div></div>
+      <div class="opt step" style="--a:var(--red)"><span class="n">2</span><div><h3>Controller იზრდება</h3><p>მომხმარებელი, ჯგუფი, ჩარიცხვა… — <b>ასობით ხაზი</b> ერთ ფაილში</p></div></div>
       <div class="opt step" style="--a:var(--red)"><span class="n">3</span><div><h3>HTTP და წესები ერთად</h3><p>R1, 1–52 — Controller-ის მეთოდში · <b>გამეორდა</b> Update-ში</p></div></div>
       <div class="solve step" style="font-size:19px">შემდეგ ლექციაზე — <b>არქიტექტურა</b>: სად რა უნდა იდოს</div>
     </div>
@@ -866,9 +839,9 @@ public async Task<IActionResult> Delete(Guid id)
 
 კოდი მუშაობს: ხუთივე endpoint, ყველა კრიტერიუმი. მაგრამ დავაკვირდეთ, რა მოხდება, როცა backlog-ის კიდევ 10 story დაემატება.
 
-**1. ერთი feature 3–4 საქაღალდეშია გაბნეული.** „კურსის შექმნა“ რომ შეცვალო (მაგალითად, ახალი ველი დაემატა), უნდა შეხვიდე `Controllers/CoursesController.cs`-ში, `Dtos/CourseDtos.cs`-ში, `Mappers/CourseMapper.cs`-ში და ხშირად `Entities/Course.cs`-შიც. ოთხი ფაილი, ოთხი საქაღალდე, ერთი ცვლილებისთვის.
+**1. ერთი feature 3 საქაღალდეშია გაბნეული.** „კურსის შექმნა“ რომ შეცვალო (მაგალითად, ახალი ველი დაემატა), უნდა შეხვიდე `Controllers/CoursesController.cs`-ში, `Dtos/CourseDtos.cs`-ში და ხშირად `Entities/Course.cs`-შიც. სამი ფაილი, სამი საქაღალდე, ერთი ცვლილებისთვის.
 
-**2. Controller იზრდება.** `CoursesController` უკვე ~90 ხაზია. ჯგუფებს, ჩარიცხვას, ლექციებს, დასწრებას თავისი Controller-ები ექნება, თითოეულში ათობით endpoint და ასობით ხაზი. როცა ორი დეველოპერი ერთსა და იმავე Controller-ზე მუშაობს, ერთმანეთის ცვლილებებს ეჯახებიან.
+**2. Controller იზრდება.** `CoursesController` უკვე ~90 ხაზია. მომხმარებლებს, ჯგუფებს, ჩარიცხვას, დავალებებს თავისი Controller-ები ექნება, თითოეულში ათობით endpoint და ასობით ხაზი. როცა ორი დეველოპერი ერთსა და იმავე Controller-ზე მუშაობს, ერთმანეთის ცვლილებებს ეჯახებიან.
 
 **3. HTTP და ბიზნესის წესები ერთ მეთოდშია.** R1 და „1–52 კვირა“ Controller-ის მეთოდშია ჩაწერილი, Update-ში კი მეორედ. წესი ბიზნესს ეკუთვნის, HTTP კი მხოლოდ გზაა, რომლითაც მოთხოვნა მოდის.
 

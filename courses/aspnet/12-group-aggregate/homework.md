@@ -33,23 +33,10 @@ public async Task<Result<GroupResponse>> HandleAsync(Guid id)
     if (group is null)
         return Result<GroupResponse>.Failure(GroupErrors.NotFound);
 
-    return Result<GroupResponse>.Success(group.ToResponse());
-}
-```
-
-```csharp Features/Groups/GroupMapper.cs
-using Lms.Api.Domain.Groups;
-
-namespace Lms.Api.Features.Groups;
-
-public static class GroupMapper
-{
-    public static GroupResponse ToResponse(this Group group)
-    {
-        return new GroupResponse(group.Id, group.CourseId, group.LecturerId, group.Name,
-            group.StartDate, group.Capacity, group.FreeSeats,
-            group.Enrollments.Select(e => e.StudentId).ToList());
-    }
+    var response = new GroupResponse(group.Id, group.CourseId, group.LecturerId, group.Name,
+        group.StartDate, group.Capacity, group.FreeSeats,
+        group.Enrollments.Select(e => e.StudentId).ToList());
+    return Result<GroupResponse>.Success(response);
 }
 ```
 

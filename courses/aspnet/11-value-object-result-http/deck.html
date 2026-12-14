@@ -172,6 +172,10 @@ public record Error(string Code, string Message, ErrorType Type)
 `Result.cs` არ იცვლება, მხოლოდ `Error.cs`-ში `Error`-ს ემატება მესამე ველი.
 
 ```csharp Domain/Courses/CourseErrors.cs
+using Lms.Api.Domain.Common.Result;
+
+namespace Lms.Api.Domain.Courses;
+
 public static class CourseErrors
 {
     public static readonly Error TitleRequired = Error.Validation(
@@ -307,7 +311,9 @@ public async Task<Result<CourseResponse>> HandleAsync(CreateCourseRequest reques
 
     _db.Courses.Add(course);
     await _db.SaveChangesAsync();
-    return Result<CourseResponse>.Success(course.ToResponse());
+    var response = new CourseResponse(course.Id, course.Title, course.Description,
+        course.DurationWeeks, course.CreatedAt);
+    return Result<CourseResponse>.Success(response);
 }
       </code-block>
       <code-block id="ep" lang="csharp" cls="xs" title="Features/Courses/CreateCourse/CreateCourseEndpoint.cs · Map">
@@ -350,7 +356,9 @@ public async Task<Result<CourseResponse>> HandleAsync(CreateCourseRequest reques
 
         _db.Courses.Add(course);
         await _db.SaveChangesAsync();
-        return Result<CourseResponse>.Success(course.ToResponse());
+        var response = new CourseResponse(course.Id, course.Title, course.Description,
+        course.DurationWeeks, course.CreatedAt);
+    return Result<CourseResponse>.Success(response);
     }
 ```
 
@@ -390,7 +398,9 @@ public async Task<Result<CourseResponse>> HandleAsync(Guid id)
         if (course is null)
             return Result<CourseResponse>.Failure(CourseErrors.NotFound);
 
-        return Result<CourseResponse>.Success(course.ToResponse());
+        var response = new CourseResponse(course.Id, course.Title, course.Description,
+        course.DurationWeeks, course.CreatedAt);
+    return Result<CourseResponse>.Success(response);
     }
 ```
 
@@ -445,7 +455,7 @@ public enum Role
 
 **რატომ არა ცალკე `Student` და `Lecturer` კლასები?**
 
-- ველები ერთნაირია. ორი კლასი = ორი ცხრილი, ორი Create, ორი Mapper: ერთი და იგივე კოდი ორჯერ.
+- ველები ერთნაირია. ორი კლასი = ორი ცხრილი, ორი Create, ორი Response: ერთი და იგივე კოდი ორჯერ.
 - **R2** ყველა მომხმარებელს ერთად ეხება: ორ ცხრილში email-ის უნიკალურობას ერთი unique index ვერ დაიცავს.
 - 16–18 ლექციებზე მომხმარებელს პაროლი და შესვლა დაემატება. შესვლა ყველა როლს ერთნაირად სჭირდება.
 
@@ -805,7 +815,9 @@ public async Task<Result<UserResponse>> HandleAsync(CreateUserRequest request)
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
-        return Result<UserResponse>.Success(user.ToResponse());
+        var response = new UserResponse(user.Id, user.FirstName, user.LastName,
+        user.Email.Value, user.Role);
+    return Result<UserResponse>.Success(response);
     }
     </code-block>
     <div class="col" style="gap:10px">
@@ -866,7 +878,10 @@ public class CreateUserHandler
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
-        return Result<UserResponse>.Success(user.ToResponse());
+
+        var response = new UserResponse(user.Id, user.FirstName, user.LastName,
+            user.Email.Value, user.Role);
+        return Result<UserResponse>.Success(response);
     }
 }
 ```

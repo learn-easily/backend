@@ -31,7 +31,9 @@ public async Task<Result<UserResponse>> HandleAsync(Guid id)
     if (user is null)
         return Result<UserResponse>.Failure(UserErrors.NotFound);
 
-    return Result<UserResponse>.Success(user.ToResponse());
+    var response = new UserResponse(user.Id, user.FirstName, user.LastName,
+        user.Email.Value, user.Role);
+    return Result<UserResponse>.Success(response);
 }
 ```
 

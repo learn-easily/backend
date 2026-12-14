@@ -106,8 +106,8 @@ public static class CourseEndpoints
 ```
 
 ```check
-? კურსის `ToEntity` Mapper-ში აღარ არის. რატომ?
-= მას მხოლოდ ერთი slice იყენებს (CreateCourse), ამიტომ handler-ში დევს. საერთო რჩება მხოლოდ `ToResponse`: მას ოთხი slice იყენებს
+? `CourseResponse` რატომ დევს `Features/Courses/`-ში და არა ერთ slice-ში?
+= მას ოთხი slice აბრუნებს (Create, GetAll, GetById, Update-ის გარდა). რასაც ბევრი slice იყენებს, ის ჯგუფის საქაღალდეში დევს
 ? Create-ისა და Update-ის შემოწმებები ისევ მეორდება. VSA-მ ეს რატომ ვერ მოაგვარა?
 = VSA ფაილებს აწყობს feature-ის მიხედვით, წესების ადგილს კი არ ცვლის. წესები, რომლებიც ბიზნესის ცნებას (კურსს) ეკუთვნის, ცალკე თემაა: შემდეგ ლექციაზე ისინი entity-ში გადავა
 ```

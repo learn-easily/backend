@@ -293,7 +293,7 @@ Lms.Api/
 - **საქაღალდე aggregate-ზეა** და არა ტიპზე: არა `Domain/Entities` + `Domain/Errors`, არამედ `Domain/Courses`, სადაც კურსის ყველაფერი ერთად დევს. ეს იგივე იდეაა, რაც VSA-ში: რაც ერთად იცვლება, ერთად დევს.
 - `Domain/Common` საერთოა ყველა aggregate-ისთვის. დღეს იქ `Result/` საქაღალდე ჩაჯდება: `Error.cs` და `Result.cs`.
 
-namespace საქაღალდეს მიჰყვება: `Lms.Api.Domain.Courses`. `Entities/` იშლება, `DataContext`-სა და `CourseMapper`-ში კი `using` იცვლება.
+namespace საქაღალდეს მიჰყვება: `Lms.Api.Domain.Courses`. `Entities/` იშლება, `DataContext`-სა და handler-ებში კი `using` იცვლება.
   </aside>
 </section>
 <lecture-break next="Result: რა დააბრუნოს Create-მა, როცა წესი დაირღვა"/>
@@ -663,7 +663,9 @@ public async Task<IResult> HandleAsync(CreateCourseRequest request)
 
     _db.Courses.Add(course);
     await _db.SaveChangesAsync();
-    return Results.Created($"/api/courses/{course.Id}", course.ToResponse());
+    var response = new CourseResponse(course.Id, course.Title, course.Description,
+        course.DurationWeeks, course.CreatedAt);
+    return Results.Created($"/api/courses/{course.Id}", response);
 }
     </code-block>
     <div class="col" style="gap:12px">
@@ -684,19 +686,38 @@ public async Task<IResult> HandleAsync(CreateCourseRequest request)
 ### handler-ი თხელდება
 
 ```csharp Features/Courses/CreateCourse/CreateCourseHandler.cs
-public async Task<IResult> HandleAsync(CreateCourseRequest request)
+using Lms.Api.Data;
+using Lms.Api.Domain.Courses;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lms.Api.Features.Courses.CreateCourse;
+
+public class CreateCourseHandler
 {
-    var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
-    if (result.IsFailure)
-        return Results.BadRequest(result.Error);
+    private readonly DataContext _db;
 
-    var course = result.Value;
-    if (await _db.Courses.AnyAsync(c => c.Title == course.Title))
-        return Results.Conflict(CourseErrors.TitleTaken);
+    public CreateCourseHandler(DataContext db)
+    {
+        _db = db;
+    }
 
-    _db.Courses.Add(course);
-    await _db.SaveChangesAsync();
-    return Results.Created($"/api/courses/{course.Id}", course.ToResponse());
+    public async Task<IResult> HandleAsync(CreateCourseRequest request)
+    {
+        var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
+        if (result.IsFailure)
+            return Results.BadRequest(result.Error);
+
+        var course = result.Value;
+        if (await _db.Courses.AnyAsync(c => c.Title == course.Title))
+            return Results.Conflict(CourseErrors.TitleTaken);
+
+        _db.Courses.Add(course);
+        await _db.SaveChangesAsync();
+
+        var response = new CourseResponse(course.Id, course.Title, course.Description,
+            course.DurationWeeks, course.CreatedAt);
+        return Results.Created($"/api/courses/{course.Id}", response);
+    }
 }
 ```
 
@@ -707,21 +728,37 @@ handler-ში აღარც `IsNullOrWhiteSpace`-ია და აღარ�
 - R1-ის შემოწმება `Create`-ის **შემდეგ** მოდის: ასე `course.Title` უკვე გასუფთავებულია (`Trim`).
 
 ```csharp Features/Courses/UpdateCourse/UpdateCourseHandler.cs
-public async Task<IResult> HandleAsync(Guid id, UpdateCourseRequest request)
+using Lms.Api.Data;
+using Lms.Api.Domain.Courses;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lms.Api.Features.Courses.UpdateCourse;
+
+public class UpdateCourseHandler
 {
-    var course = await _db.Courses.FindAsync(id);
-    if (course is null)
-        return Results.NotFound();
+    private readonly DataContext _db;
 
-    var result = course.Update(request.Title, request.Description, request.DurationWeeks);
-    if (result.IsFailure)
-        return Results.BadRequest(result.Error);
+    public UpdateCourseHandler(DataContext db)
+    {
+        _db = db;
+    }
 
-    if (await _db.Courses.AnyAsync(c => c.Title == course.Title && c.Id != id))
-        return Results.Conflict(CourseErrors.TitleTaken);
+    public async Task<IResult> HandleAsync(Guid id, UpdateCourseRequest request)
+    {
+        var course = await _db.Courses.FindAsync(id);
+        if (course is null)
+            return Results.NotFound();
 
-    await _db.SaveChangesAsync();
-    return Results.NoContent();
+        var result = course.Update(request.Title, request.Description, request.DurationWeeks);
+        if (result.IsFailure)
+            return Results.BadRequest(result.Error);
+
+        if (await _db.Courses.AnyAsync(c => c.Title == course.Title && c.Id != id))
+            return Results.Conflict(CourseErrors.TitleTaken);
+
+        await _db.SaveChangesAsync();
+        return Results.NoContent();
+    }
 }
 ```
 
@@ -735,7 +772,7 @@ public async Task<IResult> HandleAsync(Guid id, UpdateCourseRequest request)
   <h2>ხშირი შეცდომები</h2>
   <table class="t" style="font-size:16px">
     <tr><th style="width:40%">რას ხედავ</th><th style="width:28%">მიზეზი</th><th>გამოსწორება</th></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">'Course.Course()' is inaccessible due to its protection level</td><td>სადმე ისევ <code class="i">new Course { … }</code> წერია (მაგ. Mapper-ის ToEntity)</td><td><code class="i">Course.Create(...)</code> · ToEntity წაშალე</td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">'Course.Course()' is inaccessible due to its protection level</td><td>handler-ში ისევ <code class="i">new Course { … }</code> წერია</td><td><code class="i">Course.Create(...)</code></td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">The property or indexer 'Title' cannot be used… the set accessor is inaccessible</td><td>handler-ი თვისებას პირდაპირ ცვლის</td><td><code class="i">course.Update(...)</code></td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">The type or namespace name 'Entities' does not exist</td><td><code class="i">Course</code> <code class="i">Domain/Courses</code>-ში გადავიდა</td><td><code class="i">using Lms.Api.Domain.Courses;</code></td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">InvalidOperationException: შეცდომას მნიშვნელობა არ აქვს</td><td><code class="i">.Value</code> წაიკითხე <code class="i">IsFailure</code>-ის შემოწმებამდე</td><td>ჯერ <code class="i">if (result.IsFailure) return …</code></td></tr>
@@ -745,7 +782,7 @@ public async Task<IResult> HandleAsync(Guid id, UpdateCourseRequest request)
 
 | რას ხედავ | მიზეზი და გამოსწორება |
 |---|---|
-| `'Course.Course()' is inaccessible due to its protection level` | სადმე ისევ `new Course { ... }` წერია, ხშირად Mapper-ის `ToEntity`-ში → `Course.Create(...)`, `ToEntity` წაშალე |
+| `'Course.Course()' is inaccessible due to its protection level` | handler-ში ისევ `new Course { ... }` წერია → `Course.Create(...)` |
 | `The property or indexer 'Title' cannot be used in this context because the set accessor is inaccessible` | handler-ი თვისებას პირდაპირ ცვლის → `course.Update(...)` |
 | `The type or namespace name 'Entities' does not exist` | `Course` `Domain/Courses`-ში გადავიდა → `using Lms.Api.Domain.Courses;` |
 | `InvalidOperationException: შეცდომას მნიშვნელობა არ აქვს` | `.Value` წაიკითხე `IsFailure`-ის შემოწმებამდე → ჯერ `if (result.IsFailure) return ...;` |
