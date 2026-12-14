@@ -1,0 +1,48 @@
+{
+  "title": "ვალიდაცია: FluentValidation",
+  "repo": "aspnet-api-19-validation",
+  "why": "entity პირველ შეცდომაზე ჩერდება: ფორმას სამი არასწორი ველი აქვს, მომხმარებელი კი სამჯერ აგზავნის და ყოველ ჯერზე ერთ შეცდომას იგებს. დღეს ფორმის შემოწმებას entity-მდე გადავიტანთ: FluentValidation ყველა ველს ერთად ამოწმებს, endpoint filter კი ამას handler-მდე აკეთებს — ერთხელ დაწერილი, ყველა endpoint-ზე მიბმული.",
+  "outcomes": [
+    "validator (ფორმა) · entity (ბიზნესის წესი) · handler (ბაზა) — რა სად მოწმდება",
+    "FluentValidation: `AbstractValidator<T>`, `RuleFor`, ზღვრები entity-ის კონსტანტებიდან",
+    "`Results.ValidationProblem` — 400 + `errors` ველების მიხედვით",
+    "endpoint filter `ValidationFilter<T>` · `AddEndpointFilter` · validator-ის ცხადი რეგისტრაცია"
+  ],
+  "demo": {
+    "title": "ფორმის ყველა შეცდომა ერთად",
+    "run": "Scalar · /api/courses, /api/users",
+    "lines": [
+      "$ POST /api/courses  { \"title\": \"\", \"durationWeeks\": 60 }",
+      "400  { \"errors\": { \"Title\": [\"'Title' must not be empty.\"], \"DurationWeeks\": [\"… between 1 and 52 …\"] } }",
+      "",
+      "$ POST /api/users  { \"firstName\": \"\", \"email\": \"nino@\", \"role\": \"Lecturer\", \"password\": \"123\" }",
+      "400  { \"errors\": { \"FirstName\": […], \"LastName\": […], \"Email\": […], \"Password\": […] } }"
+    ],
+    "new": [
+      "validator-ები ყველა Create/Update-ზე",
+      "`ValidationFilter<T>` — endpoint filter"
+    ]
+  },
+  "review": [
+    {
+      "q": "validator, entity, handler — რა მოწმდება თითოეულში?",
+      "a": "validator — ფორმა (ცარიელი, სიგრძე, ფორმატი), ყველა ველი ერთად · entity — ბიზნესის წესი (ბოლო დაცვა) · handler — ბაზის წესები (უნიკალურობა, არსებობა)"
+    },
+    {
+      "q": "entity-ის შემოწმება რატომ რჩება, თუ validator უკვე ამოწმებს?",
+      "a": "entity თავს ყველგან იცავს — validator-ის გვერდის ავლითაც (background job, სხვა handler) · validator ფორმისთვისაა, entity — წესისთვის"
+    },
+    {
+      "q": "რით განსხვავდება endpoint filter middleware-ისგან?",
+      "a": "middleware ყველა მოთხოვნაზე მუშაობს და HTTP-ს ხედავს · filter მხოლოდ მიბმულ endpoint-ზე და მის არგუმენტებს (request-ს) ხედავს"
+    },
+    {
+      "q": "რას აბრუნებს `Results.ValidationProblem`?",
+      "a": "400 ProblemDetails + `errors`: ველის სახელი → შეცდომების სია · frontend-ი ველს პირდაპირ პოულობს"
+    },
+    {
+      "q": "validator-ები რატომ რეგისტრირდება ცხადად და არა ავტომატური ძებნით?",
+      "a": "კავშირი (request → validator) კოდში ჩანს · არაფერი ხდება „ჯადოსნურად“ · ახალი validator-ის დამატება ერთი ხაზია, feature-ის Add…Handlers-ში"
+    }
+  ]
+}
