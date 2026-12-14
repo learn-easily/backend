@@ -107,7 +107,7 @@ i.codestep{display:none}
   <aside class="study">
 ### პრობლემა: ერთი და იგივე SELECT ასჯერ წამში
 
-`Microsoft.EntityFrameworkCore.Database.Command`-ის ლოგი რომ ჩავრთოთ (12), ვნახავთ: ყოველ `GET /api/courses`-ზე — ერთი და იგივე SELECT. 300 სტუდენტი ყოველ შესვლაზე ხსნის კურსების სიას, კურსები კი თვეში ერთხელ იცვლება.
+`Microsoft.EntityFrameworkCore.Database.Command`-ის ლოგი რომ ჩავრთოთ (14), ვნახავთ: ყოველ `GET /api/courses`-ზე — ერთი და იგივე SELECT. 300 სტუდენტი ყოველ შესვლაზე ხსნის კურსების სიას, კურსები კი თვეში ერთხელ იცვლება.
 
 **ქეში** — პასუხს ერთხელ ვიღებთ ბაზიდან, ვინახავთ მეხსიერებაში და მერე იქიდან ვაბრუნებთ.
 
@@ -116,12 +116,12 @@ i.codestep{display:none}
 - ✅ ბევრჯერ იკითხება;
 - ✅ იშვიათად იცვლება;
 - ✅ „ცოტა ძველი“ (წუთი-ორი) მისაღებია.
-- ❌ თითოეული მომხმარებლის მონაცემი (შეტყობინებები), ფული და ქულები, login, ხშირად ცვალებადი მონაცემი.
+- ❌ თითოეული მომხმარებლის მონაცემი (ჩემი ნამუშევრები), ფული და ქულები, login, ხშირად ცვალებადი მონაცემი.
 
-LMS-ში: **კურსების სია** — კი · **ჯგუფის დეტალები** — კი, მოკლე ვადით და გასუფთავებით · **შეტყობინებები** — არა.
+LMS-ში: **კურსების სია** — კი · **ჯგუფის დეტალები** — კი, მოკლე ვადით და გასუფთავებით · **ჩემი ნამუშევრები და ქულები** — არა.
 
 ```note
-ქეში **ოპტიმიზაციაა**, არა არქიტექტურა: ჯერ გაზომე (12-ის დროის ლოგი), მერე ქეშე. ყოველი ქეში ახალ კითხვას ბადებს — „როდის მოძველდება?“
+ქეში **ოპტიმიზაციაა**, არა არქიტექტურა: ჯერ გაზომე (14-ის დროის ლოგი), მერე ქეშე. ყოველი ქეში ახალ კითხვას ბადებს — „როდის მოძველდება?“
 ```
   </aside>
 </section>
@@ -163,7 +163,7 @@ docker run -d --name lms-redis -p 6379:6379 redis:8
 - **in-memory** (`IMemoryCache`) — სერვერის მეხსიერებაში. ძალიან სწრაფია, მაგრამ **თითოეულ სერვერს თავისი** აქვს. ორ სერვერზე: კურსი შეიცვალა A-ზე → A-ს ქეში სუფთავდება, B-სი — არა. მომხმარებელი, რომელსაც load balancer ხან A-ზე აგზავნის, ხან B-ზე, ხან ძველს ხედავს, ხან ახალს.
 - **distributed** (`IDistributedCache`, **Redis**) — ცალკე სერვისი, ქსელით. **ერთი** ქეში ყველა სერვერისთვის. ცოტა ნელია (ქსელი, serialization), მაგრამ ერთი სიმართლეა.
 
-**Redis** — key-value საცავი მეხსიერებაში. ქეშის გარდა — rate limit-ის საერთო მრიცხველი (20), რიგები, pub/sub.
+**Redis** — key-value საცავი მეხსიერებაში. ქეშის გარდა — rate limit-ის საერთო მრიცხველი (24), რიგები, pub/sub.
 
 ```bash Docker
 docker run -d --name lms-redis -p 6379:6379 redis:8
@@ -192,17 +192,18 @@ builder.Services.AddHybridCache(options =>
     };
 });
       </code-block>
-      <code-block id="gc" lang="csharp" cls="xs" title="GetCoursesHandler.cs · Handle">
-return await _cache.GetOrCreateAsync(
+      <code-block id="gc" lang="csharp" cls="xs" title="GetCoursesHandler.cs · HandleAsync">
+var items = await _cache.GetOrCreateAsync(
     CacheKeys.Courses,
-    async token =>
+    async token =&gt;
     {
         _logger.LogInformation("cache miss: {Key} → DB", CacheKeys.Courses);
-        var items = await _db.Courses.OrderBy(c => c.Title).ToListAsync(token);
-        return items.Select(x => x.ToResponse()).ToList();
+        return await _db.Courses
+            .OrderBy(c =&gt; c.Title)
+            .Select(c =&gt; new CourseResponse(c.Id, c.Title, c.Description, c.DurationWeeks, c.CreatedAt))
+            .ToListAsync(token);
     },
-    tags: [CacheTags.Courses],
-    cancellationToken: cancellationToken);
+    tags: [CacheTags.Courses]);
       </code-block>
     </div>
     <div class="col" style="gap:10px">
@@ -210,9 +211,9 @@ return await _cache.GetOrCreateAsync(
       <div class="callout step" data-with style="--a:var(--core);font-size:14px">Redis = <b>L2</b> — HybridCache მას თვითონ პოულობს</div>
       <i class="codestep" data-for="rg" data-lines="10-11"></i>
       <div class="callout step" data-with style="--a:var(--asp);font-size:14px">Redis — 5 წთ · L1 — <b>1 წთ</b>: სხვა სერვერის ცვლილებას მალე დაინახავს</div>
-      <i class="codestep" data-for="gc" data-lines="3-8"></i>
+      <i class="codestep" data-for="gc" data-lines="3-10"></i>
       <div class="callout step" data-with style="--a:var(--mvc);font-size:14px"><b>factory</b> — მხოლოდ თუ არც L1-შია, არც L2-ში</div>
-      <i class="codestep" data-for="gc" data-lines="9"></i>
+      <i class="codestep" data-for="gc" data-lines="11"></i>
       <div class="callout step" data-with style="--a:var(--muted);font-size:14px"><b>tag</b> — „ჯგუფი“, რომლითაც მერე წავშლით</div>
     </div>
   </div>
@@ -236,18 +237,64 @@ builder.Services.AddHybridCache(options =>
 });
 ```
 
-```csharp Features/Courses/GetCourses/GetCoursesHandler.cs · Handle
-// factory — მხოლოდ მაშინ, როცა ქეშში (L1 / L2) არ არის
-return await _cache.GetOrCreateAsync(
-    CacheKeys.Courses,
-    async token =>
+```csharp Caching/CacheKeys.cs
+namespace Lms.Api.Caching;
+
+// გასაღებები და tag-ები — ერთ ადგილას: შეცდომით დაწერილი სტრიქონი = ქეში, რომელიც არასოდეს სუფთავდება
+public static class CacheKeys
+{
+    public const string Courses = "courses";
+
+    public static string Course(Guid courseId) => $"course:{courseId}";
+    public static string Group(Guid groupId) => $"group:{groupId}";
+}
+
+public static class CacheTags
+{
+    public const string Courses = "courses";   // კურსების სია + ყველა კურსი ცალ-ცალკე
+}
+```
+
+```csharp Features/Courses/GetCourses/GetCoursesHandler.cs
+using Lms.Api.Caching;
+using Lms.Api.Data;
+using Lms.Api.Domain.Common.Result;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
+
+namespace Lms.Api.Features.Courses.GetCourses;
+
+public class GetCoursesHandler
+{
+    private readonly DataContext _db;
+    private readonly HybridCache _cache;
+    private readonly ILogger<GetCoursesHandler> _logger;
+
+    public GetCoursesHandler(DataContext db, HybridCache cache, ILogger<GetCoursesHandler> logger)
     {
-        _logger.LogInformation("cache miss: {Key} → DB", CacheKeys.Courses);
-        var items = await _db.Courses.OrderBy(c => c.Title).ToListAsync(token);
-        return items.Select(x => x.ToResponse()).ToList();
-    },
-    tags: [CacheTags.Courses],
-    cancellationToken: cancellationToken);
+        _db = db;
+        _cache = cache;
+        _logger = logger;
+    }
+
+    public async Task<Result<List<CourseResponse>>> HandleAsync()
+    {
+        // factory — მხოლოდ მაშინ, როცა ქეშში (L1 / L2) არ არის
+        var items = await _cache.GetOrCreateAsync(
+            CacheKeys.Courses,
+            async token =>
+            {
+                _logger.LogInformation("cache miss: {Key} → DB", CacheKeys.Courses);
+                return await _db.Courses
+                    .OrderBy(c => c.Title)
+                    .Select(c => new CourseResponse(c.Id, c.Title, c.Description, c.DurationWeeks, c.CreatedAt))
+                    .ToListAsync(token);
+            },
+            tags: [CacheTags.Courses]);
+
+        return Result<List<CourseResponse>>.Success(items);
+    }
+}
 ```
 
 - `AddStackExchangeRedisCache` — `IDistributedCache` Redis-ზე. `AddHybridCache` მას ავტომატურად L2-ად იყენებს. `InstanceName` — Redis-ში ყველა გასაღების პრეფიქსი (`lms:courses`).
@@ -256,7 +303,61 @@ return await _cache.GetOrCreateAsync(
 - **stampede:** ვადა გავიდა და იმავე წამს 100 მოთხოვნა მოვიდა → factory **ერთხელ** სრულდება, დანარჩენი 99 მის შედეგს ელოდება.
 - **tags** — ჩანაწერის „ჭდე“: მერე ერთი ბრძანებით წაიშლება ყველა, ვისაც ეს tag აქვს (ნაწილი 2).
 - გასაღებები და tag-ები — `CacheKeys` / `CacheTags`-ში: სტრიქონში შეცდომა = ქეში, რომელიც არასოდეს სუფთავდება.
-- `GetGroupById` — იგივე, ვადით 2 წუთი, tag `group:{id}`. `null`-იც ქეშდება — არარსებულ Id-ზე ბაზა ყოველ ჯერზე აღარ იტვირთება.
+- `GetCourseById` — იგივე, გასაღებით `course:{id}` და **იგივე tag-ით** `courses`. `null`-იც ქეშდება — არარსებულ Id-ზე ბაზა ყოველ ჯერზე აღარ იტვირთება.
+
+```csharp Features/Groups/GetGroupById/GetGroupByIdHandler.cs
+using Lms.Api.Auth;
+using Lms.Api.Caching;
+using Lms.Api.Data;
+using Lms.Api.Domain.Common.Result;
+using Lms.Api.Domain.Groups;
+using Microsoft.Extensions.Caching.Hybrid;
+
+namespace Lms.Api.Features.Groups.GetGroupById;
+
+public class GetGroupByIdHandler
+{
+    private readonly IGroupRepository _groups;
+    private readonly HybridCache _cache;
+    private readonly CurrentUser _currentUser;
+
+    public GetGroupByIdHandler(IGroupRepository groups, HybridCache cache, CurrentUser currentUser)
+    {
+        _groups = groups;
+        _cache = cache;
+        _currentUser = currentUser;
+    }
+
+    public async Task<Result<GroupResponse>> HandleAsync(Guid id)
+    {
+        // ქეშში — ჯგუფი, საერთო ყველასთვის · მომხმარებლის შემოწმება — ქეშის გარეთ, ყოველ ჯერზე
+        var response = await _cache.GetOrCreateAsync<GroupResponse?>(
+            CacheKeys.Group(id),
+            async token =>
+            {
+                var group = await _groups.GetAsync(id);
+                if (group is null)
+                    return null;
+                return new GroupResponse(group.Id, group.CourseId, group.LecturerId, group.Name,
+                    group.StartDate, group.Capacity, group.FreeSeats,
+                    group.Enrollments.Select(e => e.StudentId).ToList());
+            });
+
+        if (response is null)
+            return Result<GroupResponse>.Failure(GroupErrors.NotFound);
+
+        // resource-based: მენეჯერი ყველას ხედავს, დანარჩენი — მხოლოდ საკუთარ ჯგუფს
+        var me = _currentUser.Id;
+        bool isMember = response.LecturerId == me || response.StudentIds.Contains(me);
+        if (!_currentUser.IsManager && !isMember)
+            return Result<GroupResponse>.Failure(GroupErrors.NotYourGroup);
+
+        return Result<GroupResponse>.Success(response);
+    }
+}
+```
+
+- **`GetGroupById`** — ქეშში ჯგუფის პასუხია, **ყველასთვის საერთო**. „შენი ჯგუფია?“ — ქეშის **გარეთ**, ყოველ მოთხოვნაზე, ქეშირებული `StudentIds`-ით. შემოწმება ქეშის შიგნით რომ ყოფილიყო, პირველი მომხმარებლის პასუხი (მაგ. 403) ყველას მიუვიდოდა.
   </aside>
 </section>
 <lecture-break next="ქეშის ყველაზე რთული ნაწილი — გასუფთავება"/>
@@ -266,7 +367,7 @@ return await _cache.GetOrCreateAsync(
   <div class="vcenter">
     <div class="kicker in">ნაწილი 2</div>
     <h1 class="in" style="--d:.1s">როდის <span class="grad">მოძველდა?</span></h1>
-    <p class="lead mt in" style="--d:.3s">tags · ICacheInvalidating · behavior</p>
+    <p class="lead mt in" style="--d:.3s">tags · ვინც ცვლის — ის ასუფთავებს</p>
   </div>
   <div class="big-num">02</div>
   <aside class="study">
@@ -276,76 +377,97 @@ return await _cache.GetOrCreateAsync(
   </aside>
 </section>
 <section class="slide" data-section="2 · გასუფთავება">
-  <div class="kicker">⌨️ ერთად ვწერთ · ICacheInvalidating</div>
-  <h2>command ამბობს — <span class="grad">behavior შლის</span></h2>
-  <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:18px;align-items:start">
+  <div class="kicker">⌨️ ერთად ვწერთ · გასუფთავება</div>
+  <h2>ვინც ცვლის — <span class="grad">ის ასუფთავებს</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:18px;align-items:start">
     <div class="col" style="gap:8px">
-      <code-block id="ci" lang="csharp" cls="xs" title="EnrollStudentCommand.cs">
-public record EnrollStudentCommand(Guid GroupId, Guid StudentId)
-    : IRequest<Result<EnrollmentResponse>>, ICacheInvalidating
-{
-    public IEnumerable<string> InvalidatedTags => [CacheTags.Group(GroupId)];
-}
+      <code-block id="uc" lang="csharp" cls="xs" title="UpdateCourseHandler.cs · ბოლო">
+await _db.SaveChangesAsync();
+await _cache.RemoveByTagAsync(CacheTags.Courses);   // ცვლილების შემდეგ — სია და ყველა კურსი
+return Result.Success();
       </code-block>
-      <code-block id="cb" lang="csharp" cls="xs" title="Common/Behaviors/CacheInvalidationBehavior.cs · Handle">
-TResponse response = await next();
-
-if (response.IsSuccess)
-    await _cache.RemoveByTagAsync(request.InvalidatedTags, cancellationToken);
-
-return response;
-      </code-block>
-      <code-block lang="csharp" cls="xs" title="Program.cs · MediatR">
-config.AddOpenBehavior(typeof(CacheInvalidationBehavior<,>));   // ყველაზე შიგნით
+      <code-block id="en" lang="csharp" cls="xs" title="EnrollStudentHandler.cs · ბოლო">
+await _db.SaveChangesAsync();
+await _cache.RemoveAsync(CacheKeys.Group(groupId));   // ადგილები და სტუდენტები შეიცვალა
       </code-block>
     </div>
     <div class="col" style="gap:10px">
-      <i class="codestep" data-for="ci" data-lines="4"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">command-მა იცის, <b>რას</b> ცვლის — ის ამბობს, რა მოძველდა</div>
-      <i class="codestep" data-for="cb" data-lines="1"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">ჯერ handler — <b>SaveChanges</b>, მერე წაშლა</div>
-      <i class="codestep" data-for="cb" data-lines="3-4"></i>
-      <div class="callout step" data-with style="--a:var(--core);font-size:14px">შეცდომაზე არაფერი შეცვლილა → ქეშიც სწორია</div>
-      <div class="callout step" style="--a:var(--muted);font-size:14px">Create / Update / Delete Course → <code class="i">courses</code> · Enroll → <code class="i">group:{id}</code></div>
+      <i class="codestep" data-for="uc" data-lines="1-2"></i>
+      <div class="callout step" data-with style="--a:var(--core);font-size:14px"><b>SaveChanges-ის შემდეგ</b> — ჩავარდა? ქეში ხელუხლებელია</div>
+      <i class="codestep" data-for="uc" data-lines="2"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">tag <code class="i">courses</code> — სია <b>და</b> ყველა <code class="i">course:{id}</code> ერთად</div>
+      <i class="codestep" data-for="en" data-lines="2"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">ერთი გასაღები — <code class="i">RemoveAsync</code></div>
+      <table class="data step" style="font-size:13px">
+        <tr><th>handler</th><th>ასუფთავებს</th></tr>
+        <tr><td>Create · Update · DeleteCourse</td><td>tag <code class="i">courses</code></td></tr>
+        <tr><td>EnrollStudent</td><td><code class="i">group:{id}</code></td></tr>
+      </table>
     </div>
   </div>
   <aside class="study">
-### ICacheInvalidating: command ამბობს — behavior შლის
+### გასუფთავება: ვინც ცვლის — ის ასუფთავებს
 
-```csharp Common/Caching/ICacheInvalidating.cs
-// command-ი, რომელიც მონაცემს ცვლის, ამბობს: ეს tag-ები ჩემი წარმატების შემდეგ მოძველდა
-public interface ICacheInvalidating
+```csharp Features/Courses/UpdateCourse/UpdateCourseHandler.cs
+using Lms.Api.Caching;
+using Lms.Api.Data;
+using Lms.Api.Domain.Common.Result;
+using Lms.Api.Domain.Courses;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
+
+namespace Lms.Api.Features.Courses.UpdateCourse;
+
+public class UpdateCourseHandler
 {
-    IEnumerable<string> InvalidatedTags { get; }
+    private readonly DataContext _db;
+    private readonly HybridCache _cache;
+
+    public UpdateCourseHandler(DataContext db, HybridCache cache)
+    {
+        _db = db;
+        _cache = cache;
+    }
+
+    public async Task<Result> HandleAsync(Guid id, UpdateCourseRequest request)
+    {
+        var course = await _db.Courses.FindAsync(id);
+        if (course is null)
+            return Result.Failure(CourseErrors.NotFound);
+
+        var result = course.Update(request.Title, request.Description, request.DurationWeeks);
+        if (result.IsFailure)
+            return result;
+
+        if (await _db.Courses.AnyAsync(c => c.Title == course.Title && c.Id != id))
+            return Result.Failure(CourseErrors.TitleTaken);
+
+        await _db.SaveChangesAsync();
+        await _cache.RemoveByTagAsync(CacheTags.Courses);   // ცვლილების შემდეგ — სია და ყველა კურსი
+        return Result.Success();
+    }
 }
 ```
 
-```csharp Features/Groups/EnrollStudent/EnrollStudentCommand.cs
-// ჩარიცხვა ჯგუფის EnrolledCount-ს ცვლის → ამ ჯგუფის ქეში მოძველდა
-public record EnrollStudentCommand(Guid GroupId, Guid StudentId)
-    : IRequest<Result<EnrollmentResponse>>, ICacheInvalidating
-{
-    public IEnumerable<string> InvalidatedTags => [CacheTags.Group(GroupId)];
-}
+```csharp Features/Groups/EnrollStudent/EnrollStudentHandler.cs · ბოლო
+await _db.SaveChangesAsync();
+await _cache.RemoveAsync(CacheKeys.Group(groupId));   // ადგილები და სტუდენტები შეიცვალა
 ```
 
-```csharp Common/Behaviors/CacheInvalidationBehavior.cs · Handle
-TResponse response = await next();
+| handler | ასუფთავებს |
+|---|---|
+| `CreateCourse`, `UpdateCourse`, `DeleteCourse` | tag `courses` — სია და ყველა `course:{id}` |
+| `EnrollStudent` | გასაღები `group:{id}` |
 
-// შეცდომაზე არაფერი შეცვლილა — ქეშიც სწორია
-if (response.IsSuccess)
-    await _cache.RemoveByTagAsync(request.InvalidatedTags, cancellationToken);
+- **ქეშის ყველაზე რთული ნაწილი — გასუფთავება.** მონაცემი ბაზაში შეიცვალა, ქეშში კი ძველი დარჩა → სტუდენტი 5 წუთი ძველ სიას ხედავს.
+- **ვინც ცვლის, ის ასუფთავებს — ცხადად**, `SaveChanges`-ის **შემდეგ**: შენახვა თუ ჩავარდა, ქეში ხელუხლებელი რჩება.
+- **tag** — როცა ერთი ცვლილება რამდენიმე გასაღებს ეხება: კურსის შეცვლა სიასაც ცვლის და `course:{id}`-საც. `RemoveByTagAsync("courses")` ორივეს ერთად შლის — L1-შიც და Redis-შიც.
+- **ერთი გასაღები** — `RemoveAsync(key)`: ჩარიცხვა მხოლოდ ერთ ჯგუფს ცვლის.
+- ახალი handler, რომელიც კურსს ან ჯგუფს ცვლის, ქეშის გასუფთავებას **არ უნდა დაივიწყოს** — `CLAUDE.md`-ში ახალი წესი.
 
-return response;
+```note
+ქეში ჩარიცხვის **წესს** (R3 — ადგილი) არ ეხება: `Enroll` ჯგუფს Repository-ით, ბაზიდან ტვირთავს. ქეში მხოლოდ **ჩვენებისთვისაა** — წესი ქეშის მონაცემით არასოდეს მოწმდება.
 ```
-
-- **სად გავასუფთავოთ?** handler-ში `RemoveByTagAsync` ადვილი დასავიწყებელია: ახალი command, ქეში ძველი რჩება — და შეცდომა თვალით არ ჩანს (მონაცემი უბრალოდ „ძველია“).
-- **command ამბობს**, რა მოძველდა (`ICacheInvalidating`) — ის ხომ იცის, რას ცვლის. **behavior შლის** — ერთ ადგილას, 16-ის Validation-ის მსგავსად.
-- `where TRequest : ICacheInvalidating` — behavior მხოლოდ ასეთ command-ებზე მუშაობს (constraint).
-- **ჯერ `next()`** — handler და `SaveChanges`, **მერე** წაშლა. შეცდომაზე (`Result.Failure`) — არაფერი შეცვლილა, ქეშიც სწორია.
-- `RemoveByTagAsync` — tag-ის ყველა ჩანაწერი, L1-შიც და L2-შიც.
-- რეგისტრაცია — **ყველაზე შიგნით** (Validation-ის შემდეგ): ვალიდაციაზე ჩავარდნილი command ქეშს არ ეხება.
-- `CreateCourseCommand` body-დან იკითხება — `InvalidatedTags`-ზე `[JsonIgnore]`, რომ Scalar-ის სქემაში არ გამოჩნდეს.
   </aside>
 </section>
 <section class="slide" data-section="2 · გასუფთავება">
@@ -354,7 +476,7 @@ return response;
   <table class="data" style="font-size:14px">
     <tr><th style="width:30%">რისკი</th><th style="width:36%">მაგალითი</th><th>დაცვა</th></tr>
     <tr class="step"><td>ძველი მონაცემი</td><td>ჯგუფი 17/20 — სინამდვილეში 20/20</td><td>გასუფთავება ცვლილებისას + მოკლე ვადა · <b>წესი</b> — ბაზით (Enroll Repository-ით)</td></tr>
-    <tr class="step"><td class="bad">სხვისი მონაცემი</td><td>გასაღები <code class="i">my-notifications</code> — Id-ს გარეშე</td><td>მომხმარებლის მონაცემი — არ ქეშდება, ან Id გასაღებში</td></tr>
+    <tr class="step"><td class="bad">სხვისი მონაცემი</td><td>გასაღები <code class="i">my-submissions</code> — Id-ს გარეშე</td><td>მომხმარებლის მონაცემი — არ ქეშდება, ან Id გასაღებში</td></tr>
     <tr class="step"><td>Redis გაითიშა</td><td><code class="i">docker stop lms-redis</code></td><td>HybridCache: L1 + ბაზა — API <b>მუშაობს</b></td></tr>
     <tr class="step"><td>stampede</td><td>ვადა გავიდა, 100 მოთხოვნა ერთად</td><td>GetOrCreateAsync — factory ერთხელ</td></tr>
     <tr class="step"><td>ქეში „ყველაფერზე“</td><td>ყოველი GET ქეშში</td><td>ჯერ გაზომე · მხოლოდ ბევრჯერ იკითხება + იშვიათად იცვლება</td></tr>
@@ -365,7 +487,7 @@ return response;
 | რისკი | მაგალითი | დაცვა |
 |---|---|---|
 | ძველი მონაცემი | ჯგუფში წერია 17/20, სინამდვილეში 20/20 | გასუფთავება ცვლილებისას + მოკლე ვადა. **წესი** (R3 — ადგილი) ქეშით არასოდეს მოწმდება: Enroll ჯგუფს Repository-ით, ბაზიდან ტვირთავს |
-| სხვისი მონაცემი | გასაღები `my-notifications` — მომხმარებლის Id-ის გარეშე | მომხმარებლის მონაცემი ან არ ქეშდება, ან Id გასაღებშია (`notifications:{accountId}`) |
+| სხვისი მონაცემი | გასაღები `my-submissions` — მომხმარებლის Id-ის გარეშე | მომხმარებლის მონაცემი ან არ ქეშდება, ან Id გასაღებშია (`submissions:{userId}`) |
 | Redis გაითიშა | `docker stop lms-redis` | HybridCache: L1 + ბაზა — API მუშაობს, ლოგში Redis-ის შეცდომა |
 | stampede | ვადა გავიდა, 100 მოთხოვნა ერთად | `GetOrCreateAsync` — factory ერთხელ |
 | ქეში „ყველაფერზე“ | ყოველი GET ქეშში | ჯერ გაზომე; ქეშე მხოლოდ ის, რაც ბევრჯერ იკითხება და იშვიათად იცვლება |
@@ -374,7 +496,7 @@ return response;
 
 ```bash
 docker exec -it lms-redis redis-cli
-KEYS *            # lms:courses, lms:group:0193…
+KEYS *            # lms:courses, lms:course:0193…, lms:group:0193…
 TTL lms:courses   # დარჩენილი წამები
 ```
   </aside>
@@ -385,9 +507,9 @@ TTL lms:courses   # დარჩენილი წამები
   <table class="t" style="font-size:16px">
     <tr><th style="width:38%">რას ხედავ</th><th style="width:30%">მიზეზი</th><th>გამოსწორება</th></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">RedisConnectionException: No connection is available</td><td>Redis არ არის გაშვებული</td><td><code class="i">docker start lms-redis</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">ცვლილების შემდეგ ძველი სია</td><td>command-ს ICacheInvalidating აკლია</td><td>tag-ები command-ში</td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">ცვლილების შემდეგ ძველი სია</td><td>handler-ს გასუფთავება აკლია</td><td><code class="i">RemoveByTagAsync</code> SaveChanges-ის შემდეგ</td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">ერთი სერვერი ძველს აჩვენებს 5 წუთი</td><td>L1 ვადა გრძელია</td><td><code class="i">LocalCacheExpiration</code> — მოკლე</td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">behavior არ ეშვება</td><td>constraint: Result არ არის / ინტერფეისი აკლია</td><td>command → <code class="i">ICacheInvalidating</code></td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">403 ყველას / სხვისი ჯგუფი ყველას</td><td>შემოწმება ქეშის შიგნით</td><td>ქეშის <b>გარეთ</b>, ყოველ ჯერზე</td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">redis-cli-ში გასაღები არ ჩანს</td><td>InstanceName-ის პრეფიქსი</td><td><code class="i">KEYS lms:*</code></td></tr>
   </table>
   <aside class="study">
@@ -396,15 +518,15 @@ TTL lms:courses   # დარჩენილი წამები
 | რას ხედავ | მიზეზი და გამოსწორება |
 |---|---|
 | `RedisConnectionException: No connection is available` | Redis არ არის გაშვებული → `docker start lms-redis` (API მაინც მუშაობს — L1 + ბაზა) |
-| ცვლილების შემდეგ ძველი სია | command-ს `ICacheInvalidating` აკლია → `InvalidatedTags` command-ში |
+| ცვლილების შემდეგ ძველი სია | handler-ს გასუფთავება აკლია → `await _cache.RemoveByTagAsync(CacheTags.Courses)` `SaveChanges`-ის შემდეგ |
 | ერთი სერვერი ძველს 5 წუთი აჩვენებს | L1-ის ვადა გრძელია → `LocalCacheExpiration` — მოკლე (1 წთ) |
-| `CacheInvalidationBehavior` არ ეშვება | constraint: command-ს `ICacheInvalidating` აკლია ან პასუხი `Result` არ არის |
+| ჯგუფის დეტალებზე ყველა ერთნაირ პასუხს (403 ან 200) იღებს | მომხმარებლის შემოწმება factory-შია → ქეშის **გარეთ**, ყოველ მოთხოვნაზე |
 | `redis-cli`-ში გასაღები არ ჩანს | `InstanceName` პრეფიქსს ამატებს → `KEYS lms:*` |
 
 ```prompt ჩემი ქეში — შეამოწმე
-ვსწავლობ ASP.NET Core Web API-ს (.NET 10). დავამატე HybridCache (L1 მეხსიერება + L2 Redis), GetOrCreateAsync tag-ებით და გასუფთავება MediatR behavior-ით (command ამბობს, რომელი tag-ები მოძველდა).
-აი ჩემი კოდი: [ჩასვი რეგისტრაცია, ქეშირებული query handler-ები, CacheKeys/CacheTags, behavior, command-ები]
-შეამოწმე: ყველა command, რომელიც ქეშირებულ მონაცემს ცვლის, ასუფთავებს მას? რომელიმე გასაღებში ხომ არ გამომრჩა მომხმარებლის Id? რა მოხდება Redis-ის გათიშვისას? ვადები გონივრულია? ხომ არ ვაქეშებ იმას, რაც არ ღირს? მზა კოდი ნუ დამიწერე, მიმითითე და ამიხსენი რატომ. ქართულად.
+ვსწავლობ ASP.NET Core Web API-ს (.NET 10). დავამატე HybridCache (L1 მეხსიერება + L2 Redis), GetOrCreateAsync tag-ებით და გასუფთავება handler-ებში (RemoveByTagAsync / RemoveAsync SaveChanges-ის შემდეგ).
+აი ჩემი კოდი: [ჩასვი რეგისტრაცია, ქეშირებული query handler-ები, CacheKeys/CacheTags, მონაცემის შემცვლელი handler-ები]
+შეამოწმე: ყველა handler, რომელიც ქეშირებულ მონაცემს ცვლის, ასუფთავებს მას? რომელიმე გასაღებში ხომ არ გამომრჩა მომხმარებლის Id? რა მოხდება Redis-ის გათიშვისას? ვადები გონივრულია? ხომ არ ვაქეშებ იმას, რაც არ ღირს? მზა კოდი ნუ დამიწერე, მიმითითე და ამიხსენი რატომ. ქართულად.
 ```
   </aside>
 </section>
@@ -414,14 +536,14 @@ TTL lms:courses   # დარჩენილი წამები
   <h2 class="in" style="--d:.1s">სწრაფად — <span class="grad">და არა ძველად</span></h2>
   <div class="grid2" style="grid-template-columns:1fr 1.05fr;gap:36px;align-items:start">
     <div class="col" style="gap:16px">
-      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>ქეშე: ბევრჯერ იკითხება + იშვიათად იცვლება</li><li>in-memory — თითო სერვერზე · <b>Redis</b> — საერთო</li><li><b>HybridCache</b>: L1 → L2 → ბაზა · stampede</li><li>გასუფთავება: <b>tags</b> + command + behavior</li><li>მომხმარებლის მონაცემი — საერთო გასაღებში <b>არასოდეს</b></li></ul></div>
-      <div class="card accent step" style="--a:var(--pink)"><h3><span class="ico">🏠</span>საშინაოზე</h3><p class="small"><b>შენი სფერო</b> — Redis, ორი ქეშირებული query, behavior, README-ის ცხრილი</p></div>
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li>ქეშე: ბევრჯერ იკითხება + იშვიათად იცვლება</li><li>in-memory — თითო სერვერზე · <b>Redis</b> — საერთო</li><li><b>HybridCache</b>: L1 → L2 → ბაზა · stampede</li><li>გასუფთავება: <b>tags</b> · ვინც ცვლის, ის ასუფთავებს</li><li>მომხმარებლის მონაცემი — საერთო გასაღებში <b>არასოდეს</b></li></ul></div>
+      <div class="card accent step" style="--a:var(--pink)"><h3><span class="ico">🏠</span>საშინაოზე</h3><p class="small"><b>შენი სფერო</b> — Redis, ორი ქეშირებული query, გასუფთავება, README-ის ცხრილი</p></div>
     </div>
     <div class="pipe step" data-with>
       <div class="mw" style="--a:var(--asp)">GET → L1 <small>1 წთ</small></div>
       <div class="mw" style="--a:var(--core)">→ L2 Redis <small>5 წთ</small></div>
       <div class="mw" style="--a:var(--muted)">→ PostgreSQL <small>cache miss</small></div>
-      <div class="mw end" style="--a:var(--mvc)">command ✓ → RemoveByTagAsync</div>
+      <div class="mw end" style="--a:var(--mvc)">SaveChanges ✓ → RemoveByTagAsync</div>
       <p class="tiny">შემდეგ: გარე API — HttpClient და resilience</p>
     </div>
   </div>
@@ -432,7 +554,7 @@ TTL lms:courses   # დარჩენილი წამები
 2. **in-memory** — თითოეულ სერვერს თავისი; **Redis** (distributed) — ერთი ყველასთვის.
 3. **`HybridCache`** — L1 (მეხსიერება, მოკლე ვადა) → L2 (Redis) → factory (ბაზა); `GetOrCreateAsync`; stampede-ისგან დაცვა.
 4. **tags** — ჩანაწერების „ჭდე“; `RemoveByTagAsync` — ყველა ერთად.
-5. **გასუფთავება ერთ ადგილას:** command ამბობს (`ICacheInvalidating`), behavior შლის — მხოლოდ წარმატების შემდეგ.
+5. **გასუფთავება:** ვინც ცვლის, ის ასუფთავებს — ცხადად, `SaveChanges`-ის შემდეგ. მომხმარებლის შემოწმება — ქეშის გარეთ.
 6. **რისკები:** ძველი მონაცემი (წესები — ბაზით, არა ქეშით), სხვისი მონაცემი (Id გასაღებში), Redis-ის გათიშვა (L1 + ბაზა).
 
 ```prompt ქეში — გასაუბრებისთვის

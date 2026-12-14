@@ -1,13 +1,14 @@
 # შენი სფერო: ქეში
 
-საშინაო · HW-21 · შენი სფერო
+საშინაო · HW-25 · შენი სფერო
 
 ## მოთხოვნები
 
 - Redis Docker-ში · `ConnectionStrings:Redis` · `AddStackExchangeRedisCache` + `AddHybridCache` (ვადები — L1 და L2)
 - README: შენი სფეროს **ყველა** GET endpoint — ქეშდება თუ არა, რამდენ ხანს და **რატომ**
 - მინიმუმ ორი query `GetOrCreateAsync`-ით · გასაღებები და tag-ები — `CacheKeys` / `CacheTags`-ში
-- `ICacheInvalidating` + `CacheInvalidationBehavior` · **ყველა** command, რომელიც ქეშირებულ მონაცემს ცვლის
+- გასუფთავება: **ყველა** handler, რომელიც ქეშირებულ მონაცემს ცვლის — `RemoveByTagAsync` / `RemoveAsync` `SaveChanges`-ის შემდეგ
+- მომხმარებლის შემოწმება (თუ არის) — ქეშის **გარეთ**
 - ლოგი `cache miss` factory-ში
 
 ## ✓ მზადაა, როცა
@@ -20,7 +21,7 @@
 
 ## ამოხსნა
 
-ლექტორის LMS-ში (ნიმუში): 20 მოთხოვნა ერთდროულად — `Start-Job` თითოეულს ცალკე პროცესში უშვებს.
+ნიმუში (ბონუსის ამოხსნა): 20 მოთხოვნა ერთდროულად — `Start-Job` თითოეულს ცალკე პროცესში უშვებს.
 
 ```powershell stampede.ps1 !
 # ჯერ ქეში გაასუფთავე: redis-cli FLUSHALL + API-ის გადატვირთვა (L1)
