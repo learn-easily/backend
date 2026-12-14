@@ -75,7 +75,7 @@ i.codestep{display:none}
 <span class="w">warn</span> Execution attempt. Attempt: 2 …
 <span class="e">fail</span> Circuit opened. BreakDuration: 00:00:30
 <span class="w">warn</span> დღესასწაულები უცნობია — ვაგრძელებთ
-<span class="i">info</span> POST /api/groups/…/lectures → 201</div>
+<span class="i">info</span> POST /api/groups/…/assignments → 201</div>
   </div>
 </section>
 <lecture-review/>
@@ -83,10 +83,10 @@ i.codestep{display:none}
 <lecture-intro/>
 <section class="slide" data-section="დღის თემა">
   <div class="kicker">პრობლემა</div>
-  <h2>ლექცია <span class="c-red">26 მაისს</span></h2>
+  <h2>დედლაინი <span class="c-red">26 მაისს</span></h2>
   <div class="grid2" style="gap:22px;align-items:start">
     <div class="col" style="gap:12px">
-      <div class="problem step" style="display:block;font-size:16px">მენეჯერმა ლექცია დამოუკიდებლობის დღეს დანიშნა — API-მ <b>ვერ შეამჩნია</b></div>
+      <div class="problem step" style="display:block;font-size:16px">ლექტორმა დედლაინი დამოუკიდებლობის დღეზე დააყენა — API-მ <b>ვერ შეამჩნია</b></div>
       <div class="problem step" style="display:block;font-size:16px">დღესასწაულები ყოველ წელს იცვლება (აღდგომა მოძრავია) — ხელით სია <b>მოძველდება</b></div>
       <div class="callout step" style="--a:var(--asp);font-size:16px">გამოსავალი: <b>გარე API</b> — Nager.Date: <code class="i">GET /api/v3/PublicHolidays/2026/GE</code></div>
     </div>
@@ -98,9 +98,9 @@ i.codestep{display:none}
     </div>
   </div>
   <aside class="study">
-### პრობლემა: ლექცია 26 მაისს
+### პრობლემა: დედლაინი 26 მაისს
 
-მენეჯერმა ლექცია დამოუკიდებლობის დღეს დანიშნა — API-მ ვერ შეამჩნია. დღესასწაულების სია ყოველ წელს იცვლება (აღდგომა მოძრავია, მთავრობა დამატებით დღეებს აცხადებს) — ხელით ჩაწერილი მოძველდება.
+ლექტორმა დავალების დედლაინი დამოუკიდებლობის დღეზე დააყენა — API-მ ვერ შეამჩნია. ახალი წესი: **დედლაინი დღესასწაულზე არ მოდის**. დღესასწაულების სია ყოველ წელს იცვლება (აღდგომა მოძრავია, მთავრობა დამატებით დღეებს აცხადებს) — ხელით ჩაწერილი მოძველდება.
 
 გამოსავალი — **გარე API**: [Nager.Date](https://date.nager.at), `GET /api/v3/PublicHolidays/{year}/{countryCode}`, უფასო, გასაღების გარეშე.
 
@@ -178,24 +178,22 @@ private static readonly HttpClient Client = new HttpClient();
 </section>
 <section class="slide" data-section="1 · HttpClient">
   <div class="kicker">⌨️ ერთად ვწერთ · HolidaysClient</div>
-  <h2>გარე პრობლემა → <span class="grad">Result</span></h2>
+  <h2>გარე პრობლემა → <span class="grad">null</span>, არა 500</h2>
   <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:18px;align-items:start">
-    <code-block id="hc" lang="csharp" cls="xs" title="Common/Holidays/HolidaysClient.cs · ნაწილი">
-public async Task<Result<List<DateOnly>>> GetAsync(int year, CancellationToken cancellationToken)
+    <code-block id="hc" lang="csharp" cls="xs" title="Holidays/HolidaysClient.cs · ნაწილი">
+public async Task&lt;List&lt;DateOnly&gt;?&gt; GetAsync(int year, CancellationToken cancellationToken)
 {
     try
     {
-        List<NagerHoliday>? holidays = await _http.GetFromJsonAsync<List<NagerHoliday>>(
+        var holidays = await _http.GetFromJsonAsync&lt;List&lt;NagerHoliday&gt;&gt;(
             $"api/v3/PublicHolidays/{year}/{_options.CountryCode}", cancellationToken);
-
-        List<DateOnly> dates = (holidays ?? []).Select(h => h.Date).ToList();
-        return Result<List<DateOnly>>.Success(dates);
+        return (holidays ?? []).Select(h =&gt; h.Date).ToList();
     }
     catch (Exception exception) when (exception is HttpRequestException or TimeoutRejectedException
                                           or BrokenCircuitException or JsonException)
     {
         _logger.LogWarning(exception, "დღესასწაულები ვერ მივიღეთ: {Year}/{Country}", year, _options.CountryCode);
-        return Result<List<DateOnly>>.Failure(HolidayErrors.Unavailable);
+        return null;
     }
 }
 
@@ -204,44 +202,86 @@ private record NagerHoliday(DateOnly Date, string LocalName, string Name);
     <div class="col" style="gap:10px">
       <i class="codestep" data-for="hc" data-lines="5-6"></i>
       <div class="callout step" data-with style="--a:var(--asp);font-size:14px">მისამართი <b>ფარდობითია</b> — BaseAddress Options-იდან · <code class="i">cancellationToken</code></div>
-      <i class="codestep" data-for="hc" data-lines="11-12"></i>
+      <i class="codestep" data-for="hc" data-lines="9-10"></i>
       <div class="callout step" data-with style="--a:var(--red);font-size:14px">მხოლოდ <b>გარე</b> პრობლემები: ქსელი, 4xx/5xx, timeout, circuit, ცუდი JSON</div>
-      <i class="codestep" data-for="hc" data-lines="19"></i>
+      <i class="codestep" data-for="hc" data-lines="17"></i>
       <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">გარე DTO — <b>private</b> · ჩვენს კოდში მხოლოდ <code class="i">DateOnly</code></div>
     </div>
   </div>
   <aside class="study">
-### HolidaysClient: გარე პრობლემა → Result
+### HolidaysClient: გარე პრობლემა → null, არა 500
 
-```csharp Common/Holidays/HolidaysClient.cs · ნაწილი (სრული — LMS / 22)
-public async Task<Result<List<DateOnly>>> GetAsync(int year, CancellationToken cancellationToken)
+```csharp Holidays/HolidaysClient.cs
+using System.Text.Json;
+using Microsoft.Extensions.Options;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
+
+namespace Lms.Api.Holidays;
+
+// typed client: HttpClient-ს IHttpClientFactory ქმნის და აწვდის (BaseAddress, resilience — Program.cs)
+public class HolidaysClient
 {
-    try
-    {
-        List<NagerHoliday>? holidays = await _http.GetFromJsonAsync<List<NagerHoliday>>(
-            $"api/v3/PublicHolidays/{year}/{_options.CountryCode}", cancellationToken);
+    private readonly HttpClient _http;
+    private readonly HolidaysOptions _options;
+    private readonly ILogger<HolidaysClient> _logger;
 
-        List<DateOnly> dates = (holidays ?? []).Select(h => h.Date).ToList();
-        return Result<List<DateOnly>>.Success(dates);
-    }
-    // გარე სერვისის ნებისმიერი პრობლემა → Result: ჩვენი API არ ვარდება
-    catch (Exception exception) when (exception is HttpRequestException or TimeoutRejectedException
-                                          or BrokenCircuitException or JsonException)
+    public HolidaysClient(HttpClient http, IOptions<HolidaysOptions> options, ILogger<HolidaysClient> logger)
     {
-        _logger.LogWarning(exception, "დღესასწაულები ვერ მივიღეთ: {Year}/{Country}", year, _options.CountryCode);
-        return Result<List<DateOnly>>.Failure(HolidayErrors.Unavailable);
+        _http = http;
+        _options = options.Value;
+        _logger = logger;
     }
+
+    // null — სერვისი მიუწვდომელია
+    public async Task<List<DateOnly>?> GetAsync(int year, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var holidays = await _http.GetFromJsonAsync<List<NagerHoliday>>(
+                $"api/v3/PublicHolidays/{year}/{_options.CountryCode}", cancellationToken);
+            return (holidays ?? []).Select(h => h.Date).ToList();
+        }
+        // გარე სერვისის ნებისმიერი პრობლემა → null: ჩვენი API არ ვარდება
+        catch (Exception exception) when (exception is HttpRequestException or TimeoutRejectedException
+                                              or BrokenCircuitException or JsonException)
+        {
+            _logger.LogWarning(exception, "დღესასწაულები ვერ მივიღეთ: {Year}/{Country}", year, _options.CountryCode);
+            return null;
+        }
+    }
+
+    // გარე API-ის ფორმა — მხოლოდ აქ: ჩვენს კოდში არ „ჟონავს“
+    private record NagerHoliday(DateOnly Date, string LocalName, string Name);
 }
+```
 
-// გარე API-ის ფორმა — მხოლოდ აქ: ჩვენს კოდში არ „ჟონავს“
-private record NagerHoliday(DateOnly Date, string LocalName, string Name);
+```csharp Holidays/HolidaysOptions.cs
+using System.ComponentModel.DataAnnotations;
+
+namespace Lms.Api.Holidays;
+
+public class HolidaysOptions
+{
+    public const string SectionName = "Holidays";
+
+    [Required, Url]
+    public string BaseAddress { get; set; } = string.Empty;
+
+    [Required, StringLength(2, MinimumLength = 2)]
+    public string CountryCode { get; set; } = string.Empty;
+
+    [Required]
+    public string TimeZone { get; set; } = string.Empty;   // IANA: Asia/Tbilisi
+}
 ```
 
 - მისამართი **ფარდობითია** — `BaseAddress` `HolidaysOptions`-იდან მოდის (`appsettings.json`). სხვა სერვისზე / ტესტის სერვერზე გადართვა — კოდის შეცვლის გარეშე.
 - `GetFromJsonAsync` — GET + სტატუსის შემოწმება (არა 2xx → `HttpRequestException`) + JSON. `cancellationToken` — კლიენტმა მოთხოვნა გააუქმა → გარე გამოძახებაც წყდება.
-- **გარე პრობლემები → `Result.Failure`**: ქსელი / 4xx / 5xx (`HttpRequestException`), timeout და circuit breaker (Polly), ცუდი JSON. მხოლოდ ესენი — ჩვენი ბაგი (`NullReferenceException`) ისევ GlobalExceptionHandler-ს მიდის (13).
+- **გარე პრობლემები → `null`**: ქსელი / 4xx / 5xx (`HttpRequestException`), timeout და circuit breaker (Polly), ცუდი JSON. მხოლოდ ესენი — ჩვენი ბაგი (`NullReferenceException`) ისევ `GlobalExceptionHandler`-ს მიდის (15).
+- აქ `Result` არ გვჭირდება: ეს შეცდომა HTTP პასუხამდე არასოდეს მიდის — `HolidayCalendar` მას „დღესასწაულები უცნობია“-დ თარგმნის. `null` — „ვერ მივიღეთ“, ცარიელი სია — „დღესასწაული არ არის“.
 - **გარე DTO** (`NagerHoliday`) — `private`, client-ის შიგნით. დანარჩენი კოდი მხოლოდ `List<DateOnly>`-ს ხედავს: გარე API-ის ფორმა თუ შეიცვალა, ერთი ფაილი იცვლება.
-- `HolidaysOptions`: `BaseAddress` (`[Url]`), `CountryCode`, `TimeZone` + `ValidateOnStart` (14).
+- `HolidaysOptions`: `BaseAddress` (`[Url]`), `CountryCode`, `TimeZone` + `ValidateDataAnnotations` + `ValidateOnStart` (16).
   </aside>
 </section>
 <lecture-break next="retry, timeout, circuit breaker"/>
@@ -267,7 +307,7 @@ private record NagerHoliday(DateOnly Date, string LocalName, string Name);
     <code-block id="rs" lang="csharp" cls="xs" title="Program.cs · ნაწილი">
 builder.Services.AddHttpClient<HolidaysClient>((services, client) =>
     {
-        HolidaysOptions options = services.GetRequiredService<IOptions<HolidaysOptions>>().Value;
+        var options = services.GetRequiredService<IOptions<HolidaysOptions>>().Value;
         client.BaseAddress = new Uri(options.BaseAddress);
     })
     .AddStandardResilienceHandler(resilience =>
@@ -297,10 +337,10 @@ builder.Services.AddHttpClient<HolidaysClient>((services, client) =>
   <aside class="study">
 ### AddStandardResilienceHandler: timeout → retry → circuit breaker
 
-```csharp Program.cs · ნაწილი (სრული — LMS / 22)
+```csharp Program.cs · ნაწილი (სრული — LMS / 26)
 builder.Services.AddHttpClient<HolidaysClient>((services, client) =>
     {
-        HolidaysOptions options = services.GetRequiredService<IOptions<HolidaysOptions>>().Value;
+        var options = services.GetRequiredService<IOptions<HolidaysOptions>>().Value;
         client.BaseAddress = new Uri(options.BaseAddress);
     })
     .AddStandardResilienceHandler(resilience =>
@@ -324,7 +364,7 @@ builder.Services.AddScoped<HolidayCalendar>();
 
 **ლოგში** Polly თვითონ წერს: `Execution attempt…`, `Circuit opened`, `Circuit closed`.
 
-**ცდა:** `appsettings.json` → `"BaseAddress": "https://localhost:1/"` → ლექციის დანიშვნა რამდენჯერმე (ქეში — `redis-cli FLUSHALL`) → ლოგში retry-ები, მერე `Circuit opened` — ლექცია მაინც ინიშნება.
+**ცდა:** `appsettings.json` → `"BaseAddress": "https://localhost:1/"` → დავალების შექმნა რამდენჯერმე (ქეში — `redis-cli FLUSHALL`) → ლოგში retry-ები, მერე `Circuit opened` — დავალება მაინც იქმნება.
   </aside>
 </section>
 <section class="slide" data-section="2 · Resilience">
@@ -332,30 +372,28 @@ builder.Services.AddScoped<HolidayCalendar>();
   <h2>მონაცემი — handler-ში · <span class="grad">წესი — entity-ში</span></h2>
   <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:18px;align-items:start">
     <div class="col" style="gap:8px">
-      <code-block id="hcal" lang="csharp" cls="xs" title="HolidayCalendar.cs · GetAsync (ნაწილი)">
-List<DateOnly> dates = await _cache.GetOrCreateAsync(
+      <code-block id="hcal" lang="csharp" cls="xs" title="HolidayCalendar.cs · GetForAsync (ნაწილი)">
+var dates = await _cache.GetOrCreateAsync(
     key,
-    async token =>
+    async token =&gt;
     {
+        _logger.LogInformation("cache miss: {Key} → Nager.Date", key);
         var result = await _client.GetAsync(year, token);
-        if (result.IsFailure)
-            throw new HolidaysUnavailableException();
-        return result.Value;
+        return result ?? throw new HolidaysUnavailableException();
     },
-    new HybridCacheEntryOptions { Expiration = TimeSpan.FromDays(1) },
-    cancellationToken: cancellationToken);
+    new HybridCacheEntryOptions { Expiration = TimeSpan.FromDays(1) });
       </code-block>
-      <code-block id="gl" lang="csharp" cls="xs" title="Group.ScheduleLecture · ნაწილი">
-if (holidays.Includes(startsAt))
-    return Result<Lecture>.Failure(GroupErrors.LectureOnHoliday);
+      <code-block id="gl" lang="csharp" cls="xs" title="Assignment.Validate · ნაწილი">
+if (holidays.Includes(deadline))
+    return Result.Failure(AssignmentErrors.DeadlineOnHoliday);
       </code-block>
     </div>
     <div class="col" style="gap:10px">
-      <i class="codestep" data-for="hcal" data-lines="10"></i>
+      <i class="codestep" data-for="hcal" data-lines="9"></i>
       <div class="callout step" data-with style="--a:var(--core);font-size:14px">1 დღე — გარე API თითქმის <b>აღარ</b> გამოიძახება</div>
-      <i class="codestep" data-for="hcal" data-lines="6-7"></i>
+      <i class="codestep" data-for="hcal" data-lines="7"></i>
       <div class="callout step" data-with style="--a:var(--red);font-size:14px">შეცდომა <b>არ</b> ქეშდება — exception-ს HybridCache არ ინახავს</div>
-      <div class="callout step" style="--a:var(--asp);font-size:14px">catch → <code class="i">HolidaySet.None</code> + Warning — <b>fail open</b>: ლექცია ინიშნება</div>
+      <div class="callout step" style="--a:var(--asp);font-size:14px">catch → <code class="i">HolidaySet.None</code> + Warning — <b>fail open</b>: დავალება იქმნება</div>
       <i class="codestep" data-for="gl" data-lines="1"></i>
       <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">entity I/O-ს არ აკეთებს · <b>დრო-ზონა</b>: 21:00 UTC = 01:00 თბილისით</div>
     </div>
@@ -363,25 +401,70 @@ if (holidays.Includes(startsAt))
   <aside class="study">
 ### მონაცემი — handler-ში, წესი — entity-ში
 
-```csharp Common/Holidays/HolidayCalendar.cs · GetAsync (ნაწილი, სრული — LMS / 22)
-List<DateOnly> dates = await _cache.GetOrCreateAsync(
-    key,
-    async token =>
-    {
-        var result = await _client.GetAsync(year, token);
-        // შეცდომა ქეშში არ უნდა მოხვდეს — exception-ს HybridCache არ ინახავს
-        if (result.IsFailure)
-            throw new HolidaysUnavailableException();
-        return result.Value;
-    },
-    new HybridCacheEntryOptions { Expiration = TimeSpan.FromDays(1) },
-    cancellationToken: cancellationToken);
+```csharp Holidays/HolidayCalendar.cs
+using Lms.Api.Domain.Common;
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Options;
 
-return new HolidaySet(dates.ToHashSet(), zone);
-// catch (HolidaysUnavailableException) → Warning + HolidaySet.None
+namespace Lms.Api.Holidays;
+
+// HolidaysClient + ქეში + დრო-ზონა → domain-ის HolidaySet
+public class HolidayCalendar
+{
+    private readonly HolidaysClient _client;
+    private readonly HybridCache _cache;
+    private readonly HolidaysOptions _options;
+    private readonly ILogger<HolidayCalendar> _logger;
+
+    public HolidayCalendar(HolidaysClient client, HybridCache cache, IOptions<HolidaysOptions> options,
+        ILogger<HolidayCalendar> logger)
+    {
+        _client = client;
+        _cache = cache;
+        _options = options.Value;
+        _logger = logger;
+    }
+
+    // დღესასწაულები იმ წლისთვის, რომელშიც utc ადგილობრივი დროით მოდის
+    public async Task<HolidaySet> GetForAsync(DateTime utc)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(_options.TimeZone);
+        int year = TimeZoneInfo.ConvertTimeFromUtc(utc, zone).Year;
+        string key = $"holidays:{_options.CountryCode}:{year}";
+
+        try
+        {
+            var dates = await _cache.GetOrCreateAsync(
+                key,
+                async token =>
+                {
+                    _logger.LogInformation("cache miss: {Key} → Nager.Date", key);
+                    var result = await _client.GetAsync(year, token);
+                    // შეცდომა ქეშში არ უნდა მოხვდეს — exception-ს HybridCache არ ინახავს
+                    return result ?? throw new HolidaysUnavailableException();
+                },
+                new HybridCacheEntryOptions { Expiration = TimeSpan.FromDays(1) });
+
+            return new HolidaySet(dates.ToHashSet(), zone);
+        }
+        catch (HolidaysUnavailableException)
+        {
+            // ბიზნესის გადაწყვეტილება: სერვისი გაითიშა → დავალება მაინც იქმნება
+            _logger.LogWarning("დღესასწაულები უცნობია ({Year}) — შემოწმების გარეშე ვაგრძელებთ", year);
+            return HolidaySet.None;
+        }
+    }
+
+    private class HolidaysUnavailableException : Exception
+    {
+    }
+}
 ```
 
-```csharp Entities/HolidaySet.cs
+```csharp Domain/Common/HolidaySet.cs
+namespace Lms.Api.Domain.Common;
+
+// domain-ის მონაცემი: დღესასწაულები და დრო-ზონა, რომლის კალენდარშიც ისინი „დღეა“
 public record HolidaySet(IReadOnlySet<DateOnly> Dates, TimeZoneInfo Zone)
 {
     public static readonly HolidaySet None = new(new HashSet<DateOnly>(), TimeZoneInfo.Utc);
@@ -395,17 +478,34 @@ public record HolidaySet(IReadOnlySet<DateOnly> Dates, TimeZoneInfo Zone)
 }
 ```
 
-```csharp Entities/Group.cs · ScheduleLecture (ნაწილი)
-// 22: დღესასწაული — მონაცემი გარედან მოდის, წესი აქაა
-if (holidays.Includes(startsAt))
-    return Result<Lecture>.Failure(GroupErrors.LectureOnHoliday);
+```csharp Domain/Assignments/Assignment.cs · Validate
+private static Result Validate(string title, DateTime deadline, DateTime now, HolidaySet holidays)
+{
+    if (string.IsNullOrWhiteSpace(title))
+        return Result.Failure(AssignmentErrors.TitleRequired);
+    if (deadline <= now)
+        return Result.Failure(AssignmentErrors.DeadlineInPast);
+    // წესი — აქ, მონაცემი (დღესასწაულები) — გარედან: entity I/O-ს არ აკეთებს
+    if (holidays.Includes(deadline))
+        return Result.Failure(AssignmentErrors.DeadlineOnHoliday);
+    return Result.Success();
+}
+```
+
+```csharp Features/Assignments/CreateAssignment/CreateAssignmentHandler.cs · ნაწილი
+// მონაცემი — handler-ში (გარე API, ქეში), წესი — entity-ში
+var holidays = await _holidays.GetForAsync(request.Deadline);
+var now = _time.GetUtcNow().UtcDateTime;
+var result = Assignment.Create(group.Id, request.Title, request.Description,
+    request.Deadline, now, holidays);
 ```
 
 - **ქეში 1 დღე** — დღესასწაულები წელიწადში ერთხელ იცვლება. გარე API თითქმის აღარ გამოიძახება — მისი შეფერხებაც ნაკლებად გვეხება.
-- **შეცდომა არ ქეშდება:** factory exception-ს ისვრის → HybridCache არაფერს ინახავს → შემდეგ მოთხოვნაზე თავიდან ცდის. `Result.Failure` რომ დაგვებრუნებინა, „უცნობი“ მთელი დღე დარჩებოდა.
-- **fail open:** სერვისი გაითიშა → `HolidaySet.None` + Warning → ლექცია ინიშნება. ეს **ბიზნესის** გადაწყვეტილებაა: LMS-ში ერთ ლექციას მენეჯერი ხელით გადაიტანს; გადახდის სისტემაში იქნებოდა **fail closed** (უცნობი → უარი).
-- **entity I/O-ს არ აკეთებს:** `HolidayCalendar`-ს handler იძახებს და `HolidaySet`-ს `ScheduleLecture`-ს გადასცემს. წესი ერთ ადგილასაა და ტესტში (23) ბაზისა და ქსელის გარეშე შემოწმდება.
-- **დრო-ზონა:** ლექცია UTC-შია, დღესასწაული — თბილისის კალენდრით. `2026-05-25T21:00Z` = 26 მაისი, 01:00 → დღესასწაულია.
+- **შეცდომა არ ქეშდება:** factory exception-ს ისვრის → HybridCache არაფერს ინახავს → შემდეგ მოთხოვნაზე თავიდან ცდის. `null` რომ დაგვებრუნებინა factory-დან, „უცნობი“ მთელი დღე ქეშში დარჩებოდა.
+- **fail open:** სერვისი გაითიშა → `HolidaySet.None` + Warning → დავალება იქმნება. ეს **ბიზნესის** გადაწყვეტილებაა: LMS-ში დედლაინს ლექტორი ხელით გადაწევს; გადახდის სისტემაში იქნებოდა **fail closed** (უცნობი → უარი).
+- **entity I/O-ს არ აკეთებს:** `HolidayCalendar`-ს handler იძახებს და `HolidaySet`-ს `Assignment.Create` / `Update`-ს გადასცემს — ისევე, როგორც `now`-ს (22). წესი ერთ ადგილასაა და ტესტში (27) ბაზისა და ქსელის გარეშე შემოწმდება.
+- **დრო-ზონა:** დედლაინი UTC-შია, დღესასწაული — თბილისის კალენდრით. `2026-05-25T21:00Z` = 26 მაისი, 01:00 → დღესასწაულია. წელიც ადგილობრივი დროით ითვლება (`GetForAsync`): `2026-12-31T21:00Z` თბილისში უკვე 2027 წელია.
+- **`DeadlineOnHoliday`** — Validation → **400**: მოთხოვნაში არასწორი თარიღია.
   </aside>
 </section>
 <section class="slide" data-section="საშინაოსთვის">
@@ -428,10 +528,10 @@ if (holidays.Includes(startsAt))
 | 404 → `HttpRequestException` | ქვეყანა API-ს არ აქვს → ბრაუზერში შეამოწმე, `CountryCode` |
 | `OptionsValidationException` circuit breaker-ზე | `SamplingDuration` < 2 × `AttemptTimeout` → timeout-ები ერთმანეთს შეუსაბამე |
 | `TimeZoneNotFoundException` | ზონის სახელი → IANA: `Asia/Tbilisi` (.NET 6+ Windows-ზეც) |
-| სერვისი აღდგა, „უცნობი“ მაინც დღე-ღამე | შეცდომა ქეშდება → factory-ში exception, არა `Result` |
+| სერვისი აღდგა, „უცნობი“ მაინც დღე-ღამე | შეცდომა ქეშდება → factory-ში exception, არა `null` |
 
 ```prompt ჩემი გარე API-ის კლიენტი — შეამოწმე
-ვსწავლობ ASP.NET Core Web API-ს (.NET 10). გარე API-ს ვიძახებ typed client-ით (IHttpClientFactory), AddStandardResilienceHandler-ით, პასუხს HybridCache-ში ვინახავ, შეცდომას Result-ად ვაბრუნებ.
+ვსწავლობ ASP.NET Core Web API-ს (.NET 10). გარე API-ს ვიძახებ typed client-ით (IHttpClientFactory), AddStandardResilienceHandler-ით, პასუხს HybridCache-ში ვინახავ, გარე შეცდომაზე null-ს ვაბრუნებ.
 აი ჩემი კოდი: [ჩასვი Options, typed client, რეგისტრაცია Program.cs-ში, ქეშის სერვისი, handler, entity-ის წესი]
 შეამოწმე: რა მოხდება, თუ გარე სერვისი ნელია, გათიშულია, ან სხვა ფორმის JSON-ს აბრუნებს? ჩვენი API ვარდება? შეცდომა ხომ არ ქეშდება? timeout-ები გონივრულია? გარე DTO ხომ არ „ჟონავს“ ჩემს კოდში? მზა კოდი ნუ დამიწერე, მიმითითე და ამიხსენი რატომ. ქართულად.
 ```
@@ -443,11 +543,11 @@ if (holidays.Includes(startsAt))
   <h2 class="in" style="--d:.1s">გარე სერვისი ვარდება — <span class="grad">ჩვენ არა</span></h2>
   <div class="grid2" style="grid-template-columns:1fr 1.05fr;gap:36px;align-items:start">
     <div class="col" style="gap:16px">
-      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><b>new HttpClient()</b> — არა · <b>IHttpClientFactory</b> + typed client</li><li>BaseAddress — Options · გარე DTO — private</li><li>გარე შეცდომა → <b>Result</b> / fallback · fail open vs closed</li><li><b>timeout → retry → circuit breaker</b></li><li>ქეში — წარმატება კი, შეცდომა არა · წესი — entity-ში</li></ul></div>
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><b>new HttpClient()</b> — არა · <b>IHttpClientFactory</b> + typed client</li><li>BaseAddress — Options · გარე DTO — private</li><li>გარე შეცდომა → <b>null</b> / fallback · fail open vs closed</li><li><b>timeout → retry → circuit breaker</b></li><li>ქეში — წარმატება კი, შეცდომა არა · წესი — entity-ში</li></ul></div>
       <div class="card accent step" style="--a:var(--pink)"><h3><span class="ico">🏠</span>საშინაოზე</h3><p class="small"><b>შენი სფერო</b> — გარე API, typed client, resilience, წესი</p></div>
     </div>
     <div class="pipe step" data-with>
-      <div class="mw" style="--a:var(--mvc)">ScheduleLectureHandler</div>
+      <div class="mw" style="--a:var(--mvc)">CreateAssignmentHandler</div>
       <div class="mw" style="--a:var(--core)">HolidayCalendar <small>HybridCache · 1 დღე</small></div>
       <div class="mw" style="--a:var(--asp)">HolidaysClient <small>typed · Result</small></div>
       <div class="mw" style="--a:var(--core)">timeout · retry · circuit</div>
@@ -463,7 +563,7 @@ if (holidays.Includes(startsAt))
 3. გარე სერვისის შეცდომა → **`Result`** / fallback — ჩვენი API არ ვარდება. fail open თუ fail closed — ბიზნესის გადაწყვეტილებაა.
 4. **`AddStandardResilienceHandler`**: timeout (ცდა + სულ), retry (დროებითზე, მზარდი პაუზით), circuit breaker (Closed → Open → Half-Open).
 5. პასუხი — **`HybridCache`**-ში; შეცდომა არ ქეშდება (factory-ში exception).
-6. გარე მონაცემი — handler-ში (`HolidayCalendar`), **წესი — entity-ში** (`HolidaySet` პარამეტრად). დრო-ზონა: ლექცია UTC-შია, დღესასწაული — ადგილობრივი კალენდრით.
+6. გარე მონაცემი — handler-ში (`HolidayCalendar`), **წესი — entity-ში** (`HolidaySet` პარამეტრად). დრო-ზონა: დედლაინი UTC-შია, დღესასწაული — ადგილობრივი კალენდრით.
 
 ```prompt HttpClient და resilience — გასაუბრებისთვის
 ვემზადები .NET Junior გასაუბრებისთვის. დამისვი კითხვები: რატომ არ უნდა შევქმნათ HttpClient ყოველ მოთხოვნაზე, IHttpClientFactory და typed / named client, timeout, retry (exponential backoff, jitter, idempotency), circuit breaker-ის მდგომარეობები, fail open vs fail closed, გარე API-ის პასუხის ქეში, Polly.

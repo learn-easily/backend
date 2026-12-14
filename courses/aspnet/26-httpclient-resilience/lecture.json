@@ -1,14 +1,31 @@
 {
   "title": "HttpClient და Resilience",
   "repo": "aspnet-api-26-httpclient-resilience",
-  "why": "მენეჯერმა ლექცია 26 მაისზე დანიშნა, დამოუკიდებლობის დღეს. API-მ ეს ვერ შეამჩნია. დღესასწაულების სია ყოველ წელს იცვლება (აღდგომა მოძრავია), ამიტომ ხელით ვერ ჩავწერთ: ის გარე API-დან უნდა მოვიდეს. გარე სერვისი კი ჩვენ არ გვეკუთვნის: შეიძლება ნელი იყოს, გაითიშოს ან მოულოდნელი პასუხი დააბრუნოს. დღეს გარე API-ს სწორად ვიძახებთ (`IHttpClientFactory`, typed client) და ჩვენს API-ს მისი პრობლემებისგან ვიცავთ: timeout, retry, circuit breaker და ქეში. ჩვენი API გარე სერვისის გამო არასოდეს უნდა ჩავარდეს.",
+  "why": "ლექტორმა დავალების დედლაინი 26 მაისზე დააყენა, დამოუკიდებლობის დღეზე. API-მ ეს ვერ შეამჩნია — ახალი წესი კი ამბობს: დედლაინი დღესასწაულზე არ მოდის. დღესასწაულების სია ყოველ წელს იცვლება (აღდგომა მოძრავია), ამიტომ ხელით ვერ ჩავწერთ: ის გარე API-დან უნდა მოვიდეს. გარე სერვისი კი ჩვენ არ გვეკუთვნის: შეიძლება ნელი იყოს, გაითიშოს ან მოულოდნელი პასუხი დააბრუნოს. დღეს გარე API-ს სწორად ვიძახებთ (`IHttpClientFactory`, typed client) და ჩვენს API-ს მისი პრობლემებისგან ვიცავთ: timeout, retry, circuit breaker და ქეში. ჩვენი API გარე სერვისის გამო არასოდეს უნდა ჩავარდეს.",
   "outcomes": [
     "რატომ არა `new HttpClient()` სერვერზე: socket exhaustion, DNS · `IHttpClientFactory`",
     "typed client + Options (`BaseAddress`) · `GetFromJsonAsync` · გარე DTO — client-ის შიგნით",
-    "გარე სერვისის შეცდომა → `Result` / fallback · ჩვენი API არ ვარდება",
+    "გარე სერვისის შეცდომა → `null` / fallback · ჩვენი API არ ვარდება",
     "resilience: timeout, retry, circuit breaker — `AddStandardResilienceHandler` · ლოგში",
     "გარე მონაცემი handler-ში, წესი entity-ში · დრო-ზონა · პასუხის ქეში"
   ],
+  "demo": {
+    "title": "დედლაინი დღესასწაულზე",
+    "run": "Scalar · ლექტორის ტოკენით + ლოგი",
+    "lines": [
+      "$ POST /api/groups/{id}/assignments  { \"deadline\": \"2026-05-26T10:00:00Z\" }",
+      "400  { \"code\": \"Assignment.DeadlineOnHoliday\" }   ლოგი: cache miss: holidays:GE:2026 → Nager.Date",
+      "$ … იგივე მეორედ → ლოგში cache miss აღარ არის",
+      "",
+      "$ appsettings: \"BaseAddress\": \"https://localhost:1/\"  · redis-cli FLUSHALL",
+      "warn: Execution attempt … · fail: Circuit opened",
+      "warn: დღესასწაულები უცნობია (2026) — შემოწმების გარეშე ვაგრძელებთ → 201"
+    ],
+    "new": [
+      "`Holidays/` — Options, typed client, `HolidayCalendar`",
+      "`AddStandardResilienceHandler` · `Assignment` — `DeadlineOnHoliday`"
+    ]
+  },
   "review": [
     {
       "q": "რა ხდება, თუ ყოველ მოთხოვნაზე `using HttpClient client = new HttpClient()` ვწერთ?",
@@ -23,12 +40,12 @@
       "a": "timeout — ცდა 3 წამზე მეტ ხანს არ ელოდება · retry — დროებითი შეცდომისას (5xx, timeout) თავიდან სცდის, მზარდი პაუზით · circuit breaker — თუ ბევრი ცდა ჩავარდა, გარკვეული დროით (30 წმ) საერთოდ აღარ სცდის და მაშინვე აბრუნებს შეცდომას: გათიშულ სერვისს არ ვტვირთავთ და ჩვენი მომხმარებელი 10 წამს არ ელოდება"
     },
     {
-      "q": "რატომ არ ვიძახებთ გარე API-ს entity-დან (`Group.ScheduleLecture`)?",
-      "a": "entity — წესები, I/O-ს გარეშე: სწრაფია და ტესტში ადვილად მოწმდება · გარე მონაცემს handler იღებს (`HolidayCalendar`) და entity-ს გადასცემს (`HolidaySet`) · წესი („დღესასწაულზე — არა“) entity-შია, მონაცემის წყარო — მის გარეთ"
+      "q": "რატომ არ ვიძახებთ გარე API-ს entity-დან (`Assignment.Create`)?",
+      "a": "entity — წესები, I/O-ს გარეშე: სწრაფია და ტესტში ადვილად მოწმდება · გარე მონაცემს handler იღებს (`HolidayCalendar`) და entity-ს გადასცემს (`HolidaySet`), როგორც `now`-ს · წესი („დღესასწაულზე — არა“) entity-შია, მონაცემის წყარო — მის გარეთ"
     },
     {
-      "q": "გარე სერვისი გაითიშა. ლექცია დაინიშნოს თუ არა?",
-      "a": "ეს ბიზნესის გადაწყვეტილებაა (fail open vs fail closed) · LMS: დაინიშნოს + Warning ლოგში — ერთ-ორ ლექციას მენეჯერი ხელით გადაიტანს, მთელი განრიგის გაჩერება კი ცუდია · გადახდის სისტემაში პირიქით: უცნობი → უარი"
+      "q": "გარე სერვისი გაითიშა. დავალება შეიქმნას თუ არა?",
+      "a": "ეს ბიზნესის გადაწყვეტილებაა (fail open vs fail closed) · LMS: შეიქმნას + Warning ლოგში — დედლაინს ლექტორი ხელით გადაწევს, ყველა დავალების გაჩერება კი ცუდია · გადახდის სისტემაში პირიქით: უცნობი → უარი"
     },
     {
       "q": "რატომ ვქეშავთ დღესასწაულებს და რატომ არ ვქეშავთ შეცდომას?",

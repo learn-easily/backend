@@ -1,13 +1,13 @@
 # შენი სფერო: გარე API
 
-საშინაო · HW-22 · შენი სფერო
+საშინაო · HW-26 · შენი სფერო
 
 ## მოთხოვნები
 
 - აირჩიე **უფასო, გასაღების გარეშე** API, რომელიც შენს სფეროს ეხმარება (ვალუტის კურსი, ამინდი, დღესასწაულები, ქვეყნები…) · README-ში — რატომ
 - `…Options` (`BaseAddress` + საჭირო პარამეტრები) + `ValidateOnStart`
 - typed client · `AddHttpClient<T>` · `AddStandardResilienceHandler` შენი timeout-ებით · გარე DTO — `private`, client-ის შიგნით
-- client აბრუნებს `Result`-ს — `HttpRequestException`, timeout, circuit breaker, `JsonException` → Failure
+- client გარე შეცდომას ჭერს — `HttpRequestException`, timeout, circuit breaker, `JsonException` → `null` (ან `Result`), API არ ვარდება
 - პასუხი — `HybridCache`-ში (ვადა — README-ში დაასაბუთე) · შეცდომა — **არ** ქეშდება
 - წესი შენს entity-ში, რომელიც გარე მონაცემს იყენებს (მონაცემი — პარამეტრად) · fallback გადაწყვეტილება README-ში: fail open თუ fail closed
 
@@ -21,9 +21,9 @@
 
 ## ამოხსნა
 
-ლექტორის LMS-ში (ნიმუში): გარე სერვისი „Degraded“-ია — API მუშაობს, უბრალოდ დღესასწაულების გარეშე.
+ნიმუში (ბონუსის ამოხსნა — LMS-ში არ შედის): გარე სერვისი „Degraded“-ია — API მუშაობს, უბრალოდ დღესასწაულების გარეშე.
 
-```csharp Common/Holidays/HolidaysHealthCheck.cs !
+```csharp Holidays/HolidaysHealthCheck.cs
 public class HolidaysHealthCheck : IHealthCheck
 {
     private readonly HolidaysClient _client;
@@ -38,8 +38,8 @@ public class HolidaysHealthCheck : IHealthCheck
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context,
         CancellationToken cancellationToken = default)
     {
-        var result = await _client.GetAsync(_time.GetUtcNow().Year, cancellationToken);
-        return result.IsSuccess
+        var dates = await _client.GetAsync(_time.GetUtcNow().Year, cancellationToken);
+        return dates is not null
             ? HealthCheckResult.Healthy()
             : HealthCheckResult.Degraded("დღესასწაულების სერვისი მიუწვდომელია");
     }
