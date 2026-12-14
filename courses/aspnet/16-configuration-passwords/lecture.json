@@ -1,0 +1,55 @@
+{
+  "title": "Configuration და პაროლები",
+  "repo": "aspnet-api-16-configuration",
+  "why": "მომხმარებლები გვყავს, მაგრამ შესვლა არ შეუძლიათ: პაროლი არ აქვთ. პაროლი ბაზაში ღიად არ უნდა ინახებოდეს, პირველი მენეჯერი კი აპლიკაციამ სტარტზე თვითონ უნდა შექმნას — მისი პაროლი Git-ში არ უნდა მოხვდეს. დღეს კონფიგურაციას მოვაწესრიგებთ (appsettings, environment-ები, Options pattern, User Secrets), პაროლს Argon2id-ით დავჰეშავთ და პირველ მენეჯერს seed-ით შევქმნით.",
+  "outcomes": [
+    "კონფიგურაციის ფენები: appsettings, environment-ები, User Secrets, environment variables",
+    "Options pattern: `SeedOptions`, `ValidateDataAnnotations`, `ValidateOnStart`",
+    "პაროლის hash Argon2id-ით: salt, პარამეტრები, `FixedTimeEquals` · `User.PasswordHash`",
+    "პირველი მენეჯერი — seed სტარტზე, საკუთარი scope-ით"
+  ],
+  "demo": {
+    "title": "პაროლი, რომელიც არსად ჩანს",
+    "run": "Lms.Api · Scalar · ბაზა",
+    "lines": [
+      "$ dotnet run   ← secrets.json-ში Seed:ManagerPassword არ არის",
+      "OptionsValidationException: 'ManagerPassword' … required   (აპლიკაცია არ ჩაირთო)",
+      "",
+      "$ dotnet run   ← პაროლი User Secrets-ში",
+      "info: Now listening on: https://localhost:7001",
+      "",
+      "$ POST /api/users  { …, \"role\": \"Lecturer\", \"password\": \"123\" }",
+      "400  { \"code\": \"User.PasswordTooShort\", … }",
+      "",
+      "SELECT \"Email\", \"PasswordHash\" FROM \"Users\";",
+      "manager@lms.ge | m=19456,t=2,p=1$q8Yt0Gv…$Xk2fV9pL…"
+    ],
+    "new": [
+      "`SeedOptions` + `ValidateOnStart`",
+      "`PasswordHasher` (Argon2id)",
+      "`ManagerSeeder` — პირველი მენეჯერი"
+    ]
+  },
+  "review": [
+    {
+      "q": "რატომ Options pattern და არა `builder.Configuration[\"Seed:ManagerEmail\"]` ყველგან?",
+      "a": "ტიპიზებული კლასი ერთ ადგილას · DataAnnotations-ით შემოწმება · `ValidateOnStart` — არასწორი კონფიგურაცია სტარტზე ჩანს · DI-ით `IOptions<T>`"
+    },
+    {
+      "q": "სად ინახება საიდუმლო (პაროლი, გასაღები) და რატომ არა `appsettings.json`-ში?",
+      "a": "Development-ში — User Secrets (პროექტის გარეთ) · production-ში — environment variable / secret manager · `appsettings.json` Git-ში მიდის: ვინც repo-ს ნახავს, საიდუმლოსაც ნახავს"
+    },
+    {
+      "q": "რატომ Argon2id და არა SHA256?",
+      "a": "SHA256 სწრაფია — GPU წამში მილიარდ ცდას ამოწმებს · Argon2id შეგნებულად ნელია და მეხსიერება სჭირდება (memory-hard) · salt — ერთნაირი პაროლი სხვადასხვა hash"
+    },
+    {
+      "q": "პაროლის წესი entity-შია, hash კი სერვისში. რატომ?",
+      "a": "„მინიმუმ 8 სიმბოლო“ ბიზნესის წესია · hash-ის ალგორითმი ტექნიკური დეტალია (package, პარამეტრები) — entity-ს ის არ უნდა სჭირდებოდეს"
+    },
+    {
+      "q": "რატომ ქმნის seeder საკუთარ scope-ს?",
+      "a": "სტარტზე HTTP მოთხოვნა არ არის, `DataContext` კი Scoped-ია · `app.Services.CreateScope()` — scope ხელით"
+    }
+  ]
+}

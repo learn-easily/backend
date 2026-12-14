@@ -1,0 +1,55 @@
+{
+  "title": "Authentication: JWT",
+  "repo": "aspnet-api-17-jwt",
+  "why": "API ყველასთვის ღიაა: ნებისმიერს, ვინც მისამართს გაიგებს, შეუძლია კურსი წაშალოს. პაროლები 16 ლექციიდან გვაქვს, მაგრამ ყოველ მოთხოვნაზე პაროლის გაგზავნა ნელიცაა და სახიფათოც. დღეს login-ს დავწერთ: email + პაროლი → JWT, შემდეგ კი სერვერი ყოველ მოთხოვნაზე token-ს შეამოწმებს და გაიგებს, ვინ არის მოთხოვნის ავტორი.",
+  "outcomes": [
+    "JWT: header, payload (claims), signature · ხელმოწერილი, არა დაშიფრული",
+    "`JwtOptions` · Key — User Secrets-ში",
+    "login → token · `TokenService` · email/პაროლი არასწორია → ერთი შეცდომა, 401",
+    "`AddJwtBearer` · `UseAuthentication` · `/me` · `RequireAuthorization` → 401"
+  ],
+  "demo": {
+    "title": "login და token",
+    "run": "Scalar · /api/auth",
+    "lines": [
+      "$ GET /api/auth/me",
+      "401 Unauthorized",
+      "",
+      "$ POST /api/auth/login  { \"email\": \"manager@lms.ge\", \"password\": \"wrong\" }",
+      "401  { \"code\": \"User.InvalidCredentials\", … }",
+      "",
+      "$ POST /api/auth/login  { \"email\": \"manager@lms.ge\", \"password\": \"S0me-Strong-Passw0rd\" }",
+      "200  { \"token\": \"eyJhbGciOiJIUzI1NiIs…\", \"expiresAt\": \"…\" }",
+      "",
+      "$ GET /api/auth/me   Authorization: Bearer eyJhbGci…",
+      "200  { \"firstName\": \"მთავარი\", \"email\": \"manager@lms.ge\", \"role\": \"Manager\" }"
+    ],
+    "new": [
+      "`POST /api/auth/login` → JWT",
+      "`AddJwtBearer` · `UseAuthentication`",
+      "`GET /api/auth/me`"
+    ]
+  },
+  "review": [
+    {
+      "q": "რა განსხვავებაა authentication-სა და authorization-ს შორის?",
+      "a": "authentication — ვინ ხარ? (token → 401 თუ ვერ დავადგინეთ) · authorization — ეს შენ შეგიძლია? (როლი, policy → 403) · დღეს პირველი, 18-ში მეორე"
+    },
+    {
+      "q": "რა წერია JWT-ში და შეიძლება თუ არა მისი წაკითხვა?",
+      "a": "header (ალგორითმი), payload (claims: sub, email, role, exp), signature · Base64Url — ნებისმიერს შეუძლია წაიკითხოს · ხელმოწერა იცავს შეცვლისგან, არა წაკითხვისგან — საიდუმლო token-ში არ იწერება"
+    },
+    {
+      "q": "login-ზე რატომ ერთი შეცდომა „email არ არის“ და „პაროლი არასწორია“ შემთხვევებზე?",
+      "a": "სხვაგვარად თავდამსხმელი გაიგებს, რომელი email-ია სისტემაში"
+    },
+    {
+      "q": "რას აკეთებს `AddJwtBearer` ყოველ მოთხოვნაზე?",
+      "a": "`Authorization: Bearer …` header-იდან token-ს იღებს · ამოწმებს ხელმოწერას, ვადას, issuer-ს, audience-ს · `HttpContext.User`-ს claims-ით ავსებს"
+    },
+    {
+      "q": "რატომ `MapInboundClaims = false`?",
+      "a": "სხვაგვარად ASP.NET `role`-ს და `sub`-ს გრძელ XML სახელებად აქცევს · ვთიშავთ — claims ისეა, როგორც token-შია"
+    }
+  ]
+}
