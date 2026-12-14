@@ -1,0 +1,51 @@
+{
+  "title": "დრო და შეფასება: TimeProvider, დედლაინი, Score",
+  "repo": "aspnet-api-22-time-grading",
+  "why": "ატვირთვა მუშაობს, მაგრამ R5-ის მეორე ნახევარი — „მხოლოდ დედლაინამდე“ — ჯერ არ არის. ზღვარი (20:00:00 მიიღება, 20:00:01 — არა) ერთ ადგილას უნდა გადაწყდეს, და შემოწმებადი უნდა იყოს: `DateTime.UtcNow`-ით ნამდვილ დროს ვერ გააჩერებ. ამიტომ დრო DI-ით მოდის — `TimeProvider`. მერე შეფასება: ქულა 1–12 (R6) უბრალო `int` არ არის — 0 და 99 მასში ეტევა. `Email`-ის მსგავსად მას საკუთარი ტიპი სჭირდება.",
+  "outcomes": [
+    "R5: `IsClosed(now) => now > Deadline` — ზღვარი ერთ ადგილას · შეფასებულს ვეღარ ჩაანაცვლებ",
+    "`TimeProvider` `DateTime.UtcNow`-ის ნაცვლად — დრო, როგორც დამოკიდებულება",
+    "`Score` — მეორე Value Object (1–12) · EF conversion → `integer NULL`",
+    "შეფასება R4-ით · `GET /api/me/submissions`"
+  ],
+  "demo": {
+    "title": "დედლაინი და შეფასება",
+    "run": "Scalar · სტუდენტის და ლექტორის ტოკენებით",
+    "lines": [
+      "$ PUT /api/submissions/{id}/score  { \"score\": 13 }",
+      "400  { \"code\": \"Submission.InvalidScore\" }",
+      "$ PUT /api/submissions/{id}/score  { \"score\": 11 }",
+      "204",
+      "$ POST /api/assignments/{id}/submissions  file=v2.pdf   (სტუდენტი)",
+      "409  { \"code\": \"Submission.AlreadyGraded\" }",
+      "$ GET /api/me/submissions",
+      "200  [ { \"assignmentTitle\": \"HW-20\", \"fileName\": \"homework.pdf\", \"score\": 11 } ]"
+    ],
+    "new": [
+      "`TimeProvider` ყველა handler-ში · `Assignment.IsClosed`",
+      "`Score` · `PUT …/score` · `GET /api/me/submissions`"
+    ]
+  },
+  "review": [
+    {
+      "q": "`DateTime.UtcNow` რატომ შევცვალეთ `TimeProvider`-ით?",
+      "a": "`UtcNow` სტატიკურია — ტესტში ვერ ჩაანაცვლებ და ზღვარს (deadline + 1 წამი) ვერ შეამოწმებ · `TimeProvider` DI-ით მოდის: production-ში System, ტესტში FakeTimeProvider"
+    },
+    {
+      "q": "entity-ს `now` რატომ გადაეცემა პარამეტრად და თვითონ რატომ არ კითხულობს საათს?",
+      "a": "entity-ს DI არ აქვს · პარამეტრით წესი ნებისმიერი დროით მოწმდება — ტესტშიც · დრო handler-ის საქმეა"
+    },
+    {
+      "q": "დედლაინის შემოწმება რატომ არის `now > Deadline` და არა `>=`?",
+      "a": "დედლაინის წამი ჯერ კიდევ ღიაა: 20:00:00 მიიღება, 20:00:01 — არა · მთავარია, ზღვარი ერთ ადგილას გადაწყდეს (`IsClosed`), რომ ყველგან ერთნაირი იყოს"
+    },
+    {
+      "q": "`Score`-ს რა უპირატესობა აქვს `int`-თან შედარებით?",
+      "a": "არასწორი ქულა საერთოდ ვერ შეიქმნება — `private` constructor, მხოლოდ `Create` · შემოწმება ერთ ადგილას, სხვაგან აღარ სჭირდება"
+    },
+    {
+      "q": "შეფასებულ ნამუშევარს რატომ ვეღარ ცვლის სტუდენტი?",
+      "a": "ქულა კონკრეტულ ფაილს ეკუთვნის · ფაილის შეცვლის შემდეგ ქულა სხვა ნამუშევარზე აღმოჩნდებოდა"
+    }
+  ]
+}
