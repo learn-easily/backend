@@ -1,13 +1,12 @@
 {
   "title": "Authorization: ვის რა შეუძლია",
   "repo": "aspnet-api-18-authorization",
-  "why": "14-ის შემდეგ API-მ იცის, ვინ არის მოთხოვნის ავტორი, მაგრამ ჯერ ყველას ყველაფერს უშვებს: სტუდენტს შეუძლია კურსი წაშალოს და სხვა სტუდენტების Email-ები ნახოს. დღეს ვწყვეტთ, ვის რა შეუძლია. ჯერ ყველაფერს დავკეტავთ და მხოლოდ საჭიროს გავხსნით. როლებს policy-ებად ვაქცევთ და endpoint-ებს მივაბამთ. მერე R5-ს ვიწყებთ: „მხოლოდ ამ ჯგუფის ლექტორი“. ამ კითხვაზე პასუხი როლზე კი არა, კონკრეტულ ჯგუფზეა დამოკიდებული, ამიტომ endpoint-ზე ვერ დაიწერება. ამისთვის resource-based authorization გვჭირდება.",
+  "why": "17-ის შემდეგ API-მ იცის, ვინ არის მოთხოვნის ავტორი, მაგრამ ყველას ყველაფერს უშვებს: სტუდენტს კურსის წაშლაც შეუძლია და ყველა მომხმარებლის email-ის ნახვაც. დღეს ვწერთ, ვის რა შეუძლია: fallback policy (ყველაფერი დაკეტილია), როლების policy-ები, მიმდინარე მომხმარებელი handler-ში და resource-based შემოწმება — ჯგუფს მენეჯერის გარდა მხოლოდ მისი წევრები ხედავენ.",
   "outcomes": [
     "authentication vs authorization · 401 vs 403",
-    "secure by default: fallback policy · `AllowAnonymous`",
-    "როლები და policy-ები: `AddAuthorizationBuilder`, `RequireRole` · `RequireAuthorization` ჯგუფზე და endpoint-ზე",
-    "`CurrentUser` — მიმდინარე მომხმარებელი claims-იდან handler-ში (`IHttpContextAccessor`)",
-    "resource-based authorization: requirement + `AuthorizationHandler<TRequirement, TResource>` · R5 · 403 ProblemDetails-ით"
+    "fallback policy · `ManagerOnly`, `LecturerOnly`, `StudentOnly` · `RequireAuthorization` endpoint-ზე და MapGroup-ზე · `AllowAnonymous`",
+    "`CurrentUser` — claims handler-ში",
+    "resource-based: ჯერ ჩატვირთე, მერე შეამოწმე (`group.IsMember`) → 403 · R4-ის საფუძველი"
   ],
   "review": [
     {
@@ -23,16 +22,38 @@
       "a": "წესს სახელი აქვს და ერთ ადგილას იწერება (`Program.cs`) · ხვალ „მენეჯერი ან ადმინი“ — ერთი ხაზი იცვლება და არა 15 endpoint · სახელები `Policies` კლასშია — სტრიქონში შეცდომა არ მოგივა"
     },
     {
-      "q": "რატომ ვერ დავწერთ R5-ს („მხოლოდ ამ ჯგუფის ლექტორი“) `RequireAuthorization`-ით endpoint-ზე?",
-      "a": "endpoint-ის policy მოთხოვნამდე მოწმდება, როცა ჯგუფი ჯერ არ ჩატვირთულა · პასუხი კონკრეტულ ჯგუფზეა დამოკიდებული (`group.LecturerId`) · ამიტომ handler-ში ჯერ ჯგუფს ვტვირთავთ, მერე `IAuthorizationService.AuthorizeAsync(user, group, policy)`"
-    },
-    {
       "q": "რისთვის გვჭირდება `CurrentUser` და რატომ Scoped?",
       "a": "handler-ს სჭირდება, ვინ არის მომხმარებელი (Id, როლი, LecturerId), ისე, რომ HttpContext-ს პირდაპირ არ შეეხოს · claims-ის წაკითხვა ერთ ადგილას · Scoped — ერთი მოთხოვნა, ერთი მომხმარებელი"
     },
     {
       "q": "UI-ში ღილაკი „წაშლა“ სტუდენტს არ უჩანს. საკმარისია?",
       "a": "არა · UI-ს დამალვა მხოლოდ მოხერხებულობაა, დაცვა არ არის · ნებისმიერი Scalar-ით / curl-ით პირდაპირ გამოიძახებს API-ს · დაცვა ყოველთვის სერვერზეა"
+    },
+    {
+      "q": "„ეს ჯგუფი შენია?“ რატომ ვერ შემოწმდება policy-ით (`RequireAuthorization`)?",
+      "a": "policy მხოლოდ token-ს ხედავს (როლი) · პასუხი კონკრეტულ ჯგუფზეა დამოკიდებული — ჯერ ის უნდა ჩაიტვირთოს · ამიტომ handler-ში: ჩატვირთვა → `group.IsMember` → 403"
     }
-  ]
+  ],
+  "demo": {
+    "title": "ვის რა შეუძლია",
+    "run": "Scalar · სხვადასხვა token",
+    "lines": [
+      "$ DELETE /api/courses/{id}        ← სტუდენტის token",
+      "403  { \"status\": 403, \"title\": \"Forbidden\" }",
+      "$ GET /api/users                   ← ლექტორის token",
+      "403",
+      "$ GET /api/users                   ← მენეჯერის token",
+      "200  [ … ]",
+      "",
+      "$ GET /api/groups/{სხვისი}          ← სტუდენტის token",
+      "403  { \"code\": \"Group.NotYourGroup\", … }",
+      "$ GET /api/groups/{საკუთარი}        ← სტუდენტის token",
+      "200  { \"name\": \"ASP-1\", … }"
+    ],
+    "new": [
+      "fallback policy + `ManagerOnly`",
+      "`CurrentUser`",
+      "`Group.IsMember` → 403"
+    ]
+  }
 }

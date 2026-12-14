@@ -1,46 +1,71 @@
 # შენი სფერო: ვის რა შეუძლია
 
-საშინაო · HW-15 · შენი სფერო
+საშინაო · HW-18 · შენი სფერო
 
 ## მოთხოვნები
 
-- fallback policy: ყველაფერი დაკეტილია · `AllowAnonymous` — მხოლოდ login და Scalar / OpenAPI
-- `Policies` კლასი · სამი როლის policy შენი სფეროს სახელებით
-- **ცხრილი README-ში:** ყოველი endpoint → ვის შეუძლია · მერე კოდი ცხრილის მიხედვით
-- ცვლილებები — მხოლოდ „მენეჯერი“ · პერსონალური მონაცემი (ადამიანების სია, Email) — მხოლოდ „მენეჯერი“
-- `CurrentUser` · `/api/auth/me` მისით
-- R5 შენს სფეროში: `…Requirement` + `AuthorizationHandler<…, შენი „ჯგუფი“>` · endpoint „ჯგუფის წევრები“ — „მენეჯერი“ ან **ამ** „ჯგუფის“ პასუხისმგებელი · სხვა → 403
+- ცხრილი „ვინ რას“ შენს სფეროში (რესურსი · წაკითხვა · ცვლილება) — `homework` ფაილის თავში კომენტარად
+- fallback policy (მხოლოდ შესული) · login და Scalar — `AllowAnonymous`
+- policy-ები სამ როლზე · ცვლილებები — მხოლოდ ადმინი · მომხმარებლები — მხოლოდ ადმინი (MapGroup-ზე)
+- `CurrentUser` (Id, Role, IsManager) · `ErrorType.Forbidden` → 403
+- შენი „ჯგუფის“ ნახვა: ადმინი — ყველა, დანარჩენი — მხოლოდ თუ წევრია (`IsMember`) → სხვისზე **403**
 
 ## ✓ მზადაა, როცა
 
-სამი token-ით (სამი როლი) Scalar-ში შემოწმებულია README-ს ცხრილის ყველა ხაზი · 401 და 403 — ProblemDetails-ით · ახალი endpoint, რომელსაც არაფერი უწერია, token-ის გარეშე → 401
+სამი სხვადასხვა როლის token-ით Scalar-ში ცხრილის ყველა ხაზი ემთხვევა: სადაც „არა“ წერია → **403**, token-ის გარეშე → **401**, login კი token-ის გარეშეც მუშაობს
 
 ## ⭐ ბონუსი
 
-- `GET /api/<ჯგუფები>/my` — ლექტორი ხედავს მხოლოდ თავის ჯგუფებს, სტუდენტი — მხოლოდ იმას, სადაც ჩარიცხულია
+- `GET /api/me/groups` — მიმდინარე მომხმარებლის ჯგუფები (ლექტორს — სადაც ასწავლის, სტუდენტს — სადაც ჩარიცხულია)
+- ახალ endpoint-ს წესი არ მიუწერო და შეამოწმე: ღიაა თუ დაკეტილი?
 
 ## ამოხსნა
 
-ლექტორის LMS-ში (ნიმუში): „ჩემი ჯგუფები“ — ერთი query, როლის მიხედვით სხვადასხვა ფილტრი.
+ლექტორის LMS-ში (ნიმუში): ჯგუფის ნახვა.
 
-```csharp Features/Groups/GetMyGroups/GetMyGroupsHandler.cs · HandleAsync !
-public async Task<List<GroupResponse>> HandleAsync()
+```csharp Features/Groups/GetGroupById/GetGroupByIdHandler.cs !
+using Lms.Api.Auth;
+using Lms.Api.Data;
+using Lms.Api.Domain.Common.Result;
+using Lms.Api.Domain.Groups;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lms.Api.Features.Groups.GetGroupById;
+
+public class GetGroupByIdHandler
 {
-    IQueryable<Group> query = _db.Groups;
+    private readonly DataContext _db;
+    private readonly CurrentUser _currentUser;
 
-    if (_currentUser.Role == Role.Lecturer)
-        query = query.Where(g => g.LecturerId == _currentUser.LecturerId);
-    else if (_currentUser.Role == Role.Student)
-        query = query.Where(g => g.Enrollments.Any(e => e.StudentId == _currentUser.StudentId));
+    public GetGroupByIdHandler(DataContext db, CurrentUser currentUser)
+    {
+        _db = db;
+        _currentUser = currentUser;
+    }
 
-    var groups = await query.OrderBy(g => g.StartDate).ToListAsync();
-    return groups.Select(g => g.ToResponse()).ToList();
+    public async Task<Result<GroupResponse>> HandleAsync(Guid id)
+    {
+        var group = await _db.Groups
+            .Include(g => g.Enrollments)
+            .FirstOrDefaultAsync(g => g.Id == id);
+        if (group is null)
+            return Result<GroupResponse>.Failure(GroupErrors.NotFound);
+
+        // resource-based: მენეჯერი ყველას ხედავს, დანარჩენი — მხოლოდ საკუთარ ჯგუფს
+        if (!_currentUser.IsManager && !group.IsMember(_currentUser.Id))
+            return Result<GroupResponse>.Failure(GroupErrors.NotYourGroup);
+
+        var response = new GroupResponse(group.Id, group.CourseId, group.LecturerId, group.Name,
+            group.StartDate, group.Capacity, group.FreeSeats,
+            group.Enrollments.Select(e => e.StudentId).ToList());
+        return Result<GroupResponse>.Success(response);
+    }
 }
 ```
 
 ```check
-? აქ რატომ არ გვჭირდება `IAuthorizationService` და `GroupLecturerHandler`?
-= ჩვენ არ ვამოწმებთ, შეიძლება თუ არა **ერთი** ჯგუფის ნახვა — ჩვენ ვფილტრავთ სიას. ფილტრი SQL-ში ხდება და „სხვისი“ ჯგუფი საერთოდ არ ჩაიტვირთება
-? `_currentUser.LecturerId` `Guid?`-ია. რა მოხდება, თუ ლექტორის token-ში `lecturer_id` არ წერია?
-= `g.LecturerId == null` არცერთ ჯგუფს არ ემთხვევა — ცარიელი სია. უსაფრთხო შედეგია: შეცდომისას ნაკლები ჩანს და არა მეტი
+? ახალ endpoint-ს `RequireAuthorization` დაგავიწყდა. ღიაა?
+= არა: fallback policy მას „მხოლოდ შესულისთვის“ ხურავს. ღია endpoint-ს `AllowAnonymous()` ცხადად სჭირდება
+? 404 თუ 403: სტუდენტი სხვის ჯგუფს ითხოვს. რომელი და რატომ?
+= ჯგუფი არსებობს, მაგრამ მისი არ არის → 403. 404 მხოლოდ მაშინ, როცა ჯგუფი საერთოდ არ არის
 ```
