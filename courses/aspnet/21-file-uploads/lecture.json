@@ -1,0 +1,52 @@
+{
+  "title": "ნამუშევრის ატვირთვა: ფაილები",
+  "repo": "aspnet-api-21-file-uploads",
+  "why": "R5: სტუდენტი დავალებაზე ნამუშევარს ფაილად აბარებს. აქამდე კლიენტი მხოლოდ JSON-ს გვიგზავნიდა, ახლა ფაილი ჩვენს დისკზე იწერება — და ზომა, სახელი, ტიპი და შიგთავსი კლიენტის ხელშია. ერთი ატვირთვა დისკს აავსებს, `../../` სახელი სხვა ფაილს გადააწერს, `.html` ფაილი ლექტორის ბრაუზერში სკრიპტს გაუშვებს. დღეს ფაილს უსაფრთხოდ ვიღებთ, ჩვენი სახელით ვინახავთ და მხოლოდ მას ვაძლევთ, ვისაც ეკუთვნის.",
+  "outcomes": [
+    "`IFormFile` · validator ფაილზე (19-ის `ValidationFilter`) · `RequestSizeLimit` · `DisableAntiforgery`",
+    "ზომა, გაფართოება (whitelist) — `FileStorageOptions`-იდან, `ValidateOnStart`",
+    "`IFileStorage`: სახელი დისკზე — ჩვენი (Guid), `App_Data` · Content-Type — გაფართოებიდან",
+    "„მხოლოდ საკუთარი“: Id token-იდან · R5: მხოლოდ ჩარიცხული სტუდენტი",
+    "ჩამოტვირთვა მხოლოდ API-ით: `Results.File`, ვინ რას ხედავს"
+  ],
+  "demo": {
+    "title": "ატვირთვა და ჩამოტვირთვა",
+    "run": "Scalar · სტუდენტის და ლექტორის ტოკენებით",
+    "lines": [
+      "$ POST /api/assignments/{id}/submissions  file=homework.pdf",
+      "200  { \"id\": \"…\", \"fileName\": \"homework.pdf\", \"size\": 48213 }",
+      "$ POST …/submissions  file=virus.exe",
+      "400  { \"errors\": { \"FileName\": [\"დაშვებულია: .pdf, .zip, .docx\"] } }",
+      "$ ls App_Data/submissions",
+      "0193b2c4-…-e7.pdf",
+      "$ GET /api/submissions/{id}/file   (სხვა სტუდენტი)",
+      "403  { \"code\": \"Group.NotYourGroup\" }"
+    ],
+    "new": [
+      "`Submission` · `IFileStorage` · `FileStorageOptions`",
+      "`POST …/submissions` · `GET …/file` · ლექტორს — სია"
+    ]
+  },
+  "review": [
+    {
+      "q": "ფაილის ზომა რატომ მოწმდება ორჯერ — `RequestSizeLimit`-ითაც და validator-ითაც?",
+      "a": "`RequestSizeLimit` — Kestrel დიდ მოთხოვნას საერთოდ არ კითხულობს, მეხსიერება და დისკი არ ივსება (413) · validator — კონფიგურაციიდან, გასაგები 400 შეცდომით"
+    },
+    {
+      "q": "დისკზე ფაილს კლიენტის სახელით რატომ არ ვინახავთ?",
+      "a": "`../../` — path traversal, სხვა ფაილის გადაწერა · 30 `homework.pdf` ერთმანეთს გადააწერს · ჩვენი სახელი (Guid) — ორივე შეუძლებელია, კლიენტის სახელი მხოლოდ ბაზაში"
+    },
+    {
+      "q": "Content-Type-ს რატომ ვადგენთ გაფართოებიდან და არა კლიენტის header-იდან?",
+      "a": "header-ს კლიენტი წერს: `.html` `application/pdf`-ით · ჩამოტვირთვისას ბრაუზერი HTML-ად გახსნიდა — XSS"
+    },
+    {
+      "q": "სტუდენტის Id request-ში რატომ არ არის?",
+      "a": "request-ს კლიენტი წერს — სხვის Id-ს ჩაწერდა და სხვის მაგივრად ჩააბარებდა · Id token-იდან (`CurrentUser`) — მისი გაყალბება შეუძლებელია"
+    },
+    {
+      "q": "ფაილები `wwwroot`-ში რატომ არ ინახება?",
+      "a": "`wwwroot`-ს static files ბმულით ემსახურება — უფლების შემოწმების გარეშე · `App_Data`-დან ფაილი მხოლოდ API-ით მიდის, სადაც მოწმდება, ვინ ითხოვს"
+    }
+  ]
+}
