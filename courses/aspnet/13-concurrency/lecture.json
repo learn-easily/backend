@@ -1,0 +1,52 @@
+{
+  "title": "Concurrency: ბოლო ადგილი",
+  "repo": "aspnet-api-13-concurrency",
+  "why": "12 ლექციაზე R3 ჯგუფში ჩავსვით: `group.Enroll(...)` ადგილს, ერთხელ ჩარიცხვას და დაწყებას ამოწმებს. მაგრამ რა მოხდება, თუ ორი მენეჯერი ერთსა და იმავე წამში ბოლო ადგილზე რიცხავს სტუდენტს? ორივე წაიკითხავს „1 ადგილი დარჩა“, ორივე წარმატებით შეინახავს და ჯგუფში 21 სტუდენტი აღმოჩნდება. დღეს ამას ცოცხლად ვნახავთ და დავიცავთ: optimistic concurrency, PostgreSQL-ის xmin და unique index. ბოლოს ვნახავთ, რატომ ავიწყდება Include და რას გვპირდება Repository.",
+  "outcomes": [
+    "race condition-ის დანახვა ცოცხალ ცდაზე",
+    "pessimistic vs optimistic concurrency",
+    "`xmin` + `IsRowVersion()` · `EnrolledCount` — aggregate-ის ცვლილება root-ს ეხება · `DbUpdateConcurrencyException` → 409",
+    "unique index ბოლო დაცვად · დავიწყებული `Include` და რას ხსნის Repository"
+  ],
+  "demo": {
+    "title": "ორი მოთხოვნა, ერთი ბოლო ადგილი",
+    "run": "Scalar · ორი ერთდროული მოთხოვნა",
+    "lines": [
+      "$ POST /api/groups/{id}/enrollments  { \"studentId\": \"ნინო\" }    ┐ ერთსა და",
+      "$ POST /api/groups/{id}/enrollments  { \"studentId\": \"ლუკა\" }    ┘ იმავე წამში",
+      "",
+      "A → 204 No Content   (20/20)",
+      "B → 409 Conflict  { \"code\": \"Group.ChangedMeanwhile\", … }",
+      "",
+      "$ POST /api/groups/{id}/enrollments  { \"studentId\": \"ლუკა\" }   ← B თავიდან",
+      "409 Conflict  { \"code\": \"Group.Full\", … }"
+    ],
+    "new": [
+      "`Group.EnrolledCount` + `Version` (`xmin`)",
+      "`DbUpdateConcurrencyException` → 409",
+      "unique index (GroupId, StudentId)"
+    ]
+  },
+  "review": [
+    {
+      "q": "რა არის race condition და რატომ ვერ დაიჭირა ის `group.Enroll`-მა?",
+      "a": "ორი მოთხოვნა ერთსა და იმავე მდგომარეობას კითხულობს და ორივე წარმატებით ინახავს · `Enroll` თითოეულისთვის სწორად მუშაობს — ორივემ დაინახა 1 თავისუფალი ადგილი"
+    },
+    {
+      "q": "pessimistic და optimistic concurrency: რა განსხვავებაა?",
+      "a": "pessimistic — წაკითხვისას ჩაკეტავს რიგს და სხვებს აცდის · optimistic — არაფერს კეტავს, შენახვისას ამოწმებს ვერსიას; კონფლიქტზე ერთი მოთხოვნა ჩავარდება და კლიენტი თავიდან ცდის"
+    },
+    {
+      "q": "რატომ გვჭირდება `EnrolledCount`, თუ ჩარიცხვები სიაშიც არის?",
+      "a": "`xmin` მხოლოდ მაშინ იცვლება, როცა ჯგუფის რიგი იცვლება · ჩარიცხვა სხვა ცხრილში INSERT-ია · `EnrolledCount++` root-ის რიგს ცვლის, ამიტომ ვერსია მოწმდება"
+    },
+    {
+      "q": "unique index `(GroupId, StudentId)` რატომ, თუ კოდი „ერთხელ“-ს ისედაც ამოწმებს?",
+      "a": "ბოლო დაცვაა: თუ კოდში რამე გამოგვრჩა ან სხვა გზით ჩაიწერა, ბაზა დუბლიკატს მაინც არ მიიღებს"
+    },
+    {
+      "q": "რას ხსნის Repository DDD-ში?",
+      "a": "aggregate-ს მთლიანად ტვირთავს (ყველა საჭირო Include ერთ ადგილას) და ინახავს · ერთი aggregate root-ზე ერთი · handler-ს `Include` აღარ ავიწყდება"
+    }
+  ]
+}
