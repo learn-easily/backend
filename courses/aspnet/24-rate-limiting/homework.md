@@ -1,6 +1,6 @@
 # შენი სფერო: ლიმიტები
 
-საშინაო · HW-20 · შენი სფერო
+საშინაო · HW-24 · შენი სფერო
 
 ## მოთხოვნები
 
@@ -21,7 +21,7 @@ PowerShell-ის ციკლით login-ზე მე-6 ცდა → 429 + `
 
 ## ამოხსნა
 
-ლექტორის LMS-ში (ნიმუში): ჩაშენებულ `AddPolicy`-ს request body-ს წაკითხვა არ შეუძლია (Email body-შია), ამიტომ Email-ის ლიმიტი handler-შია — `PartitionedRateLimiter` Singleton-ად.
+ნიმუში (ბონუსის ამოხსნა — LMS-ში არ შედის): ჩაშენებულ `AddPolicy`-ს request body-ს წაკითხვა არ შეუძლია (Email body-შია), ამიტომ Email-ის ლიმიტი handler-შია — `PartitionedRateLimiter` Singleton-ად.
 
 ```csharp Features/Auth/Login/LoginHandler.cs · Handle (დასაწყისი) !
 // DI: services.AddSingleton(PartitionedRateLimiter.Create<string, string>(email =>
@@ -31,14 +31,14 @@ PowerShell-ის ციკლით login-ზე მე-6 ცდა → 429 + `
 string key = request.Email.Trim().ToLowerInvariant();
 using RateLimitLease lease = _emailLimiter.AttemptAcquire(key);
 if (!lease.IsAcquired)
-    return Result<LoginResponse>.Failure(AccountErrors.TooManyAttempts);   // ErrorType.TooManyRequests → 429
+    return Result<LoginResponse>.Failure(UserErrors.TooManyAttempts);   // ErrorType.TooManyRequests → 429
 
 var email = Email.Create(request.Email);
 // … დანარჩენი — უცვლელი
 ```
 
 ```check
-? `AccountErrors.TooManyAttempts`-ს რომელი `ErrorType` სჭირდება?
+? `UserErrors.TooManyAttempts`-ს რომელი `ErrorType` სჭირდება?
 = ახალი — `ErrorType.TooManyRequests` → 429 `ToProblem`-ში. Conflict (409) აქ არასწორი იქნებოდა: მდგომარეობა კი არ ეწინააღმდეგება, ლიმიტი ამოიწურა
 ? ამ limiter-ს რა პრობლემა აქვს თავდამსხმელის მხრიდან?
 = ნებისმიერს შეუძლია სხვისი Email-ით 10 ცდა გააკეთოს და ნამდვილი მფლობელი საათით დაბლოკოს (lockout DoS). ამიტომ ლიმიტი რბილია (10 / სთ) და IP-ის ლიმიტთან ერთად მუშაობს

@@ -98,10 +98,10 @@ i.codestep{display:none}
 
 API ინტერნეტშია და მას ყველა ხედავს:
 
-- **brute force:** login-ზე წამში 200 პაროლი. Argon2id (14) თითო ცდას 19 MiB-ს ახარჯავს: 200 × 19 MiB ≈ 3.8 GB მეხსიერება **წამში**. პაროლის გამოცნობა ნელია, მაგრამ სერვერი მანამდე ჩავარდება.
+- **brute force:** login-ზე წამში 200 პაროლი. Argon2id (16) თითო ცდას 19 MiB-ს ახარჯავს: 200 × 19 MiB ≈ 3.8 GB მეხსიერება **წამში**. პაროლის გამოცნობა ნელია, მაგრამ სერვერი მანამდე ჩავარდება.
 - **შეცდომიანი კლიენტი:** frontend-ის ბაგი (`useEffect` ციკლში) ათასობით მოთხოვნას აგზავნის — სხვა მომხმარებლებისთვის API „ნელი“ ხდება.
 
-„ვინ ხარ“ (14) და „რა შეგიძლია“ (15) უკვე ვიცით. აკლია „**რამდენჯერ**“ — **rate limiting**: ლიმიტი კლიენტზე დროის ერთეულში; ზედმეტი → **429 Too Many Requests**.
+„ვინ ხარ“ (17) და „რა შეგიძლია“ (18) უკვე ვიცით. აკლია „**რამდენჯერ**“ — **rate limiting**: ლიმიტი კლიენტზე დროის ერთეულში; ზედმეტი → **429 Too Many Requests**.
 
 ASP.NET Core-ში (.NET 7-დან) ჩაშენებულია — `AddRateLimiter` + middleware. ჯერ ოთხ ალგორითმს ცოცხლად შევადარებთ, მერე LMS-ს დავიცავთ.
   </aside>
@@ -193,7 +193,7 @@ group.MapGet("/fixed", () => Results.Ok(DateTime.UtcNow))
   <aside class="study">
 ### demo policy-ები: ოთხი ხაზი
 
-```csharp Common/RateLimiting/RateLimitingSetup.cs · AddDemoPolicies (ნაწილი)
+```csharp RateLimiting/RateLimitingSetup.cs · AddDemoPolicies (ნაწილი)
 options.AddFixedWindowLimiter("demo-fixed", limiter =>
 {
     limiter.PermitLimit = 5;
@@ -244,7 +244,7 @@ group.MapGet("/fixed", () => Results.Ok(DateTime.UtcNow))
   <div class="kicker">⌨️ ერთად ვწერთ · login + api</div>
   <h2>ორი policy — <span class="grad">ორი გასაღები</span></h2>
   <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:18px;align-items:start">
-    <code-block id="pp" lang="csharp" cls="xs" title="Common/RateLimiting/RateLimitingSetup.cs · ნაწილი">
+    <code-block id="pp" lang="csharp" cls="xs" title="RateLimiting/RateLimitingSetup.cs · ნაწილი">
 options.AddPolicy(RateLimitPolicies.Login, httpContext =>
     RateLimitPartition.GetFixedWindowLimiter(
         partitionKey: ClientIp(httpContext),
@@ -257,12 +257,12 @@ options.AddPolicy(RateLimitPolicies.Login, httpContext =>
 
 options.AddPolicy(RateLimitPolicies.Api, httpContext =>
 {
-    string? accountId = httpContext.User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-    if (accountId is null)
+    string? userId = httpContext.User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+    if (userId is null)
         return RateLimitPartition.GetTokenBucketLimiter($"ip:{ClientIp(httpContext)}", _ => Bucket(20));
 
     int limit = httpContext.User.IsInRole(nameof(Role.Manager)) ? 200 : 60;
-    return RateLimitPartition.GetTokenBucketLimiter($"user:{accountId}", _ => Bucket(limit));
+    return RateLimitPartition.GetTokenBucketLimiter($"user:{userId}", _ => Bucket(limit));
 });
     </code-block>
     <div class="col" style="gap:10px">
@@ -278,7 +278,7 @@ options.AddPolicy(RateLimitPolicies.Api, httpContext =>
   <aside class="study">
 ### login + api: ორი policy, ორი გასაღები
 
-```csharp Common/RateLimiting/RateLimitingSetup.cs · ნაწილი (სრული — LMS / 20)
+```csharp RateLimiting/RateLimitingSetup.cs · ნაწილი (სრული — LMS / 24)
 // login: IP-ით, მკაცრი — 5 ცდა წუთში (brute force-ის წინააღმდეგ)
 options.AddPolicy(RateLimitPolicies.Login, httpContext =>
     RateLimitPartition.GetFixedWindowLimiter(
@@ -293,12 +293,12 @@ options.AddPolicy(RateLimitPolicies.Login, httpContext =>
 // api: მომხმარებლით · მენეჯერს — მეტი · ანონიმურს — IP-ით და ცოტა
 options.AddPolicy(RateLimitPolicies.Api, httpContext =>
 {
-    string? accountId = httpContext.User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-    if (accountId is null)
+    string? userId = httpContext.User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+    if (userId is null)
         return RateLimitPartition.GetTokenBucketLimiter($"ip:{ClientIp(httpContext)}", _ => Bucket(20));
 
     int limit = httpContext.User.IsInRole(nameof(Role.Manager)) ? 200 : 60;
-    return RateLimitPartition.GetTokenBucketLimiter($"user:{accountId}", _ => Bucket(limit));
+    return RateLimitPartition.GetTokenBucketLimiter($"user:{userId}", _ => Bucket(limit));
 });
 ```
 
@@ -323,7 +323,7 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 
-RouteGroupBuilder api = app.MapGroup("").RequireRateLimiting(RateLimitPolicies.Api);
+var api = app.MapGroup("").RequireRateLimiting(RateLimitPolicies.Api);
 api.MapCourseEndpoints();
 api.MapGroupEndpoints();
 api.MapAuthEndpoints();
@@ -348,7 +348,7 @@ api.MapAuthEndpoints();
   <aside class="study">
 ### რეგისტრაცია და 429
 
-```csharp Program.cs · ნაწილი (სრული — LMS / 20)
+```csharp Program.cs · ნაწილი (სრული — LMS / 24)
 builder.Services.AddLmsRateLimiting();
 
 // …
@@ -357,7 +357,7 @@ app.UseRateLimiter();      // Authentication-ის შემდეგ: partitio
 app.UseAuthorization();    // policy-ები → 401 / 403 (შეგიძლია?)
 
 // ყველა API endpoint — api ლიმიტის ქვეშ, ერთი ხაზით
-RouteGroupBuilder api = app.MapGroup("").RequireRateLimiting(RateLimitPolicies.Api);
+var api = app.MapGroup("").RequireRateLimiting(RateLimitPolicies.Api);
 api.MapCourseEndpoints();
 api.MapGroupEndpoints();
 api.MapAuthEndpoints();
@@ -373,7 +373,7 @@ api.MapAuthEndpoints();
 if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
     context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
 
-IResult problem = Results.Problem(
+var problem = Results.Problem(
     statusCode: StatusCodes.Status429TooManyRequests,
     detail: "ძალიან ბევრი მოთხოვნა. ცოტა ხანში სცადე",
     extensions: new Dictionary<string, object?> { ["code"] = "RateLimited" });
@@ -381,7 +381,7 @@ await problem.ExecuteAsync(context.HttpContext);
 ```
 
 - **`UseRateLimiter` — `UseAuthentication`-ის შემდეგ:** `api` policy მომხმარებლით ყოფს. ადრე რომ ყოფილიყო, `HttpContext.User` ცარიელი იქნებოდა და ყველა ანონიმურის (IP) ლიმიტში მოხვდებოდა.
-- **ერთი `MapGroup("")`** — ყველა `Map…Endpoints` მის ქვეშ (ჯგუფები ერთმანეთში ჩაიდგმება). ახალი endpoint ავტომატურად დაცულია — 15-ის fallback-ის მსგავსად. `CLAUDE.md`-ში — ახალი წესი.
+- **ერთი `MapGroup("")`** — ყველა `Map…Endpoints` მის ქვეშ (ჯგუფები ერთმანეთში ჩაიდგმება). ახალი endpoint ავტომატურად დაცულია — 18-ის fallback-ის მსგავსად. `CLAUDE.md`-ში — ახალი წესი.
 - login-ს **საკუთარი** policy აქვს: endpoint-ის metadata ჯგუფისას ფარავს.
 - **429:** `OnRejected` — `Retry-After` (წამებში, limiter-ის metadata-დან) + ProblemDetails `code: RateLimited`-ით. კლიენტმა იცის, **რამდენ** ხანში სცადოს.
 
