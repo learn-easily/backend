@@ -137,7 +137,7 @@ public class CourseService
 
     public async Task<List<CourseResponse>> GetAllAsync() { ... }
     public async Task<CourseResponse?> GetByIdAsync(Guid id) { ... }
-    public async Task<CourseResponse> CreateAsync(CreateCourseRequest r) { ... }
+    public async Task<Guid> CreateAsync(CreateCourseRequest r) { ... }
     public async Task UpdateAsync(Guid id, UpdateCourseRequest r) { ... }
     public async Task DeleteAsync(Guid id) { ... }
 }
@@ -172,7 +172,7 @@ public class CourseService
 
     public async Task<List<CourseResponse>> GetAllAsync() { ... }
     public async Task<CourseResponse?> GetByIdAsync(Guid id) { ... }
-    public async Task<CourseResponse> CreateAsync(CreateCourseRequest r) { ... }
+    public async Task<Guid> CreateAsync(CreateCourseRequest r) { ... }
     public async Task UpdateAsync(Guid id, UpdateCourseRequest r) { ... }
     public async Task DeleteAsync(Guid id) { ... }
 }
@@ -517,9 +517,7 @@ public class CreateCourseHandler
         };
         _db.Courses.Add(course);
         await _db.SaveChangesAsync();
-        var response = new CourseResponse(course.Id, course.Title, course.Description,
-            course.DurationWeeks, course.CreatedAt);
-        return Results.Created($"/api/courses/{course.Id}", response);
+        return Results.Created($"/api/courses/{course.Id}", new { id = course.Id });
     }
 }
     </code-block>
@@ -531,9 +529,9 @@ public class CreateCourseHandler
       <i class="codestep" data-for="ch" data-lines="8-15"></i>
       <div class="callout step" data-with style="--a:var(--red);font-size:18px">იგივე შემოწმებები · <code class="i">BadRequest()</code> → <code class="i">Results.BadRequest()</code></div>
       <i class="codestep" data-for="ch" data-lines="17-23"></i>
-      <div class="callout step" data-with style="--a:#ea580c;font-size:18px"><code class="i">new Course</code> და <code class="i">new CourseResponse</code> — <b>აქ</b>: Mapper-ის გარეშე</div>
+      <div class="callout step" data-with style="--a:#ea580c;font-size:18px"><code class="i">new Course</code> — <b>აქ</b>: Mapper-ის გარეშე</div>
       <i class="codestep" data-for="ch" data-lines="26"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px"><code class="i">Results.Created(url, body)</code> → <b>201</b></div>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px"><code class="i">Results.Created(url, new { id })</code> → <b>201</b> · მხოლოდ Id</div>
     </div>
   </div>
   <aside class="study">
@@ -582,9 +580,7 @@ public class CreateCourseHandler
         };
         _db.Courses.Add(course);
         await _db.SaveChangesAsync();
-        var response = new CourseResponse(course.Id, course.Title, course.Description,
-            course.DurationWeeks, course.CreatedAt);
-        return Results.Created($"/api/courses/{course.Id}", response);
+        return Results.Created($"/api/courses/{course.Id}", new { id = course.Id });
     }
 }
 ```
@@ -593,8 +589,8 @@ public class CreateCourseHandler
 
 - **ჩვეულებრივი class**, `ControllerBase`-ის გარეშე. DataContext-ს constructor-ით ითხოვს (DIP).
 - **`IResult`** Minimal API-ის „პასუხის ტიპია“, როგორც Controller-ში `IActionResult`. `BadRequest()` → `Results.BadRequest()`, `Conflict()` → `Results.Conflict()`.
-- **`Results.Created(url, body)`** 201-ს აბრუნებს. `CreatedAtAction` Controller-ის action-ს ეძებდა; აქ მისამართს თვითონ ვწერთ.
-- **Mapper არ გვაქვს.** `new Course { ... }` და `new CourseResponse(...)` handler-შია: ყველა ველი იქ ჩანს, სადაც გამოიყენება.
+- **`Results.Created(url, new { id = course.Id })`** 201-ს აბრუნებს: `Location`-ში მისამართი, body-ში მხოლოდ `{ "id": "…" }` (08). `CreatedAtAction` Controller-ის action-ს ეძებდა; აქ მისამართს თვითონ ვწერთ.
+- **Mapper არ გვაქვს.** `new Course { ... }` handler-შია (GetById-ში — `new CourseResponse(...)`): ყველა ველი იქ ჩანს, სადაც გამოიყენება.
 
 შემოწმებები ზუსტად იგივეა. ბიზნესის ლოგიკა არ შეცვლილა: შეიცვალა მხოლოდ ის, სად დევს.
   </aside>
@@ -789,7 +785,7 @@ public class GetCourseByIdHandler
     </code-block>
     <div class="col" style="gap:12px">
       <div class="callout step" style="--a:#ea580c;font-size:18px">Request record <b>არ სჭირდება</b> — მხოლოდ <code class="i">Guid id</code></div>
-      <div class="callout step" style="--a:var(--core);font-size:18px"><code class="i">CourseResponse</code> — <b>საერთო</b>: ოთხი slice აბრუნებს → <code class="i">Features/Courses/</code>-ში დევს</div>
+      <div class="callout step" style="--a:var(--core);font-size:18px"><code class="i">CourseResponse</code> — <b>საერთო</b>: ორი slice აბრუნებს → <code class="i">Features/Courses/</code>-ში დევს</div>
       <div class="tree step" style="font-size:16px">
         <span class="n hi"><i>📁</i>Features/Courses</span>
         <span class="n lvl1"><i>📁</i>CreateCourse<small>3 ფაილი</small></span>
@@ -825,7 +821,7 @@ public class GetCourseByIdHandler
 ```
 
 - ყოველ slice-ს Request record არ სჭირდება. GetById-ს მხოლოდ `Guid id` სჭირდება, რომელიც მისამართიდან მოდის.
-- `CourseResponse` ოთხ slice-ს სჭირდება, ამიტომ `Features/Courses/CourseResponse.cs`-ში დევს, slice-ების გარეთ. საერთო ის არის, რასაც ბევრი slice იყენებს.
+- `CourseResponse` ორ slice-ს სჭირდება (GetCourses, GetCourseById), ამიტომ `Features/Courses/CourseResponse.cs`-ში დევს, slice-ების გარეთ. საერთო ის არის, რასაც ბევრი slice იყენებს.
 
 **GetCourses** (სია) და **DeleteCourse** იგივე ფორმისაა: handler + endpoint. **UpdateCourse**-ს Request-იც აქვს. Courses-ის ხუთი slice 12 პატარა ფაილია. თითოეული ერთ საქმეს აკეთებს და ერთ ეკრანზე ეტევა.
 

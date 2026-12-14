@@ -49,7 +49,7 @@ i.codestep{display:none}
   <div class="abs" style="right:90px;top:210px;width:520px">
     <code-block lang="csharp" cls="sm" title="endpoint" style="--d:.5s">
 var result = await handler.HandleAsync(request);
-return result.ToCreated(u => $"/api/users/{u.Id}");
+return result.ToCreated(id => $"/api/users/{id}");
     </code-block>
     <p class="tiny in" style="--d:.9s;text-align:center;margin-top:14px">400 · 404 · 409 — სტატუსს <b>ერთი</b> ადგილი ირჩევს</p>
   </div>
@@ -207,10 +207,10 @@ public static class ResultExtensions
         return result.IsSuccess ? Results.Ok(result.Value) : result.Error.ToProblem();
     }
 
-    public static IResult ToCreated<T>(this Result<T> result, Func<T, string> uri)
+    public static IResult ToCreated(this Result<Guid> result, Func<Guid, string> uri)
     {
         return result.IsSuccess
-            ? Results.Created(uri(result.Value), result.Value)
+            ? Results.Created(uri(result.Value), new { id = result.Value })
             : result.Error.ToProblem();
     }
 
@@ -236,7 +236,7 @@ public static class ResultExtensions
       <i class="codestep" data-for="re" data-lines="3-6"></i>
       <div class="callout step" data-with style="--a:var(--net);font-size:15px">წარმატება → <b>200</b> · შეცდომა → <code class="i">ToProblem()</code></div>
       <i class="codestep" data-for="re" data-lines="8-13"></i>
-      <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>201</b> — URI ახალი ობიექტიდან: <code class="i">c =&gt; $"/api/courses/{c.Id}"</code></div>
+      <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>201</b> — URI Id-დან: <code class="i">id =&gt; $"/api/courses/{id}"</code> · body — <code class="i">{ id }</code></div>
       <i class="codestep" data-for="re" data-lines="15-18"></i>
       <div class="callout step" data-with style="--a:var(--net);font-size:15px"><b>204</b> — Update, Delete</div>
       <i class="codestep" data-for="re" data-lines="20-30"></i>
@@ -259,10 +259,10 @@ public static class ResultExtensions
         return result.IsSuccess ? Results.Ok(result.Value) : result.Error.ToProblem();
     }
 
-    public static IResult ToCreated<T>(this Result<T> result, Func<T, string> uri)
+    public static IResult ToCreated(this Result<Guid> result, Func<Guid, string> uri)
     {
         return result.IsSuccess
-            ? Results.Created(uri(result.Value), result.Value)
+            ? Results.Created(uri(result.Value), new { id = result.Value })
             : result.Error.ToProblem();
     }
 
@@ -286,7 +286,7 @@ public static class ResultExtensions
 ```
 
 - **extension method-ები** (`this Result<T> result`): `result.ToOk()` ისე იწერება, თითქოს მეთოდი Result-შივე იყოს.
-- წარმატების სამი გზა: **200** (მონაცემით), **201** (მისამართით და მონაცემით), **204** (ცარიელი). შეცდომა სამივეში ერთნაირად მიდის: `ToProblem()`.
+- წარმატების სამი გზა: **200** (მონაცემით), **201** (მისამართით და Id-ით — `{ "id": "…" }`), **204** (ცარიელი). შეცდომა სამივეში ერთნაირად მიდის: `ToProblem()`.
 - `ToCreated`-ს URI **ფუნქციად** გადაეცემა: Id მხოლოდ წარმატების შემდეგ არსებობს.
 - `ErrorType` → სტატუსი: **ერთადერთი ადგილი** მთელ პროექტში. ახალ slice-ში სტატუსს აღარ ვირჩევთ, რადგან `Error`-მა უკვე იცის.
 - **რატომ `Extensions/` და არა `Domain/`?** `Results.Ok`, `IResult` HTTP-ია. `Domain/` HTTP-ს არ იცნობს, ამიტომ ეს ფაილი პროექტის ძირში, `Extensions/`-ში დევს.
@@ -299,28 +299,26 @@ public static class ResultExtensions
   <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:22px;align-items:start">
     <div class="col" style="gap:10px">
       <code-block id="hd" lang="csharp" cls="xs" title="Features/Courses/CreateCourse/CreateCourseHandler.cs · HandleAsync">
-public async Task<Result<CourseResponse>> HandleAsync(CreateCourseRequest request)
+public async Task<Result<Guid>> HandleAsync(CreateCourseRequest request)
 {
     var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
     if (result.IsFailure)
-        return Result<CourseResponse>.Failure(result.Error);
+        return Result<Guid>.Failure(result.Error);
 
     var course = result.Value;
     if (await _db.Courses.AnyAsync(c => c.Title == course.Title))
-        return Result<CourseResponse>.Failure(CourseErrors.TitleTaken);
+        return Result<Guid>.Failure(CourseErrors.TitleTaken);
 
     _db.Courses.Add(course);
     await _db.SaveChangesAsync();
-    var response = new CourseResponse(course.Id, course.Title, course.Description,
-        course.DurationWeeks, course.CreatedAt);
-    return Result<CourseResponse>.Success(response);
+    return Result<Guid>.Success(course.Id);
 }
       </code-block>
       <code-block id="ep" lang="csharp" cls="xs" title="Features/Courses/CreateCourse/CreateCourseEndpoint.cs · Map">
 app.MapPost("/", async (CreateCourseRequest request, CreateCourseHandler handler) =>
 {
     var result = await handler.HandleAsync(request);
-    return result.ToCreated(course => $"/api/courses/{course.Id}");
+    return result.ToCreated(id => $"/api/courses/{id}");
 });
       </code-block>
     </div>
@@ -344,21 +342,19 @@ app.MapPost("/", async (CreateCourseRequest request, CreateCourseHandler handler
 ### handler-მა HTTP აღარ იცის
 
 ```csharp Features/Courses/CreateCourse/CreateCourseHandler.cs · HandleAsync
-public async Task<Result<CourseResponse>> HandleAsync(CreateCourseRequest request)
+public async Task<Result<Guid>> HandleAsync(CreateCourseRequest request)
     {
         var result = Course.Create(request.Title, request.Description, request.DurationWeeks);
         if (result.IsFailure)
-            return Result<CourseResponse>.Failure(result.Error);
+            return Result<Guid>.Failure(result.Error);
 
         var course = result.Value;
         if (await _db.Courses.AnyAsync(c => c.Title == course.Title))
-            return Result<CourseResponse>.Failure(CourseErrors.TitleTaken);
+            return Result<Guid>.Failure(CourseErrors.TitleTaken);
 
         _db.Courses.Add(course);
         await _db.SaveChangesAsync();
-        var response = new CourseResponse(course.Id, course.Title, course.Description,
-        course.DurationWeeks, course.CreatedAt);
-    return Result<CourseResponse>.Success(response);
+        return Result<Guid>.Success(course.Id);
     }
 ```
 
@@ -374,7 +370,7 @@ public static class CreateCourseEndpoint
         app.MapPost("/", async (CreateCourseRequest request, CreateCourseHandler handler) =>
         {
             var result = await handler.HandleAsync(request);
-            return result.ToCreated(course => $"/api/courses/{course.Id}");
+            return result.ToCreated(id => $"/api/courses/{id}");
         });
     }
 }
@@ -799,25 +795,23 @@ Update-Database
   <h2>ორი ლიანდაგი — <span class="grad">ერთი ხაზი HTTP</span></h2>
   <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:22px;align-items:start">
     <code-block id="cu" lang="csharp" cls="xs" title="Features/Users/CreateUser/CreateUserHandler.cs · HandleAsync">
-public async Task<Result<UserResponse>> HandleAsync(CreateUserRequest request)
+public async Task<Result<Guid>> HandleAsync(CreateUserRequest request)
     {
         var email = Email.Create(request.Email);
         if (email.IsFailure)
-            return Result<UserResponse>.Failure(email.Error);
+            return Result<Guid>.Failure(email.Error);
 
         var result = User.Create(request.FirstName, request.LastName, email.Value, request.Role);
         if (result.IsFailure)
-            return Result<UserResponse>.Failure(result.Error);
+            return Result<Guid>.Failure(result.Error);
 
         var user = result.Value;
         if (await _db.Users.AnyAsync(u => u.Email == user.Email))
-            return Result<UserResponse>.Failure(UserErrors.EmailTaken);
+            return Result<Guid>.Failure(UserErrors.EmailTaken);
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
-        var response = new UserResponse(user.Id, user.FirstName, user.LastName,
-        user.Email.Value, user.Role);
-    return Result<UserResponse>.Success(response);
+        return Result<Guid>.Success(user.Id);
     }
     </code-block>
     <div class="col" style="gap:10px">
@@ -829,7 +823,7 @@ public async Task<Result<UserResponse>> HandleAsync(CreateUserRequest request)
       <div class="reason step" data-with style="--a:var(--red)"><b class="k">3</b><span><b>R2</b> — ბაზა → <b>409</b> <code class="i">User.EmailTaken</code></span></div>
       <code-block lang="csharp" cls="xs step" title="CreateUserEndpoint.cs · Map">
 var result = await handler.HandleAsync(request);
-return result.ToCreated(user => $"/api/users/{user.Id}");
+return result.ToCreated(id => $"/api/users/{id}");
       </code-block>
       <div class="callout step" style="--a:var(--muted);font-size:15px">+ <code class="i">GET /api/users</code> · <code class="i">GET /api/users/{id}</code> — იგივე ფორმით</div>
     </div>
@@ -862,26 +856,24 @@ public class CreateUserHandler
         _db = db;
     }
 
-    public async Task<Result<UserResponse>> HandleAsync(CreateUserRequest request)
+    public async Task<Result<Guid>> HandleAsync(CreateUserRequest request)
     {
         var email = Email.Create(request.Email);
         if (email.IsFailure)
-            return Result<UserResponse>.Failure(email.Error);
+            return Result<Guid>.Failure(email.Error);
 
         var result = User.Create(request.FirstName, request.LastName, email.Value, request.Role);
         if (result.IsFailure)
-            return Result<UserResponse>.Failure(result.Error);
+            return Result<Guid>.Failure(result.Error);
 
         var user = result.Value;
         if (await _db.Users.AnyAsync(u => u.Email == user.Email))
-            return Result<UserResponse>.Failure(UserErrors.EmailTaken);
+            return Result<Guid>.Failure(UserErrors.EmailTaken);
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
 
-        var response = new UserResponse(user.Id, user.FirstName, user.LastName,
-            user.Email.Value, user.Role);
-        return Result<UserResponse>.Success(response);
+        return Result<Guid>.Success(user.Id);
     }
 }
 ```
@@ -898,7 +890,7 @@ public static class CreateUserEndpoint
         app.MapPost("/", async (CreateUserRequest request, CreateUserHandler handler) =>
         {
             var result = await handler.HandleAsync(request);
-            return result.ToCreated(user => $"/api/users/{user.Id}");
+            return result.ToCreated(id => $"/api/users/{id}");
         });
     }
 }

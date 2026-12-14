@@ -303,32 +303,29 @@ public static class GroupErrors
   <h2>ბაზა → <span class="c-red">404 · 400</span> · entity → <span class="c-red">400</span> · <span class="grad">201</span></h2>
   <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:22px;align-items:start">
     <code-block id="cg" lang="csharp" cls="xs" title="Features/Groups/CreateGroup/CreateGroupHandler.cs · HandleAsync">
-public async Task<Result<GroupResponse>> HandleAsync(CreateGroupRequest request)
+public async Task<Result<Guid>> HandleAsync(CreateGroupRequest request)
 {
     // ბაზის შემოწმებები — handler-ში
     if (!await _db.Courses.AnyAsync(c => c.Id == request.CourseId))
-        return Result<GroupResponse>.Failure(CourseErrors.NotFound);
+        return Result<Guid>.Failure(CourseErrors.NotFound);
 
     var lecturer = await _db.Users.FindAsync(request.LecturerId);
     if (lecturer is null)
-        return Result<GroupResponse>.Failure(UserErrors.NotFound);
+        return Result<Guid>.Failure(UserErrors.NotFound);
     if (lecturer.Role != Role.Lecturer)
-        return Result<GroupResponse>.Failure(GroupErrors.NotALecturer);
+        return Result<Guid>.Failure(GroupErrors.NotALecturer);
 
     // ჯგუფის საკუთარი წესები — entity-ში
     var today = DateOnly.FromDateTime(DateTime.UtcNow);
     var result = Group.Create(request.CourseId, request.LecturerId, request.Name,
         request.StartDate, request.Capacity, today);
     if (result.IsFailure)
-        return Result<GroupResponse>.Failure(result.Error);
+        return Result<Guid>.Failure(result.Error);
 
     var group = result.Value;
     _db.Groups.Add(group);
     await _db.SaveChangesAsync();
-    var response = new GroupResponse(group.Id, group.CourseId, group.LecturerId, group.Name,
-        group.StartDate, group.Capacity, group.FreeSeats,
-        group.Enrollments.Select(e => e.StudentId).ToList());
-    return Result<GroupResponse>.Success(response);
+    return Result<Guid>.Success(group.Id);
 }
     </code-block>
     <div class="col" style="gap:10px">
@@ -369,33 +366,30 @@ public class CreateGroupHandler
         _db = db;
     }
 
-    public async Task<Result<GroupResponse>> HandleAsync(CreateGroupRequest request)
+    public async Task<Result<Guid>> HandleAsync(CreateGroupRequest request)
     {
         // ბაზის შემოწმებები — handler-ში
         if (!await _db.Courses.AnyAsync(c => c.Id == request.CourseId))
-            return Result<GroupResponse>.Failure(CourseErrors.NotFound);
+            return Result<Guid>.Failure(CourseErrors.NotFound);
 
         var lecturer = await _db.Users.FindAsync(request.LecturerId);
         if (lecturer is null)
-            return Result<GroupResponse>.Failure(UserErrors.NotFound);
+            return Result<Guid>.Failure(UserErrors.NotFound);
         if (lecturer.Role != Role.Lecturer)
-            return Result<GroupResponse>.Failure(GroupErrors.NotALecturer);
+            return Result<Guid>.Failure(GroupErrors.NotALecturer);
 
         // ჯგუფის საკუთარი წესები — entity-ში
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var result = Group.Create(request.CourseId, request.LecturerId, request.Name,
             request.StartDate, request.Capacity, today);
         if (result.IsFailure)
-            return Result<GroupResponse>.Failure(result.Error);
+            return Result<Guid>.Failure(result.Error);
 
         var group = result.Value;
         _db.Groups.Add(group);
         await _db.SaveChangesAsync();
 
-        var response = new GroupResponse(group.Id, group.CourseId, group.LecturerId, group.Name,
-            group.StartDate, group.Capacity, group.FreeSeats,
-            group.Enrollments.Select(e => e.StudentId).ToList());
-        return Result<GroupResponse>.Success(response);
+        return Result<Guid>.Success(group.Id);
     }
 }
 ```
