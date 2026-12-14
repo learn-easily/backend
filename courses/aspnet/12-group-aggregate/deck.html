@@ -83,23 +83,111 @@ backlog-ის შემდეგი ორი story:
   </aside>
 </section>
 <section class="slide" data-section="1 · ჯგუფი">
+  <div class="kicker">⌨️ ერთად ვწერთ · Entity</div>
+  <h2>მესამე entity — <span class="grad">საერთო მშობელი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:26px;align-items:start">
+    <div class="col" style="gap:12px">
+      <code-block lang="csharp" cls="xs" title="Course · User · Group — ყველგან ერთი და იგივე">
+public Guid Id { get; private set; }
+public DateTime CreatedAt { get; private set; }
+…
+Id = Guid.CreateVersion7();
+CreatedAt = DateTime.UtcNow;
+      </code-block>
+      <code-block lang="csharp" cls="xs step" title="Domain/Common/Entity.cs">
+public abstract class Entity
+{
+    public Guid Id { get; private set; }
+    public DateTime CreatedAt { get; private set; }
+
+    protected Entity()
+    {
+        Id = Guid.CreateVersion7();
+        CreatedAt = DateTime.UtcNow;
+    }
+}
+      </code-block>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="problem step" style="font-size:18px"><code class="i">Group</code> მესამე entity-ა: Id და CreatedAt <b>მესამედ</b> უნდა დავწეროთ</div>
+      <div class="reason step" style="--a:var(--core)"><b class="k">1</b><span><code class="i">abstract</code> — <code class="i">new Entity()</code> არ შეიძლება, მხოლოდ მემკვიდრე</span></div>
+      <div class="reason step" style="--a:var(--core)"><b class="k">2</b><span><code class="i">protected</code> constructor — Id და დრო <b>ავტომატურად</b>, ყველა მემკვიდრეს</span></div>
+      <code-block lang="csharp" cls="xs step" title="Course.cs · User.cs">
+public class Course : Entity
+public class User : Entity
+      </code-block>
+      <div class="callout step" style="--a:var(--muted);font-size:15px">ბაზა <b>არ იცვლება</b>: სვეტები Id და CreatedAt იგივეა</div>
+    </div>
+  </div>
+  <aside class="study">
+### მესამე entity: საერთო მშობელი
+
+`Course`-ს და `User`-ს ერთი და იგივე ნაწილი აქვს: `Id`, `CreatedAt` და constructor-ში მათი შევსება. დღეს მესამე entity, `Group`, ემატება, და იგივე მესამედ უნდა დავწეროთ. ეს ის მომენტია, როცა საერთო ნაწილი მშობელ კლასში გადადის (C#-ის OOP-იდან ნაცნობი მემკვიდრეობა):
+
+```csharp Domain/Common/Entity.cs
+namespace Lms.Api.Domain.Common;
+
+// ყველა entity-ს საერთო: Id და შექმნის დრო
+public abstract class Entity
+{
+    public Guid Id { get; private set; }
+    public DateTime CreatedAt { get; private set; }
+
+    protected Entity()
+    {
+        Id = Guid.CreateVersion7();
+        CreatedAt = DateTime.UtcNow;
+    }
+}
+```
+
+- **`abstract`**: `new Entity()` არ შეიძლება. ის მხოლოდ მშობელია.
+- **`protected` constructor** მემკვიდრის ყოველი შექმნისას ავტომატურად გამოიძახება: `new Course(...)` ჯერ `Entity()`-ს იძახებს, ამიტომ Id და CreatedAt ყოველთვის შევსებულია.
+- `Course` და `User` ახლა `: Entity`-ა. საკუთარი `Id` და `CreatedAt` აღარ აქვთ, და constructor-იდანაც ქრება ეს ორი ხაზი.
+- ბაზა არ იცვლება: EF მემკვიდრეობით მიღებულ თვისებებს ჩვეულებრივ სვეტებად ხედავს.
+
+```csharp Domain/Courses/Course.cs · ნაწილი
+public class Course : Entity
+{
+    …
+    private Course(string title, string? description, int durationWeeks)
+    {
+        Title = title.Trim();
+        Description = description?.Trim();
+        DurationWeeks = durationWeeks;
+    }
+```
+
+```note
+EF ბაზიდან წაკითხვისას უპარამეტრო constructor-ს იძახებს, ამიტომ `Entity()` ახალ Id-ს მაინც შექმნის, მერე კი EF მას ბაზის მნიშვნელობით გადაწერს. ეს უვნებელია.
+```
+  </aside>
+</section>
+<section class="slide" data-section="1 · ჯგუფი">
   <div class="kicker">⌨️ ერთად ვწერთ · Group</div>
   <h2>ჯგუფი — <span class="grad">rich entity თავიდანვე</span></h2>
   <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:26px;align-items:start">
     <code-block id="gr" lang="csharp" cls="xs" title="Domain/Groups/Group.cs">
-public class Group
+public class Group : Entity
 {
     public const int MaxCapacity = 20;
 
-    public Guid Id { get; private set; }
     public Guid CourseId { get; private set; }
     public Guid LecturerId { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public DateOnly StartDate { get; private set; }
     public int Capacity { get; private set; }
-    public DateTime CreatedAt { get; private set; }
 
     private Group() { }   // EF Core-ისთვის
+
+    private Group(Guid courseId, Guid lecturerId, string name, DateOnly startDate, int capacity)
+    {
+        CourseId = courseId;
+        LecturerId = lecturerId;
+        Name = name.Trim();
+        StartDate = startDate;
+        Capacity = capacity;
+    }
 
     public static Result<Group> Create(Guid courseId, Guid lecturerId, string name,
         DateOnly startDate, int capacity, DateOnly today)
@@ -111,26 +199,16 @@ public class Group
         if (startDate < today)
             return Result<Group>.Failure(GroupErrors.StartInPast);
 
-        var group = new Group
-        {
-            Id = Guid.CreateVersion7(),
-            CourseId = courseId,
-            LecturerId = lecturerId,
-            Name = name.Trim(),
-            StartDate = startDate,
-            Capacity = capacity,
-            CreatedAt = DateTime.UtcNow
-        };
-        return Result<Group>.Success(group);
+        return Result<Group>.Success(new Group(courseId, lecturerId, name, startDate, capacity));
     }
 }
     </code-block>
     <div class="col" style="gap:12px">
-      <i class="codestep" data-for="gr" data-lines="6-7"></i>
-      <div class="reason step" data-with style="--a:#0d9488"><b class="k">1</b><span>კურსი და ლექტორი — <b>Id-ით</b> · FK და წაშლა — ნაწილ 2-ში</span></div>
-      <i class="codestep" data-for="gr" data-lines="9"></i>
+      <i class="codestep" data-for="gr" data-lines="1,5-6"></i>
+      <div class="reason step" data-with style="--a:#0d9488"><b class="k">1</b><span><code class="i">: Entity</code> — Id და CreatedAt მშობლიდან · კურსი და ლექტორი — <b>Id-ით</b></span></div>
+      <i class="codestep" data-for="gr" data-lines="8"></i>
       <div class="reason step" data-with style="--a:#0d9488"><b class="k">2</b><span><code class="i">DateOnly</code> — მხოლოდ თარიღი, საათის გარეშე</span></div>
-      <i class="codestep" data-for="gr" data-lines="18-23"></i>
+      <i class="codestep" data-for="gr" data-lines="25-30"></i>
       <div class="reason step" data-with style="--a:#0d9488"><b class="k">3</b><span>≤ 20 ადგილი · წარსულში ვერ დაიწყება → <b>Validation</b> (400)</span></div>
       <div class="callout step" style="--a:var(--net);font-size:16px"><code class="i">today</code> — პარამეტრად: entity საათს <b>არ კითხულობს</b>, handler აწვდის</div>
     </div>
@@ -143,24 +221,32 @@ public class Group
 ჯგუფი ახალი aggregate-ია, ამიტომ ახალი საქაღალდე: `Domain/Groups`.
 
 ```csharp Domain/Groups/Group.cs
+using Lms.Api.Domain.Common;
 using Lms.Api.Domain.Common.Result;
 
 namespace Lms.Api.Domain.Groups;
 
 // Aggregate Root: ჩარიცხვა მხოლოდ ჯგუფის გავლით იცვლება
-public class Group
+public class Group : Entity
 {
     public const int MaxCapacity = 20;
 
-    public Guid Id { get; private set; }
     public Guid CourseId { get; private set; }
     public Guid LecturerId { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public DateOnly StartDate { get; private set; }
     public int Capacity { get; private set; }
-    public DateTime CreatedAt { get; private set; }
 
     private Group() { }   // EF Core-ისთვის
+
+    private Group(Guid courseId, Guid lecturerId, string name, DateOnly startDate, int capacity)
+    {
+        CourseId = courseId;
+        LecturerId = lecturerId;
+        Name = name.Trim();
+        StartDate = startDate;
+        Capacity = capacity;
+    }
 
     public static Result<Group> Create(Guid courseId, Guid lecturerId, string name,
         DateOnly startDate, int capacity, DateOnly today)
@@ -172,17 +258,7 @@ public class Group
         if (startDate < today)
             return Result<Group>.Failure(GroupErrors.StartInPast);
 
-        var group = new Group
-        {
-            Id = Guid.CreateVersion7(),
-            CourseId = courseId,
-            LecturerId = lecturerId,
-            Name = name.Trim(),
-            StartDate = startDate,
-            Capacity = capacity,
-            CreatedAt = DateTime.UtcNow
-        };
-        return Result<Group>.Success(group);
+        return Result<Group>.Success(new Group(courseId, lecturerId, name, startDate, capacity));
     }
 }
 ```
@@ -216,6 +292,7 @@ public static class GroupErrors
 ```
 
 - **კურსი და ლექტორი Id-ით.** ჯგუფი ინახავს `CourseId`-ს და `LecturerId`-ს, navigation property-ს გარეშე. ბაზის კავშირს (FK) და წაშლის ქცევას ნაწილ 2-ში დავამატებთ.
+- **`: Entity`**: Id და CreatedAt მშობლიდან მოდის, constructor-ში მხოლოდ ჯგუფის საკუთარი ველებია.
 - **`DateOnly`**: ჯგუფი დღეში იწყება, საათს მნიშვნელობა არ აქვს. PostgreSQL-ში `date` სვეტია.
 - **`today` პარამეტრად.** entity საათს თვითონ არ კითხულობს (`DateTime.UtcNow`), handler აწვდის. ასე წესი („წარსულში ვერ დაიწყება“) ნებისმიერ თარიღზე შემოწმებადია. 22 ლექციაზე ამისთვის `TimeProvider`-ს გამოვიყენებთ.
 - `GroupErrors`-ში ჩარიცხვის შეცდომებიც უკვე წერია (`Full`, `AlreadyEnrolled`, `AlreadyStarted`): მათ ნაწილ 2-ში გამოვიყენებთ.
@@ -471,29 +548,37 @@ public Result Enroll(Guid studentId, DateOnly today)
 ### group.Enroll(...): R3 ერთ ადგილას
 
 ```csharp Domain/Groups/Group.cs
+using Lms.Api.Domain.Common;
 using Lms.Api.Domain.Common.Result;
 
 namespace Lms.Api.Domain.Groups;
 
 // Aggregate Root: ჩარიცხვა მხოლოდ ჯგუფის გავლით იცვლება
-public class Group
+public class Group : Entity
 {
     public const int MaxCapacity = 20;
 
     private readonly List<Enrollment> _enrollments = new();
 
-    public Guid Id { get; private set; }
     public Guid CourseId { get; private set; }
     public Guid LecturerId { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public DateOnly StartDate { get; private set; }
     public int Capacity { get; private set; }
-    public DateTime CreatedAt { get; private set; }
 
     public IReadOnlyList<Enrollment> Enrollments => _enrollments;
     public int FreeSeats => Capacity - _enrollments.Count;
 
     private Group() { }   // EF Core-ისთვის
+
+    private Group(Guid courseId, Guid lecturerId, string name, DateOnly startDate, int capacity)
+    {
+        CourseId = courseId;
+        LecturerId = lecturerId;
+        Name = name.Trim();
+        StartDate = startDate;
+        Capacity = capacity;
+    }
 
     public static Result<Group> Create(Guid courseId, Guid lecturerId, string name,
         DateOnly startDate, int capacity, DateOnly today)
@@ -505,17 +590,7 @@ public class Group
         if (startDate < today)
             return Result<Group>.Failure(GroupErrors.StartInPast);
 
-        var group = new Group
-        {
-            Id = Guid.CreateVersion7(),
-            CourseId = courseId,
-            LecturerId = lecturerId,
-            Name = name.Trim(),
-            StartDate = startDate,
-            Capacity = capacity,
-            CreatedAt = DateTime.UtcNow
-        };
-        return Result<Group>.Success(group);
+        return Result<Group>.Success(new Group(courseId, lecturerId, name, startDate, capacity));
     }
 
     // R3: ადგილი · ერთხელ · მხოლოდ დაწყებამდე
@@ -535,30 +610,30 @@ public class Group
 ```
 
 ```csharp Domain/Groups/Enrollment.cs
+using Lms.Api.Domain.Common;
+
 namespace Lms.Api.Domain.Groups;
 
 // ჯგუფის ნაწილი: ცალკე არ იქმნება, მხოლოდ group.Enroll(...)-ით
-public class Enrollment
+// CreatedAt = ჩარიცხვის დრო
+public class Enrollment : Entity
 {
-    public Guid Id { get; private set; }
     public Guid GroupId { get; private set; }
     public Guid StudentId { get; private set; }
-    public DateTime EnrolledAt { get; private set; }
 
     private Enrollment() { }   // EF Core-ისთვის
 
     internal Enrollment(Guid groupId, Guid studentId)
     {
-        Id = Guid.CreateVersion7();
         GroupId = groupId;
         StudentId = studentId;
-        EnrolledAt = DateTime.UtcNow;
     }
 }
 ```
 
 - **`_enrollments` private სიაა**, გარედან კი მხოლოდ `IReadOnlyList`-ით ჩანს: წაიკითხავ, მაგრამ `Add`-ს ვერ დაწერ.
 - **`Enroll`-ში R3-ის სამივე ნაწილია**, თითოს თავისი შეცდომით. სამივე **Conflict**-ია (409): მოთხოვნა თავისთავად სწორია, მაგრამ ჯგუფის ახლანდელ მდგომარეობას ეწინააღმდეგება.
+- **`Enrollment`-იც `Entity`-ა:** `CreatedAt` მისთვის ჩარიცხვის დროა, ცალკე `EnrolledAt` არ გვჭირდება.
 - **`Enrollment`-ის constructor `internal`-ია:** მას მხოლოდ იმავე პროექტის კოდი ხედავს, და მიზანი ერთია: ჩარიცხვა `group.Enroll`-ის გარდა არსად იქმნება. EF-სთვის private constructor-იც აქვს.
 - `FreeSeats` გამოთვლადი თვისებაა: ბაზაში არ ინახება.
   </aside>

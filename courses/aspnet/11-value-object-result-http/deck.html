@@ -659,7 +659,17 @@ public static class UserErrors
   <h2><code class="i" style="font-size:.9em">User</code> — Email <span class="grad">ტიპად</span>, ბაზაში სტრიქონად</h2>
   <div class="grid2" style="grid-template-columns:1fr 1fr;gap:24px;align-items:start">
     <div class="col" style="gap:12px">
-      <code-block id="us" lang="csharp" cls="xs" title="Domain/Users/User.cs · Create">
+      <code-block id="us" lang="csharp" cls="xs" title="Domain/Users/User.cs · constructor + Create">
+private User(string firstName, string lastName, Email email, Role role)
+{
+    Id = Guid.CreateVersion7();
+    FirstName = firstName.Trim();
+    LastName = lastName.Trim();
+    Email = email;
+    Role = role;
+    CreatedAt = DateTime.UtcNow;
+}
+
 public static Result<User> Create(string firstName, string lastName, Email email, Role role)
 {
     if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName))
@@ -667,16 +677,7 @@ public static Result<User> Create(string firstName, string lastName, Email email
     if (!Enum.IsDefined(role))
         return Result<User>.Failure(UserErrors.InvalidRole);
 
-    var user = new User
-    {
-        Id = Guid.CreateVersion7(),
-        FirstName = firstName.Trim(),
-        LastName = lastName.Trim(),
-        Email = email,
-        Role = role,
-        CreatedAt = DateTime.UtcNow
-    };
-    return Result<User>.Success(user);
+    return Result<User>.Success(new User(firstName, lastName, email, role));
 }
       </code-block>
       <div class="callout step" style="--a:#ea580c;font-size:16px">პარამეტრი <code class="i">Email email</code> — User მას <b>აღარ ამოწმებს</b>: ტიპი უკვე იძლევა გარანტიას</div>
@@ -722,6 +723,16 @@ public class User
 
     private User() { }   // EF Core-ისთვის
 
+    private User(string firstName, string lastName, Email email, Role role)
+    {
+        Id = Guid.CreateVersion7();
+        FirstName = firstName.Trim();
+        LastName = lastName.Trim();
+        Email = email;
+        Role = role;
+        CreatedAt = DateTime.UtcNow;
+    }
+
     public static Result<User> Create(string firstName, string lastName, Email email, Role role)
     {
         if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName))
@@ -729,21 +740,12 @@ public class User
         if (!Enum.IsDefined(role))
             return Result<User>.Failure(UserErrors.InvalidRole);
 
-        var user = new User
-        {
-            Id = Guid.CreateVersion7(),
-            FirstName = firstName.Trim(),
-            LastName = lastName.Trim(),
-            Email = email,
-            Role = role,
-            CreatedAt = DateTime.UtcNow
-        };
-        return Result<User>.Success(user);
+        return Result<User>.Success(new User(firstName, lastName, email, role));
     }
 }
 ```
 
-- `User` ისეთივე rich entity-ა, როგორც `Course`: `private set`, `private` constructor, `Create` → `Result<User>`.
+- `User` ისეთივე rich entity-ა, როგორც `Course`: `private set`, ორი `private` constructor (EF-ისთვის და `Create`-ისთვის), `Create` → `Result<User>`.
 - `Create` იღებს **`Email`**-ს და არა `string`-ს. ამიტომ email-ს აღარ ამოწმებს: თუ `Email` ობიექტი არსებობს, ის უკვე სწორია.
 - `Enum.IsDefined(role)`: JSON-იდან ან რიცხვიდან შეიძლება მოვიდეს როლი, რომელიც enum-ში არ არის (მაგ. `7`).
 

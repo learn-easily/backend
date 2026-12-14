@@ -113,13 +113,61 @@ await _db.SaveChangesAsync();   // ✅ ინახება
 ჩვენი `Course` ასეთია:
 
 ```csharp Domain/Courses/Course.cs
+using Lms.Api.Domain.Common.Result;
+
+namespace Lms.Api.Domain.Courses;
+
 public class Course
 {
-    public Guid Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string? Description { get; set; }
-    public int DurationWeeks { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public const int MinWeeks = 1;
+    public const int MaxWeeks = 52;
+
+    public Guid Id { get; private set; }
+    public string Title { get; private set; } = string.Empty;
+    public string? Description { get; private set; }
+    public int DurationWeeks { get; private set; }
+    public DateTime CreatedAt { get; private set; }
+
+    private Course() { }   // EF Core-ისთვის
+
+    private Course(string title, string? description, int durationWeeks)
+    {
+        Id = Guid.CreateVersion7();
+        Title = title.Trim();
+        Description = description?.Trim();
+        DurationWeeks = durationWeeks;
+        CreatedAt = DateTime.UtcNow;
+    }
+
+    public static Result<Course> Create(string title, string? description, int durationWeeks)
+    {
+        var check = Validate(title, durationWeeks);
+        if (check.IsFailure)
+            return Result<Course>.Failure(check.Error);
+
+        return Result<Course>.Success(new Course(title, description, durationWeeks));
+    }
+
+    public Result Update(string title, string? description, int durationWeeks)
+    {
+        var check = Validate(title, durationWeeks);
+        if (check.IsFailure)
+            return check;
+
+        Title = title.Trim();
+        Description = description?.Trim();
+        DurationWeeks = durationWeeks;
+        return Result.Success();
+    }
+
+    private static Result Validate(string title, int durationWeeks)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            return Result.Failure(CourseErrors.TitleRequired);
+        if (durationWeeks is < MinWeeks or > MaxWeeks)
+            return Result.Failure(CourseErrors.InvalidDuration);
+        return Result.Success();
+    }
 }
 ```
 
@@ -454,21 +502,22 @@ public class Result<T> : Result
   <h2>წესი <span class="grad">ერთ ადგილას</span></h2>
   <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:26px;align-items:start">
     <code-block id="cr" lang="csharp" cls="xs" title="Domain/Courses/Course.cs">
+private Course(string title, string? description, int durationWeeks)
+{
+    Id = Guid.CreateVersion7();
+    Title = title.Trim();
+    Description = description?.Trim();
+    DurationWeeks = durationWeeks;
+    CreatedAt = DateTime.UtcNow;
+}
+
 public static Result<Course> Create(string title, string? description, int durationWeeks)
 {
     var check = Validate(title, durationWeeks);
     if (check.IsFailure)
         return Result<Course>.Failure(check.Error);
 
-    var course = new Course
-    {
-        Id = Guid.CreateVersion7(),
-        Title = title.Trim(),
-        Description = description?.Trim(),
-        DurationWeeks = durationWeeks,
-        CreatedAt = DateTime.UtcNow
-    };
-    return Result<Course>.Success(course);
+    return Result<Course>.Success(new Course(title, description, durationWeeks));
 }
 
 public Result Update(string title, string? description, int durationWeeks)
@@ -493,11 +542,11 @@ private static Result Validate(string title, int durationWeeks)
 }
     </code-block>
     <div class="col" style="gap:12px">
-      <i class="codestep" data-for="cr" data-lines="30-37"></i>
+      <i class="codestep" data-for="cr" data-lines="31-38"></i>
       <div class="reason step" data-with style="--a:var(--core)"><b class="k">1</b><span>წესი <b>ერთხელ</b> — <code class="i">Validate</code></span></div>
-      <i class="codestep" data-for="cr" data-lines="1-16"></i>
-      <div class="reason step" data-with style="--a:var(--core)"><b class="k">2</b><span><code class="i">Create</code> — შეამოწმა, მერე შექმნა · <code class="i">Guid.CreateVersion7()</code></span></div>
-      <i class="codestep" data-for="cr" data-lines="18-28"></i>
+      <i class="codestep" data-for="cr" data-lines="1-17"></i>
+      <div class="reason step" data-with style="--a:var(--core)"><b class="k">2</b><span><code class="i">Create</code> — შეამოწმა, მერე შექმნა <b>private constructor</b>-ით</span></div>
+      <i class="codestep" data-for="cr" data-lines="19-29"></i>
       <div class="reason step" data-with style="--a:var(--core)"><b class="k">3</b><span><code class="i">Update</code> — იგივე წესი, <b>ერთი ხაზი</b></span></div>
       <code-block lang="csharp" cls="xs step" title="Domain/Courses/CourseErrors.cs">
 public static class CourseErrors
@@ -533,21 +582,22 @@ public class Course
 
     private Course() { }   // EF Core-ისთვის
 
+    private Course(string title, string? description, int durationWeeks)
+    {
+        Id = Guid.CreateVersion7();
+        Title = title.Trim();
+        Description = description?.Trim();
+        DurationWeeks = durationWeeks;
+        CreatedAt = DateTime.UtcNow;
+    }
+
     public static Result<Course> Create(string title, string? description, int durationWeeks)
     {
         var check = Validate(title, durationWeeks);
         if (check.IsFailure)
             return Result<Course>.Failure(check.Error);
 
-        var course = new Course
-        {
-            Id = Guid.CreateVersion7(),
-            Title = title.Trim(),
-            Description = description?.Trim(),
-            DurationWeeks = durationWeeks,
-            CreatedAt = DateTime.UtcNow
-        };
-        return Result<Course>.Success(course);
+        return Result<Course>.Success(new Course(title, description, durationWeeks));
     }
 
     public Result Update(string title, string? description, int durationWeeks)
@@ -592,8 +642,8 @@ public static class CourseErrors
 - „1–52 კვირა“ ახლა **ერთ ადგილას** წერია, `Validate`-ში. `Create` და `Update` ორივე მას იძახებს.
 - 1 და 52 კონსტანტებად გავიტანეთ (`MinWeeks`, `MaxWeeks`): რიცხვს სახელი აქვს და ერთ ადგილას იცვლება.
 - **შეცდომები ერთ კლასშია**, `CourseErrors`. ასე ერთი და იგივე შეცდომა ყველგან ერთნაირი კოდით და ტექსტით ბრუნდება.
-- **Id ახლა entity თვითონ ქმნის**: `Guid.CreateVersion7()` (.NET 9+) ახალი სტანდარტის Guid-ია, რომელიც დროით ლაგდება და ბაზის ინდექსისთვის უკეთესია. კურსს Id შენახვამდეც აქვს.
-- object initializer (`new Course { Title = ... }`) კლასის შიგნით მუშაობს: `private set` მხოლოდ **გარედან** კრძალავს ჩაწერას.
+- **Id-ს ახლა entity თვითონ ქმნის** (constructor-ში): `Guid.CreateVersion7()` (.NET 9+) ახალი სტანდარტის Guid-ია, რომელიც დროით ლაგდება და ბაზის ინდექსისთვის უკეთესია. კურსს Id შენახვამდეც აქვს.
+- **ორი private constructor:** უპარამეტრო EF Core-ისთვისაა (ბაზიდან წაკითხვისას), პარამეტრებიანი კი მხოლოდ `Create`-ისთვის. `Create` ჯერ წესს ამოწმებს და მხოლოდ მერე იძახებს `new Course(...)`-ს. გარედან constructor არავის ხელმისაწვდომია.
   </aside>
 </section>
 <section class="slide" data-section="2 · Result">
