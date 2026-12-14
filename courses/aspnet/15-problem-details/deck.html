@@ -115,7 +115,7 @@ frontend-ის დეველოპერმა ჩვენი API-ს შე
 - **ჩვენი შეცდომები უკვე ერთნაირია** — 10 ლექციიდან `ToProblem()` ყველას `{ code, message }`-ად აბრუნებს. მაგრამ ეს **ჩვენი** გამოგონილი ფორმაა: სხვა API-ები, ბიბლიოთეკები და Scalar მას არ იცნობენ.
 - **404 არარსებულ მისამართზე და 405** ჩვენს კოდამდე ვერც მიდის — routing პასუხობს, ცარიელი body-ით.
 - **500** კლიენტს exception-ის ტექსტს და stack trace-ს აჩვენებს: ცხრილების, ფაილების, ბიბლიოთეკების სახელებს. კლიენტს ეს არ ეხმარება, თავდამსხმელს — ძალიან.
-- **503** (12 ლექციის middleware) საკუთარ `{ message }`-ს წერს.
+- **503** (14 ლექციის middleware) საკუთარ `{ message }`-ს წერს.
 
 frontend-ს ერთი ფორმა უნდა: `if (!response.ok) showError(body.detail)` — და მორჩა.
   </aside>
@@ -191,7 +191,7 @@ HTTP API-ის შეცდომისთვის სტანდარტუ
   <h2>ერთი მეთოდი — <span class="grad">ყველა endpoint</span></h2>
   <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:22px;align-items:start">
     <div class="col" style="gap:10px">
-      <code-block lang="csharp" cls="xs" title="ToProblem — 10 ლექციიდან">
+      <code-block lang="csharp" cls="xs" title="ToProblem — 11 ლექციიდან">
 var body = new { code = error.Code, message = error.Message };
 
 return error.Type switch
@@ -226,7 +226,7 @@ public static IResult ToProblem(this Error error)
       <i class="codestep" data-for="tp" data-lines="11-14"></i>
       <div class="callout step" data-with style="--a:var(--core);font-size:15px"><code class="i">Results.Problem</code> — type, title, traceId ASP.NET-ისგან · <code class="i">detail</code>, <code class="i">code</code> — ჩვენგან</div>
       <div class="solve step" style="display:block;font-size:15px">handler-ები და endpoint-ები <b>არ შეგვიცვლია</b> — ყველა შეცდომა უკვე ProblemDetails-ია</div>
-      <div class="callout step" style="--a:var(--muted);font-size:14px">ამიტომ ვწერდით 10-ში Result → HTTP-ს <b>ერთ</b> ადგილას</div>
+      <div class="callout step" style="--a:var(--muted);font-size:14px">ამიტომ ვწერდით 11-ში Result → HTTP-ს <b>ერთ</b> ადგილას</div>
     </div>
   </div>
   <aside class="study">
@@ -234,7 +234,7 @@ public static IResult ToProblem(this Error error)
 
 10 ლექციიდან `Error`-მა თავისი ტიპი იცის (`ErrorType`), handler-ები `Result`-ს აბრუნებენ, endpoint-ები კი `ToOk` / `ToCreated` / `ToNoContent`-ით თარგმნიან. ყველა შეცდომა ერთ მეთოდში გადის: **`ToProblem()`**. ProblemDetails-ზე გადასასვლელად მხოლოდ მისი შიგთავსი უნდა შევცვალოთ.
 
-**იყო** (10 ლექცია):
+**იყო** (11 ლექცია):
 
 ```csharp
 var body = new { code = error.Code, message = error.Message };
@@ -250,7 +250,7 @@ return error.Type switch
 
 **გახდა:**
 
-```csharp Common/ResultExtensions.cs · ToProblem
+```csharp Extensions/ResultExtensions.cs · ToProblem
 public static IResult ToProblem(this Error error)
 {
     int status = error.Type switch
@@ -270,7 +270,7 @@ public static IResult ToProblem(this Error error)
 
 - ტიპის სტატუსად თარგმნა იგივე დარჩა, ოღონდ ახლა `Results.Problem`-ს რიცხვს ვაწვდით.
 - `Results.Problem(...)` ProblemDetails-ს ქმნის: `type`, `title`, `traceId` ASP.NET-ი ავსებს (`AddProblemDetails`, ნაწილი 2), `detail` და `code` — ჩვენ. `message` ახლა `detail`-ია: სტანდარტის ველი.
-- **არც ერთი handler და endpoint არ შეგვიცვლია.** ერთი მეთოდის შეცვლით მთელი API-ის შეცდომები ახალ ფორმაზე გადავიდა. სწორედ ამიტომ ვწერდით 10 ლექციაზე Result → HTTP-ს **ერთ ადგილას**.
+- **არც ერთი handler და endpoint არ შეგვიცვლია.** ერთი მეთოდის შეცვლით მთელი API-ის შეცდომები ახალ ფორმაზე გადავიდა. სწორედ ამიტომ ვწერდით 11 ლექციაზე Result → HTTP-ს **ერთ ადგილას**.
 
 ```json 400 · POST /api/courses (ცარიელი სახელი)
 {
@@ -308,14 +308,14 @@ Result მოსალოდნელ შეცდომებს ფარა�
   <div class="kicker">⌨️ ერთად ვწერთ · GlobalExceptionHandler</div>
   <h2>exception → <span class="grad">ProblemDetails + ლოგი</span></h2>
   <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:20px;align-items:start">
-    <code-block id="ge" lang="csharp" cls="xs" title="Common/GlobalExceptionHandler.cs · TryHandleAsync">
+    <code-block id="ge" lang="csharp" cls="xs" title="Middleware/GlobalExceptionHandler.cs · TryHandleAsync">
 public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception,
     CancellationToken cancellationToken)
 {
     ProblemDetails problem = exception switch
     {
         DbUpdateConcurrencyException =>
-            Conflict("ConcurrentChange", "მონაცემი ამ დროს სხვამ შეცვალა. სცადე თავიდან"),
+            Conflict("ChangedMeanwhile", "მონაცემი ამ დროს სხვამ შეცვალა. სცადე თავიდან"),
         DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
             Conflict("Duplicate", "ასეთი ჩანაწერი უკვე არსებობს"),
         _ => new ProblemDetails
@@ -357,14 +357,14 @@ public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception e
 - **Result** — მოსალოდნელი შეცდომა, ბიზნესის ნაწილი: ჯგუფი სავსეა, სახელი დაკავებულია. ის **ბრუნდება**.
 - **exception** — მოულოდნელი: ბაზა გაითიშა, ბაგი, `null`. ის **ისროლება**. handler-ებში მას არ ვიჭერთ — ერთი ადგილი იჭერს ყველას.
 
-```csharp Common/GlobalExceptionHandler.cs · TryHandleAsync (სრული — LMS / 13)
+```csharp Middleware/GlobalExceptionHandler.cs · TryHandleAsync (სრული — LMS / 13)
 public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception,
     CancellationToken cancellationToken)
 {
     ProblemDetails problem = exception switch
     {
         DbUpdateConcurrencyException =>
-            Conflict("ConcurrentChange", "მონაცემი ამ დროს სხვამ შეცვალა. სცადე თავიდან"),
+            Conflict("ChangedMeanwhile", "მონაცემი ამ დროს სხვამ შეცვალა. სცადე თავიდან"),
         DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
             Conflict("Duplicate", "ასეთი ჩანაწერი უკვე არსებობს"),
         _ => new ProblemDetails
@@ -389,7 +389,7 @@ public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception e
 ```
 
 - **`IExceptionHandler`** — ASP.NET-ის ინტერფეისი: `TryHandleAsync` `true`-ს აბრუნებს, თუ exception დაამუშავა. constructor-ში: `IProblemDetailsService` (ProblemDetails-ის დამწერი) და `ILogger`.
-- **concurrency ერთ ადგილას:** 11-ში `EnrollStudentHandler`-ში `try/catch` გვქონდა. ახლა `DbUpdateConcurrencyException` ნებისმიერი aggregate-იდან აქ მოდის → **409** `ConcurrentChange`. `GroupErrors.ConcurrentChange` წაიშალა.
+- **concurrency ერთ ადგილას:** 11-ში `EnrollStudentHandler`-ში `try/catch` გვქონდა. ახლა `DbUpdateConcurrencyException` ნებისმიერი aggregate-იდან აქ მოდის → **409** `ChangedMeanwhile`. `GroupErrors.ChangedMeanwhile` წაიშალა.
 - **switch-ის რიგი:** `DbUpdateConcurrencyException` თვითონ `DbUpdateException`-ის შვილია — ზემოთ უნდა იყოს, თორემ ზოგადი შტო „შეჭამს“.
 - **unique-ის დარღვევა** (PostgreSQL `23505`, Npgsql-ის `PostgresErrorCodes.UniqueViolation`): `AnyAsync` შემოწმებას ორი ერთდროული მოთხოვნა გაუვლის (race, 11), ბაზის unique index კი არა → 409 და არა 500.
 - **500 — დეტალების გარეშე:** კლიენტი იღებს `"სერვერზე შეცდომა მოხდა"` და `traceId`-ს. stack trace მხოლოდ ლოგშია: `LogError(exception, …)` — exception **პირველ** არგუმენტად, მაშინ ლოგში მთელი stack trace ჩაიწერება.
@@ -462,7 +462,7 @@ app.UseMiddleware<MaintenanceMiddleware>();
     <tr class="step"><td>ცარიელი სახელი</td><td>400</td><td>Result → <code class="i">ToProblem</code></td><td>Course.TitleRequired</td></tr>
     <tr class="step"><td>არარსებული კურსი</td><td>404</td><td>Result → <code class="i">ToProblem</code></td><td>Course.NotFound</td></tr>
     <tr class="step"><td>DELETE /api/groups</td><td>405</td><td>UseStatusCodePages</td><td>—</td></tr>
-    <tr class="step"><td>ორი ერთდროული ჩარიცხვა</td><td>409</td><td>GlobalExceptionHandler</td><td>ConcurrentChange</td></tr>
+    <tr class="step"><td>ორი ერთდროული ჩარიცხვა</td><td>409</td><td>GlobalExceptionHandler</td><td>ChangedMeanwhile</td></tr>
     <tr class="step"><td>ბაზა გაითიშა</td><td>500</td><td>GlobalExceptionHandler</td><td>— (ლოგში დეტალები)</td></tr>
     <tr class="step"><td>ტექნიკური სამუშაოები</td><td>503</td><td>MaintenanceMiddleware</td><td>Maintenance</td></tr>
   </table>
@@ -475,7 +475,7 @@ app.UseMiddleware<MaintenanceMiddleware>();
 | ცარიელი სახელი | 400 | Result → `ToProblem` | `Course.TitleRequired` |
 | არარსებული კურსი | 404 | Result → `ToProblem` | `Course.NotFound` |
 | `DELETE /api/groups` | 405 | `UseStatusCodePages` | — |
-| ორი ერთდროული ჩარიცხვა | 409 | `GlobalExceptionHandler` | `ConcurrentChange` |
+| ორი ერთდროული ჩარიცხვა | 409 | `GlobalExceptionHandler` | `ChangedMeanwhile` |
 | ბაზა გაითიშა | 500 | `GlobalExceptionHandler` | — (დეტალები ლოგში) |
 | ტექნიკური სამუშაოები | 503 | `MaintenanceMiddleware` | `Maintenance` |
 

@@ -1,7 +1,7 @@
 {
   "title": "შეცდომები და პასუხები: ერთი ფორმა ყველგან",
   "repo": "aspnet-api-15-problem-details",
-  "why": "frontend-ის დეველოპერმა ჩვენი API-ს შეცდომები შეაგროვა და ოთხი სხვადასხვა ფორმა მიიღო: ჩვენი `{code, message}`, routing-ის ცარიელი 404 და 405, stack trace-იანი 500 და 503-ის `{message}`. ჩვენი შეცდომები 10 ლექციიდან ერთ ადგილას (`ToProblem`) ითარგმნება, მაგრამ ფორმა ჩვენი გამოგონილია. დღეს ყველა შეცდომას ერთ სტანდარტულ ფორმაზე გადავიყვანთ: ProblemDetails (RFC 9457). ჩვენი შეცდომებისთვის საკმარისი იქნება ერთი მეთოდის შეცვლა, მოულოდნელ exception-ს კი ერთი handler დაიჭერს: კლიენტს უსაფრთხო პასუხს მისცემს, ჩვენ კი ლოგში ყველა დეტალს დაგვიტოვებს.",
+  "why": "frontend-ის დეველოპერმა ჩვენი API-ს შეცდომები შეაგროვა და ოთხი სხვადასხვა ფორმა მიიღო: ჩვენი `{code, message}`, routing-ის ცარიელი 404 და 405, stack trace-იანი 500 და 503-ის `{message}`. ჩვენი შეცდომები 11 ლექციიდან ერთ ადგილას (`ToProblem`) ითარგმნება, მაგრამ ფორმა ჩვენი გამოგონილია. დღეს ყველა შეცდომას ერთ სტანდარტულ ფორმაზე გადავიყვანთ: ProblemDetails (RFC 9457). ჩვენი შეცდომებისთვის საკმარისი იქნება ერთი მეთოდის შეცვლა, მოულოდნელ exception-ს კი ერთი handler დაიჭერს: კლიენტს უსაფრთხო პასუხს მისცემს, ჩვენ კი ლოგში ყველა დეტალს დაგვიტოვებს.",
   "outcomes": [
     "ProblemDetails (RFC 9457): ერთი ფორმა ყველა შეცდომაზე — status, title, detail, traceId + code",
     "`ToProblem()` → `Results.Problem(...)`: ერთი მეთოდის შეცვლა — ყველა endpoint ახალ ფორმაზე",
@@ -33,5 +33,27 @@
       "q": "`GlobalExceptionHandler`-ის switch-ში რატომ არის `DbUpdateConcurrencyException` `DbUpdateException`-ზე ზემოთ?",
       "a": "`DbUpdateConcurrencyException` თვითონ `DbUpdateException`-ის შვილია · switch პირველ შესაბამის შტოს ირჩევს · ქვემოთ რომ ყოფილიყო, concurrency-ს ზოგადი შტო „შეჭამდა“"
     }
-  ]
+  ],
+  "demo": {
+    "title": "ყველა შეცდომა — ერთი ფორმით",
+    "run": "Scalar",
+    "lines": [
+      "$ POST /api/courses  { \"title\": \"\", \"durationWeeks\": 12 }",
+      "400  { \"status\": 400, \"detail\": \"კურსის სახელი სავალდებულოა\", \"code\": \"Course.TitleRequired\", \"traceId\": \"00-4bf9…\" }",
+      "",
+      "$ GET /api/nothing",
+      "404  { \"status\": 404, \"title\": \"Not Found\", \"traceId\": \"00-a1c2…\" }",
+      "",
+      "$ POST /api/groups/{id}/enrollments   ← ორი ერთდროული",
+      "409  { \"status\": 409, \"detail\": \"მონაცემი ამ დროს სხვამ შეცვალა…\", \"code\": \"ChangedMeanwhile\" }",
+      "",
+      "$ GET /api/courses   ← handler-ში throw",
+      "500  { \"status\": 500, \"title\": \"სერვერზე შეცდომა მოხდა\", \"traceId\": \"00-77de…\" }"
+    ],
+    "new": [
+      "`ToProblem()` → `Results.Problem(...)`",
+      "`GlobalExceptionHandler` — 500 და 409 ერთ ადგილას",
+      "`UseStatusCodePages` — 404/405"
+    ]
+  }
 }

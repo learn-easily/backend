@@ -22,7 +22,7 @@ Scalar-ში 400, 404, 405, 409, 500 და 503 — **ერთი ფორმ
 
 ლექტორის LMS-ში (ნიმუში): 500-ის დეტალები მხოლოდ Development-ში.
 
-```csharp Common/GlobalExceptionHandler.cs · 500 !
+```csharp Middleware/GlobalExceptionHandler.cs · 500 !
 public GlobalExceptionHandler(IProblemDetailsService problemDetailsService,
     ILogger<GlobalExceptionHandler> logger, IHostEnvironment environment)
 {
