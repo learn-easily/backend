@@ -273,7 +273,7 @@ Layers და Vertical Slice Architecture; SRP და DIP; slice: Request · Han
 📚 დაწერს Repository-ს aggregate-ზე და დაინახავს, რატომ სჭირდება ახლა
 📚 დაწერს სიას pagination-ით
 📚 იმუშავებს Claude Code-თან: `CLAUDE.md`, დავალების მიცემა, AI-ის კოდის review
-🛠 LMS | `IGroupRepository` · Enroll მასზე
+🛠 LMS | `IGroupRepository` · Enroll და GetGroupById მასზე
 🛠 `Domain/Assignments`: `Assignment` · `POST /api/groups/{id}/assignments` (R4)
 🛠 `GET /api/groups/{id}/assignments` — pagination-ით · `GET /api/assignments/{id}`
 🛠 `CLAUDE.md` · Update/Delete და სტუდენტის „ჩემი დავალებები“ — Claude Code → review
@@ -285,9 +285,9 @@ Layers და Vertical Slice Architecture; SRP და DIP; slice: Request · Han
 
 📚 მიიღებს ფაილს API-ში და შეამოწმებს მის ზომას და ტიპს
 📚 შეინახავს ფაილს უსაფრთხოდ და დააბრუნებს მას ჩამოსატვირთად
-🛠 LMS | `Domain/Submissions`: `Submission` (AssignmentId, StudentId, FileName, StoredPath, SubmittedAt)
-🛠 `POST /api/assignments/{id}/submissions` (`IFormFile`, ≤ 10 MB, pdf/zip) · R5: მხოლოდ ჩარიცხული
-🛠 `GET /api/submissions/{id}/file` — მხოლოდ ავტორი და ჯგუფის ლექტორი
+🛠 LMS | `Domain/Submissions`: `Submission` (AssignmentId, StudentId, FileName, StoredName, SubmittedAt) · `IFileStorage`
+🛠 `POST /api/assignments/{id}/submissions` (`IFormFile`, ≤ 10 MB, pdf/zip/docx) · R5: მხოლოდ ჩარიცხული
+🛠 `GET /api/submissions/{id}/file` — ავტორი, ჯგუფის ლექტორი, მენეჯერი · ლექტორს — დავალების ნამუშევრების სია
 
 
 ### 22. დრო და შეფასება
@@ -296,8 +296,8 @@ Layers და Vertical Slice Architecture; SRP და DIP; slice: Request · Han
 
 📚 გამოიყენებს `TimeProvider`-ს და აუხსნის, რატომ არის დრო დამოკიდებულება
 📚 დაწერს Value Object-ს რიცხვზე (`Score`)
-🛠 LMS | `TimeProvider` DI-ში · `Assignment.IsOpen(now)` · R5: დედლაინის შემდეგ → 409
-🛠 `Score` (1–12) · `PUT /api/submissions/{id}/score` — R4 · `GET /api/me/scores`
+🛠 LMS | `TimeProvider` DI-ში · `Assignment.IsClosed(now)` · R5: დედლაინის შემდეგ → 409 · შეფასებულს ვეღარ ჩაანაცვლებ
+🛠 `Score` (1–12) · `PUT /api/submissions/{id}/score` — R4 · `GET /api/me/submissions`
 
 
 ### 23. Background Jobs და Email
@@ -332,7 +332,7 @@ Layers და Vertical Slice Architecture; SRP და DIP; slice: Request · Han
 
 ### 26. HttpClient და Resilience
 
-**პრობლემა:** ლექტორი დედლაინს დღესასწაულზე ნიშნავს; დღესასწაულების სია გარე API-დან მოდის, გარე სერვისი კი შეიძლება ნელი იყოს ან გაითიშოს. **თემები:** რატომ არა `new HttpClient()` სერვერზე; `IHttpClientFactory` და typed client; BaseAddress Options-ით; `GetFromJsonAsync`, `CancellationToken`; გარე სერვისის შეცდომა → `Result`; resilience: retry, timeout, circuit breaker (`AddStandardResilienceHandler`); პასუხის ქეში. **LMS:** დედლაინი დღესასწაულზე არ ინიშნება.
+**პრობლემა:** ლექტორი დედლაინს დღესასწაულზე ნიშნავს; დღესასწაულების სია გარე API-დან მოდის, გარე სერვისი კი შეიძლება ნელი იყოს ან გაითიშოს. **თემები:** რატომ არა `new HttpClient()` სერვერზე; `IHttpClientFactory` და typed client; BaseAddress Options-ით; `GetFromJsonAsync`, `CancellationToken`; გარე სერვისის შეცდომა → ჩვენი API არ ვარდება (fail open); resilience: retry, timeout, circuit breaker (`AddStandardResilienceHandler`); პასუხის ქეში. **LMS:** დედლაინი დღესასწაულზე არ ინიშნება.
 
 📚 დაწერს typed HttpClient-ს და დაამუშავებს გარე სერვისის შეცდომას
 📚 დაამატებს resilience-ს (retry, timeout, circuit breaker)
@@ -347,25 +347,25 @@ Layers და Vertical Slice Architecture; SRP და DIP; slice: Request · Han
 
 📚 დაწერს unit ტესტებს დომენის წესებზე
 📚 დატესტავს დროზე დამოკიდებულ წესს `FakeTimeProvider`-ით
-🛠 LMS | `Lms.Tests` · `Email`, `Course`, `Group.Enroll` (R3), `Score` (R6), დედლაინი (R5)
+🛠 LMS | `Lms.Tests` · `Email`, `Course` (R1), `Group.Enroll` (R3), `Score` (R6), დედლაინი (R5), დღესასწაული, შეხსენება · `HolidaysClient` — fake handler
 
 
 ### 28. Integration ტესტები
 
-**პრობლემა:** unit ტესტი ამოწმებს წესს, მაგრამ არა იმას, რომ endpoint, auth, ვალიდაცია, ბაზა და ProblemDetails ერთად მუშაობს. **თემები:** `WebApplicationFactory`; სატესტო ბაზა; JWT ტესტში; HTTP სცენარის ტესტი; რა ვტესტავთ integration-ით და რა unit-ით. **LMS:** სრული სცენარების ტესტები — **Backend დასრულებულია**.
+**პრობლემა:** unit ტესტი ამოწმებს წესს, მაგრამ არა იმას, რომ endpoint, auth, ვალიდაცია, ბაზა და ProblemDetails ერთად მუშაობს. **თემები:** `WebApplicationFactory`; სატესტო ბაზა (Testcontainers); რას ვცვლით ტესტში (დრო, Redis, გარე API, job); JWT ტესტში; HTTP სცენარის ტესტი; რა ვტესტავთ integration-ით და რა unit-ით. **LMS:** სრული სცენარების ტესტები — **Backend დასრულებულია**.
 
 📚 დაწერს integration ტესტს `WebApplicationFactory`-ით
 📚 გაარჩევს, რა ტესტდება unit-ით და რა integration-ით
-🛠 LMS | ჩარიცხვა → 409 ბოლო ადგილზე · სხვისი ჯგუფი → 403 · ვალიდაცია → 400
+🛠 LMS | ჩარიცხვა → 409 ბოლო ადგილზე · სხვისი ჯგუფი → 403 · ვალიდაცია → 400 · დედლაინი `Time.Advance`-ით · login → 429
 
 
 ## Angular Claude Code-ით (2 ლექცია)
 
 ### 29. Angular + Claude Code #1: როგორ ვმუშაობთ AI-სთან
 
-**თემები:** როგორ ვგეგმავთ AI-სთან: `CLAUDE.md`, plan mode, OpenAPI დოკუმენტი როგორც კონტექსტი; CORS; Angular-ის სტრუქტურა; login, layout, JWT interceptor, ProblemDetails-ის ჩვენება; კურსები, მომხმარებლები და ჯგუფები. სტუდენტები კოდს კითხულობენ, ლექტორი გეგმავს და review-ს აკეთებს.
+**თემები:** როგორ ვგეგმავთ AI-სთან: `CLAUDE.md`, plan mode, OpenAPI დოკუმენტი როგორც კონტექსტი; CORS; plan mode-ში ნაპოვნი API-ის ნაკლი (`GET /api/groups`, ჯგუფის სტუდენტები); Angular-ის სტრუქტურა; login, layout, JWT interceptor, ProblemDetails-ის ჩვენება; კურსები, ჯგუფები, ჩარიცხვა. სტუდენტები კოდს კითხულობენ, ლექტორი გეგმავს და review-ს აკეთებს.
 
 
 ### 30. Angular + Claude Code #2
 
-**თემები:** ჩარიცხვა, დავალებები, ნამუშევრის ატვირთვა, ქულები; ბოლო review და შესწორებები; სრული აპლიკაციის დემო. **Frontend დასრულებულია** — სრული აპლიკაცია DevOps-ის კურსში იშვება სერვერზე.
+**თემები:** ჩანართები (child routes); დავალებები და დრო (UTC ↔ ადგილობრივი); ნამუშევრის ატვირთვა (FormData + პროგრესი) და ჩამოტვირთვა (Blob); შეფასება (`linkedSignal`); ბოლო review და შესწორებები; სრული აპლიკაციის დემო. **Frontend დასრულებულია** — სრული აპლიკაცია DevOps-ის კურსში იშვება სერვერზე.
