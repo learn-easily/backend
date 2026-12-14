@@ -1,38 +1,50 @@
 {
-  "title": "Background Jobs და კურსის დასრულება",
+  "title": "ფონური სამუშაო: შეხსენება დედლაინამდე",
   "repo": "aspnet-api-23-background-jobs",
-  "why": "ყველაფერი, რაც აქამდე დავწერეთ, მოთხოვნაზე პასუხობს: სანამ ვინმე endpoint-ს არ გამოიძახებს, API არაფერს აკეთებს. ზოგი საქმე კი მოთხოვნის გარეშე უნდა მოხდეს: დედლაინამდე 24 საათით ადრე სტუდენტს შეხსენება უნდა მიუვიდეს, მე-4 გაცდენაზე ლექტორს გაფრთხილება. email-ის გაგზავნა მოთხოვნის შიგნით არ შეიძლება: SMTP ნელია და ხანდახან ითიშება. დღეს ვწერთ ფონურ სამუშაოებს, რომლებიც აპლიკაციასთან ერთად ირთვება, შეტყობინებებს ჯერ ბაზაში ვინახავთ და email-ს ცალკე ვაგზავნით. ბოლოს კურსს ვასრულებთ R8-ით: საშუალო ≥ 6 და დასწრება ≥ 75%.",
+  "why": "ყველაფერი, რაც აქამდე დავწერეთ, მოთხოვნაზე პასუხობს: სანამ ვინმე endpoint-ს არ გამოიძახებს, API არაფერს აკეთებს. დედლაინამდე 24 საათით ადრე კი სტუდენტს, რომელსაც ჯერ არ ჩაუბარებია, შეხსენება უნდა მიუვიდეს — მოთხოვნის გარეშე, ერთხელ, და ისე, რომ ნელმა SMTP-მ API არ შეაფერხოს. დღეს ვწერთ ფონურ სამუშაოს, რომელიც აპლიკაციასთან ერთად ირთვება, საკუთარ DataContext-ს ქმნის და email-ს MailKit-ით აგზავნის.",
   "outcomes": [
-    "`BackgroundService`, `PeriodicTimer` (+ `TimeProvider`) · exception ციკლში — აპლიკაცია არ უნდა გაჩერდეს",
+    "`BackgroundService`, `AddHostedService` · `PeriodicTimer` (+ `TimeProvider`) · `do … while`",
+    "exception ციკლში — `try/catch`, თორემ მთელი აპლიკაცია ჩერდება",
     "Scoped სერვისი ფონურად: `IServiceScopeFactory`, scope ყოველ ციკლზე",
-    "შეტყობინება ჯერ ბაზაში (მიზეზის ტრანზაქციაში) · email — ცალკე, retry-ით · უნიკალური `Key` — ორჯერ არა",
-    "MailKit + `SmtpOptions` · app password — User Secrets · `Validate(...)` პირობით",
-    "R6 (მე-4 გაცდენა) · R8 (კურსის შედეგი) — aggregate-ში · კურსის დასრულება"
+    "შეხსენება ერთხელ: `ReminderSentAt`, წესი entity-ში (`NeedsReminder`)",
+    "MailKit + `SmtpOptions` · `Validate(...)` პირობით · app password — User Secrets"
   ],
+  "demo": {
+    "title": "შეხსენება თავისით",
+    "run": "dotnet run · ლოგი",
+    "lines": [
+      "$ POST /api/groups/{id}/assignments  { \"title\": \"HW-23\", \"deadline\": \"<20 საათში>\" }",
+      "201",
+      "$ dotnet run   (გადატვირთვა — პირველი ციკლი სტარტზე)",
+      "info: SmtpEmailSender  [email გამორთულია] → nino@lms.ge · შეხსენება: HW-23",
+      "info: DeadlineReminderJob  შეხსენება: HW-23 · 2 სტუდენტი",
+      "… 10 წუთის შემდეგ — აღარაფერი (ReminderSentAt)"
+    ],
+    "new": [
+      "`Jobs/DeadlineReminderJob` · `Assignment.ReminderSentAt`",
+      "`Notifications/` — `SmtpOptions`, `IEmailSender`, MailKit"
+    ]
+  },
   "review": [
     {
-      "q": "რატომ არ შეიძლება `DataContext`-ის `BackgroundService`-ის constructor-ში მიღება?",
-      "a": "BackgroundService Singleton-ია — მთელი აპლიკაციის სიცოცხლე · DataContext Scoped — ერთი მოთხოვნა · ფონურად მოთხოვნა არ არის, ამიტომ scope-ს თვითონ ვქმნით: `IServiceScopeFactory.CreateScope()` ყოველ ციკლზე → ახალი DataContext, change tracker ცარიელია (12-ის middleware-ის ამბავი)"
+      "q": "რა ხდება, თუ `ExecuteAsync`-იდან exception გამოვა?",
+      "a": ".NET 6-დან მთელი host ჩერდება — API ითიშება · ამიტომ ციკლის შიგნით `try/catch`, ვლოგავთ და ვაგრძელებთ · `OperationCanceledException` — ნორმალური გაჩერებაა, მას არ ვიჭერთ"
     },
     {
-      "q": "რა მოხდება, თუ exception `ExecuteAsync`-იდან გავა?",
-      "a": ".NET 6-დან default — მთელი აპლიკაცია (host) ჩერდება · ერთი ცუდი ჩანაწერი API-ს გათიშავდა · ამიტომ ციკლის შიგთავსი `try/catch`-შია: ვლოგავთ და შემდეგ tick-ს ველოდებით · `OperationCanceledException` — არ ვიჭერთ: ეს ნორმალური გაჩერებაა"
+      "q": "job-ის constructor-ში `DataContext`-ს რატომ ვერ ავიღებთ?",
+      "a": "job Singleton-ია, `DataContext` — Scoped · მოთხოვნა არ არის, ამიტომ scope-ს თვითონ ვქმნით (`IServiceScopeFactory`) ყოველ ციკლზე — ახალი DataContext, ცარიელი change tracker"
     },
     {
-      "q": "რატომ ვინახავთ შეტყობინებას ბაზაში და email-ს ცალკე ვაგზავნით?",
-      "a": "SMTP ნელია (წამები) და ხანდახან ითიშება · მოთხოვნის შიგნით: ნელი პასუხი, ან შეცდომა, თუმცა მთავარი საქმე (კურსის დასრულება) უკვე შესრულდა · ბაზაში — იმავე ტრანზაქციაში, რაც მიზეზი: ან ორივე, ან არცერთი · email — ფონურად, ჩავარდნაზე შემდეგ ციკლში თავიდან (Outbox-ის მარტივი ფორმა)"
+      "q": "`PeriodicTimer` რით სჯობს `while (true) { …; await Task.Delay(…) }`-ს?",
+      "a": "ციკლები არ „ცურავს“ (Delay სამუშაოს დროს არ ითვლის) · გაჩერებისას სუფთად სრულდება · `TimeProvider`-ით ტესტში დრო ხელით აიწევს"
     },
     {
-      "q": "რისთვის არის `Notification.Key` და unique index?",
-      "a": "ReminderService ყოველ 10 წუთში ერთსა და იმავე დედლაინს ხედავს · Key (`deadline:{assignment}:{student}`) — ერთი შეხსენება ერთხელ · unique index — ბოლო დაცვა: ორი ერთდროული ციკლიც ვერ შექმნის დუბლიკატს"
+      "q": "რა იცავს სტუდენტს ერთი და იმავე შეხსენებისგან ყოველ 10 წუთში?",
+      "a": "`ReminderSentAt` — გაგზავნის შემდეგ ჩაიწერება და job-ის ფილტრი დავალებას მეორედ აღარ აიღებს · თითო დავალება — ცალკე `SaveChanges`"
     },
     {
-      "q": "რატომ არის R8 (კურსის შედეგი) `Group`-ში და არა handler-ში?",
-      "a": "ის მხოლოდ ერთი aggregate-ის მონაცემებს იყენებს: ჩარიცხვები, ლექციები და დასწრება, დავალებები და ქულები · წესი (≥ 6 და ≥ 75%) ბიზნესისაა და ერთ ადგილას უნდა იყოს · ორი handler იყენებს: შედეგების ნახვა და კურსის დასრულება"
-    },
-    {
-      "q": "API ორ სერვერზე გაეშვა (scale out). რა პრობლემა ჩნდება ფონურ სამუშაოებთან?",
-      "a": "ორივე სერვერზე იმუშავებს ReminderService და EmailDispatcher · შეხსენებას unique Key დაიცავს, email-ს — არა: ერთი წერილი ორჯერ გაიგზავნება · გამოსავალი: რიგის „დაჯავშნა“ (`FOR UPDATE SKIP LOCKED`), distributed lock, ან ფონური სამუშაო ცალკე პროცესში (Hangfire, Quartz, worker service)"
+      "q": "`SmtpOptions`-ს რატომ სჭირდება `Validate(...)` და არა უბრალოდ `[Required]`?",
+      "a": "პაროლი სავალდებულოა მხოლოდ მაშინ, როცა email ჩართულია (`Enabled = true`) · ასეთი წესი რამდენიმე ველს ეხება — `Validate`-ით იწერება"
     }
   ]
 }

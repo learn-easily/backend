@@ -60,21 +60,22 @@ i.codestep{display:none}
 .logline .w{color:#fbbf24}.logline .i{color:#4ade80}.logline .e{color:#f87171}.logline .d{color:#94a3b8}
 </style>
 <!-- =========================================================
-     ლექცია 23 — Background Jobs და კურსის დასრულება
-     ფერები: background = core · შეტყობინება/email = asp · წესი (R6/R8) = mvc · პრობლემა = წითელი
+     ლექცია 23 — ფონური სამუშაო: შეხსენება დედლაინამდე
+     ფერები: job = core · scope = asp · email = mvc · პრობლემა = წითელი
      ========================================================= -->
+
 <section class="slide" data-section="შესავალი">
   <div class="vcenter" style="max-width:760px">
     <div class="kicker in" style="color:var(--core)">ASP.NET Core Web API · ლექცია 23</div>
     <h1 class="in" style="--d:.15s">მოთხოვნის <span class="grad">გარეშე</span></h1>
-    <p class="lead in mt" style="--d:.35s"><b>BackgroundService</b> · <b>PeriodicTimer</b> · <b>შეტყობინებები + email</b> · <b>R8</b></p>
+    <p class="lead in mt" style="--d:.35s"><b>BackgroundService</b> · <b>PeriodicTimer</b> · <b>scope</b> · <b>email</b></p>
   </div>
-  <div class="abs" style="right:100px;top:230px;width:440px">
-    <div class="logline in" style="--d:.5s"><span class="d">10:00</span> <span class="i">info</span> ReminderService: 3 შეხსენება
-<span class="d">10:00</span> <span class="i">info</span> [email off] → nino@… · შეხსენება: EF Core
-<span class="d">10:10</span> <span class="w">warn</span> გაცდენები: გიორგი — 4
-<span class="d">10:10</span> <span class="i">info</span> EmailDispatcher: 1 გაიგზავნა</div>
-    <p class="tiny in" style="--d:.9s;margin-top:12px">არავის არაფერი გამოუძახებია</p>
+  <div class="abs" style="right:100px;top:230px;width:430px">
+    <div class="pipe in" style="--d:.5s">
+      <div class="mw" style="--a:var(--core)">⏱ ყოველ 10 წუთში <small>PeriodicTimer</small></div>
+      <div class="mw" style="--a:var(--asp)">დედლაინამდე ≤ 24 სთ <small>ReminderSentAt = null</small></div>
+      <div class="mw end" style="--a:var(--mvc)">✉️ ვისაც არ ჩაუბარებია <small>MailKit</small></div>
+    </div>
   </div>
 </section>
 <lecture-review/>
@@ -83,28 +84,29 @@ i.codestep{display:none}
 <section class="slide" data-section="დღის თემა">
   <div class="kicker">პრობლემა</div>
   <h2>API <span class="c-red">მხოლოდ პასუხობს</span></h2>
-  <div class="grid2" style="gap:22px;align-items:start">
+  <div class="grid2" style="grid-template-columns:1fr 1fr;gap:22px;align-items:start">
     <div class="col" style="gap:12px">
-      <div class="problem step" style="display:block;font-size:16px">„დედლაინამდე 24 სთ — შეახსენე“ — <b>ვინ</b> გამოიძახებს endpoint-ს ღამის 3 საათზე?</div>
-      <div class="problem step" style="display:block;font-size:16px">R6: „მე-4 გაცდენაზე — ლექტორს“ — მოთხოვნის გარეშე</div>
-      <div class="problem step" style="display:block;font-size:16px">email მოთხოვნის შიგნით: SMTP <b>3 წამი</b> · Gmail გაითიშა → კურსის დასრულება <b>500</b>?</div>
+      <div class="flowrow step"><div class="fbox" style="--a:var(--asp)"><div class="e">📨</div><div class="l">მოთხოვნა</div></div><div class="farrow"><span class="ar">→</span></div><div class="fbox" style="--a:var(--core)"><div class="e">⚙️</div><div class="l">handler</div></div><div class="farrow"><span class="ar">→</span></div><div class="fbox" style="--a:var(--mvc)"><div class="e">📤</div><div class="l">პასუხი</div></div></div>
+      <div class="problem step" style="display:block;font-size:16px">მოთხოვნა არ არის → <b>არაფერი</b> ხდება</div>
     </div>
-    <div class="col" style="gap:10px">
-      <div class="opt step" style="--a:var(--core)"><span class="n">1</span><div><h3>ფონური სამუშაო</h3><p>BackgroundService · PeriodicTimer · scope</p></div></div>
-      <div class="opt step" style="--a:var(--asp)"><span class="n">2</span><div><h3>შეტყობინება → email</h3><p>ჯერ ბაზაში · email ცალკე, retry-ით</p></div></div>
-      <div class="opt step" style="--a:var(--mvc)"><span class="n">3</span><div><h3>კურსის შედეგი</h3><p>R8: საშუალო ≥ 6 და დასწრება ≥ 75%</p></div></div>
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--core);font-size:16px">⏰ დედლაინამდე 24 საათით ადრე — შეხსენება იმ სტუდენტებს, ვისაც <b>ჯერ არ ჩაუბარებია</b></div>
+      <div class="problem step" style="display:block;font-size:16px">ვინ „დააჭერს ღილაკს“? · SMTP ნელია და ითიშება · ორჯერ არ უნდა გაიგზავნოს</div>
+      <div class="solve step" style="display:block;font-size:16px"><b>BackgroundService</b> — აპლიკაციასთან ერთად ირთვება და თავისით მუშაობს</div>
     </div>
   </div>
   <aside class="study">
 ### პრობლემა: API მხოლოდ პასუხობს
 
-აქამდე ყველაფერი მოთხოვნაზე პასუხი იყო. ზოგი საქმე კი მოთხოვნის გარეშე უნდა მოხდეს:
+ყველაფერი, რაც აქამდე დავწერეთ, **მოთხოვნაზე** პასუხობს: სანამ ვინმე endpoint-ს არ გამოიძახებს, API არაფერს აკეთებს.
 
-- „დედლაინამდე 24 საათით ადრე — შეახსენე“. ვინ გამოიძახებს endpoint-ს ღამის 3 საათზე?
-- R6, მეორე ნაწილი: „მე-4 გაცდენაზე — ლექტორს შეტყობინება“.
-- email მოთხოვნის შიგნით: SMTP-თან კავშირი წამებს მოითხოვს, Gmail-ი ხანდახან ითიშება. კურსი დასრულდა, მაგრამ წერილი ვერ გაიგზავნა → 500? მომხმარებელი თავიდან სცდის → კურსი ორჯერ „დასრულდება“?
+ზოგი საქმე კი მოთხოვნის გარეშე უნდა მოხდეს: **დედლაინამდე 24 საათით ადრე** შეხსენება იმ სტუდენტებს, ვისაც ჯერ არ ჩაუბარებია. ამისთვის:
 
-დღეს: **ფონური სამუშაო** (BackgroundService), **შეტყობინება ჯერ ბაზაში, email ცალკე**, და კურსის დასრულება **R8**-ით.
+- ვიღაცამ რეგულარულად უნდა შეამოწმოს, რომელ დავალებას უახლოვდება ვადა — მოთხოვნის გარეშე;
+- email-ის გაგზავნა (SMTP) ნელია და ხანდახან ითიშება — ეს API-ის პასუხს არ უნდა აფერხებდეს;
+- ერთი დავალების შეხსენება **ერთხელ** უნდა გაიგზავნოს, არა ყოველ შემოწმებაზე.
+
+დღის გეგმა: **BackgroundService** (ციკლი, scope) → **შეხსენება ერთხელ** → **email** (MailKit, SmtpOptions).
   </aside>
 </section>
 
@@ -113,61 +115,148 @@ i.codestep{display:none}
   <div class="vcenter">
     <div class="kicker in">ნაწილი 1</div>
     <h1 class="in" style="--d:.1s"><span class="grad">BackgroundService</span></h1>
-    <p class="lead mt in" style="--d:.3s">აპლიკაციასთან ერთად ირთვება — და მუშაობს</p>
+    <p class="lead mt in" style="--d:.3s">ციკლი · scope · შეცდომები</p>
   </div>
   <div class="big-num">01</div>
   <aside class="study">
 ## ნაწილი 1 · BackgroundService
 
-ASP.NET Core აპლიკაცია **host**-ია: მასში Kestrel (HTTP) ერთ-ერთი სერვისია. შეგვიძლია დავამატოთ სხვაც — სერვისი, რომელიც აპლიკაციასთან ერთად ირთვება, ფონურად მუშაობს და გაჩერებისას სუფთად ჩერდება.
+ASP.NET-ის აპლიკაცია მხოლოდ HTTP სერვერი არ არის — ის **host**-ია, რომელშიც ფონური სამუშაოებიც ცხოვრობს. ისინი აპლიკაციასთან ერთად ირთვება და ითიშება.
   </aside>
 </section>
 <section class="slide" data-section="1 · BackgroundService">
-  <div class="kicker">⌨️ ერთად ვწერთ · ReminderService</div>
-  <h2>ციკლი — <span class="grad">PeriodicTimer</span></h2>
+  <div class="kicker">⌨️ ერთად ვწერთ · ციკლი</div>
+  <h2>ყოველ 10 წუთში — <span class="grad">PeriodicTimer</span></h2>
   <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:18px;align-items:start">
-    <code-block id="bs" lang="csharp" cls="xs" title="Common/Notifications/ReminderService.cs · ნაწილი">
-public class ReminderService : BackgroundService
+    <div class="col" style="gap:8px">
+      <code-block id="bs" lang="csharp" cls="xs" title="Jobs/DeadlineReminderJob.cs · ExecuteAsync">
+protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 {
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    using var timer = new PeriodicTimer(Interval, _time);
+    do
     {
-        using PeriodicTimer timer = new PeriodicTimer(_interval, _time);
-        do
+        try
         {
-            try
-            {
-                await RunOnceAsync(stoppingToken);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                _logger.LogError(exception, "ReminderService: ციკლი ჩავარდა");
-            }
+            await RunOnceAsync(stoppingToken);
         }
-        while (await timer.WaitForNextTickAsync(stoppingToken));
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "შეხსენების ციკლი ჩავარდა");
+        }
     }
+    while (await timer.WaitForNextTickAsync(stoppingToken));
 }
-    </code-block>
+      </code-block>
+      <code-block lang="csharp" cls="xs" title="Program.cs">
+builder.Services.AddHostedService&lt;DeadlineReminderJob&gt;();
+      </code-block>
+    </div>
     <div class="col" style="gap:10px">
       <i class="codestep" data-for="bs" data-lines="3"></i>
-      <div class="callout step" data-with style="--a:var(--core);font-size:14px"><b>ExecuteAsync</b> — აპლიკაციის სტარტზე · <code class="i">stoppingToken</code> — გაჩერებისას</div>
-      <i class="codestep" data-for="bs" data-lines="5,17"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:14px"><b>PeriodicTimer</b> — ყოველ 10 წუთში · <code class="i">TimeProvider</code>-ით (ტესტში — Fake)</div>
-      <i class="codestep" data-for="bs" data-lines="12-15"></i>
-      <div class="problem step" data-with style="display:block;font-size:14px">exception გარეთ → <b>მთელი API ჩერდება</b> (.NET 6+) · ვლოგავთ და ვაგრძელებთ</div>
-      <code-block lang="csharp" cls="xs" title="Program.cs">
-builder.Services.AddHostedService<ReminderService>();
-      </code-block>
+      <div class="callout step" data-with style="--a:var(--core);font-size:14px"><b>PeriodicTimer</b> + <code class="i">TimeProvider</code> — ტესტში დრო ხელით აიწევს</div>
+      <i class="codestep" data-for="bs" data-lines="4"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px"><code class="i">do … while</code> — პირველი ციკლი <b>სტარტზევე</b></div>
+      <i class="codestep" data-for="bs" data-lines="10-13"></i>
+      <div class="callout step" data-with style="--a:var(--red);font-size:14px">exception ExecuteAsync-იდან → <b>მთელი აპლიკაცია ჩერდება</b></div>
+      <i class="codestep" data-for="bs" data-lines="15"></i>
+      <div class="callout step" data-with style="--a:var(--muted);font-size:14px"><code class="i">stoppingToken</code> — Ctrl+C / deploy → სუფთა გაჩერება</div>
     </div>
   </div>
   <aside class="study">
-### ReminderService: ციკლი PeriodicTimer-ით
+### ციკლი: ყოველ 10 წუთში
 
-```csharp Common/Notifications/ReminderService.cs · ნაწილი (სრული — LMS / 19)
-public class ReminderService : BackgroundService
+```csharp Jobs/DeadlineReminderJob.cs · ExecuteAsync
+protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 {
+    using var timer = new PeriodicTimer(Interval, _time);
+    do
+    {
+        try
+        {
+            await RunOnceAsync(stoppingToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // exception ExecuteAsync-იდან მთელ აპლიკაციას გააჩერებდა — ვლოგავთ და ვაგრძელებთ
+            _logger.LogError(exception, "შეხსენების ციკლი ჩავარდა");
+        }
+    }
+    while (await timer.WaitForNextTickAsync(stoppingToken));
+}
+```
+
+```csharp Program.cs · ნაწილი
+// ფონური სამუშაო — აპლიკაციასთან ერთად ირთვება
+builder.Services.AddHostedService<DeadlineReminderJob>();
+```
+
+- **`BackgroundService`** — `ExecuteAsync` იძახება აპლიკაციის სტარტზე და მუშაობს, სანამ აპლიკაცია ცოცხალია. `AddHostedService<T>()` მას host-ში არეგისტრირებს.
+- **`PeriodicTimer`** — `while (true) { … await Task.Delay(…) }`-ის ნაცვლად: ციკლები არ „ცურავს“ და გაჩერებისას `WaitForNextTickAsync` სუფთად სრულდება. `TimeProvider`-ით (22) — ტესტში დრო ხელით აიწევს.
+- **`do … while`** — პირველი ციკლი **სტარტზევე**, მერე ყოველ 10 წუთში.
+- **`try/catch` აუცილებელია:** .NET 6-დან `ExecuteAsync`-იდან გამოსული exception **მთელ host-ს აჩერებს** — ერთი ცუდი ჩანაწერი API-ს გათიშავდა. `OperationCanceledException`-ს არ ვიჭერთ — ეს ნორმალური გაჩერებაა.
+- **`stoppingToken`** — გაჩერების სიგნალი (Ctrl+C, deploy): ციკლი და ბაზის მოთხოვნები სუფთად წყდება.
+
+```terms
+BackgroundService — კლასი, რომლის ExecuteAsync აპლიკაციის სტარტზე ირთვება და ფონურად მუშაობს
+Hosted service — სერვისი, რომელსაც host აპლიკაციასთან ერთად რთავს და თიშავს
+```
+  </aside>
+</section>
+<section class="slide" data-section="1 · BackgroundService">
+  <div class="kicker">⌨️ ერთად ვწერთ · scope</div>
+  <h2>DataContext ფონურად — <span class="grad">საკუთარი scope</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:18px;align-items:start">
+    <code-block id="sc" lang="csharp" cls="xs" title="DeadlineReminderJob.cs · RunOnceAsync (დასაწყისი)">
+using var scope = _scopes.CreateScope();
+var db = scope.ServiceProvider.GetRequiredService&lt;DataContext&gt;();
+var now = _time.GetUtcNow().UtcDateTime;
+
+var limit = now + Assignment.ReminderBefore;
+var assignments = await db.Assignments
+    .Where(a =&gt; a.ReminderSentAt == null &amp;&amp; a.Deadline &gt; now &amp;&amp; a.Deadline &lt;= limit)
+    .ToListAsync(cancellationToken);
+    </code-block>
+    <div class="col" style="gap:10px">
+      <div class="problem step" style="display:block;font-size:14px">DataContext constructor-ში → <code class="i">Cannot consume scoped service 'DataContext' from singleton</code></div>
+      <i class="codestep" data-for="sc" data-lines="1-2"></i>
+      <div class="solve step" data-with style="display:block;font-size:14px">მოთხოვნა არ არის → scope-ს <b>თვითონ</b> ვქმნით · ყოველ ციკლზე <b>ახალი</b></div>
+      <i class="codestep" data-for="sc" data-lines="6-8"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">ფილტრი ბაზაში: ჯერ არ გაგზავნილა · ჯერ არ გასულა · ≤ 24 სთ</div>
+    </div>
+  </div>
+  <aside class="study">
+### DataContext ფონურად: საკუთარი scope
+
+```csharp Jobs/DeadlineReminderJob.cs
+using Lms.Api.Data;
+using Lms.Api.Domain.Assignments;
+using Lms.Api.Notifications;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lms.Api.Jobs;
+
+// ყოველ 10 წუთში: დედლაინამდე ≤ 24 საათი → შეხსენება სტუდენტებს, ვისაც ჯერ არ ჩაუბარებია
+public class DeadlineReminderJob : BackgroundService
+{
+    private static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
+
+    private readonly IServiceScopeFactory _scopes;
+    private readonly IEmailSender _email;
+    private readonly TimeProvider _time;
+    private readonly ILogger<DeadlineReminderJob> _logger;
+
+    public DeadlineReminderJob(IServiceScopeFactory scopes, IEmailSender email, TimeProvider time,
+        ILogger<DeadlineReminderJob> logger)
+    {
+        _scopes = scopes;
+        _email = email;
+        _time = time;
+        _logger = logger;
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using PeriodicTimer timer = new PeriodicTimer(_interval, _time);
+        using var timer = new PeriodicTimer(Interval, _time);
         do
         {
             try
@@ -177,302 +266,223 @@ public class ReminderService : BackgroundService
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 // exception ExecuteAsync-იდან მთელ აპლიკაციას გააჩერებდა — ვლოგავთ და ვაგრძელებთ
-                _logger.LogError(exception, "ReminderService: ციკლი ჩავარდა");
+                _logger.LogError(exception, "შეხსენების ციკლი ჩავარდა");
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
+
+    private async Task RunOnceAsync(CancellationToken cancellationToken)
+    {
+        // job — Singleton · DataContext — Scoped → ყოველ ციკლზე ახალი scope
+        using var scope = _scopes.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DataContext>();
+        var now = _time.GetUtcNow().UtcDateTime;
+
+        var limit = now + Assignment.ReminderBefore;
+        var assignments = await db.Assignments
+            .Where(a => a.ReminderSentAt == null && a.Deadline > now && a.Deadline <= limit)
+            .ToListAsync(cancellationToken);
+
+        foreach (var assignment in assignments)
+        {
+            // ჯგუფის სტუდენტები, ვისაც ამ დავალებაზე ჯერ არაფერი ჩაუბარებია
+            var students = await db.Groups
+                .Where(g => g.Id == assignment.GroupId)
+                .SelectMany(g => g.Enrollments)
+                .Where(e => !db.Submissions.Any(s => s.AssignmentId == assignment.Id && s.StudentId == e.StudentId))
+                .Join(db.Users, e => e.StudentId, u => u.Id, (e, u) => new { u.FirstName, u.Email })
+                .ToListAsync(cancellationToken);
+
+            foreach (var student in students)
+            {
+                await _email.SendAsync(student.Email.Value,
+                    $"შეხსენება: {assignment.Title}",
+                    $"გამარჯობა, {student.FirstName}! დავალების ვადა იწურება {assignment.Deadline:yyyy-MM-dd HH:mm} UTC.",
+                    cancellationToken);
+            }
+
+            // თითო დავალება — ცალკე შენახვა: შემდეგი ციკლი მას აღარ აიღებს
+            assignment.MarkReminderSent(now);
+            await db.SaveChangesAsync(cancellationToken);
+            _logger.LogInformation("შეხსენება: {Title} · {Count} სტუდენტი", assignment.Title, students.Count);
+        }
+    }
 }
 ```
 
-```csharp Program.cs
-builder.Services.AddHostedService<ReminderService>();
-```
-
-- **`BackgroundService`** — `ExecuteAsync` იძახება აპლიკაციის სტარტზე და მუშაობს, სანამ აპლიკაცია ცოცხალია. `stoppingToken` — გაჩერების სიგნალი (Ctrl+C, deploy).
-- **`PeriodicTimer`** — `while (true) { … await Task.Delay(…) }`-ის ნაცვლად: ციკლები არ „ცურავს“ და გაჩერებისას `WaitForNextTickAsync` სუფთად სრულდება. `TimeProvider`-ით — ტესტში დრო ხელით აიწევს (18, 23).
-- `do … while` — პირველი ციკლი **სტარტზევე**, მერე ყოველ 10 წუთში (`Jobs:ReminderIntervalMinutes`).
-- **`try/catch` აუცილებელია:** .NET 6-დან `ExecuteAsync`-იდან გამოსული exception **მთელ host-ს აჩერებს** — ერთი ცუდი ჩანაწერი API-ს გათიშავდა. `OperationCanceledException`-ს არ ვიჭერთ — ეს ნორმალური გაჩერებაა.
-  </aside>
-</section>
-<section class="slide" data-section="1 · BackgroundService">
-  <div class="kicker">⌨️ ერთად ვწერთ · scope</div>
-  <h2>DataContext ფონურად — <span class="grad">საკუთარი scope</span></h2>
-  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:18px;align-items:start">
-    <code-block id="sc" lang="csharp" cls="xs" title="ReminderService.cs · RunOnceAsync">
-private async Task RunOnceAsync(CancellationToken cancellationToken)
-{
-    using IServiceScope scope = _scopes.CreateScope();
-    DataContext db = scope.ServiceProvider.GetRequiredService<DataContext>();
-    Notifier notifier = scope.ServiceProvider.GetRequiredService<Notifier>();
-    DateTime now = _time.GetUtcNow().UtcDateTime;
-
-    await RemindDeadlinesAsync(db, notifier, now, cancellationToken);
-    await WarnAbsencesAsync(db, notifier, now, cancellationToken);
-
-    await db.SaveChangesAsync(cancellationToken);
-}
-    </code-block>
-    <div class="col" style="gap:10px">
-      <div class="errbox step"><div class="eh">constructor-ში DataContext</div><div class="eb">Cannot consume scoped service 'DataContext' from singleton 'IHostedService'.</div></div>
-      <i class="codestep" data-for="sc" data-lines="3-5"></i>
-      <div class="callout step" data-with style="--a:var(--core);font-size:14px">მოთხოვნა არ არის → scope-ს <b>თვითონ</b> ვქმნით · ყოველ ციკლზე — ახალი DataContext</div>
-      <i class="codestep" data-for="sc" data-lines="11"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">ერთი ციკლი — ერთი SaveChanges</div>
-      <div class="callout step" style="--a:var(--muted);font-size:14px">იგივე, რაც 12-ში middleware-ზე: Singleton ← Scoped — არა</div>
-    </div>
-  </div>
-  <aside class="study">
-### DataContext ფონურად: საკუთარი scope
-
-```csharp Common/Notifications/ReminderService.cs · RunOnceAsync
-private async Task RunOnceAsync(CancellationToken cancellationToken)
-{
-    // BackgroundService — Singleton · DataContext — Scoped → ყოველ ციკლზე ახალი scope
-    using IServiceScope scope = _scopes.CreateScope();
-    DataContext db = scope.ServiceProvider.GetRequiredService<DataContext>();
-    Notifier notifier = scope.ServiceProvider.GetRequiredService<Notifier>();
-    DateTime now = _time.GetUtcNow().UtcDateTime;
-
-    await RemindDeadlinesAsync(db, notifier, now, cancellationToken);
-    await WarnAbsencesAsync(db, notifier, now, cancellationToken);
-
-    await db.SaveChangesAsync(cancellationToken);
-}
-```
-
-- hosted service **Singleton**-ია. `DataContext` constructor-ში → `Cannot consume scoped service 'DataContext' from singleton 'IHostedService'` — იგივე ხაფანგი, რაც 12-ში middleware-ზე.
+- hosted service **Singleton**-ია. `DataContext` (Scoped) constructor-ში → `Cannot consume scoped service 'DataContext' from singleton 'IHostedService'` — იგივე ხაფანგი, რაც middleware-ზე (14).
 - HTTP-ში scope-ს ASP.NET ქმნის ყოველ მოთხოვნაზე. ფონურად მოთხოვნა არ არის — scope-ს **თვითონ** ვქმნით: `IServiceScopeFactory.CreateScope()`.
-- **ყოველ ციკლზე ახალი scope** → ახალი `DataContext`, ცარიელი change tracker. ერთი DataContext საათობით რომ ცოცხლობდეს, change tracker გაიზრდებოდა და ძველ მონაცემს აჩვენებდა.
-- `using` — ციკლის ბოლოს scope და DataContext იხურება.
+- **ყოველ ციკლზე ახალი scope** → ახალი `DataContext`, ცარიელი change tracker. ერთი `DataContext` საათობით რომ ცოცხლობდეს, change tracker გაიზრდებოდა და ძველ მონაცემს აჩვენებდა. `using` — ციკლის ბოლოს scope იხურება.
+- `IEmailSender`, `TimeProvider`, `ILogger` — Singleton-ებია, ამიტომ constructor-ში პირდაპირ მოდის.
+- **სტუდენტები, ვისაც არ ჩაუბარებია:** ჯგუფის ჩარიცხვები (`SelectMany`) → ვისაც ამ დავალებაზე ნამუშევარი **არ** აქვს (`!Any`) → `Join` მომხმარებლებთან (სახელი, email). ერთი SQL მოთხოვნა.
   </aside>
 </section>
-<section class="slide" data-section="1 · BackgroundService">
-  <div class="kicker">⌨️ ერთად ვწერთ · R6</div>
-  <h2>მე-4 გაცდენა — <span class="grad">ერთი შეტყობინება</span></h2>
-  <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:18px;align-items:start">
-    <code-block id="ab" lang="csharp" cls="xs" title="ReminderService.cs · WarnAbsencesAsync (ნაწილი)">
-var absences = await db.Groups
-    .SelectMany(g => g.Lectures, (g, l) => new { GroupId = g.Id, g.LecturerId, g.Name, Lecture = l })
-    .SelectMany(x => x.Lecture.Attendances, (x, a) => new { x.GroupId, x.LecturerId, x.Name, a.StudentId, a.Status })
-    .Where(x => x.Status == AttendanceStatus.Absent)
-    .GroupBy(x => new { x.GroupId, x.LecturerId, x.Name, x.StudentId })
-    .Where(group => group.Count() >= Attendance.AbsenceWarningAt)
-    .Select(group => new { group.Key.GroupId, group.Key.LecturerId, group.Key.Name, group.Key.StudentId, Count = group.Count() })
-    .ToListAsync(cancellationToken);
-
-foreach (var absence in absences)
-    await notifier.NotifyLecturerAsync(absence.LecturerId,
-        $"absences:{absence.GroupId}:{absence.StudentId}", …);
-    </code-block>
-    <div class="col" style="gap:10px">
-      <i class="codestep" data-for="ab" data-lines="4-6"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">ერთი SQL: <code class="i">GROUP BY … HAVING count(*) &gt;= 4</code> · ზღვარი — <b>კონსტანტა</b></div>
-      <i class="codestep" data-for="ab" data-lines="12"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:14px"><b>Key</b> — ყოველ 10 წუთში ეს სტუდენტი ისევ ჩანს, შეტყობინება — <b>ერთხელ</b></div>
-      <div class="callout step" style="--a:var(--core);font-size:14px">დედლაინი: <code class="i">Deadline ∈ (now, now+24h]</code> · ჩაუბარებელი სტუდენტები → <code class="i">deadline:{a}:{s}</code></div>
-    </div>
-  </div>
-  <aside class="study">
-### R6: მე-4 გაცდენა — ერთი შეტყობინება
-
-```csharp Common/Notifications/ReminderService.cs · WarnAbsencesAsync (ნაწილი)
-var absences = await db.Groups
-    .SelectMany(g => g.Lectures, (g, l) => new { GroupId = g.Id, g.LecturerId, g.Name, Lecture = l })
-    .SelectMany(x => x.Lecture.Attendances, (x, a) => new { x.GroupId, x.LecturerId, x.Name, a.StudentId, a.Status })
-    .Where(x => x.Status == AttendanceStatus.Absent)
-    .GroupBy(x => new { x.GroupId, x.LecturerId, x.Name, x.StudentId })
-    .Where(group => group.Count() >= Attendance.AbsenceWarningAt)
-    .Select(group => new { group.Key.GroupId, group.Key.LecturerId, group.Key.Name, group.Key.StudentId, Count = group.Count() })
-    .ToListAsync(cancellationToken);
-
-foreach (var absence in absences)
-    await notifier.NotifyLecturerAsync(absence.LecturerId,
-        $"absences:{absence.GroupId}:{absence.StudentId}", …);
-```
-
-- ერთი SQL მოთხოვნა: ჯგუფი → ლექციები → დასწრება → `GROUP BY … HAVING count(*) >= 4` (SQL 06). ზღვარი — `Attendance.AbsenceWarningAt` (R6-ის მეორე ნაწილი, `MaxLateMinutes`-ის გვერდით).
-- ეს query-ა — aggregate-ს არ ვცვლით, ამიტომ repository-ს გარეშე.
-- **`Key`** (`absences:{group}:{student}`) — სტუდენტი ყოველ ციკლზე ისევ ჩანს (4, 5, 6 გაცდენა), შეტყობინება კი **ერთხელ** იქმნება.
-- **დედლაინის შეხსენება** (`RemindDeadlinesAsync`): დავალებები, რომელთა დედლაინი `(now, now + 24h]`-შია → ჩარიცხულები, ვისაც ნამუშევარი არ ჩაუბარებია → `deadline:{assignment}:{student}`.
-  </aside>
-</section>
-<lecture-break next="email, რომელიც API-ს არ აჩერებს"/>
+<lecture-break next="შეხსენება ერთხელ · და email, რომელიც API-ს არ აჩერებს"/>
 
 <!-- ================= PART 2 ================= -->
-<section class="slide divider" data-section="2 · შეტყობინება და email">
+<section class="slide divider" data-section="2 · შეხსენება">
   <div class="vcenter">
     <div class="kicker in">ნაწილი 2</div>
-    <h1 class="in" style="--d:.1s">ჯერ <span class="grad">ბაზა</span>, მერე email</h1>
-    <p class="lead mt in" style="--d:.3s">Notifier · EmailDispatcher · MailKit</p>
+    <h1 class="in" style="--d:.1s">შეხსენება — <span class="grad">ერთხელ</span></h1>
+    <p class="lead mt in" style="--d:.3s">ReminderSentAt · MailKit · SmtpOptions</p>
   </div>
   <div class="big-num">02</div>
   <aside class="study">
-## ნაწილი 2 · ჯერ ბაზა, მერე email
+## ნაწილი 2 · შეხსენება ერთხელ
 
-C#-ის კურსზე MailKit-ით email უკვე გაგიგზავნიათ. ახალი ის არის, **როდის** და **სად**: არა მოთხოვნის შიგნით, არამედ ფონურად — ბაზაში შენახული შეტყობინებიდან.
+ციკლი ყოველ 10 წუთში მუშაობს, 24 საათში — 144-ჯერ. რა იცავს სტუდენტს 144 ერთნაირი წერილისგან?
   </aside>
 </section>
-<section class="slide" data-section="2 · შეტყობინება და email">
-  <div class="kicker">⌨️ ერთად ვწერთ · Notifier</div>
-  <h2>შეტყობინება — <span class="grad">მიზეზის ტრანზაქციაში</span></h2>
-  <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:18px;align-items:start">
+<section class="slide" data-section="2 · შეხსენება">
+  <div class="kicker">⌨️ ერთად ვწერთ · ReminderSentAt</div>
+  <h2>144 ციკლი — <span class="grad">ერთი წერილი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:18px;align-items:start">
     <div class="col" style="gap:8px">
-      <code-block id="nt" lang="csharp" cls="xs" title="Common/Notifications/Notifier.cs · AddOnceAsync">
-private async Task AddOnceAsync(Guid accountId, string key, string title, string body,
-    DateTime now, CancellationToken cancellationToken)
-{
-    if (await _db.Notifications.AnyAsync(n => n.Key == key, cancellationToken))
-        return;
+      <code-block id="rs" lang="csharp" cls="xs" title="Domain/Assignments/Assignment.cs · ნაწილი">
+public DateTime? ReminderSentAt { get; private set; }   // შეხსენება — ერთხელ
 
-    _db.Notifications.Add(Notification.Create(accountId, key, title, body, now));
+public static readonly TimeSpan ReminderBefore = TimeSpan.FromHours(24);
+
+public bool NeedsReminder(DateTime now) =&gt;
+    ReminderSentAt is null &amp;&amp; !IsClosed(now) &amp;&amp; Deadline - now &lt;= ReminderBefore;
+
+public void MarkReminderSent(DateTime now)
+{
+    ReminderSentAt = now;
 }
       </code-block>
-      <code-block id="cg" lang="csharp" cls="xs" title="CompleteGroupHandler.cs · ნაწილი">
-var result = group.Complete(now);
-// …
-foreach (CourseResult course in result.Value)
-    await _notifier.NotifyStudentAsync(course.StudentId, $"result:{group.Id}:{course.StudentId}", …);
-
-await _db.SaveChangesAsync(cancellationToken);
+      <code-block id="ms" lang="csharp" cls="xs" title="DeadlineReminderJob.cs · ციკლის ბოლო">
+assignment.MarkReminderSent(now);
+await db.SaveChangesAsync(cancellationToken);
       </code-block>
     </div>
     <div class="col" style="gap:10px">
-      <i class="codestep" data-for="nt" data-lines="4-5"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:14px"><b>Key</b> + unique index — ორჯერ არა</div>
-      <i class="codestep" data-for="nt" data-lines="7"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px"><b>SaveChanges არ არის</b> — ინახავს გამომძახებელი</div>
-      <i class="codestep" data-for="cg" data-lines="6"></i>
-      <div class="solve step" data-with style="display:block;font-size:14px"><code class="i">CompletedAt</code> + შეტყობინებები — <b>ერთ ტრანზაქციაში</b>: ან ორივე, ან არცერთი</div>
-      <div class="callout step" style="--a:var(--muted);font-size:14px">email აქ <b>არ</b> იგზავნება — ის ბაზაში „გაუგზავნელია“</div>
+      <i class="codestep" data-for="rs" data-lines="1"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px"><b>null</b> — ჯერ არ გაგზავნილა · თარიღი — როდის</div>
+      <i class="codestep" data-for="rs" data-lines="5-6"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">წესი — entity-ში · <code class="i">IsClosed</code> — 22-იდან</div>
+      <i class="codestep" data-for="ms" data-lines="1-2"></i>
+      <div class="callout step" data-with style="--a:var(--core);font-size:14px"><b>თითო</b> დავალება — ცალკე შენახვა</div>
+      <div class="callout step" style="--a:var(--muted);font-size:14px">დედლაინი გადაიწია → <code class="i">ReminderSentAt = null</code> — ახალი შეხსენება</div>
     </div>
   </div>
   <aside class="study">
-### Notifier: შეტყობინება — მიზეზის ტრანზაქციაში
+### ReminderSentAt: 144 ციკლი — ერთი წერილი
 
-```csharp Common/Notifications/Notifier.cs · AddOnceAsync
-private async Task AddOnceAsync(Guid accountId, string key, string title, string body,
-    DateTime now, CancellationToken cancellationToken)
+```csharp Domain/Assignments/Assignment.cs
+using Lms.Api.Domain.Common;
+using Lms.Api.Domain.Common.Result;
+
+namespace Lms.Api.Domain.Assignments;
+
+// დავალება — ცალკე aggregate: ჯგუფს Id-ით იცნობს
+public class Assignment : Entity
 {
-    if (await _db.Notifications.AnyAsync(n => n.Key == key, cancellationToken))
-        return;   // უკვე გაიგზავნა — ყოველ 10 წუთში ერთი და იგივე შეხსენება არა
+    public Guid GroupId { get; private set; }
+    public string Title { get; private set; } = string.Empty;
+    public string? Description { get; private set; }
+    public DateTime Deadline { get; private set; }   // UTC
+    public DateTime? ReminderSentAt { get; private set; }   // შეხსენება — ერთხელ
 
-    _db.Notifications.Add(Notification.Create(accountId, key, title, body, now));
+    public static readonly TimeSpan ReminderBefore = TimeSpan.FromHours(24);
+
+    private Assignment() { }   // EF Core-ისთვის
+
+    private Assignment(Guid groupId, string title, string? description, DateTime deadline)
+    {
+        GroupId = groupId;
+        Title = title.Trim();
+        Description = description?.Trim();
+        Deadline = deadline;
+    }
+
+    public static Result<Assignment> Create(Guid groupId, string title, string? description,
+        DateTime deadline, DateTime now)
+    {
+        var check = Validate(title, deadline, now);
+        if (check.IsFailure)
+            return Result<Assignment>.Failure(check.Error);
+
+        return Result<Assignment>.Success(new Assignment(groupId, title, description, deadline));
+    }
+
+    // დედლაინის წამიც კი ჯერ კიდევ ღიაა: 20:00:00 — მიიღება, 20:00:01 — არა
+    public bool IsClosed(DateTime now) => now > Deadline;
+
+    // შეხსენება: ჯერ არ გაგზავნილა, ვადა ჯერ არ გასულა, დედლაინამდე ≤ 24 საათი
+    public bool NeedsReminder(DateTime now) =>
+        ReminderSentAt is null && !IsClosed(now) && Deadline - now <= ReminderBefore;
+
+    public void MarkReminderSent(DateTime now)
+    {
+        ReminderSentAt = now;
+    }
+
+    // გადაწევა — მხოლოდ გვიან და მომავალში
+    public Result ExtendDeadline(DateTime deadline, DateTime now)
+    {
+        if (deadline <= Deadline || deadline <= now)
+            return Result.Failure(AssignmentErrors.DeadlineNotLater);
+
+        Deadline = deadline;
+        ReminderSentAt = null;   // ახალი დედლაინი — ახალი შეხსენება
+        return Result.Success();
+    }
+
+    public Result Update(string title, string? description, DateTime deadline, DateTime now)
+    {
+        var check = Validate(title, deadline, now);
+        if (check.IsFailure)
+            return check;
+
+        Title = title.Trim();
+        Description = description?.Trim();
+        Deadline = deadline;
+        return Result.Success();
+    }
+
+    private static Result Validate(string title, DateTime deadline, DateTime now)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            return Result.Failure(AssignmentErrors.TitleRequired);
+        if (deadline <= now)
+            return Result.Failure(AssignmentErrors.DeadlineInPast);
+        return Result.Success();
+    }
 }
 ```
 
-```csharp Features/Groups/CompleteGroup/CompleteGroupHandler.cs · ნაწილი
-var result = group.Complete(now);   // R8 — aggregate-ში
-// …
-foreach (CourseResult course in result.Value)
-    await _notifier.NotifyStudentAsync(course.StudentId, $"result:{group.Id}:{course.StudentId}", …);
+- **`ReminderSentAt`** — `null`: ჯერ არ გაგზავნილა; თარიღი: როდის გაიგზავნა. job-ის ფილტრი (`ReminderSentAt == null`) გაგზავნილ დავალებას მეორედ აღარ აიღებს.
+- **`NeedsReminder(now)`** — წესი სიტყვებით, entity-ში; `IsClosed` (22) აქაც გამოიყენება. job-ის `Where` იგივე პირობაა, ოღონდ SQL-ად — რომ ბაზამ გაფილტროს და ყველა დავალება მეხსიერებაში არ წამოვიდეს. ტესტში (27) `NeedsReminder`-ს ზღვრებზე შევამოწმებთ.
+- **თითო დავალება — ცალკე `SaveChanges`:** მესამე დავალებაზე SMTP თუ ჩავარდა, პირველ ორს `ReminderSentAt` უკვე აქვს და მეორედ აღარ გაიგზავნება.
+- **დედლაინის გადაწევა** (`ExtendDeadline`) `ReminderSentAt`-ს ანულებს: ახალ ვადამდე — ახალი შეხსენება.
 
-// CompletedAt და შეტყობინებები — ერთ ტრანზაქციაში: ან ორივე, ან არცერთი
-await _db.SaveChangesAsync(cancellationToken);
-```
-
-- `Notification` — ცალკე, მარტივი aggregate: `AccountId`, `Key`, `Title`, `Body`, `ReadAt`, `EmailSentAt`, `EmailAttempts`.
-- `Notifier` — `NotifyStudentAsync` / `NotifyLecturerAsync`: ანგარიშს პოულობს (ანგარიში არ აქვს → შეტყობინებაც არა) და **ამატებს** — `SaveChanges`-ს არ იძახებს.
-- **ტრანზაქცია:** `CompleteGroup`-ში `CompletedAt` და 18 შეტყობინება ერთი `SaveChanges`-ით ინახება. ან კურსი დასრულდა და ყველამ მიიღო შეტყობინება, ან არაფერი შეიცვალა.
-- **`Key`** + unique index — ერთი და იგივე შეტყობინება ორჯერ არ შეიქმნება.
-- email აქ **არ** იგზავნება. შეტყობინება ბაზაშია `EmailSentAt = NULL`-ით — მას ფონური `EmailDispatcher` გაგზავნის. ეს **Outbox pattern**-ის მარტივი ფორმაა.
-- მომხმარებელი თავის შეტყობინებებს ხედავს: `GET /api/notifications/me` (pagination, ჯერ წაუკითხავი) · `PUT /api/notifications/{id}/read` (სხვისი → 404).
-  </aside>
-</section>
-<section class="slide" data-section="2 · შეტყობინება და email">
-  <div class="kicker">⌨️ ერთად ვწერთ · EmailDispatcher</div>
-  <h2>email — <span class="grad">ფონურად, retry-ით</span></h2>
-  <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:18px;align-items:start">
-    <code-block id="ed" lang="csharp" cls="xs" title="Common/Notifications/EmailDispatcher.cs · SendPendingAsync (ნაწილი)">
-var pending = await db.Notifications
-    .Where(n => n.EmailSentAt == null && n.EmailAttempts < Notification.MaxEmailAttempts)
-    .OrderBy(n => n.CreatedAt)
-    .Take(BatchSize)
-    .Join(db.Accounts, n => n.AccountId, a => a.Id, (n, a) => new { Notification = n, a.Email })
-    .ToListAsync(cancellationToken);
-
-foreach (var item in pending)
-{
-    try
-    {
-        await _email.SendAsync(item.Email.Value, item.Notification.Title, item.Notification.Body, cancellationToken);
-        item.Notification.MarkEmailSent(_time.GetUtcNow().UtcDateTime);
-    }
-    catch (Exception exception) when (exception is not OperationCanceledException)
-    {
-        item.Notification.MarkEmailFailed();
-    }
-
-    await db.SaveChangesAsync(cancellationToken);
-}
-    </code-block>
-    <div class="col" style="gap:10px">
-      <i class="codestep" data-for="ed" data-lines="2"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">გაუგზავნელი და <b>&lt; 5 ცდა</b> — სამუდამო ციკლი არა</div>
-      <i class="codestep" data-for="ed" data-lines="15-18"></i>
-      <div class="callout step" data-with style="--a:var(--red);font-size:14px">Gmail გაითიშა → ცდა +1 → <b>შემდეგ ციკლში</b> თავიდან · API-ს არაფერი ეხება</div>
-      <i class="codestep" data-for="ed" data-lines="20"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">თითოეულის შემდეგ — მე-5-ის შეცდომამ ოთხის სტატუსი არ დაკარგოს</div>
-      <div class="callout step" style="--a:var(--muted);font-size:14px">ორი სერვერი → ერთი წერილი <b>ორჯერ</b> · გამოსავალი: <code class="i">SKIP LOCKED</code> / Hangfire</div>
-    </div>
-  </div>
-  <aside class="study">
-### EmailDispatcher: email ფონურად, retry-ით
-
-```csharp Common/Notifications/EmailDispatcher.cs · SendPendingAsync (ნაწილი)
-var pending = await db.Notifications
-    .Where(n => n.EmailSentAt == null && n.EmailAttempts < Notification.MaxEmailAttempts)
-    .OrderBy(n => n.CreatedAt)
-    .Take(BatchSize)
-    .Join(db.Accounts, n => n.AccountId, a => a.Id, (n, a) => new { Notification = n, a.Email })
-    .ToListAsync(cancellationToken);
-
-foreach (var item in pending)
-{
-    try
-    {
-        await _email.SendAsync(item.Email.Value, item.Notification.Title, item.Notification.Body, cancellationToken);
-        item.Notification.MarkEmailSent(_time.GetUtcNow().UtcDateTime);
-    }
-    catch (Exception exception) when (exception is not OperationCanceledException)
-    {
-        item.Notification.MarkEmailFailed();
-    }
-
-    // თითოეულის შემდეგ: მე-5 წერილის შეცდომამ პირველი ოთხის სტატუსი არ დაკარგოს
-    await db.SaveChangesAsync(cancellationToken);
-}
-```
-
-- ყოველ 30 წამში (`Jobs:EmailIntervalSeconds`): გაუგზავნელი, 5-ზე ნაკლები ცდით, ძველიდან ახლისკენ, 20-20.
-- **retry:** SMTP ჩავარდა → `EmailAttempts + 1`, `EmailSentAt` რჩება `NULL` → შემდეგ ციკლში თავიდან. 5 ცდის შემდეგ — აღარ (თორემ არასწორი მისამართი სამუდამოდ ციკლში დარჩებოდა). შეტყობინება ბაზაში რჩება — `/me`-ში ჩანს.
-- **API-ს არაფერი ეხება:** კურსის დასრულებამ უკვე 204 დააბრუნა. Gmail-ის გათიშვა მომხმარებლისთვის უხილავია.
-- `SaveChanges` თითოეულის შემდეგ — ციკლის შუაში შეცდომამ უკვე გაგზავნილი არ „დაივიწყოს“ (თორემ ხელახლა გაიგზავნებოდა).
-
-```warn
-ორ სერვერზე (scale out) ორივე `EmailDispatcher` ერთსა და იმავე რიგებს აიღებს → ერთი წერილი ორჯერ. გამოსავალი: რიგის „დაჯავშნა“ (`SELECT … FOR UPDATE SKIP LOCKED`), distributed lock, ან ცალკე worker / Hangfire. LMS ერთ სერვერზეა, ამიტომ ახლა ეს საკმარისია.
+```note
+**Trade-off:** დავალების შიგნით, თუ მეხუთე სტუდენტზე SMTP ჩავარდა, `ReminderSentAt` არ ჩაიწერება და შემდეგ ციკლზე პირველი ოთხი სტუდენტი წერილს **მეორედ** მიიღებს. სრული გამოსავალი — ყოველი წერილი ჯერ ბაზაში (outbox ცხრილი), გაგზავნა ცალკე, retry-ით. შეხსენებისთვის ორი წერილი ნაკლებად საშიშია, ვიდრე არცერთი — ამიტომ აქ მარტივ ვარიანტს ვტოვებთ.
 ```
   </aside>
 </section>
-<section class="slide" data-section="2 · შეტყობინება და email">
-  <div class="kicker">⌨️ ერთად ვწერთ · SmtpOptions + MailKit</div>
+<section class="slide" data-section="2 · შეხსენება">
+  <div class="kicker">⌨️ ერთად ვწერთ · email</div>
   <h2>SMTP — <span class="grad">პაროლი კოდის გარეთ</span></h2>
-  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:18px;align-items:start">
+  <div class="grid2" style="grid-template-columns:1.35fr 1fr;gap:18px;align-items:start">
     <div class="col" style="gap:8px">
       <code-block id="so" lang="csharp" cls="xs" title="Program.cs · ნაწილი">
-builder.Services.AddOptions<SmtpOptions>()
-    .Bind(builder.Configuration.GetSection(SmtpOptions.SectionName))
-    .Validate(smtp => smtp.IsValid(), "Smtp: Enabled = true, მაგრამ Host / UserName / Password / FromAddress აკლია")
+builder.Services.AddOptions&lt;SmtpOptions&gt;()
+    .BindConfiguration(SmtpOptions.SectionName)
+    .Validate(o =&gt; o.IsValid(), "Smtp: Enabled = true, მაგრამ Host / UserName / Password / From აკლია")
     .ValidateOnStart();
+builder.Services.AddSingleton&lt;IEmailSender, SmtpEmailSender&gt;();
       </code-block>
-      <code-block id="es" lang="csharp" cls="xs" title="EmailSender.cs · SendAsync (ნაწილი)">
+      <code-block id="es" lang="csharp" cls="xs" title="SmtpEmailSender.cs · SendAsync (ნაწილი)">
 if (!_options.Enabled)
 {
-    _logger.LogInformation("[email off] → {To} · {Subject}", to, subject);
+    _logger.LogInformation("[email გამორთულია] → {To} · {Subject}", to, subject);
     return;
 }
 
-using SmtpClient client = new SmtpClient();
+using var client = new SmtpClient();
 await client.ConnectAsync(_options.Host, _options.Port, SecureSocketOptions.StartTls, cancellationToken);
 await client.AuthenticateAsync(_options.UserName, _options.Password, cancellationToken);
 await client.SendAsync(message, cancellationToken);
@@ -480,124 +490,98 @@ await client.SendAsync(message, cancellationToken);
     </div>
     <div class="col" style="gap:10px">
       <i class="codestep" data-for="so" data-lines="3"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:14px"><b>Validate(…)</b> — პირობითი წესი: Password სავალდებულოა მხოლოდ <code class="i">Enabled</code>-ზე</div>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:14px"><code class="i">Validate(…)</code> — პაროლი სავალდებულოა <b>მხოლოდ</b> ჩართულზე</div>
       <i class="codestep" data-for="es" data-lines="1-5"></i>
-      <div class="callout step" data-with style="--a:var(--muted);font-size:14px">Enabled: false — ლოგი: SMTP-ის გარეშეც ყველაფერი მუშაობს</div>
-      <div class="callout step" style="--a:var(--red);font-size:14px">Gmail: <b>app password</b> (2FA → App passwords) — <b>User Secrets</b>-ში, არასოდეს Git-ში</div>
-      <div class="callout step" style="--a:var(--muted);font-size:14px">port 587 + StartTls · C#-ის კურსის MailKit — უცვლელი</div>
+      <div class="callout step" data-with style="--a:var(--core);font-size:14px"><code class="i">Enabled: false</code> — email მხოლოდ <b>ლოგში</b>: SMTP-ის გარეშეც მუშაობს</div>
+      <i class="codestep" data-for="es" data-lines="7-10"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">MailKit — C#-ის კურსიდან · 587 + StartTls</div>
+      <div class="callout step" style="--a:var(--red);font-size:14px">Gmail — <b>app password</b>, User Secrets-ში</div>
     </div>
   </div>
   <aside class="study">
 ### SmtpOptions + MailKit: პაროლი კოდის გარეთ
 
-```csharp Program.cs · ნაწილი
-builder.Services.AddOptions<SmtpOptions>()
-    .Bind(builder.Configuration.GetSection(SmtpOptions.SectionName))
-    .Validate(smtp => smtp.IsValid(), "Smtp: Enabled = true, მაგრამ Host / UserName / Password / FromAddress აკლია")
-    .ValidateOnStart();
-```
+Package: `MailKit`.
 
-```csharp Common/Notifications/EmailSender.cs · SendAsync (ნაწილი)
-if (!_options.Enabled)
+```csharp Notifications/SmtpOptions.cs
+namespace Lms.Api.Notifications;
+
+public class SmtpOptions
 {
-    _logger.LogInformation("[email off] → {To} · {Subject}", to, subject);
-    return;
+    public const string SectionName = "Smtp";
+
+    public bool Enabled { get; set; }   // false — email მხოლოდ ლოგში
+    public string Host { get; set; } = string.Empty;
+    public int Port { get; set; } = 587;
+    public string UserName { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;   // User Secrets
+    public string From { get; set; } = string.Empty;
+
+    // პაროლი და დანარჩენი სავალდებულოა მხოლოდ მაშინ, როცა email ჩართულია
+    public bool IsValid() =>
+        !Enabled || (Host.Length > 0 && UserName.Length > 0 && Password.Length > 0 && From.Length > 0);
 }
-
-using SmtpClient client = new SmtpClient();
-await client.ConnectAsync(_options.Host, _options.Port, SecureSocketOptions.StartTls, cancellationToken);
-await client.AuthenticateAsync(_options.UserName, _options.Password, cancellationToken);
-await client.SendAsync(message, cancellationToken);
 ```
 
-- **`Validate(predicate, message)`** — როცა DataAnnotations საკმარისი არ არის: Password სავალდებულოა **მხოლოდ** `Enabled = true`-ზე. `ValidateOnStart` — სტარტზე (14).
+```csharp Notifications/SmtpEmailSender.cs
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using Microsoft.Extensions.Options;
+using MimeKit;
+
+namespace Lms.Api.Notifications;
+
+public class SmtpEmailSender : IEmailSender
+{
+    private readonly SmtpOptions _options;
+    private readonly ILogger<SmtpEmailSender> _logger;
+
+    public SmtpEmailSender(IOptions<SmtpOptions> options, ILogger<SmtpEmailSender> logger)
+    {
+        _options = options.Value;
+        _logger = logger;
+    }
+
+    public async Task SendAsync(string to, string subject, string body, CancellationToken cancellationToken)
+    {
+        if (!_options.Enabled)
+        {
+            _logger.LogInformation("[email გამორთულია] → {To} · {Subject}", to, subject);
+            return;
+        }
+
+        var message = new MimeMessage();
+        message.From.Add(MailboxAddress.Parse(_options.From));
+        message.To.Add(MailboxAddress.Parse(to));
+        message.Subject = subject;
+        message.Body = new TextPart("plain") { Text = body };
+
+        using var client = new SmtpClient();
+        await client.ConnectAsync(_options.Host, _options.Port, SecureSocketOptions.StartTls, cancellationToken);
+        await client.AuthenticateAsync(_options.UserName, _options.Password, cancellationToken);
+        await client.SendAsync(message, cancellationToken);
+        await client.DisconnectAsync(true, cancellationToken);
+    }
+}
+```
+
+```json appsettings.json · Smtp
+"Smtp": {
+  "Enabled": false,
+  "Host": "smtp.gmail.com",
+  "Port": 587,
+  "UserName": "",
+  "Password": "",
+  "From": ""
+}
+```
+
+- **`Validate(predicate, message)`** — როცა წესი ერთ ველზე მეტს ეხება: `Password` სავალდებულოა **მხოლოდ** `Enabled = true`-ზე. `ValidateOnStart` — სტარტზე (16).
 - **`Enabled: false`** (default) — email მხოლოდ ლოგში ჩანს. სტუდენტს SMTP-ის გარეშეც ყველაფერი მუშაობს.
-- **Gmail:** ჩვეულებრივი პაროლი არ მუშაობს — Google Account → Security → 2-Step Verification → **App passwords** → 16-სიმბოლოიანი პაროლი. ის **User Secrets**-შია (`Smtp:Password`, `Smtp:UserName`, `Smtp:FromAddress`, `Smtp:Enabled: true`), არასოდეს — `appsettings.json`-ში.
-- MailKit — C#-ის კურსიდან ნაცნობი: `MimeMessage`, `SmtpClient` (`MailKit.Net.Smtp`, არა `System.Net.Mail`), port 587 + `StartTls`.
-- `EmailSender` — Singleton (`IOptions` + `ILogger`, მდგომარეობის გარეშე).
-  </aside>
-</section>
-
-<!-- ================= PART 3 ================= -->
-<section class="slide divider" data-section="3 · R8">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 3</div>
-    <h1 class="in" style="--d:.1s">კურსის <span class="grad">დასრულება</span></h1>
-    <p class="lead mt in" style="--d:.3s">R8: საშუალო ≥ 6 და დასწრება ≥ 75%</p>
-  </div>
-  <div class="big-num">03</div>
-  <aside class="study">
-## ნაწილი 3 · კურსის დასრულება — R8
-
-R8 (07-ის discovery): „კურსი ჩაბარებულია, თუ საშუალო ქულა ≥ 6 და დასწრება ≥ 75%“. ყველა საჭირო მონაცემი ჯგუფის aggregate-შია — ამიტომ წესიც იქ ცხოვრობს.
-  </aside>
-</section>
-<section class="slide" data-section="3 · R8">
-  <div class="kicker">⌨️ ერთად ვწერთ · Group.CalculateResults</div>
-  <h2>R8 — <span class="grad">aggregate-ში</span></h2>
-  <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:18px;align-items:start">
-    <code-block id="r8" lang="csharp" cls="xs" title="Entities/Group.cs · CalculateResults">
-List<Lecture> held = _lectures.Where(l => l.StartsAt <= now).ToList();
-List<Assignment> closed = _assignments.Where(a => a.IsClosed(now)).ToList();
-
-return _enrollments.Select(enrollment =>
-{
-    Guid studentId = enrollment.StudentId;
-    double average = closed.Count == 0
-        ? 0
-        : closed.Average(a => a.FindSubmission(studentId)?.Score?.Value ?? 0);
-    double attendance = held.Count == 0
-        ? 0
-        : held.Count(l => l.Attendances.Any(x => x.StudentId == studentId && x.Status != AttendanceStatus.Absent))
-          / (double)held.Count;
-
-    bool passed = average >= PassingAverage && attendance >= PassingAttendance;
-    return new CourseResult(studentId, Math.Round(average, 2), Math.Round(attendance * 100, 1), passed);
-}).ToList();
-    </code-block>
-    <div class="col" style="gap:10px">
-      <i class="codestep" data-for="r8" data-lines="9"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:14px">ჩაუბარებელი / შეუფასებელი — <b>0</b> · მხოლოდ დახურული დავალებები</div>
-      <i class="codestep" data-for="r8" data-lines="12"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:14px">Late — დასწრებაა · Absent და <b>აღურიცხავი</b> — არა</div>
-      <i class="codestep" data-for="r8" data-lines="15"></i>
-      <div class="callout step" data-with style="--a:var(--core);font-size:14px">ზღვრები — <code class="i">PassingAverage</code>, <code class="i">PassingAttendance</code></div>
-      <div class="callout step" style="--a:var(--muted);font-size:14px"><code class="i">Complete(now)</code>: ლექციები დასრულდა? დედლაინები გავიდა? → <code class="i">CompletedAt</code> · მეორედ → 409</div>
-    </div>
-  </div>
-  <aside class="study">
-### R8: Group.CalculateResults
-
-```csharp Entities/Group.cs · CalculateResults (სრული — LMS / 19)
-List<Lecture> held = _lectures.Where(l => l.StartsAt <= now).ToList();
-List<Assignment> closed = _assignments.Where(a => a.IsClosed(now)).ToList();
-
-return _enrollments.Select(enrollment =>
-{
-    Guid studentId = enrollment.StudentId;
-    double average = closed.Count == 0
-        ? 0
-        : closed.Average(a => a.FindSubmission(studentId)?.Score?.Value ?? 0);
-    double attendance = held.Count == 0
-        ? 0
-        : held.Count(l => l.Attendances.Any(x => x.StudentId == studentId && x.Status != AttendanceStatus.Absent))
-          / (double)held.Count;
-
-    bool passed = average >= PassingAverage && attendance >= PassingAttendance;
-    return new CourseResult(studentId, Math.Round(average, 2), Math.Round(attendance * 100, 1), passed);
-}).ToList();
-```
-
-**გადაწყვეტილებები, რომლებიც წესში ჩავწერეთ** (discovery-ში ისინი ცალკე კითხვაა):
-
-- **საშუალო** — მხოლოდ **დახურული** დავალებებით (დედლაინი გავიდა). ჩაუბარებელი ან შეუფასებელი — **0**. დავალება არ ყოფილა → საშუალო 0.
-- **დასწრება** — ჩატარებული ლექციებიდან (`StartsAt <= now`). Late — დასწრებაა; Absent და **აღურიცხავი** — არა.
-- ზღვრები — კონსტანტები: `PassingAverage = 6`, `PassingAttendance = 0.75`.
-- `Math.Round` — მხოლოდ საჩვენებლად; `passed` დამრგვალებამდე ითვლება.
-
-**`Complete(now)`**: უკვე დასრულებულია → 409 · ლექცია ჯერ არ დასრულებულა → 409 · დედლაინი ჯერ არ გასულა → 409 · სხვა შემთხვევაში `CompletedAt = now`, `Touch` და შედეგები.
-
-**Endpoint-ები:** `GET /api/groups/{id}/results` — მენეჯერი ან ჯგუფის ლექტორი (სახელებით) · `POST /api/groups/{id}/complete` — `ManagerOnly`, შეტყობინებით თითო სტუდენტს.
+- **Gmail:** ჩვეულებრივი პაროლი არ მუშაობს — Google Account → Security → 2-Step Verification → **App passwords** → 16-სიმბოლოიანი პაროლი. ის **User Secrets**-შია (`Smtp:Password`, `Smtp:UserName`, `Smtp:From`, `Smtp:Enabled: true`), არასოდეს — `appsettings.json`-ში.
+- MailKit — C#-ის კურსიდან ნაცნობი: `MimeMessage`, `SmtpClient` (`MailKit.Net.Smtp`, **არა** `System.Net.Mail`), port 587 + `StartTls`.
+- **`IEmailSender`** — ინტერფეისი: ტესტში წერილი არ გაიგზავნება, მხოლოდ ჩაიწერება.
+- Singleton — `IOptions` + `ILogger`, მდგომარეობის გარეშე; job-ს constructor-ში პირდაპირ მიეწოდება.
   </aside>
 </section>
 <section class="slide" data-section="საშინაოსთვის">
@@ -605,27 +589,27 @@ return _enrollments.Select(enrollment =>
   <h2>ხშირი შეცდომები</h2>
   <table class="t" style="font-size:16px">
     <tr><th style="width:38%">რას ხედავ</th><th style="width:30%">მიზეზი</th><th>გამოსწორება</th></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">Cannot consume scoped service … from singleton</td><td>DataContext constructor-ში</td><td><code class="i">IServiceScopeFactory</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">API მოულოდნელად გაჩერდა · BackgroundService failed</td><td>exception ExecuteAsync-იდან</td><td>ციკლი <code class="i">try/catch</code>-ში</td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">ერთი შეხსენება ყოველ 10 წუთში</td><td>Key / შემოწმება აკლია</td><td><code class="i">AddOnceAsync</code> + unique index</td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">535 5.7.8 Username and Password not accepted</td><td>ჩვეულებრივი პაროლი</td><td>Gmail app password</td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">ერთი email ორჯერ</td><td>SaveChanges ციკლის ბოლოს</td><td>SaveChanges თითოეულის შემდეგ</td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">Cannot consume scoped service 'DataContext' from singleton</td><td>DataContext job-ის constructor-ში</td><td><code class="i">IServiceScopeFactory</code></td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">აპლიკაცია თავისით გაჩერდა</td><td>exception ExecuteAsync-იდან</td><td><code class="i">try/catch</code> ციკლში</td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">შეხსენება ყოველ 10 წუთში</td><td>ReminderSentAt არ ინახება</td><td><code class="i">MarkReminderSent</code> + <code class="i">SaveChanges</code></td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">535 Authentication failed</td><td>Gmail — ჩვეულებრივი პაროლი</td><td>app password</td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">job საერთოდ არ ირთვება</td><td>არ დარეგისტრირდა</td><td><code class="i">AddHostedService&lt;…&gt;()</code></td></tr>
   </table>
   <aside class="study">
 ### ხშირი შეცდომები
 
 | რას ხედავ | მიზეზი და გამოსწორება |
 |---|---|
-| `Cannot consume scoped service 'DataContext' from singleton 'IHostedService'` | DataContext constructor-ში → `IServiceScopeFactory.CreateScope()` ყოველ ციკლზე |
-| API მოულოდნელად გაჩერდა, ლოგში `BackgroundService failed` | exception `ExecuteAsync`-იდან გავიდა → ციკლი `try/catch`-ში |
-| ერთი და იგივე შეხსენება ყოველ 10 წუთში | `Key` / შემოწმება აკლია → `AddOnceAsync` + unique index |
-| `535: 5.7.8 Username and Password not accepted` | Gmail-ის ჩვეულებრივი პაროლი → app password (2FA ჩართული) |
-| ერთი email ორჯერ | `SaveChanges` ციკლის ბოლოს — შუაში შეცდომისას გაგზავნილი არ შეინახა → `SaveChanges` თითოეულის შემდეგ |
+| `Cannot consume scoped service 'Lms.Api.Data.DataContext' from singleton 'IHostedService'` | `DataContext` job-ის constructor-ში → `IServiceScopeFactory.CreateScope()` ყოველ ციკლზე |
+| აპლიკაცია თავისით გაჩერდა, ლოგში `BackgroundService failed` | exception `ExecuteAsync`-იდან გავიდა → `try/catch` ციკლის შიგნით |
+| შეხსენება ყოველ 10 წუთში მოდის | `ReminderSentAt` არ ინახება → `MarkReminderSent(now)` + `SaveChangesAsync` |
+| `535: 5.7.8 Username and Password not accepted` | Gmail ჩვეულებრივ პაროლს არ იღებს → app password (2-Step Verification) |
+| job საერთოდ არ ირთვება | → `builder.Services.AddHostedService<DeadlineReminderJob>()` |
 
-```prompt ჩემი ფონური სამუშაოები — შეამოწმე
-ვსწავლობ ASP.NET Core Web API-ს (.NET 10). დავწერე BackgroundService-ები (PeriodicTimer, IServiceScopeFactory), შეტყობინებები ბაზაში (უნიკალური Key) და email-ის ფონური გაგზავნა MailKit-ით, retry-ით.
-აი ჩემი კოდი: [ჩასვი BackgroundService-ები, Notifier, EmailSender, SmtpOptions, Program.cs-ის რეგისტრაცია]
-შეამოწმე: შეიძლება თუ არა, რომ API გაჩერდეს ფონური შეცდომის გამო? შეიძლება თუ არა ერთი შეტყობინების ან email-ის დუბლირება? Scoped სერვისი სწორად მიიღება? SMTP პაროლი სადმე კოდში ხომ არ ჩანს? რა მოხდება ორ სერვერზე? მზა კოდი ნუ დამიწერე, მიმითითე და ამიხსენი რატომ. ქართულად.
+```prompt ჩემი ფონური სამუშაო — შეამოწმე
+ვსწავლობ ASP.NET Core Web API-ს (.NET 10). დავწერე BackgroundService PeriodicTimer-ით, რომელიც ბაზას ამოწმებს და email-ს აგზავნის (MailKit).
+აი ჩემი კოდი: [ჩასვი job, entity-ს ცვლილება, email sender, Program.cs-ის რეგისტრაცია]
+შეამოწმე: exception აპლიკაციას გააჩერებს? DataContext სწორად იქმნება ფონურად? შეიძლება ერთი წერილი ორჯერ გაიგზავნოს — როდის? პაროლი სადმე კოდშია? მზა კოდი ნუ დამიწერე, მიმითითე და ამიხსენი რატომ. ქართულად.
 ```
   </aside>
 </section>
@@ -635,30 +619,28 @@ return _enrollments.Select(enrollment =>
   <h2 class="in" style="--d:.1s">ფონურად — <span class="grad">საიმედოდ</span></h2>
   <div class="grid2" style="grid-template-columns:1fr 1.05fr;gap:36px;align-items:start">
     <div class="col" style="gap:16px">
-      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><b>BackgroundService</b> + PeriodicTimer · ციკლი try/catch-ში</li><li>Scoped ფონურად → <b>IServiceScopeFactory</b></li><li>შეტყობინება ბაზაში — <b>მიზეზის ტრანზაქციაში</b> · Key</li><li>email — <b>EmailDispatcher</b>, retry, app password secrets-ში</li><li>R6 (4 გაცდენა) · R8 (≥ 6, ≥ 75%) — aggregate-ში</li></ul></div>
-      <div class="card accent step" style="--a:var(--pink)"><h3><span class="ico">🏠</span>საშინაოზე</h3><p class="small"><b>შენი სფერო</b> — ორი შეტყობინება, ორი ფონური სამუშაო, email, „შედეგის“ წესი</p></div>
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><b>BackgroundService</b> + <code class="i">AddHostedService</code></li><li><b>PeriodicTimer</b> + TimeProvider · do … while</li><li><b>try/catch</b> ციკლში — თორემ აპლიკაცია ჩერდება</li><li>Singleton → <b>scope</b> ყოველ ციკლზე</li><li><code class="i">ReminderSentAt</code> — ერთხელ</li></ul></div>
     </div>
     <div class="pipe step" data-with>
-      <div class="mw" style="--a:var(--mvc)">handler / ReminderService <small>მიზეზი</small></div>
-      <div class="mw" style="--a:var(--asp)">Notifier → Notifications <small>იმავე SaveChanges-ით</small></div>
-      <div class="mw" style="--a:var(--core)">EmailDispatcher <small>ყოველ 30 წმ</small></div>
-      <div class="mw end" style="--a:var(--asp)">MailKit → SMTP <small>retry ≤ 5</small></div>
-      <p class="tiny">შემდეგ: production — rate limiting, cache, გარე სერვისები</p>
+      <div class="mw" style="--a:var(--core)">PeriodicTimer <small>10 წუთი</small></div>
+      <div class="mw" style="--a:var(--asp)">CreateScope → DataContext <small>ახალი</small></div>
+      <div class="mw" style="--a:var(--mvc)">≤ 24 სთ · არ ჩაუბარებია <small>SQL</small></div>
+      <div class="mw end" style="--a:#0d9488">IEmailSender → MarkReminderSent <small>SaveChanges</small></div>
+      <p class="tiny">შემდეგ: Rate limiting — API-ის დაცვა ზედმეტი მოთხოვნებისგან</p>
     </div>
   </div>
   <aside class="study">
 ## შეჯამება · ფონურად — საიმედოდ
 
-1. **`BackgroundService`** — აპლიკაციასთან ერთად ირთვება; `AddHostedService<T>()`.
-2. **`PeriodicTimer(interval, TimeProvider)`** + `do … while` — სუფთა ციკლი; ციკლის შიგთავსი **`try/catch`**-შია (exception → host ჩერდება).
-3. Scoped სერვისი ფონურად — **`IServiceScopeFactory.CreateScope()`** ყოველ ციკლზე.
-4. **შეტყობინება ჯერ ბაზაში** — მიზეზის ტრანზაქციაში, უნიკალური `Key`-ით.
-5. **email — `EmailDispatcher`**: გაუგზავნელი, retry (≤ 5), `SaveChanges` თითოეულის შემდეგ. SMTP-ის შეფერხება API-ს არ ეხება.
-6. **`SmtpOptions`** — `Validate(...)` პირობით, app password — User Secrets-ში; `Enabled: false` — მხოლოდ ლოგი.
-7. **R6** (მე-4 გაცდენა → ლექტორს) — ფონურად, `GROUP BY … HAVING`; **R8** (საშუალო ≥ 6, დასწრება ≥ 75%) — `Group`-ში; კურსის დასრულება — ერთ ტრანზაქციაში შეტყობინებებთან ერთად.
+1. **`BackgroundService`** — `ExecuteAsync` აპლიკაციის სტარტზე ირთვება; რეგისტრაცია — `AddHostedService<T>()`.
+2. **`PeriodicTimer`** + `TimeProvider`, `do … while` — პირველი ციკლი სტარტზე, `stoppingToken` — სუფთა გაჩერება.
+3. **`try/catch` ციკლში** — exception `ExecuteAsync`-იდან მთელ აპლიკაციას აჩერებს.
+4. job — Singleton: **`IServiceScopeFactory`**, ყოველ ციკლზე ახალი scope და `DataContext`.
+5. **`ReminderSentAt`** — შეხსენება ერთხელ; თითო დავალება — ცალკე `SaveChanges`. წესი (`NeedsReminder`) — entity-ში.
+6. **email:** MailKit, `SmtpOptions` (`Validate` პირობით, `ValidateOnStart`), `Enabled: false` — ლოგში; პაროლი — User Secrets.
 
 ```prompt ფონური სამუშაოები — გასაუბრებისთვის
-ვემზადები .NET Junior გასაუბრებისთვის. დამისვი კითხვები: IHostedService vs BackgroundService, PeriodicTimer vs Task.Delay, Scoped სერვისი background-ში, exception-ები BackgroundService-ში, Outbox pattern და რატომ არ ვაგზავნით email-ს მოთხოვნის შიგნით, idempotency (Key), retry, ფონური სამუშაოები რამდენიმე სერვერზე, Hangfire / Quartz.
+ვემზადები .NET Junior გასაუბრებისთვის. დამისვი კითხვები: IHostedService vs BackgroundService, PeriodicTimer vs Task.Delay, რა ხდება, როცა BackgroundService-ში exception ხდება, Scoped სერვისის გამოყენება Singleton-იდან, idempotency (ერთი მოქმედება ორჯერ არ შესრულდეს), outbox pattern, როდის არის საჭირო Hangfire/Quartz.
 სათითაოდ დასვი, დაელოდე ჩემს პასუხს, შემიფასე და აუხსენი, რა გამომრჩა. 8 კითხვა. ქართულად.
 ```
   </aside>

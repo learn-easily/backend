@@ -1,54 +1,46 @@
-# შენი სფერო: ფონური სამუშაოები
+# შენი სფერო: ფონური სამუშაო
 
-საშინაო · HW-19 · შენი სფერო
+საშინაო · HW-23 · შენი სფერო
 
 ## მოთხოვნები
 
-- `Notification` (`Key` — unique) + `Notifier` · `GET /api/notifications/me` (pagination, მხოლოდ საკუთარი) · `PUT …/{id}/read`
-- **ორი** შეტყობინება შენს სფეროში: ერთი — მოქმედებიდან (handler-ში, იმავე `SaveChanges`-ით), მეორე — დროიდან (ფონურად)
-- `BackgroundService` + `PeriodicTimer(interval, TimeProvider)` · `IServiceScopeFactory` · ციკლი `try/catch`-ში · ინტერვალი — `JobsOptions`
-- `EmailSender` (MailKit) + `SmtpOptions` · app password — **მხოლოდ** User Secrets · `Enabled: false` — მხოლოდ ლოგი
-- `EmailDispatcher` — გაუგზავნელი, retry (`MaxEmailAttempts`), `SaveChanges` თითოეულის შემდეგ
-- R8-ის მსგავსი „შედეგის“ წესი შენს aggregate-ში + endpoint მის სანახავად
+- `BackgroundService` შენს სფეროში (ჯავშნის შეხსენება, გადაუხდელი შეკვეთის გაუქმება, ვადაგასულის მონიშვნა…) · `AddHostedService`
+- `PeriodicTimer` + `TimeProvider`, `do … while` · `try/catch` ციკლში, `OperationCanceledException` — არა
+- `IServiceScopeFactory` — ყოველ ციკლზე ახალი scope
+- „ერთხელ“: ველი (`…SentAt`, `…ProcessedAt`), რომელიც მეორედ დამუშავებას არ უშვებს · წესი entity-ში
+- email: `SmtpOptions` (`Validate` პირობით, `ValidateOnStart`), `IEmailSender`, MailKit · `Enabled: false` — ლოგში · პაროლი — User Secrets
 
 ## ✓ მზადაა, როცა
 
-ინტერვალი 1 წუთზე → შეტყობინება ჩნდება და **მეორედ არ** ჩნდება · `Smtp:Enabled = true` → წერილი მოდის · Host-ს არასწორს თუ დაწერ, API **არ** ვარდება — ლოგშია შეცდომა და `EmailAttempts` იზრდება · `git grep` app password-ს ვერ პოულობს
+გადატვირთვისას ლოგში ჩანს დამუშავება · მეორე ციკლზე იგივე ჩანაწერი აღარ მუშავდება · job-ში ხელოვნური exception (`throw`) → ლოგში შეცდომა, API კი მუშაობს · `appsettings.json`-ში პაროლი არ არის
 
 ## ⭐ ბონუსი
 
-- „ობოლი“ ფაილების გასუფთავება (18): `App_Data`-ში ფაილი, რომელიც ბაზაში არცერთ `Submission`-ს არ ეკუთვნის და 1 საათზე ძველია → წაშალე
+- ციკლის ინტერვალი კონფიგურაციიდან (`Jobs:ReminderIntervalMinutes`)
+- ნამდვილი Gmail: app password User Secrets-ში, `Smtp:Enabled: true` — წერილი შენს ფოსტაზე
 
 ## ამოხსნა
 
-ლექტორის LMS-ში (ნიმუში): ფაილი იშლება მხოლოდ, თუ **ძველია** — ახლახან ატვირთულს ბაზაში ჯერ ვერ ვიპოვით (SaveChanges ჯერ არ მომხდარა).
+ლექტორის LMS-ში (ნიმუში): შეხსენების წესი entity-ში — ტესტი (27) მას ზღვრებზე შეამოწმებს.
 
-```csharp Common/Files/OrphanFileCleaner.cs · RunOnceAsync !
-private async Task RunOnceAsync(CancellationToken cancellationToken)
+```csharp Domain/Assignments/Assignment.cs · ნაწილი !
+public DateTime? ReminderSentAt { get; private set; }   // შეხსენება — ერთხელ
+
+public static readonly TimeSpan ReminderBefore = TimeSpan.FromHours(24);
+
+// შეხსენება: ჯერ არ გაგზავნილა, ვადა ჯერ არ გასულა, დედლაინამდე ≤ 24 საათი
+public bool NeedsReminder(DateTime now) =>
+    ReminderSentAt is null && !IsClosed(now) && Deadline - now <= ReminderBefore;
+
+public void MarkReminderSent(DateTime now)
 {
-    using IServiceScope scope = _scopes.CreateScope();
-    DataContext db = scope.ServiceProvider.GetRequiredService<DataContext>();
-    DateTime threshold = _time.GetUtcNow().UtcDateTime.AddHours(-1);
-
-    HashSet<string> known = (await db.Groups
-        .SelectMany(g => g.Assignments).SelectMany(a => a.Submissions).Select(s => s.StoredFileName)
-        .ToListAsync(cancellationToken)).ToHashSet();
-
-    foreach (string path in Directory.EnumerateFiles(_root))
-    {
-        string name = Path.GetFileName(path);
-        if (!known.Contains(name) && File.GetCreationTimeUtc(path) < threshold)
-        {
-            File.Delete(path);
-            _logger.LogInformation("ობოლი ფაილი წაიშალა: {File}", name);
-        }
-    }
+    ReminderSentAt = now;
 }
 ```
 
 ```check
-? რატომ „1 საათზე ძველი“ და არა უბრალოდ „ბაზაში არ არის“?
-= ატვირთვისას ფაილი ჯერ დისკზე იწერება, მერე — SaveChanges. ამ წამებში ფაილი ბაზაში ჯერ არ არის. ზღვრის გარეშე cleaner მას წაშლიდა და ახლად ჩაბარებული ნამუშევარი დაიკარგებოდა
-? ყველა StoredFileName-ის მეხსიერებაში ჩატვირთვა — პრობლემა ხომ არ არის?
-= LMS-ის მასშტაბზე (ათასობით ფაილი) — არა: სტრიქონების HashSet რამდენიმე MB-ია. მილიონებზე გვერდებად (Skip / Take ან სახელების ნაწილებად) უნდა შემოწმდეს
+? job-ის `Where` `NeedsReminder`-ს რატომ არ იძახებს, თუ პირობა იგივეა?
+= `NeedsReminder` C#-ის მეთოდია — EF მას SQL-ად ვერ თარგმნის · `Where`-ში იგივე პირობა SQL-ად წერია, რომ ბაზამ გაფილტროს და ყველა დავალება მეხსიერებაში არ წამოვიდეს
+? დედლაინის გადაწევისას `ReminderSentAt` რატომ ნულდება?
+= ძველი შეხსენება ძველ ვადაზე იყო · ახალი ვადის წინ სტუდენტს ახალი შეხსენება უნდა მიუვიდეს
 ```
