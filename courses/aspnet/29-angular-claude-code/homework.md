@@ -1,6 +1,6 @@
 # შენი სფერო: frontend AI-სთან — ჩონჩხი და პირველი გვერდები
 
-საშინაო · HW-25 · შენი სფერო
+საშინაო · HW-29 · შენი სფერო
 
 ## მოთხოვნები
 
@@ -22,7 +22,7 @@
 
 ## ამოხსნა
 
-ლექტორის LMS-ში (ნიმუში): CORS — LMS / 25 (`Program.cs`), frontend — LMS / 25 (`lms-web/…` ფაილები).
+ლექტორის LMS-ში (ნიმუში): CORS — LMS / 29 (`Program.cs`), frontend — LMS / 29 (`lms-web/…` ფაილები).
 
 ```typescript core/auth.guard.ts · roleGuard
 export function roleGuard(...roles: Role[]): CanMatchFn {
