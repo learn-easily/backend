@@ -73,7 +73,7 @@ i.codestep{display:none}
     <div class="pipe in" style="--d:.5s">
       <div class="mw" style="--a:var(--muted)">HttpClient (ტესტი)</div>
       <div class="mw" style="--a:var(--core)">rate limit · JWT · policy</div>
-      <div class="mw" style="--a:var(--mvc)">MediatR · validator · handler</div>
+      <div class="mw" style="--a:var(--mvc)">validation filter · handler</div>
       <div class="mw" style="--a:var(--asp)">Repository · EF · 🐘 PostgreSQL 18</div>
       <div class="mw end" style="--a:var(--muted)">ProblemDetails → Assert</div>
     </div>
@@ -95,7 +95,7 @@ i.codestep{display:none}
     <div class="col" style="gap:10px">
       <div class="solve step" style="display:block;font-size:16px"><b>integration ტესტი</b> — მოთხოვნა HTTP-ით, <b>ყველა</b> ფენის გავლით, ნამდვილ ბაზამდე</div>
       <table class="data step" style="font-size:14px">
-        <tr><th></th><th>unit (23)</th><th>integration</th></tr>
+        <tr><th></th><th>unit (27)</th><th>integration</th></tr>
         <tr><td>რას</td><td>წესს</td><td>შეერთებებს</td></tr>
         <tr><td>სიჩქარე</td><td>ms</td><td>წამები</td></tr>
         <tr><td>რამდენი</td><td>ასობით</td><td>ათეულები</td></tr>
@@ -105,7 +105,7 @@ i.codestep{display:none}
   <aside class="study">
 ### პრობლემა: unit ტესტი მწვანეა — API კი არ მუშაობს
 
-მომხმარებლის მოთხოვნა 15 ფენას გადის: rate limiter, JWT, policy, MediatR, validator, handler, Repository, EF, PostgreSQL, ProblemDetails… unit ტესტი მხოლოდ ერთს ამოწმებს — წესს. შეცდომა კი ხშირად **შეერთებაშია**:
+მომხმარებლის მოთხოვნა 15 ფენას გადის: rate limiter, JWT, policy, validation filter, handler, Repository, EF, PostgreSQL, ProblemDetails… unit ტესტი მხოლოდ ერთს ამოწმებს — წესს. შეცდომა კი ხშირად **შეერთებაშია**:
 
 - `Group.Enroll`-ის ტესტი მწვანეა, მაგრამ Repository-ში Include დაგავიწყდა → ბაზიდან ცარიელი `Enrollments` → R3 ჩუმად გაივლის.
 - ახალ endpoint-ს policy აკლია → სტუდენტი კურსს შლის.
@@ -114,7 +114,7 @@ i.codestep{display:none}
 
 **integration ტესტი** — მოთხოვნა HTTP-ით, ყველა ფენის გავლით, ნამდვილ ბაზამდე — ისე, როგორც frontend გამოიძახებს.
 
-| | unit (23) | integration (დღეს) |
+| | unit (27) | integration (დღეს) |
 |---|---|---|
 | რას ამოწმებს | წესს | შეერთებებს: auth, pipeline, ბაზა |
 | სიჩქარე | მილიწამები | წამები |
@@ -158,9 +158,9 @@ public class LmsApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
-        DbContextOptions<DataContext> options = new DbContextOptionsBuilder<DataContext>()
+        var options = new DbContextOptionsBuilder<DataContext>()
             .UseNpgsql(_postgres.GetConnectionString()).Options;
-        await using DataContext db = new DataContext(options);
+        await using var db = new DataContext(options);
         await db.Database.MigrateAsync();
     }
 }
@@ -179,7 +179,7 @@ public class LmsApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
   <aside class="study">
 ### WebApplicationFactory + Testcontainers
 
-```csharp Lms.Tests/Integration/LmsApiFactory.cs · ნაწილი (სრული — LMS / 24)
+```csharp Lms.Tests/Integration/LmsApiFactory.cs · ნაწილი (სრული — LMS / 28)
 public class LmsApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
@@ -191,6 +191,8 @@ public class LmsApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Testing");   // User Secrets და Development-ის პარამეტრები — არა
         builder.UseSetting("ConnectionStrings:Default", _postgres.GetConnectionString());
         builder.UseSetting("Jwt:Key", "integration-tests-only-key-0123456789abcdef");
+        builder.UseSetting("Seed:ManagerPassword", "integration-tests-only");
+        builder.UseSetting("FileStorage:RootPath", Path.Combine(Path.GetTempPath(), "lms-tests", Guid.NewGuid().ToString()));
         // … ConfigureTestServices — შემდეგი სლაიდი
     }
 
@@ -198,9 +200,9 @@ public class LmsApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
-        DbContextOptions<DataContext> options = new DbContextOptionsBuilder<DataContext>()
+        var options = new DbContextOptionsBuilder<DataContext>()
             .UseNpgsql(_postgres.GetConnectionString()).Options;
-        await using DataContext db = new DataContext(options);
+        await using var db = new DataContext(options);
         await db.Database.MigrateAsync();
     }
 
@@ -212,7 +214,8 @@ public class LmsApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 }
 ```
 
-- **`WebApplicationFactory<Program>`** — მთელ `Program.cs`-ს უშვებს **TestServer**-ზე, მეხსიერებაში (პორტის გარეშე). `CreateClient()` — `HttpClient`, რომელიც პირდაპირ pipeline-ში აგზავნის. ყველა middleware, auth, MediatR — ნამდვილია. .NET 10-ში top-level `Program` ტესტისთვის თავისით ხელმისაწვდომია.
+- **`WebApplicationFactory<Program>`** — მთელ `Program.cs`-ს უშვებს **TestServer**-ზე, მეხსიერებაში (პორტის გარეშე). `CreateClient()` — `HttpClient`, რომელიც პირდაპირ pipeline-ში აგზავნის. ყველა middleware, auth, filter — ნამდვილია. .NET 10-ში top-level `Program` ტესტისთვის თავისით ხელმისაწვდომია.
+- **`UseSetting`** — ტესტის კონფიგურაცია: კავშირი კონტეინერის ბაზასთან, JWT-ის გასაღები და manager-ის პაროლი (User Secrets ტესტში არ იკითხება — `ValidateOnStart` სხვაგვარად API-ს არ ჩართავდა, 16), ფაილები — დროებით საქაღალდეში.
 - **Testcontainers** — კოდიდან უშვებს Docker კონტეინერს (`postgres:18`), აძლევს connection string-ს და ბოლოს შლის. ყოველი ტესტ-კლასი — სუფთა ბაზა.
 - **მიგრაციები** `InitializeAsync`-ში — API-ს სტარტამდე (seed-ს ცხრილები სჭირდება). დამატებით მოწმდება, რომ მიგრაციები ცარიელ ბაზაზე სწორად ეშვება.
 - **`IAsyncLifetime`** — xUnit async-ად იძახებს `InitializeAsync` / `DisposeAsync`-ს. `new` — `WebApplicationFactory`-ს საკუთარი `DisposeAsync` (ValueTask) აქვს. xUnit **v3**-ში — `ValueTask`.
@@ -238,13 +241,8 @@ builder.ConfigureTestServices(services =>
     services.AddHttpClient<HolidaysClient>()
         .ConfigurePrimaryHttpMessageHandler(() => new FakeHolidaysHandler());
 
-    ServiceDescriptor[] jobs = services
-        .Where(d => d.ServiceType == typeof(IHostedService) &&
-                    (d.ImplementationType == typeof(ReminderService) ||
-                     d.ImplementationType == typeof(EmailDispatcher)))
-        .ToArray();
-    foreach (ServiceDescriptor job in jobs)
-        services.Remove(job);
+    var job = services.Single(d => d.ImplementationType == typeof(DeadlineReminderJob));
+    services.Remove(job);
 });
     </code-block>
     <div class="col" style="gap:8px">
@@ -277,14 +275,9 @@ builder.ConfigureTestServices(services =>
     services.AddHttpClient<HolidaysClient>()
         .ConfigurePrimaryHttpMessageHandler(() => new FakeHolidaysHandler());
 
-    // ფონური სამუშაოები ტესტს არ უნდა ჩაერიონ
-    ServiceDescriptor[] jobs = services
-        .Where(d => d.ServiceType == typeof(IHostedService) &&
-                    (d.ImplementationType == typeof(ReminderService) ||
-                     d.ImplementationType == typeof(EmailDispatcher)))
-        .ToArray();
-    foreach (ServiceDescriptor job in jobs)
-        services.Remove(job);
+    // ფონური სამუშაო ტესტს არ უნდა ჩაერიოს
+    var job = services.Single(d => d.ImplementationType == typeof(DeadlineReminderJob));
+    services.Remove(job);
 });
 ```
 
@@ -292,14 +285,14 @@ builder.ConfigureTestServices(services =>
 
 | ვცვლით | რატომ |
 |---|---|
-| დრო → `FakeTimeProvider` | ჩვენ ვმართავთ: „ჯგუფი 10 დღის წინ დაიწყო“ · `Time.Advance(…)` |
+| დრო → `FakeTimeProvider` | ჩვენ ვმართავთ: „დედლაინს + 1 წამი“ · `Time.Advance(…)` |
 | Redis → მხოლოდ L1 | ტესტს არ ეხება; ერთი Docker კონტეინერი ნაკლები |
 | Nager.Date → fake handler | ქსელი ნელია და არასტაბილური; ტესტი გარე სერვისზე არ უნდა იყოს დამოკიდებული |
-| ფონური სამუშაოები → გამორთული | ტესტის შუაში ბაზაში შეტყობინებებს არ შექმნიან |
+| ფონური სამუშაო → გამორთული | ტესტის შუაში შეხსენებებს არ გაგზავნის და ბაზას არ შეცვლის |
 
 **არ ვცვლით** ბაზას, auth-ს, middleware-ებს, handler-ებს, validator-ებს — სწორედ მათ ვამოწმებთ.
 
-- typed client-ს (22) მხოლოდ **ბოლო რგოლი** ეცვლება (`ConfigurePrimaryHttpMessageHandler`) — resilience, `Result`, ქეში ნამდვილია.
+- typed client-ს (26) მხოლოდ **ბოლო რგოლი** ეცვლება (`ConfigurePrimaryHttpMessageHandler`) — resilience და ქეში ნამდვილია.
 - `FakeTimeProvider`-ის ათვლა — ნამდვილი „ახლა“: JWT-ის ვადას IdentityModel სისტემის საათით ამოწმებს, ამიტომ დროს წარსულში ვერ „გადავწევთ“.
 - hosted service-ს ცალ-ცალკე ვშლით — `RemoveAll<IHostedService>()` თვითონ ვებ-სერვერსაც წაშლიდა.
   </aside>
@@ -326,18 +319,18 @@ builder.ConfigureTestServices(services =>
   <div class="grid2" style="grid-template-columns:1.45fr 1fr;gap:18px;align-items:start">
     <code-block id="sc" lang="csharp" cls="xs" title="Lms.Tests/Integration/EnrollmentScenarioTests.cs · ნაწილი">
 [Fact]
-public async Task Enroll_LastPlaceTaken_Returns409_GroupFull()
+public async Task Enroll_LastSeatTaken_Returns409_GroupFull()
 {
-    var (manager, group, first, second) = await _api.ArrangeAsync(db =>
+    var (manager, group, first, second) = await _api.ArrangeAsync(db =&gt;
     {
-        var lecturer = TestWorld.AddLecturer(db);
-        return (TestWorld.AddManager(db), TestWorld.AddGroup(db, lecturer.Lecturer.Id, _api.Today, capacity: 1),
-            TestWorld.AddStudent(db).Student, TestWorld.AddStudent(db).Student);
+        var lecturer = TestWorld.AddUser(db, Role.Lecturer);
+        return (TestWorld.AddUser(db, Role.Manager), TestWorld.AddGroup(db, lecturer.Id, _api.Today, capacity: 1),
+            TestWorld.AddUser(db, Role.Student), TestWorld.AddUser(db, Role.Student));
     });
-    HttpClient client = _api.ClientFor(manager);
+    var client = _api.ClientFor(manager);
     await client.PostAsJsonAsync($"/api/groups/{group.Id}/enrollments", new { studentId = first.Id });
 
-    HttpResponseMessage response = await client
+    var response = await client
         .PostAsJsonAsync($"/api/groups/{group.Id}/enrollments", new { studentId = second.Id });
 
     Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -357,33 +350,170 @@ public async Task Enroll_LastPlaceTaken_Returns409_GroupFull()
   <aside class="study">
 ### ჩარიცხვა: ბოლო ადგილი — ბოლოდან ბოლომდე
 
-```csharp Lms.Tests/Integration/EnrollmentScenarioTests.cs · ნაწილი (სრული — LMS / 24)
-[Fact]
-public async Task Enroll_LastPlaceTaken_Returns409_GroupFull()
+```csharp Lms.Tests/Integration/EnrollmentScenarioTests.cs
+using System.Net;
+using System.Net.Http.Json;
+using Lms.Api.Domain.Users;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lms.Tests.Integration;
+
+// HTTP → auth → ვალიდაცია → handler → Repository → ბაზა → ProblemDetails — ყველაფერი ერთად
+public class EnrollmentScenarioTests : IClassFixture<LmsApiFactory>
 {
-    var (manager, group, first, second) = await _api.ArrangeAsync(db =>
+    private readonly LmsApiFactory _api;
+
+    public EnrollmentScenarioTests(LmsApiFactory api)
     {
-        var lecturer = TestWorld.AddLecturer(db);
-        return (TestWorld.AddManager(db), TestWorld.AddGroup(db, lecturer.Lecturer.Id, _api.Today, capacity: 1),
-            TestWorld.AddStudent(db).Student, TestWorld.AddStudent(db).Student);
-    });
-    HttpClient client = _api.ClientFor(manager);
-    await client.PostAsJsonAsync($"/api/groups/{group.Id}/enrollments", new { studentId = first.Id });
+        _api = api;
+    }
 
-    HttpResponseMessage response = await client
-        .PostAsJsonAsync($"/api/groups/{group.Id}/enrollments", new { studentId = second.Id });
+    [Fact]
+    public async Task Enroll_FreeSeat_Returns204_AndSavesEnrollment()
+    {
+        var (manager, group, student) = await _api.ArrangeAsync(db =>
+        {
+            var lecturer = TestWorld.AddUser(db, Role.Lecturer);
+            return (TestWorld.AddUser(db, Role.Manager), TestWorld.AddGroup(db, lecturer.Id, _api.Today),
+                TestWorld.AddUser(db, Role.Student));
+        });
 
-    Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-    Assert.Equal("Group.Full", await response.ProblemCodeAsync());
+        var response = await _api.ClientFor(manager)
+            .PostAsJsonAsync($"/api/groups/{group.Id}/enrollments", new { studentId = student.Id });
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        int enrolled = await _api.QueryAsync(db => db.Groups.Where(g => g.Id == group.Id)
+            .Select(g => g.EnrolledCount).SingleAsync());
+        Assert.Equal(1, enrolled);
+    }
+
+    [Fact]
+    public async Task Enroll_LastSeatTaken_Returns409_GroupFull()
+    {
+        var (manager, group, first, second) = await _api.ArrangeAsync(db =>
+        {
+            var lecturer = TestWorld.AddUser(db, Role.Lecturer);
+            return (TestWorld.AddUser(db, Role.Manager), TestWorld.AddGroup(db, lecturer.Id, _api.Today, capacity: 1),
+                TestWorld.AddUser(db, Role.Student), TestWorld.AddUser(db, Role.Student));
+        });
+        var client = _api.ClientFor(manager);
+        await client.PostAsJsonAsync($"/api/groups/{group.Id}/enrollments", new { studentId = first.Id });
+
+        var response = await client
+            .PostAsJsonAsync($"/api/groups/{group.Id}/enrollments", new { studentId = second.Id });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("Group.Full", await response.ProblemCodeAsync());
+    }
+
+    [Fact]
+    public async Task Enroll_GroupStartsToday_Returns409_AlreadyStarted()
+    {
+        var (manager, group, student) = await _api.ArrangeAsync(db =>
+        {
+            var lecturer = TestWorld.AddUser(db, Role.Lecturer);
+            return (TestWorld.AddUser(db, Role.Manager),
+                TestWorld.AddGroup(db, lecturer.Id, _api.Today, startsInDays: 0),
+                TestWorld.AddUser(db, Role.Student));
+        });
+
+        var response = await _api.ClientFor(manager)
+            .PostAsJsonAsync($"/api/groups/{group.Id}/enrollments", new { studentId = student.Id });
+
+        Assert.Equal("Group.AlreadyStarted", await response.ProblemCodeAsync());
+    }
+
+    [Fact]
+    public async Task CreateAssignment_OtherLecturersGroup_Returns403()
+    {
+        var (group, stranger) = await _api.ArrangeAsync(db =>
+        {
+            var owner = TestWorld.AddUser(db, Role.Lecturer);
+            return (TestWorld.AddGroup(db, owner.Id, _api.Today), TestWorld.AddUser(db, Role.Lecturer));
+        });
+
+        var response = await _api.ClientFor(stranger).PostAsJsonAsync(
+            $"/api/groups/{group.Id}/assignments",
+            new { title = "HW-1", deadline = _api.Now.AddDays(3) });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("Group.NotYourGroup", await response.ProblemCodeAsync());
+    }
+
+    [Fact]
+    public async Task CreateCourse_InvalidFields_Returns400_WithAllErrors()
+    {
+        var manager = await _api.ArrangeAsync(db => TestWorld.AddUser(db, Role.Manager));
+
+        var response = await _api.ClientFor(manager)
+            .PostAsJsonAsync("/api/courses", new { title = "", durationWeeks = 60 });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        Assert.Contains("Title", problem!.Errors.Keys);
+        Assert.Contains("DurationWeeks", problem.Errors.Keys);   // ორივე — ერთ პასუხში (19)
+    }
+
+    [Fact]
+    public async Task CreateCourse_WithoutToken_Returns401_AsStudent_Returns403()
+    {
+        var student = await _api.ArrangeAsync(db => TestWorld.AddUser(db, Role.Student));
+        var body = new { title = "ASP.NET", durationWeeks = 12 };
+
+        var anonymous = await _api.CreateClient().PostAsJsonAsync("/api/courses", body);
+        var asStudent = await _api.ClientFor(student).PostAsJsonAsync("/api/courses", body);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, asStudent.StatusCode);
+    }
+}
+```
+
+```csharp Lms.Tests/Integration/TestWorld.cs
+using Lms.Api.Data;
+using Lms.Api.Domain.Common;
+using Lms.Api.Domain.Courses;
+using Lms.Api.Domain.Groups;
+using Lms.Api.Domain.Users;
+
+namespace Lms.Tests.Integration;
+
+// ტესტის „სამყარო“ ბაზაში: უნიკალური სახელები — ტესტები ერთ ბაზას იზიარებენ და ერთმანეთს ხელს არ უშლიან
+public static class TestWorld
+{
+    public static Email UniqueEmail(string prefix)
+    {
+        return Email.Create($"{prefix}.{Guid.NewGuid():N}@test.ge").Value;
+    }
+
+    public static User AddUser(DataContext db, Role role, string passwordHash = "not-used")
+    {
+        var user = User.Create("ნინო", "ბერიძე", UniqueEmail(role.ToString().ToLowerInvariant()), role,
+            passwordHash).Value;
+        db.Users.Add(user);
+        return user;
+    }
+
+    // ჯგუფი, რომელიც startsInDays დღეში იწყება (0 — დღეს: ჩარიცხვა დახურულია)
+    public static Group AddGroup(DataContext db, Guid lecturerId, DateOnly today, int capacity = 20,
+        int startsInDays = 7)
+    {
+        var course = Course.Create($"კურსი {Guid.NewGuid():N}", null, 12).Value;
+        var group = Group.Create(course.Id, lecturerId, "G-1", today.AddDays(startsInDays), capacity, today).Value;
+        db.Courses.Add(course);
+        db.Groups.Add(group);
+        return group;
+    }
 }
 ```
 
 ```csharp LmsApiFactory.cs · ClientFor
 // ნამდვილი JWT — იგივე TokenService, რაც login-ს აქვს
-public HttpClient ClientFor(Account account)
+public HttpClient ClientFor(User user)
 {
-    HttpClient client = CreateClient();
-    string token = Services.GetRequiredService<TokenService>().Create(account).Token;
+    var client = CreateClient();
+    string token = Services.GetRequiredService<TokenService>().Create(user).Token;
     client.DefaultRequestHeaders.Authorization = new("Bearer", token);
     return client;
 }
@@ -391,43 +521,100 @@ public HttpClient ClientFor(Account account)
 
 - **Arrange — ბაზაში პირდაპირ** (`ArrangeAsync` + `TestWorld`): სწრაფია და ტესტიდან ჩანს, რა არის მზად. API-ით Arrange-ისას ტესტი სხვა endpoint-ებზეც იქნებოდა დამოკიდებული.
 - **იზოლაცია:** ტესტები ერთ ბაზას იზიარებენ — ყოველი საკუთარ მონაცემს ქმნის, უნიკალური Email-ებით და კურსის სახელებით. არცერთი არ ეყრდნობა „ბაზაში 3 კურსია“.
-- **ნამდვილი JWT** — `TokenService` DI-იდან, login-ის გარეშე: სწრაფია და login-ის ლიმიტს (20) არ ხარჯავს.
-- **ერთი ტესტი ამოწმებს:** JWT-ის ვალიდაციას, `ManagerOnly`-ს, rate limiter-ს, validator-ს, MediatR-ს, Repository-ს Include-ებს, R3-ს, `xmin`-ს, ProblemDetails-ის ფორმას. unit ტესტი ამას ვერ შეძლებდა.
-- **Assert** — სტატუსი და `code` (frontend-ის კონტრაქტი, 13). სხვა ტესტში — ბაზაც (`EnrolledCount == 1`).
+- **ნამდვილი JWT** — `TokenService` DI-იდან, login-ის გარეშე: სწრაფია და login-ის ლიმიტს (24) არ ხარჯავს.
+- **ერთი ტესტი ამოწმებს:** JWT-ის ვალიდაციას, `ManagerOnly`-ს, rate limiter-ს, validation filter-ს, Repository-ს, R3-ს, `xmin`-ს, ProblemDetails-ის ფორმას. unit ტესტი ამას ვერ შეძლებდა.
+- **Assert** — სტატუსი და `code` (frontend-ის კონტრაქტი, 15). სხვა ტესტში — ბაზაც (`EnrolledCount == 1`).
   </aside>
 </section>
 <section class="slide" data-section="2 · სცენარები">
   <div class="kicker">⌨️ სცენარების ნაკრები</div>
   <h2>ყველა „შეერთება“ — <span class="grad">ერთი სიით</span></h2>
   <table class="data" style="font-size:14px">
-    <tr><th style="width:36%">სცენარი</th><th style="width:12%">მოლოდინი</th><th>რას ამოწმებს ერთად</th></tr>
-    <tr class="step"><td>ჩარიცხვა თავისუფალ ადგილზე</td><td>200 + ბაზა</td><td>მთელი გზა · SaveChanges · xmin</td></tr>
-    <tr class="step"><td>ბოლო ადგილი დაკავებულია</td><td>409 Group.Full</td><td>Repository-ის Include · R3 · ProblemDetails</td></tr>
-    <tr class="step"><td>ჯგუფი 10 დღის წინ დაიწყო</td><td>409 EnrollmentClosed</td><td><b>FakeTimeProvider</b> handler-ში</td></tr>
-    <tr class="step"><td>სხვის ჯგუფზე დასწრება</td><td>403 NotYourGroup</td><td>R5 · resource-based (15)</td></tr>
-    <tr class="step"><td>კურსი: ცარიელი სახელი, 60 კვირა</td><td>400 errors</td><td>ValidationBehavior · ValidationProblem (16)</td></tr>
+    <tr><th style="width:36%">სცენარი</th><th style="width:14%">მოლოდინი</th><th>რას ამოწმებს ერთად</th></tr>
+    <tr class="step"><td>ჩარიცხვა თავისუფალ ადგილზე</td><td>204 + ბაზა</td><td>მთელი გზა · SaveChanges · xmin</td></tr>
+    <tr class="step"><td>ბოლო ადგილი დაკავებულია</td><td>409 Group.Full</td><td>Repository · R3 · ProblemDetails</td></tr>
+    <tr class="step"><td>ჯგუფი დღეს იწყება</td><td>409 AlreadyStarted</td><td><b>FakeTimeProvider</b> handler-ში</td></tr>
+    <tr class="step"><td>დავალება სხვის ჯგუფში</td><td>403 NotYourGroup</td><td>R4 · resource-based (18, 20)</td></tr>
+    <tr class="step"><td>კურსი: ცარიელი სახელი, 60 კვირა</td><td>400 errors</td><td>ValidationFilter · ValidationProblem (19)</td></tr>
     <tr class="step"><td>token-ის გარეშე · სტუდენტით</td><td>401 · 403</td><td>fallback policy · ManagerOnly</td></tr>
-    <tr class="step"><td>login 6-ჯერ არასწორად</td><td>5×401, 429</td><td>rate limiter · Retry-After (20) — <b>ცალკე კლასი</b></td></tr>
+    <tr class="step"><td>ატვირთვა დედლაინამდე / +1 წამი</td><td>200 · 409</td><td>multipart · <b>Time.Advance</b> — <b>ცალკე კლასი</b></td></tr>
+    <tr class="step"><td>login 6-ჯერ არასწორად</td><td>5×401, 429</td><td>rate limiter · Retry-After (24) — <b>ცალკე კლასი</b></td></tr>
   </table>
   <aside class="study">
 ### სცენარების ნაკრები
 
 | სცენარი | მოლოდინი | რას ამოწმებს ერთად |
 |---|---|---|
-| ჩარიცხვა თავისუფალ ადგილზე | 200 + `EnrolledCount = 1` ბაზაში | მთელი გზა, SaveChanges, `xmin` |
-| ბოლო ადგილი დაკავებულია | 409 `Group.Full` | Repository-ის Include, R3, ProblemDetails |
-| ჯგუფი 10 დღის წინ დაიწყო | 409 `Group.EnrollmentClosed` | `FakeTimeProvider` handler-ში (18) |
-| სხვის ჯგუფზე დასწრება | 403 `Group.NotYourGroup` | R5, resource-based (15) |
-| კურსი: ცარიელი სახელი, 60 კვირა | 400, `errors`-ში `Title` და `DurationWeeks` | ValidationBehavior, ValidationProblem (16) |
-| token-ის გარეშე · სტუდენტით | 401 · 403 | fallback policy, `ManagerOnly` (15) |
-| login 6-ჯერ არასწორი პაროლით | 5 × 401, მე-6 — 429 + `Retry-After` | rate limiter (20) |
+| ჩარიცხვა თავისუფალ ადგილზე | 204 + `EnrolledCount = 1` ბაზაში | მთელი გზა, SaveChanges, `xmin` |
+| ბოლო ადგილი დაკავებულია | 409 `Group.Full` | Repository, R3, ProblemDetails |
+| ჯგუფი დღეს იწყება | 409 `Group.AlreadyStarted` | `FakeTimeProvider` handler-ში (22) |
+| დავალება სხვის ჯგუფში | 403 `Group.NotYourGroup` | R4, resource-based (18, 20) |
+| კურსი: ცარიელი სახელი, 60 კვირა | 400, `errors`-ში `Title` და `DurationWeeks` | ValidationFilter, ValidationProblem (19) |
+| token-ის გარეშე · სტუდენტით | 401 · 403 | fallback policy, `ManagerOnly` (18) |
+| ატვირთვა დედლაინამდე · დედლაინს + 1 წამი | 200 · 409 `Assignment.DeadlinePassed` | multipart, ფაილი, `Time.Advance` (21, 22) |
+| login 6-ჯერ არასწორი პაროლით | 5 × 401, მე-6 — 429 + `Retry-After` | rate limiter (24) |
+
+```csharp Lms.Tests/Integration/DeadlineScenarioTests.cs
+using System.Net;
+using System.Net.Http.Headers;
+using Lms.Api.Domain.Assignments;
+using Lms.Api.Domain.Common;
+using Lms.Api.Domain.Users;
+
+namespace Lms.Tests.Integration;
+
+// ცალკე კლასი = ცალკე factory: აქ დროს წინ ვწევთ — სხვა ტესტებს არ შეეხება
+public class DeadlineScenarioTests : IClassFixture<LmsApiFactory>
+{
+    private readonly LmsApiFactory _api;
+
+    public DeadlineScenarioTests(LmsApiFactory api)
+    {
+        _api = api;
+    }
+
+    [Fact]
+    public async Task Submit_BeforeDeadline_200_AfterDeadline_409()
+    {
+        var (assignment, student) = await _api.ArrangeAsync(db =>
+        {
+            var lecturer = TestWorld.AddUser(db, Role.Lecturer);
+            var student = TestWorld.AddUser(db, Role.Student);
+            var group = TestWorld.AddGroup(db, lecturer.Id, _api.Today);
+            group.Enroll(student.Id, _api.Today);
+            var assignment = Assignment.Create(group.Id, "HW-1", null, _api.Now.AddHours(2), _api.Now,
+                HolidaySet.None).Value;
+            db.Assignments.Add(assignment);
+            return (assignment, student);
+        });
+        var client = _api.ClientFor(student);
+
+        var before = await client.PostAsync($"/api/assignments/{assignment.Id}/submissions", PdfForm());
+        _api.Time.Advance(TimeSpan.FromHours(2) + TimeSpan.FromSeconds(1));   // დედლაინს + 1 წამი
+        var after = await client.PostAsync($"/api/assignments/{assignment.Id}/submissions", PdfForm());
+
+        Assert.Equal(HttpStatusCode.OK, before.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, after.StatusCode);
+        Assert.Equal("Assignment.DeadlinePassed", await after.ProblemCodeAsync());
+    }
+
+    // multipart/form-data — ისე, როგორც ბრაუზერი აგზავნის
+    private static MultipartFormDataContent PdfForm()
+    {
+        var file = new ByteArrayContent("%PDF-1.7 test"u8.ToArray());
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        return new MultipartFormDataContent { { file, "file", "homework.pdf" } };
+    }
+}
+```
 
 ```csharp Lms.Tests/Integration/LoginRateLimitTests.cs · ნაწილი
 // ცალკე კლასი = ცალკე factory: login-ის ლიმიტი (IP-ით) სხვა ტესტებს არ დახარჯავს
 public class LoginRateLimitTests : IClassFixture<LmsApiFactory>
 ```
 
-- **`IClassFixture<LmsApiFactory>`** — ერთი factory (ერთი API + ერთი კონტეინერი) ტესტ-კლასზე. rate limit-ის ტესტი ცალკე კლასშია: login-ის ლიმიტი IP-ით საერთოა, და ის სხვა კლასის login-ებს არ უნდა შეეხოს.
+- **`IClassFixture<LmsApiFactory>`** — ერთი factory (ერთი API + ერთი კონტეინერი) ტესტ-კლასზე. rate limit-ის და დედლაინის ტესტები ცალკე კლასებშია: login-ის ლიმიტი IP-ით საერთოა, `Time.Advance` კი factory-ის მთელ დროს წევს — სხვა ტესტებს არ უნდა შეეხოს.
+- ატვირთვა — `MultipartFormDataContent`, ველის სახელი `file` (21): ისე, როგორც ბრაუზერი აგზავნის. ფაილები — დროებით საქაღალდეში (`FileStorage:RootPath`).
 - `ProblemCodeAsync()` — პატარა extension: `ProblemDetails` → `Extensions["code"]`.
 - **ტესტების პირამიდა:** წესები და ზღვრები — unit-ით (ასობით, ms); შეერთებები და მთავარი სცენარები — integration-ით (ათეულები, წამები).
   </aside>
@@ -438,7 +625,7 @@ public class LoginRateLimitTests : IClassFixture<LmsApiFactory>
   <table class="t" style="font-size:16px">
     <tr><th style="width:38%">რას ხედავ</th><th style="width:30%">მიზეზი</th><th>გამოსწორება</th></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">Docker is either not running or misconfigured</td><td>Docker Desktop გამორთულია</td><td>ჩართე · <code class="i">docker ps</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">relation "Accounts" does not exist</td><td>მიგრაცია API-ის სტარტის შემდეგ</td><td>MigrateAsync — InitializeAsync-ში</td></tr>
+    <tr class="step fade"><td class="mono" style="font-size:14px">relation "Users" does not exist</td><td>მიგრაცია API-ის სტარტის შემდეგ</td><td>MigrateAsync — InitializeAsync-ში</td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">ყველაფერზე 401</td><td>Jwt:Key ტესტში არ არის · ვადა</td><td><code class="i">UseSetting("Jwt:Key", …)</code></td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">23505 duplicate key</td><td>ტესტები ერთნაირ Email-ს ქმნიან</td><td>უნიკალური სახელები</td></tr>
     <tr class="step fade"><td class="mono" style="font-size:14px">ტესტები ცალ-ცალკე მწვანეა, ერთად — 429</td><td>login-ის ლიმიტი საერთოა</td><td>ClientFor (TokenService) · ცალკე კლასი</td></tr>
@@ -449,7 +636,7 @@ public class LoginRateLimitTests : IClassFixture<LmsApiFactory>
 | რას ხედავ | მიზეზი და გამოსწორება |
 |---|---|
 | `Docker is either not running or misconfigured` | Docker Desktop გამორთულია → ჩართე, `docker ps` |
-| `relation "Accounts" does not exist` | მიგრაცია API-ის სტარტის შემდეგ (seed ჩავარდა) → `MigrateAsync` — `InitializeAsync`-ში, `Services`-მდე |
+| `relation "Users" does not exist` | მიგრაცია API-ის სტარტის შემდეგ (seed ჩავარდა) → `MigrateAsync` — `InitializeAsync`-ში, `Services`-მდე |
 | ყველა მოთხოვნაზე 401 | `Jwt:Key` ტესტში არ არის (User Secrets `Testing`-ში არ იკითხება) → `UseSetting("Jwt:Key", …)` |
 | `23505: duplicate key value violates unique constraint` | ტესტები ერთნაირ Email-ს / კურსის სახელს ქმნიან → უნიკალური სახელები (Guid) |
 | ცალ-ცალკე მწვანეა, ერთად — 429 | login-ის ლიმიტი საერთოა → `ClientFor` (TokenService), rate limit-ის ტესტი ცალკე კლასში |
@@ -464,7 +651,7 @@ public class LoginRateLimitTests : IClassFixture<LmsApiFactory>
 <lecture-check/>
 <section class="slide" data-section="შეჯამება">
   <div class="kicker in" style="color:var(--core)">🎓 Backend დასრულებულია</div>
-  <h2 class="in" style="--d:.1s">24 ლექცია — <span class="grad">ერთი სისტემა</span></h2>
+  <h2 class="in" style="--d:.1s">28 ლექცია — <span class="grad">ერთი სისტემა</span></h2>
   <div class="grid2" style="grid-template-columns:1fr 1.05fr;gap:30px;align-items:start">
     <div class="col" style="gap:14px">
       <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დღეს</h3><ul class="clean small"><li><b>WebApplicationFactory</b> — API მეხსიერებაში</li><li><b>Testcontainers</b> — ნამდვილი PostgreSQL · InMemory — არა</li><li>ვცვლით: დრო, გარე API, Redis, jobs · <b>არა</b> — ბაზა, auth</li><li>Arrange — ბაზა · Act — HTTP · Assert — სტატუსი + code</li></ul></div>
@@ -472,10 +659,10 @@ public class LoginRateLimitTests : IClassFixture<LmsApiFactory>
     </div>
     <div class="col step" data-with style="gap:6px">
       <div class="callout" style="--a:var(--asp);font-size:13px"><b>01–06</b> REST · DTO · DI · async · DDD</div>
-      <div class="callout" style="--a:var(--mvc);font-size:13px"><b>07–11</b> discovery · VSA · Value Object · aggregate · concurrency</div>
-      <div class="callout" style="--a:var(--core);font-size:13px"><b>12–16</b> middleware · ProblemDetails · JWT · policy · MediatR</div>
-      <div class="callout" style="--a:#0d9488;font-size:13px"><b>17–19</b> Repository · Claude Code · ფაილები · დრო · background</div>
-      <div class="callout" style="--a:var(--red);font-size:13px"><b>20–24</b> rate limit · Redis · resilience · ტესტები</div>
+      <div class="callout" style="--a:var(--mvc);font-size:13px"><b>07–13</b> discovery · VSA · rich entity · Value Object · aggregate · concurrency</div>
+      <div class="callout" style="--a:var(--core);font-size:13px"><b>14–19</b> middleware · ProblemDetails · config · JWT · policy · validation</div>
+      <div class="callout" style="--a:#0d9488;font-size:13px"><b>20–23</b> Repository · Claude Code · ფაილები · დრო · background</div>
+      <div class="callout" style="--a:var(--red);font-size:13px"><b>24–28</b> rate limit · Redis · resilience · ტესტები</div>
       <p class="tiny">შემდეგ: Angular + Claude Code — LMS-ის frontend</p>
     </div>
   </div>
@@ -490,15 +677,15 @@ public class LoginRateLimitTests : IClassFixture<LmsApiFactory>
 4. **Arrange** — ბაზაში, უნიკალური მონაცემით · **Act** — HTTP, ნამდვილი JWT-ით · **Assert** — სტატუსი, `code`, ბაზა.
 5. **unit** — წესები და ზღვრები; **integration** — შეერთებები და მთავარი სცენარები.
 
-**24 ლექცია — ერთი სისტემა:**
+**28 ლექცია — ერთი სისტემა:**
 
 | ლექციები | რა ვისწავლეთ |
 |---|---|
 | 01–06 | REST, controllers, DTO, DI, async, DDD-ის ენა |
-| 07–11 | discovery, LMS setup, VSA, rich entity, Value Object, aggregate, concurrency |
-| 12–16 | middleware, logging, ProblemDetails, configuration, JWT, policy-ები, resource-based, FluentValidation, MediatR |
-| 17–19 | Repository, Claude Code, ფაილები, TimeProvider, background jobs, email |
-| 20–24 | rate limiting, Redis, HttpClient + resilience, unit და integration ტესტები |
+| 07–13 | discovery, LMS setup, VSA, rich entity + Result, Value Object, aggregate, concurrency |
+| 14–19 | middleware, logging, ProblemDetails, configuration, პაროლები, JWT, policy-ები, resource-based, FluentValidation |
+| 20–23 | Repository, Claude Code, დავალებები, ფაილები, TimeProvider, შეფასება, background jobs, email |
+| 24–28 | rate limiting, Redis, HttpClient + resilience, unit და integration ტესტები |
 
 **შემდეგ:** Angular + Claude Code — LMS-ის frontend ამ API-ზე.
 
