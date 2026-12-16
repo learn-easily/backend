@@ -51,11 +51,7 @@ i.codestep{display:none}
 .scalar .box{margin-top:10px;background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 14px;font:500 14px/1.6 var(--mono)}
 .scalar .btn{display:inline-block;margin-top:10px;background:#5b21b6;color:#fff;border-radius:8px;padding:6px 14px;font:700 14px var(--font)}
 </style>
-<!-- =========================================================
-     ლექცია 9 — არქიტექტურა: Layers vs Vertical Slices
-     ფერები: Layers = ლურჯი · VSA/slice = teal · პრობლემა = წითელი · Endpoint = იისფერი · Handler = teal · Request = ნარინჯისფერი
-     ========================================================= -->
-
+<!-- ASP.NET · 09 — Layers vs VSA: ✋ სამი ტკივილი → Layers და ფასი → ✋ SRP: რამდენი მიზეზი? → DIP → 🏆 სად დევს ფაილი? → slice-ის 3 ნაწილი → ☕ → Handler → Endpoint → რეგისტრაცია → 🛠 GetCourseById → Scalar → 🏆 ადრე და ახლა -->
 <section class="slide" data-section="შესავალი">
   <div class="vcenter" style="max-width:760px">
     <div class="kicker in" style="color:var(--core)">ASP.NET Core Web API · ლექცია 9</div>
@@ -76,7 +72,7 @@ i.codestep{display:none}
 <lecture-homework-review/>
 <lecture-intro/>
 <section class="slide" data-section="დღის თემა">
-  <div class="kicker">სადაც შევჩერდით</div>
+  <div class="kicker">✋ ერთად · ჯერ თქვენ: რა გვაწუხებდა 08-ზე?</div>
   <h2>სამი <span class="c-red">ტკივილი</span> 08 ლექციიდან</h2>
   <div class="grid3" style="grid-template-columns:1fr 1fr 1fr;gap:18px;align-items:start">
     <div class="opt step" style="--a:var(--red)"><span class="n">1</span><div><h3>გაბნეული feature</h3><p>„კურსის შექმნა“ — Controllers · Dtos · Entities</p></div></div>
@@ -100,56 +96,29 @@ story №1 (კურსის შექმნა) ნაცნობი გზ�
 ```
   </aside>
 </section>
-
-<!-- ================= PART 1 ================= -->
-<section class="slide divider" data-section="1 · Layers">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 1</div>
-    <h1 class="in" style="--d:.1s"><span class="grad">Layers</span> — ფენები</h1>
-    <p class="lead mt in" style="--d:.3s">ყველაზე გავრცელებული პასუხი</p>
-  </div>
-  <div class="big-num">01</div>
-  <aside class="study">
-## ნაწილი 1 · Layers
-
-ჯერ ყველაზე გავრცელებული პასუხი: კოდის დაყოფა ფენებად. ბევრ პროექტში შეხვდებით, ამიტომ უნდა იცოდეთ, რას იძლევა და რა ფასი აქვს.
-  </aside>
-</section>
 <section class="slide" data-section="1 · Layers">
-  <div class="kicker">კლასიკური გზა</div>
-  <h2>Controller → <span class="c-net">Service</span> → Data</h2>
-  <div class="grid2" style="grid-template-columns:1fr 1.15fr;gap:28px;align-items:start">
-    <div class="col" style="gap:12px">
-      <div class="flowrow step" style="flex-direction:column;align-items:stretch;gap:8px">
+  <div class="kicker">💡 ახსნა · კლასიკური გზა და მისი ფასი</div>
+  <h2>Layers — <span class="grad">მოწესრიგებული</span>, მაგრამ <span class="c-red">ერთი feature ყველა ფენაშია</span></h2>
+  <div class="grid2" style="grid-template-columns:.8fr 1.5fr;gap:28px;align-items:start">
+    <div class="flowrow step" style="flex-direction:column;align-items:stretch;gap:8px">
         <div class="fbox" style="--a:#7c3aed"><div class="l">🌐 Controllers</div><div class="s">HTTP: მისამართი, სტატუს კოდი</div></div>
         <div class="farrow" style="text-align:center">↓</div>
         <div class="fbox" style="--a:#2563eb"><div class="l">⚙️ Services</div><div class="s">ბიზნესის ლოგიკა, წესები</div></div>
         <div class="farrow" style="text-align:center">↓</div>
         <div class="fbox" style="--a:#d97706"><div class="l">🗄️ Data</div><div class="s">DataContext, ბაზა</div></div>
       </div>
-      <div class="callout step" style="--a:var(--net);font-size:18px">ყოველი ფენა იძახებს <b>მხოლოდ ქვედას</b></div>
+    <div class="col" style="gap:12px">
+      <div class="arch layers step">
+        <div></div><div class="ch">Courses</div><div class="ch">Users</div><div class="ch">Groups</div>
+        <div class="rh">Controllers</div><div class="c hot" style="--a:#7c3aed">CoursesController</div><div class="c" style="--a:#7c3aed">UsersController</div><div class="c" style="--a:#7c3aed">GroupsController</div>
+        <div class="rh">Services</div><div class="c hot" style="--a:#2563eb">CourseService</div><div class="c" style="--a:#2563eb">UserService</div><div class="c" style="--a:#2563eb">GroupService</div>
+        <div class="rh">Dtos</div><div class="c hot" style="--a:#ea580c">CourseDtos</div><div class="c" style="--a:#ea580c">UserDtos</div><div class="c" style="--a:#ea580c">GroupDtos</div>
+      </div>
+      <p class="tiny step" data-with>წითელი — ფაილები, რომლებსაც „კურსის შექმნის“ შეცვლა ეხება</p>
+      <div class="grid3" style="grid-template-columns:1fr 1fr 1fr;gap:12px">
+        <div class="opt step" style="--a:var(--mvc)"><span class="n">✓</span><div><h3>მოწესრიგებული</h3><p>HTTP ცალკე, წესები ცალკე · ყველამ იცის, სად ეძებოს</p></div></div><div class="opt step" style="--a:var(--red)"><span class="n">✗</span><div><h3>ტკივილი №1 დარჩა</h3><p>ერთი ცვლილება — <b>ყველა</b> ფენა</p></div></div><div class="opt step" style="--a:var(--red)"><span class="n">✗</span><div><h3>ტკივილი №2 გადავიდა</h3><p>CourseService-ს ყოველ story-ზე ემატება მეთოდი — <b>ახლა ის იზრდება</b></p></div></div>
+      </div>
     </div>
-    <code-block id="sv" lang="csharp" cls="xs" title="Services/CourseService.cs · Controllers/CoursesController.cs">
-public class CourseService
-{
-    private readonly DataContext _db;
-    public CourseService(DataContext db) { _db = db; }
-
-    public async Task<List<CourseResponse>> GetAllAsync() { ... }
-    public async Task<CourseResponse?> GetByIdAsync(Guid id) { ... }
-    public async Task<Guid> CreateAsync(CreateCourseRequest r) { ... }
-    public async Task UpdateAsync(Guid id, UpdateCourseRequest r) { ... }
-    public async Task DeleteAsync(Guid id) { ... }
-}
-
-[HttpGet("{id:guid}")]
-public async Task<IActionResult> GetById(Guid id)
-{
-    var course = await _courseService.GetByIdAsync(id);
-    if (course is null) return NotFound();
-    return Ok(course);
-}
-    </code-block>
   </div>
   <aside class="study">
 ### Controller → Service → Data
@@ -193,28 +162,8 @@ public async Task<IActionResult> GetById(Guid id)
 ```note
 ხშირად მესამე ფენასაც ამატებენ: **Repository** (`CourseRepository`), რომელიც DataContext-ს „ფარავს“. EF Core-ის DbSet თვითონ არის repository-ის მსგავსი, ამიტომ ჩვენ მას არ ვამატებთ.
 ```
-  </aside>
-</section>
-<section class="slide" data-section="1 · Layers">
-  <div class="kicker">ფასი</div>
-  <h2>ერთი feature — <span class="c-red">ყველა ფენაში</span></h2>
-  <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:28px;align-items:start">
-    <div class="col" style="gap:10px">
-      <div class="arch layers step">
-        <div></div><div class="ch">Courses</div><div class="ch">Users</div><div class="ch">Groups</div>
-        <div class="rh">Controllers</div><div class="c hot" style="--a:#7c3aed">CoursesController</div><div class="c" style="--a:#7c3aed">UsersController</div><div class="c" style="--a:#7c3aed">GroupsController</div>
-        <div class="rh">Services</div><div class="c hot" style="--a:#2563eb">CourseService</div><div class="c" style="--a:#2563eb">UserService</div><div class="c" style="--a:#2563eb">GroupService</div>
-        <div class="rh">Dtos</div><div class="c hot" style="--a:#ea580c">CourseDtos</div><div class="c" style="--a:#ea580c">UserDtos</div><div class="c" style="--a:#ea580c">GroupDtos</div>
-      </div>
-      <p class="tiny step" data-with>წითელი — ფაილები, რომლებსაც „კურსის შექმნის“ შეცვლა ეხება</p>
-    </div>
-    <div class="col" style="gap:12px">
-      <div class="opt step" style="--a:var(--mvc)"><span class="n">✓</span><div><h3>მოწესრიგებული</h3><p>HTTP ცალკე, წესები ცალკე · ყველამ იცის, სად ეძებოს</p></div></div>
-      <div class="opt step" style="--a:var(--red)"><span class="n">✗</span><div><h3>ტკივილი №1 დარჩა</h3><p>ერთი ცვლილება — <b>ყველა</b> ფენა</p></div></div>
-      <div class="opt step" style="--a:var(--red)"><span class="n">✗</span><div><h3>ტკივილი №2 გადავიდა</h3><p>CourseService-ს ყოველ story-ზე ემატება მეთოდი — <b>ახლა ის იზრდება</b></p></div></div>
-    </div>
-  </div>
-  <aside class="study">
+  
+
 ### ერთი feature ყველა ფენაშია
 
 Layers კოდს **ჰორიზონტალურად** ჭრის: ყველა Controller ერთ „სართულზეა“, ყველა Service მეორეზე, ყველა DTO მესამეზე.
@@ -228,29 +177,15 @@ Layers კოდს **ჰორიზონტალურად** ჭრის:
 | ✗ **ტკივილი №2 გადავიდა** | Controller-ი დაპატარავდა, სამაგიეროდ `CourseService` იზრდება: ყოველ ახალ story-ზე („კურსის დაარქივება“, „კურსის კოპირება“, „კურსის სტატისტიკა“) მას ახალი მეთოდი და ახალი დამოკიდებულებები ემატება. |
 
 Layers ცუდი არ არის: დიდ ნაწილ პროექტებში შეხვდებით და კარგად მუშაობს. მაგრამ პრობლემის მხოლოდ ნაწილს ხსნის. ვიდრე სხვა გზას ვნახავთ, ორი პრინციპი გვჭირდება, რომლებიც ამ ტკივილს ზუსტად ასახელებს.
-  </aside>
-</section>
-
-<!-- ================= PART 2 ================= -->
-<section class="slide divider" data-section="2 · SRP და DIP">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 2</div>
-    <h1 class="in" style="--d:.1s"><span class="grad">SRP</span> და <span class="grad">DIP</span></h1>
-    <p class="lead mt in" style="--d:.3s">ორი პრინციპი, რომლითაც კოდს ვაფასებთ</p>
-  </div>
-  <div class="big-num">02</div>
-  <aside class="study">
-## ნაწილი 2 · SRP და DIP
-
-SOLID ხუთი პრინციპია, რომლებიც კოდის დიზაინის შეფასებაში გვეხმარება. დღეს ორი გვჭირდება: **S** (SRP) და **D** (DIP). ორივეს ჩვენს კოდზე ვნახავთ.
+  
   </aside>
 </section>
 <section class="slide" data-section="2 · SRP და DIP">
-  <div class="kicker">S · Single Responsibility Principle</div>
+  <div class="kicker">✋ ერთად · SRP — კლასი ითვლის: შეცვლის რამდენი მიზეზი აქვს?</div>
   <h2>კლასს — <span class="grad">ერთი მიზეზი</span> შესაცვლელად</h2>
   <div class="grid2" style="grid-template-columns:1fr 1fr;gap:30px;align-items:start">
     <div class="col" style="gap:10px">
-      <div class="tiny" style="font:700 15px var(--mono);color:var(--red)">CoursesController / CourseService იცვლება, როცა:</div>
+      <div class="tiny" style="font:700 15px var(--mono);color:var(--red)">CoursesController / CourseService იცვლება, როცა… (კლასი ასახელებს)</div>
       <div class="reason step" style="--a:var(--red)"><b class="k">1</b>კურსის შექმნას ახალი წესი დაემატა</div>
       <div class="reason step" style="--a:var(--red)"><b class="k">2</b>სიას დალაგება შეეცვალა</div>
       <div class="reason step" style="--a:var(--red)"><b class="k">3</b>ერთი კურსის პასუხს ველი დაემატა</div>
@@ -291,7 +226,7 @@ SOLID — კოდის დიზაინის ხუთი პრინც�
   </aside>
 </section>
 <section class="slide" data-section="2 · SRP და DIP">
-  <div class="kicker">D · Dependency Inversion Principle</div>
+  <div class="kicker">💡 ახსნა · D — Dependency Inversion Principle</div>
   <h2>არ <span class="c-red">ქმნი</span> — <span class="grad">ითხოვ</span>, და დეტალი არ გაინტერესებს</h2>
   <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:28px;align-items:start">
     <div class="col" style="gap:12px">
@@ -358,52 +293,42 @@ DIP (Dependency Inversion Principle) — კლასი დამოკიდ�
 ```
   </aside>
 </section>
-
-<!-- ================= PART 3 ================= -->
-<section class="slide divider" data-section="3 · Vertical Slices">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 3</div>
-    <h1 class="in" style="--d:.1s"><span class="grad">Vertical Slices</span></h1>
-    <p class="lead mt in" style="--d:.3s">ფენები კი არა — feature-ები</p>
-  </div>
-  <div class="big-num">03</div>
-  <aside class="study">
-## ნაწილი 3 · Vertical Slice Architecture
-
-Layers კოდს ჰორიზონტალურად ჭრის. ახლა ვნახავთ, რა მოხდება, თუ **ვერტიკალურად** მოვჭრით.
-  </aside>
-</section>
 <section class="slide" data-section="3 · Vertical Slices">
-  <div class="kicker">ვჭრით ვერტიკალურად</div>
+  <div class="kicker c-mvc">🏆 გუნდური რაუნდი · ვჭრით ვერტიკალურად — სად დევს ეს ფაილი?</div>
   <h2>ერთი feature — <span class="grad">ერთი საქაღალდე</span></h2>
-  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:30px;align-items:start">
-    <div class="col" style="gap:10px">
-      <div class="arch slices step" style="grid-template-columns:repeat(3,1fr)">
-        <div class="ch">CreateCourse</div><div class="ch">GetCourses</div><div class="ch">UpdateCourse</div>
-        <div class="c ok" style="--a:#ea580c">Request</div><div class="c" style="--a:#ea580c">—</div><div class="c" style="--a:#ea580c">Request</div>
-        <div class="c ok" style="--a:#0d9488">Handler</div><div class="c" style="--a:#0d9488">Handler</div><div class="c" style="--a:#0d9488">Handler</div>
-        <div class="c ok" style="--a:#7c3aed">Endpoint</div><div class="c" style="--a:#7c3aed">Endpoint</div><div class="c" style="--a:#7c3aed">Endpoint</div>
-      </div>
-      <p class="tiny step" data-with>მწვანე — „კურსის შექმნის“ შეცვლა: <b>ერთი</b> საქაღალდე</p>
-      <div class="callout step" style="--a:var(--core);font-size:19px"><b>რაც ერთად იცვლება — ერთად დევს</b></div>
+  <div class="grid2" style="grid-template-columns:1.9fr 1fr;gap:22px;align-items:start;margin-top:4px">
+    <div class="ix-sort" data-cols="📁 CreateCourse/,📁 GetCourseById/,📁 საერთო">
+    <span class="ix-item mono" data-c="0" data-why="მხოლოდ კურსის შექმნა იყენებს">CreateCourseRequest.cs</span>
+    <span class="ix-item mono" data-c="2" data-why="ორივე slice აბრუნებს — საერთოა">CourseResponse.cs</span>
+    <span class="ix-item mono" data-c="1" data-why="ერთი კურსის წაკითხვის საქმე">GetCourseByIdHandler.cs</span>
+    <span class="ix-item mono" data-c="0" data-why="შექმნის წესები: R1, 1–52">CreateCourseHandler.cs</span>
+    <span class="ix-item mono" data-c="2" data-why="ბაზის ცხრილი — ყველა slice-ს სჭირდება">Course.cs (Entity)</span>
+    <span class="ix-item mono" data-c="0" data-why="POST /api/courses">CreateCourseEndpoint.cs</span>
+    <span class="ix-item mono" data-c="2" data-why="ბაზასთან კავშირი — საერთო">DataContext.cs</span>
+    <span class="ix-item mono" data-c="1" data-why="GET /api/courses/{id}">GetCourseByIdEndpoint.cs</span>
+    <span class="ix-item mono" data-c="2" data-why="რეგისტრაცია — ყველა Courses slice ერთად">CourseEndpoints.cs</span>
     </div>
-    <div class="tree step">
-      <span class="n hi"><i>📁</i>Features</span>
-      <span class="n lvl1 hi"><i>📁</i>Courses</span>
-      <span class="n lvl2 grn"><i>📁</i>CreateCourse</span>
-      <span class="n lvl3"><i>📄</i>CreateCourseRequest.cs</span>
-      <span class="n lvl3"><i>📄</i>CreateCourseHandler.cs</span>
-      <span class="n lvl3"><i>📄</i>CreateCourseEndpoint.cs</span>
-      <span class="n lvl2"><i>📁</i>GetCourses<small>…</small></span>
-      <span class="n lvl2"><i>📁</i>GetCourseById<small>…</small></span>
-      <span class="n lvl2"><i>📄</i>CourseResponse.cs<small>საერთო</small></span>
-      <span class="n lvl2"><i>📄</i>CourseEndpoints.cs<small>რეგისტრაცია</small></span>
-      <span class="n lvl1"><i>📁</i>Users<small>…</small></span>
-      <span class="n hi"><i>📁</i>Entities<small>საერთო</small></span>
-      <span class="n hi"><i>📁</i>Data<small>საერთო</small></span>
+    <div class="col" style="gap:14px">
+      <div class="card accent" style="--a:var(--asp);padding:14px 18px"><p style="font-size:18px">გუნდები რიგრიგობით: ფაილი → საქაღალდე. სწორი = <b>+1</b>, არასწორზე ჯერი შემდეგ გუნდზე გადადის</p></div>
+      <div class="callout" style="--a:var(--core);font-size:19px"><b>რაც ერთად იცვლება — ერთად დევს</b></div>
+      <div class="ix-score" data-teams="A,B,C"></div>
     </div>
   </div>
   <aside class="study">
+### 🏆 სად დევს ეს ფაილი?
+
+| ფაილი | საქაღალდე | რატომ |
+|---|---|---|
+| `CreateCourseRequest.cs` | CreateCourse/ | მხოლოდ კურსის შექმნა იყენებს |
+| `CourseResponse.cs` | საერთო | ორივე slice აბრუნებს — საერთოა |
+| `GetCourseByIdHandler.cs` | GetCourseById/ | ერთი კურსის წაკითხვის საქმე |
+| `CreateCourseHandler.cs` | CreateCourse/ | შექმნის წესები: R1, 1–52 |
+| `Course.cs (Entity)` | საერთო | ბაზის ცხრილი — ყველა slice-ს სჭირდება |
+| `CreateCourseEndpoint.cs` | CreateCourse/ | POST /api/courses |
+| `DataContext.cs` | საერთო | ბაზასთან კავშირი — საერთო |
+| `GetCourseByIdEndpoint.cs` | GetCourseById/ | GET /api/courses/{id} |
+| `CourseEndpoints.cs` | საერთო | რეგისტრაცია — ყველა Courses slice ერთად |
+
 ### ერთი feature, ერთი საქაღალდე
 
 **Vertical Slice Architecture** (VSA) კოდს **feature-ის** მიხედვით ჭრის. თითო feature („slice“, ნაჭერი) ერთ backlog story-ს ან მის ერთ მოქმედებას შეესაბამება: `CreateCourse`, `GetCourses`, `EnrollStudent`. ყველაფერი, რაც ამ feature-ს სჭირდება, ერთ საქაღალდეში დევს:
@@ -435,10 +360,11 @@ Data/                            ← საერთო ყველასთვ
 Vertical Slice Architecture (VSA) — კოდის დალაგება feature-ის მიხედვით: ერთი feature, ერთი საქაღალდე
 Slice (ნაჭერი) — ერთი feature-ის ყველა ნაწილი: Request, Handler, Endpoint
 ```
+  
   </aside>
 </section>
 <section class="slide" data-section="3 · Vertical Slices">
-  <div class="kicker">ერთი slice — სამი ნაწილი</div>
+  <div class="kicker">💡 ახსნა · ერთი slice — სამი ნაწილი</div>
   <h2>Request → <span class="c-net">Endpoint</span> → <span class="c-core">Handler</span></h2>
   <div class="flowrow mt">
     <div class="fbox step" style="--a:#ea580c"><div class="e">📨</div><div class="l">Request</div><div class="s">რა შემოდის · record</div></div>
@@ -470,25 +396,9 @@ VSA-ს ბევრი პროექტი **MediatR**-ის ბიბლი
 ```
   </aside>
 </section>
-
 <lecture-break next="პირველი slice კოდში + Scalar"/>
-
-<!-- ================= PART 4 ================= -->
-<section class="slide divider" data-section="4 · Slice კოდში">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 4</div>
-    <h1 class="in" style="--d:.1s">CreateCourse — <span class="grad">slice</span></h1>
-    <p class="lead mt in" style="--d:.3s">Controller-იდან Minimal API-ზე</p>
-  </div>
-  <div class="big-num">04</div>
-  <aside class="study">
-## ნაწილი 4 · პირველი slice კოდში
-
-`CoursesController.Create`-ს CreateCourse slice-ად ვაქცევთ. ლოგიკა იგივე რჩება, იცვლება მხოლოდ ის, სად დევს და როგორ იძახება.
-  </aside>
-</section>
 <section class="slide" data-section="4 · Slice კოდში">
-  <div class="kicker">Handler · საქმე</div>
+  <div class="kicker">⌨️ ვწერთ · Handler — საქმე</div>
   <h2><span class="c-core">CreateCourseHandler</span></h2>
   <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:26px;align-items:start">
     <code-block id="ch" lang="csharp" cls="xs" title="Features/Courses/CreateCourse/CreateCourseHandler.cs">
@@ -596,7 +506,7 @@ public class CreateCourseHandler
   </aside>
 </section>
 <section class="slide" data-section="4 · Slice კოდში">
-  <div class="kicker">Endpoint · მისამართი</div>
+  <div class="kicker">⌨️ ვწერთ · Endpoint — საიდან რა მოდის?</div>
   <h2><span class="c-net">CreateCourseEndpoint</span> — საიდან რა მოდის?</h2>
   <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:28px;align-items:start">
     <div class="col" style="gap:14px">
@@ -664,7 +574,7 @@ app.MapGet("/{id:guid}", async (Guid id, GetCourseByIdHandler handler) =>
   </aside>
 </section>
 <section class="slide" data-section="4 · Slice კოდში">
-  <div class="kicker">რეგისტრაცია · ყველაფერი ხელით ჩანს</div>
+  <div class="kicker">⌨️ ვწერთ · რეგისტრაცია — ყველაფერი ხელით ჩანს</div>
   <h2><span class="c-core">CourseEndpoints</span> + Program.cs</h2>
   <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:24px;align-items:start">
     <code-block id="rg" lang="csharp" cls="xs" title="Features/Courses/CourseEndpoints.cs">
@@ -760,7 +670,7 @@ Program.cs-ში თითო feature-ჯგუფს მხოლოდ ორ
   </aside>
 </section>
 <section class="slide" data-section="4 · Slice კოდში">
-  <div class="kicker">წაკითხვის slice</div>
+  <div class="kicker">🛠 პრაქტიკა · კლასი კარნახობს: GetCourseById</div>
   <h2>GetCourseById — <span class="grad">პატარა slice</span></h2>
   <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:26px;align-items:start">
     <code-block id="gb" lang="csharp" cls="sm" title="Features/Courses/GetCourseById/GetCourseByIdHandler.cs">
@@ -831,10 +741,8 @@ public class GetCourseByIdHandler
 ```
   </aside>
 </section>
-
-<!-- ================= PART 5 ================= -->
 <section class="slide" data-section="5 · Scalar">
-  <div class="kicker">Swagger → Scalar</div>
+  <div class="kicker">⌨️ ვწერთ · Swagger → Scalar</div>
   <h2>API-ის დოკუმენტაცია — <span class="grad">Scalar</span></h2>
   <div class="grid2" style="grid-template-columns:1fr 1.25fr;gap:28px;align-items:start">
     <div class="col" style="gap:12px">
@@ -900,31 +808,33 @@ Scalar — გვერდი, რომელიც OpenAPI დოკუმე�
   </aside>
 </section>
 <section class="slide" data-section="5 · Scalar">
-  <div class="kicker">ადრე და ახლა</div>
-  <h2>„კურსის შექმნას ველი დაემატა“ — <span class="grad">სად ვცვლით?</span></h2>
-  <div class="grid2" style="gap:30px;align-items:start">
-    <div class="tree step">
-      <span class="n hi" style="color:var(--muted)">08 · ტექნიკური საქაღალდეები</span>
-      <span class="n red"><i>📄</i>Controllers/CoursesController.cs</span>
-      <span class="n red"><i>📄</i>Dtos/CourseDtos.cs</span>
-      <span class="n"><i>📄</i>Entities/Course.cs</span>
-      <span class="n" style="margin-top:6px;color:var(--red)">→ 3 ფაილი · 3 საქაღალდე</span>
+  <div class="kicker c-mvc">🏆 გუნდური რაუნდი · ადრე და ახლა — რამდენ საქაღალდეს ეხება?</div>
+  <h2>საქაღალდეები: <span class="c-red">Layers</span> / <span class="grad">Vertical Slices</span></h2>
+  <div class="grid2" style="grid-template-columns:1.6fr 1fr;gap:26px;align-items:start;margin-top:10px">
+    <div class="ix-quiz" data-options="1 / 1|2 / 1|2 / 2|2 / 3|3 / 1">
+    <div class="ix-q" data-a="2 / 1"><div class="q">🔧 კურსის შექმნას ახალი ველი დაემატა (Level)</div><div class="why">Layers: Dtos/ + Services/ · VSA: მხოლოდ CreateCourse/ (Request + Handler)</div></div>
+    <div class="ix-q" data-a="1 / 1"><div class="q">🔧 კურსის შექმნას ახალი წესი: სახელი ≤ 100 სიმბოლო</div><div class="why">ორივეგან ერთი — მაგრამ Layers-ში CourseService-ს ეხება, რომელსაც ყველა story იყენებს; VSA-ში მხოლოდ CreateCourseHandler-ს</div></div>
+    <div class="ix-q" data-a="2 / 2"><div class="q">🔧 ახალი endpoint: კურსის დაარქივება</div><div class="why">Layers: Controllers/ + Services/ — არსებული ფაილები იზრდება · VSA: ახალი ArchiveCourse/ + 1 ხაზი CourseEndpoints-ში — ძველი slice-ები არ იცვლება</div></div>
+    <div class="ix-q" data-a="1 / 1"><div class="q">🔧 სიას დალაგება შეეცვალა (სახელით)</div><div class="why">Layers: CourseService · VSA: GetCoursesHandler — იგივე რიცხვი, მაგრამ handler მხოლოდ ამ story-ს ეკუთვნის</div></div>
+    <div class="ix-q" data-a="2 / 3"><div class="q">🔧 Course-ს Description წაეშალა</div><div class="why">Layers: Dtos/ + Services/ · VSA: CreateCourse/, UpdateCourse/ და საერთო CourseResponse — საერთო ველი ყველა slice-ს კვეთს. VSA ყველაფერს არ აგვარებს</div></div>
     </div>
-    <div class="tree step">
-      <span class="n hi" style="color:var(--muted)">09 · Vertical Slices</span>
-      <span class="n grn"><i>📁</i>Features/Courses/CreateCourse/</span>
-      <span class="n lvl1 grn"><i>📄</i>CreateCourseRequest.cs</span>
-      <span class="n lvl1 grn"><i>📄</i>CreateCourseHandler.cs</span>
-      <span class="n"><i>📄</i>Entities/Course.cs</span>
-      <span class="n" style="margin-top:6px;color:#15803d">→ ერთი საქაღალდე</span>
+    <div class="col" style="gap:14px">
+      <div class="callout" style="--a:var(--net)">პასუხი: <b>Layers / VSA</b> — რამდენ <b>საქაღალდეს</b> შეეხება ცვლილება თითოეულ გზაზე (Entities/ არ ითვლება)</div>
+      <div class="ix-score" data-teams="A,B,C"></div>
     </div>
-  </div>
-  <div class="grid3 mt" style="grid-template-columns:1fr 1fr 1fr;gap:16px">
-    <div class="solve step" style="font-size:17px">ტკივილი №1 — <b>მოგვარდა</b></div>
-    <div class="solve step" style="font-size:17px">ტკივილი №2 — <b>მოგვარდა</b>: ყოველი handler პატარაა</div>
-    <div class="problem step" style="font-size:17px">ტკივილი №3 — <b>ნაწილობრივ</b>: წესი დუბლირებულია</div>
   </div>
   <aside class="study">
+### 🏆 ადრე და ახლა: რამდენ საქაღალდეს ეხება ცვლილება?
+
+| ცვლილება | Layers / VSA | ახსნა |
+|---|---|---|
+| კურსის შექმნას ახალი ველი დაემატა (Level) | 2 / 1 | Layers: Dtos/ + Services/ · VSA: მხოლოდ CreateCourse/ (Request + Handler) |
+| კურსის შექმნას ახალი წესი: სახელი ≤ 100 სიმბოლო | 1 / 1 | ორივეგან ერთი — მაგრამ Layers-ში CourseService-ს ეხება, რომელსაც ყველა story იყენებს; VSA-ში მხოლოდ CreateCourseHandler-ს |
+| ახალი endpoint: კურსის დაარქივება | 2 / 2 | Layers: Controllers/ + Services/ — არსებული ფაილები იზრდება · VSA: ახალი ArchiveCourse/ + 1 ხაზი CourseEndpoints-ში — ძველი slice-ები არ იცვლება |
+| სიას დალაგება შეეცვალა (სახელით) | 1 / 1 | Layers: CourseService · VSA: GetCoursesHandler — იგივე რიცხვი, მაგრამ handler მხოლოდ ამ story-ს ეკუთვნის |
+| Course-ს Description წაეშალა | 2 / 3 | Layers: Dtos/ + Services/ · VSA: CreateCourse/, UpdateCourse/ და საერთო CourseResponse — საერთო ველი ყველა slice-ს კვეთს. VSA ყველაფერს არ აგვარებს |
+
+
 ### ადრე და ახლა
 
 ვთქვათ, ბიზნესმა თქვა: „კურსის შექმნისას დონეც მიუთითეთ: დამწყები ან საშუალო“. სად ვცვლით?
@@ -941,37 +851,7 @@ Scalar — გვერდი, რომელიც OpenAPI დოკუმე�
 1. ✓ **გაბნეული feature:** მოგვარდა. ერთი feature ერთ საქაღალდეშია.
 2. ✓ **ზრდადი Controller:** მოგვარდა. Controller აღარ არის, ყოველი handler პატარაა და ერთ საქმეს აკეთებს (SRP).
 3. ◐ **წესი HTTP-ში:** ნაწილობრივ. Handler-ი HTTP-ს თითქმის არ იცნობს (მხოლოდ `Results`-ს), მაგრამ კურსის წესები Create-ში და Update-ში ისევ მეორდება. ეს სხვა საკითხია, და შემდეგ ლექციებზე დავუბრუნდებით.
-  </aside>
-</section>
-
-<!-- ================= PRACTICE ================= -->
-<section class="slide" data-section="საშინაოსთვის">
-  <div class="kicker">გაჭედე?</div>
-  <h2>ხშირი შეცდომები</h2>
-  <table class="t" style="font-size:16px">
-    <tr><th style="width:42%">რას ხედავ</th><th style="width:26%">მიზეზი</th><th>გამოსწორება</th></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">Unable to resolve service for type 'CreateCourseHandler'</td><td>handler რეგისტრირებული არ არის</td><td><code class="i">services.AddScoped&lt;CreateCourseHandler&gt;()</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">Body was inferred but the method does not allow inferred body parameters</td><td>handler-ი Container-ში არ არის — ASP.NET Core მას body-დან ეძებს</td><td>იგივე: <code class="i">AddScoped</code> · <code class="i">AddCourseHandlers()</code> Program.cs-ში</td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">404 — endpoint Scalar-ში არ ჩანს</td><td><code class="i">MapCourseEndpoints()</code> ან <code class="i">Map(group)</code> აკლია</td><td>Program.cs-ში <code class="i">app.MapCourseEndpoints()</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">/scalar — 404</td><td><code class="i">MapScalarApiReference()</code> აკლია, ან გარემო Development არ არის</td><td><code class="i">if (app.Environment.IsDevelopment())</code>-ში</td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">მისამართი: /api/courses/api/courses</td><td>slice-ში სრული მისამართი დაწერე</td><td>slice-ში — <code class="i">"/"</code> ან <code class="i">"/{id:guid}"</code></td></tr>
-  </table>
-  <aside class="study">
-### ხშირი შეცდომები
-
-| რას ხედავ | მიზეზი და გამოსწორება |
-|---|---|
-| `Unable to resolve service for type 'CreateCourseHandler'` | handler Container-ში რეგისტრირებული არ არის → `services.AddScoped<CreateCourseHandler>()` |
-| `Body was inferred but the method does not allow inferred body parameters` | handler-ი Container-ში არ არის, ამიტომ ASP.NET Core მას JSON-იდან ეძებს → იგივე: `AddScoped` და `builder.Services.AddCourseHandlers()` Program.cs-ში |
-| 404, endpoint Scalar-ში არ ჩანს | `app.MapCourseEndpoints()` ან slice-ის `Map(group)` აკლია |
-| `/scalar` → 404 | `MapScalarApiReference()` აკლია ან `IsDevelopment()`-ის გარეთაა, ან გარემო Development არ არის |
-| მისამართი `/api/courses/api/courses` | slice-ში სრული მისამართი დაწერე → slice-ში მხოლოდ `"/"` ან `"/{id:guid}"`, დანარჩენს ჯგუფი ამატებს |
-
-```prompt Layers თუ VSA — ამიხსენი ჩემს კოდზე
-ვსწავლობ ASP.NET Core Web API-ს (.NET 10). ჩემი პროექტი სასწავლო პლატფორმაა (LMS) და Controller-ებიდან Vertical Slice Architecture-ზე გადამაქვს: Request + Handler (ჩვეულებრივი class, DI-ით) + Minimal API Endpoint, MediatR-ის გარეშე.
-აი ჩემი slice: [ჩასვი Request, Handler, Endpoint]
-შეამოწმე: დაცულია თუ არა SRP (ერთი მიზეზი შესაცვლელად)? რა არის ზედმეტი ან რა აკლია? მზა კოდი ნუ დამიწერე, მხოლოდ მიმითითე და ამიხსენი რატომ. ქართულად.
-```
+  
   </aside>
 </section>
 <lecture-check/>
@@ -1013,6 +893,23 @@ app.MapCourseEndpoints();
 ვემზადები .NET Junior გასაუბრებისთვის. დამისვი კითხვები: Layered Architecture vs Vertical Slice Architecture (უპირატესობები და ნაკლი), SRP და DIP მაგალითებით, Minimal API-ში parameter binding (body, route, DI), handler-ის lifetime DbContext-თან ერთად, OpenAPI და Scalar .NET 10-ში.
 სათითაოდ დასვი, დაელოდე ჩემს პასუხს, შემიფასე და აუხსენი, რა გამომრჩა. 8 კითხვა. ქართულად.
 ```
+
+### ხშირი შეცდომები
+
+| რას ხედავ | მიზეზი და გამოსწორება |
+|---|---|
+| `Unable to resolve service for type 'CreateCourseHandler'` | handler Container-ში რეგისტრირებული არ არის → `services.AddScoped<CreateCourseHandler>()` |
+| `Body was inferred but the method does not allow inferred body parameters` | handler-ი Container-ში არ არის, ამიტომ ASP.NET Core მას JSON-იდან ეძებს → იგივე: `AddScoped` და `builder.Services.AddCourseHandlers()` Program.cs-ში |
+| 404, endpoint Scalar-ში არ ჩანს | `app.MapCourseEndpoints()` ან slice-ის `Map(group)` აკლია |
+| `/scalar` → 404 | `MapScalarApiReference()` აკლია ან `IsDevelopment()`-ის გარეთაა, ან გარემო Development არ არის |
+| მისამართი `/api/courses/api/courses` | slice-ში სრული მისამართი დაწერე → slice-ში მხოლოდ `"/"` ან `"/{id:guid}"`, დანარჩენს ჯგუფი ამატებს |
+
+```prompt Layers თუ VSA — ამიხსენი ჩემს კოდზე
+ვსწავლობ ASP.NET Core Web API-ს (.NET 10). ჩემი პროექტი სასწავლო პლატფორმაა (LMS) და Controller-ებიდან Vertical Slice Architecture-ზე გადამაქვს: Request + Handler (ჩვეულებრივი class, DI-ით) + Minimal API Endpoint, MediatR-ის გარეშე.
+აი ჩემი slice: [ჩასვი Request, Handler, Endpoint]
+შეამოწმე: დაცულია თუ არა SRP (ერთი მიზეზი შესაცვლელად)? რა არის ზედმეტი ან რა აკლია? მზა კოდი ნუ დამიწერე, მხოლოდ მიმითითე და ამიხსენი რატომ. ქართულად.
+```
+  
   </aside>
 </section>
 <lecture-homework/>

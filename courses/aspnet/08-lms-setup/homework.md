@@ -29,7 +29,6 @@ public async Task<IActionResult> Update(Guid id, UpdateCourseRequest request)
         return BadRequest("კურსის სახელი სავალდებულოა");
     if (request.DurationWeeks is < 1 or > 52)
         return BadRequest("ხანგრძლივობა 1-დან 52 კვირამდეა");
-
     var course = await _db.Courses.FindAsync(id);
     if (course is null) return NotFound();
 
