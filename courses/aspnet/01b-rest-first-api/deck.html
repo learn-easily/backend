@@ -1,0 +1,438 @@
+<!-- =========================================================
+     ASP.NET · ლექცია 01b — REST და პირველი Web API: პრობლემა (ყველა თავისებურად) → REST ცხრილი → 🏆 ააწყვე მისამართი → ✋ PUT/PATCH
+     → ☕ → რატომ Web API → Visual Studio → MapGet → .http
+     ========================================================= -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:900px">
+    <div class="kicker in">ASP.NET Core Web API · ლექცია 1b</div>
+    <h1 class="in" style="--d:.15s">REST და<br><span class="grad">პირველი Web API</span></h1>
+    <p class="lead in mt" style="--d:.35s">ერთი წესი ყველა API-სთვის — და ჩვენი პირველი endpoint C#-ში</p>
+  </div>
+  <div class="abs" style="right:110px;top:200px">
+    <svg viewBox="0 0 460 500" width="460" height="500">
+      <g class="in" style="--d:.5s"><rect x="130" y="10" width="200" height="110" rx="18" class="box"/><text x="230" y="65" text-anchor="middle" font-size="40">💻</text><text x="230" y="102" text-anchor="middle" class="tw b" font-size="19">Frontend</text></g>
+      <g class="in" style="--d:.8s"><rect x="130" y="195" width="200" height="110" rx="18" fill="#1d1640" stroke="#8b6cff" stroke-width="3"/><text x="230" y="250" text-anchor="middle" font-size="40">⚙️</text><text x="230" y="287" text-anchor="middle" class="tn b" font-size="19">Backend / API</text></g>
+      <g class="in" style="--d:1.1s"><rect x="130" y="380" width="200" height="110" rx="18" class="box"/><text x="230" y="435" text-anchor="middle" font-size="40">🗄️</text><text x="230" y="472" text-anchor="middle" class="tw b" font-size="19">Database</text></g>
+      <g class="in fade" style="--d:1.3s"><path d="M220 120 V195" stroke="#22d3ee" stroke-width="3" class="flow"/><path d="M240 195 V120" stroke="#22c55e" stroke-width="3" class="flow"/><path d="M220 305 V380" stroke="#22d3ee" stroke-width="3" class="flow"/><path d="M240 380 V305" stroke="#22c55e" stroke-width="3" class="flow"/></g>
+    </svg>
+  </div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+<section class="slide" data-section="1 · REST">
+  <div class="kicker c-red">💥 პრობლემა · ყველა თავისებურად რომ წერდეს</div>
+  <h2>ყველა თავისებურად რომ წერდეს… 🤯</h2>
+  <div class="grid2" style="margin-top:20px">
+    <div class="card" style="border-color:rgba(244,63,94,.45)"><h3 class="c-red">❌ წესების გარეშე</h3>
+      <div class="col mt" style="gap:12px;font:21px var(--mono)">
+        <div class="step left"><span class="c-red">/getAllProducts</span></div>
+        <div class="step left"><span class="c-red">/product_list_new</span></div>
+        <div class="step left"><span class="c-red">/deleteProduct?id=5</span></div>
+        <div class="step left"><span class="c-red">/removeItemFromDb/5</span></div>
+        <div class="step left"><span class="c-red">/updateProductPriceFinal2</span></div>
+      </div>
+      <p class="small mt step">ყოველ პროექტში ახლიდან უნდა ისწავლო</p></div>
+    <div class="card" style="border-color:rgba(34,197,94,.45)"><h3 class="c-mvc">✅ REST</h3>
+      <div class="col mt" style="gap:12px;font:21px var(--mono)">
+        <div class="step right"><span class="c-mvc">GET</span>    /products</div>
+        <div class="step right" data-with><span class="c-mvc">GET</span>    /products/5</div>
+        <div class="step right" data-with><span class="c-asp">POST</span>   /products</div>
+        <div class="step right" data-with><span class="c-wf">PUT</span>    /products/5</div>
+        <div class="step right" data-with><span class="c-red">DELETE</span> /products/5</div>
+      </div>
+      <p class="small mt step">ერთხელ ისწავლე — ყველგან წაიკითხავ</p></div>
+  </div>
+  <aside class="study">
+### რატომ გვჭირდება წესები?
+
+❌ **წესების გარეშე** ყველა თავისებურად წერს:
+
+```plain
+/getAllProducts
+/product_list_new
+/deleteProduct?id=5
+/removeItemFromDb/5
+/updateProductPriceFinal2
+```
+
+ყოველ პროექტში ყველაფერი თავიდან უნდა ისწავლო.
+
+✅ **REST**-ით:
+
+```http
+GET    /products
+GET    /products/5
+POST   /products
+PUT    /products/5
+DELETE /products/5
+```
+
+ერთხელ ისწავლი — ყველა API-ში იცი.
+  </aside>
+</section>
+<section class="slide" data-section="1 · REST">
+  <div class="kicker">💡 ახსნა · REST = მეთოდი + რესურსი</div>
+  <h2>რესურსი — <span class="grad">მისამართში</span>, მოქმედება — <span class="grad">მეთოდით</span></h2>
+  <table class="t" style="font-size:23px">
+    <tr><th>მეთოდი</th><th>მაგალითი</th><th>რას აკეთებს</th><th>SQL-ში</th><th>წარმატებისას</th></tr>
+    <tr class="step"><td><span class="pill on" style="--a:var(--mvc);font-size:18px">GET</span></td><td><code class="i">/products</code></td><td>სია</td><td>SELECT</td><td><code class="i">200</code></td></tr>
+    <tr class="step"><td><span class="pill on" style="--a:var(--mvc);font-size:18px">GET</span></td><td><code class="i">/products/2</code></td><td>ერთი</td><td>SELECT … WHERE</td><td><code class="i">200</code> / <code class="i">404</code></td></tr>
+    <tr class="step"><td><span class="pill on" style="--a:var(--asp);font-size:18px">POST</span></td><td><code class="i">/products</code></td><td>შექმნა</td><td>INSERT</td><td><code class="i">201</code></td></tr>
+    <tr class="step"><td><span class="pill on" style="--a:var(--wf);font-size:18px">PUT</span></td><td><code class="i">/products/2</code></td><td>მთლიანად შეცვლა</td><td>UPDATE (ყველა ველი)</td><td><code class="i">204</code></td></tr>
+    <tr class="step"><td><span class="pill on" style="--a:var(--core);font-size:18px">PATCH</span></td><td><code class="i">/products/2</code></td><td>ნაწილობრივ შეცვლა</td><td>UPDATE (ერთი ველი)</td><td><code class="i">204</code></td></tr>
+    <tr class="step"><td><span class="pill on" style="--a:var(--red);font-size:18px">DELETE</span></td><td><code class="i">/products/2</code></td><td>წაშლა</td><td>DELETE</td><td><code class="i">204</code></td></tr>
+  </table>
+  <aside class="study">
+### REST = მეთოდი + რესურსი
+
+**რესურსი** (რაზე ვმუშაობთ) მისამართშია — `/products`, `/products/2`. **მოქმედება** (რას ვაკეთებთ) — HTTP მეთოდით. მონაცემთან 4 მოქმედებაა — **CRUD** (Create, Read, Update, Delete) — და მათთვის 5 მეთოდი:
+
+| მეთოდი | მაგალითი | რას აკეთებს | SQL-ში | წარმატებისას |
+|---|---|---|---|---|
+| GET | `/products` | სია | `SELECT` | 200 |
+| GET | `/products/2` | ერთი | `SELECT … WHERE` | 200 / 404 |
+| POST | `/products` | შექმნა | `INSERT` | 201 |
+| PUT | `/products/2` | მთლიანად შეცვლა | `UPDATE` (ყველა ველი) | 204 |
+| PATCH | `/products/2` | ნაწილობრივ შეცვლა | `UPDATE` (ერთი ველი) | 204 |
+| DELETE | `/products/2` | წაშლა | `DELETE` | 204 / 404 |
+
+ეს ცხრილი ჩაიწერე — მთელ კურსზე დაგჭირდება.
+
+```prompt REST-ის ვარჯიში
+ვსწავლობ REST API-ს. მომეცი 6 სიტუაცია ონლაინ ბიბლიოთეკიდან (მაგ. „წიგნის ფასის შეცვლა“, „ყველა ავტორის ნახვა“).
+თითოეულზე მე დავწერ HTTP მეთოდს, მისამართს და წარმატების სტატუს კოდს — შენ შემისწორე და ამიხსენი შეცდომები. სათითაოდ, ქართულად.
+```
+  </aside>
+</section>
+<section class="slide" data-section="1 · REST">
+  <div class="kicker c-mvc">🏆 გუნდური რაუნდი · ააწყვე REST მისამართი</div>
+  <h2>მეთოდი + მისამართი — <span class="grad">კლასი კარნახობს</span></h2>
+  <div class="grid2" style="grid-template-columns:1.6fr 1fr;gap:26px;align-items:start;margin-top:8px">
+    <div class="ix-rest" data-parts="/api|/products|/categories|/orders|/{id}">
+    <div class="ix-q" data-a="GET /api/categories"><div class="q">🎯 ყველა კატეგორიის ნახვა</div><div class="why"><code class="i">GET /api/categories</code> — სია — GET, რესურსი მრავლობითში</div></div>
+    <div class="ix-q" data-a="GET /api/products/{id}"><div class="q">🎯 ერთი პროდუქტის ნახვა</div><div class="why"><code class="i">GET /api/products/{id}</code> — ერთი — GET + მისი id მისამართში</div></div>
+    <div class="ix-q" data-a="POST /api/orders"><div class="q">🎯 ახალი შეკვეთის შექმნა</div><div class="why"><code class="i">POST /api/orders</code> — შექმნა — POST სიის მისამართზე; ახალს id ჯერ არ აქვს</div></div>
+    <div class="ix-q" data-a="PATCH /api/products/{id}"><div class="q">🎯 პროდუქტის მხოლოდ ფასის შეცვლა</div><div class="why"><code class="i">PATCH /api/products/{id}</code> — ნაწილობრივ შეცვლა — PATCH</div></div>
+    <div class="ix-q" data-a="DELETE /api/categories/{id}"><div class="q">🎯 კატეგორიის წაშლა</div><div class="why"><code class="i">DELETE /api/categories/{id}</code> — წაშლა — DELETE + რომელი</div></div>
+    <div class="ix-q" data-a="PUT /api/products/{id}"><div class="q">🎯 პროდუქტის ყველა ველის განახლება</div><div class="why"><code class="i">PUT /api/products/{id}</code> — მთლიანად შეცვლა — PUT</div></div>
+    </div>
+    <div class="col" style="gap:14px">
+      <div class="card accent" style="--a:var(--asp);padding:16px 20px"><p style="font-size:19px">გუნდი კარნახობს მეთოდს და მისამართის ნაწილებს რიგით, ლექტორი აწყობს → <b>შემოწმება</b>. სწორი პირველივე ცდაზე = <b>+1</b></p></div>
+      <div class="ix-score" data-teams="A,B,C"></div>
+    </div>
+  </div>
+  <aside class="study">
+### 🏆 ააწყვე REST მისამართი
+
+| მოქმედება | მეთოდი + მისამართი | რატომ |
+|---|---|---|
+| ყველა კატეგორიის ნახვა | `GET /api/categories` | სია — GET, რესურსი მრავლობითში |
+| ერთი პროდუქტის ნახვა | `GET /api/products/{id}` | ერთი — GET + მისი id მისამართში |
+| ახალი შეკვეთის შექმნა | `POST /api/orders` | შექმნა — POST სიის მისამართზე; ახალს id ჯერ არ აქვს |
+| პროდუქტის მხოლოდ ფასის შეცვლა | `PATCH /api/products/{id}` | ნაწილობრივ შეცვლა — PATCH |
+| კატეგორიის წაშლა | `DELETE /api/categories/{id}` | წაშლა — DELETE + რომელი |
+| პროდუქტის ყველა ველის განახლება | `PUT /api/products/{id}` | მთლიანად შეცვლა — PUT |
+
+`{id}` — კონკრეტული ჩანაწერის id მისამართში. სია და შექმნა — მის გარეშე, ერთზე მოქმედება — მასთან ერთად.
+  </aside>
+</section>
+<section class="slide" data-section="1 · REST">
+  <div class="kicker">✋ ერთად · ხელი ასწიეთ</div>
+  <h2><span class="c-wf">PUT</span> თუ <span class="c-core">PATCH</span>?</h2>
+  <div class="grid2" style="grid-template-columns:1.5fr 1fr;gap:26px;align-items:start;margin-top:10px">
+    <div class="ix-quiz" data-options="PUT|PATCH">
+    <div class="ix-q" data-a="PUT"><div class="q">მომხმარებელმა პროფილის ფორმა მთლიანად ხელახლა გამოაგზავნა — ყველა ველი</div><div class="why">PUT — მოდის მთელი ობიექტი და მთლიანად ცვლის</div></div>
+    <div class="ix-q" data-a="PATCH"><div class="q">შეიცვალა მხოლოდ ტელეფონის ნომერი — მხოლოდ ის მოდის</div><div class="why">PATCH — მხოლოდ გაგზავნილი ველი იცვლება</div></div>
+    <div class="ix-q" data-a="PATCH"><div class="q">შეკვეთის სტატუსი: „გზაშია“ → „მიტანილია“</div><div class="why">PATCH — ერთი ველი</div></div>
+    <div class="ix-q" data-a="PUT"><div class="q">პროდუქტის რედაქტირების გვერდი ყველა ველს აგზავნის</div><div class="why">PUT — სრული ობიექტი</div></div>
+    </div>
+    <div class="col" style="gap:14px">
+      <div class="callout" style="--a:var(--wf)"><b>PUT</b> — მოდის <b>მთელი</b> ობიექტი, მთლიანად ცვლის</div>
+      <div class="callout" style="--a:var(--core)"><b>PATCH</b> — მოდის <b>მხოლოდ</b> ის, რაც იცვლება</div>
+    </div>
+  </div>
+  <aside class="study">
+### ✋ PUT თუ PATCH?
+
+- **PUT** — კლიენტი მთელ ობიექტს აგზავნის და ის მთლიანად იცვლება.
+- **PATCH** — კლიენტი მხოლოდ შესაცვლელ ველებს აგზავნის.
+
+```check
+? მომხმარებელმა პროფილის ფორმა მთლიანად ხელახლა გამოაგზავნა — ყველა ველი
+= PUT — მოდის მთელი ობიექტი და მთლიანად ცვლის
+? შეიცვალა მხოლოდ ტელეფონის ნომერი — მხოლოდ ის მოდის
+= PATCH — მხოლოდ გაგზავნილი ველი იცვლება
+? შეკვეთის სტატუსი: „გზაშია“ → „მიტანილია“
+= PATCH — ერთი ველი
+? პროდუქტის რედაქტირების გვერდი ყველა ველს აგზავნის
+= PUT — სრული ობიექტი
+```
+  </aside>
+</section>
+<lecture-break next="პირველი Web API"/>
+<section class="slide" data-section="2 · პირველი Web API">
+  <div class="kicker">💡 ახსნა · რატომ ASP.NET Core Web API</div>
+  <h2>რატომ <span class="c-api">ASP.NET Core Web API?</span></h2>
+  <svg viewBox="0 0 1420 400" width="1420" height="400">
+    <g class="step left"><rect x="20" y="40" width="560" height="140" rx="18" fill="#151935" stroke="#22c55e" stroke-width="2"/><text x="50" y="100" class="tg b" font-size="24">MVC / Razor Pages</text><text x="50" y="140" class="tw" font-size="20">→ 📄 HTML გვერდი</text>
+      <path d="M580 110 H700" stroke="#353b6b" stroke-width="3"/><rect x="700" y="70" width="200" height="80" rx="14" class="box"/><text x="800" y="118" text-anchor="middle" class="tw" font-size="20">💻 მხოლოდ ბრაუზერი</text></g>
+    <g class="step left"><rect x="20" y="220" width="560" height="140" rx="18" fill="#0e2a33" stroke="#22d3ee" stroke-width="3"/><text x="50" y="280" class="ta b" font-size="24">Web API</text><text x="50" y="320" class="tw" font-size="20">→ { JSON }</text>
+      <g stroke="#22d3ee" stroke-width="3" fill="none" class="flow"><path d="M580 290 C640 290 640 230 700 230"/><path d="M580 290 H700"/><path d="M580 290 C640 290 640 350 700 350"/></g>
+      <g font-size="19"><text x="710" y="236" class="tw">💻 Angular / React საიტი</text><text x="710" y="296" class="tw">📱 მობილური აპი</text><text x="710" y="356" class="tw">🏦 სხვა სისტემა</text></g></g>
+  </svg>
+  <div class="grid3">
+    <div class="callout step" style="--a:var(--api)">ასე მუშაობს <b>თანამედროვე კომპანიების</b> უმეტესობა</div>
+    <div class="callout step" data-with style="--a:var(--pink)">Frontend-ს (Angular/React) <b>ცალკე</b> ააწყობთ და ამ API-ს მიუერთებთ</div>
+    <div class="callout step" data-with style="--a:var(--mvc)">ვაკანსიებში „.NET Developer“ ≈ <b>API</b>-ს წერა</div>
+  </div>
+  <aside class="study">
+### ჩვენი არჩევანი: ASP.NET Core Web API
+
+MVC და Razor Pages HTML-ს აბრუნებენ — ის მხოლოდ ბრაუზერს გამოადგება. Web API კი JSON-ს აბრუნებს, და მას იყენებს Angular/React საიტიც, მობილური აპიც, სხვა სისტემაც.
+
+რატომ Web API:
+
+1. ასე მუშაობს თანამედროვე კომპანიების უმეტესობა.
+2. Frontend-ს (Angular/React) ცალკე ააწყობ და ამ API-ს მიუერთებ.
+3. ვაკანსიებში „.NET Developer“ ძირითადად სწორედ ამას ნიშნავს.
+  </aside>
+</section>
+<section class="slide" data-section="2 · პირველი Web API">
+  <div class="kicker">⌨️ ვწერთ · ახალი პროექტი</div>
+  <h2>ახალი პროექტი Visual Studio-ში</h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.1fr">
+    <div class="col" style="gap:14px">
+      <div class="method-card step left" style="--a:var(--net)"><span class="m" style="min-width:50px">1</span><span class="t"><b>Create a new project</b></span></div>
+      <div class="method-card step left" style="--a:var(--net)"><span class="m" style="min-width:50px">2</span><span class="t">ძებნა: <b>ASP.NET Core Web API</b></span></div>
+      <div class="method-card step left" style="--a:var(--net)"><span class="m" style="min-width:50px">3</span><span class="t">სახელი: <b>ProductsApi</b></span></div>
+      <div class="method-card step left" style="--a:var(--net)"><span class="m" style="min-width:50px">4</span><span class="t">Framework: <b>.NET 10</b></span></div>
+      <div class="method-card step left" style="--a:var(--mvc)"><span class="m" style="min-width:50px">5</span><span class="t"><b>Create</b> → ▶ გაშვება (F5)</span></div>
+    </div>
+    <div class="card step fade" style="padding:0;overflow:hidden">
+      <div style="background:#1b1f3d;padding:12px 20px;font-size:16px;color:var(--muted)">Additional information</div>
+      <div style="padding:22px 26px;font-size:19px;line-height:2.1;color:var(--ink2)">
+        <div>Framework &nbsp;<span class="chip">.NET 10.0 (Long Term Support)</span></div>
+        <div>Authentication type &nbsp;<span class="chip">None</span></div>
+        <div><span class="c-mvc">☑</span> Configure for HTTPS</div>
+        <div><span class="c-mvc">☑</span> Enable OpenAPI support</div>
+        <div><span class="muted">☐</span> Use controllers <span class="tiny">← მოხსნილი = Minimal API</span></div>
+      </div>
+    </div>
+  </div>
+  <aside class="study">
+### ნაბიჯი 1 · ახალი პროექტი
+
+1. **Create a new project**
+2. ძებნა: **ASP.NET Core Web API**
+3. სახელი: **ProductsApi**
+4. Framework: **.NET 10**
+5. **Create** → ▶ გაშვება (**F5**)
+
+**Additional information** ფანჯარაში: Framework — .NET 10.0 (LTS), Authentication — None, ☑ Configure for HTTPS, ☑ Enable OpenAPI support.
+
+```warn
+„Use controllers“ — **მოხსნილი** უნდა იყოს. დღეს Minimal API-ით ვწერთ (endpoint-ები პირდაპირ Program.cs-ში). Controller-ებს შემდეგ ლექციაზე ვნახავთ.
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · პირველი Web API">
+  <div class="kicker">💡 ახსნა · რა შეიქმნა</div>
+  <h2>რა შეიქმნა?</h2>
+  <div class="grid2" style="grid-template-columns:.9fr 1.1fr;align-items:center">
+    <div class="card" style="font:24px/2.1 var(--mono)">
+      📁 <b>ProductsApi</b><br>
+      &nbsp;├ 📁 Properties<br>
+      &nbsp;├ 📄 appsettings.json<br>
+      &nbsp;├ 📄 <b class="c-api">Program.cs</b> ⭐<br>
+      &nbsp;└ 📄 ProductsApi.http
+    </div>
+    <div class="col" style="gap:16px">
+      <div class="callout step" style="--a:var(--api);font-size:23px"><b>Program.cs</b> — აპლიკაციის „გული“. აქ ვწერთ ჩვენს endpoint-ებს. <b>დღეს მხოლოდ ეს გვჭირდება.</b></div>
+      <div class="callout step" style="--a:var(--asp);font-size:23px"><b>appsettings.json</b> — პარამეტრები (მაგ. ბაზასთან კავშირი — მოგვიანებით).</div>
+      <div class="callout step" style="--a:var(--mvc);font-size:23px"><b>.http ფაილი</b> — აქედან ვგზავნით მოთხოვნებს და ვამოწმებთ API-ს.</div>
+    </div>
+  </div>
+  <aside class="study">
+### ნაბიჯი 2 · რა შეიქმნა?
+
+```plain
+📁 ProductsApi
+ ├ 📁 Properties
+ ├ 📄 appsettings.json
+ ├ 📄 Program.cs ⭐
+ └ 📄 ProductsApi.http
+```
+
+- **Program.cs** — აპლიკაციის „გული“. აქ ვწერთ endpoint-ებს. დღეს მხოლოდ ეს გვჭირდება.
+- **appsettings.json** — პარამეტრები (მაგ. ბაზასთან კავშირი — მოგვიანებით).
+- **.http ფაილი** — აქედან ვგზავნით მოთხოვნებს და ვამოწმებთ API-ს.
+  </aside>
+</section>
+<section class="slide" data-section="2 · პირველი Web API">
+  <div class="kicker">⌨️ ვწერთ · პირველი endpoint</div>
+  <h2>ჩვენი პირველი endpoint</h2>
+  <div class="grid2" style="grid-template-columns:1.25fr 1fr">
+    <code-block id="first" lang="csharp" cls="big" title="Program.cs">
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+var products = new List<Product>
+{
+    new(Guid.NewGuid(), "ლეპტოპი", 2400),
+    new(Guid.NewGuid(), "მაუსი", 45),
+};
+
+app.MapGet("/api/products", () => products);
+
+app.Run();
+
+record Product(Guid Id, string Name, decimal Price);
+    </code-block>
+    <div class="col">
+      <i class="codestep" data-for="first" data-lines="1-2"></i>
+      <div class="callout step" data-with style="--a:var(--muted)"><b>აპლიკაციის შექმნა</b> — ყოველთვის ასე იწყება</div>
+      <i class="codestep" data-for="first" data-lines="4-8,14"></i>
+      <div class="callout step" data-with style="--a:var(--asp)"><b>მონაცემი</b> — ჯერ ბაზის ნაცვლად უბრალო სია</div>
+      <i class="codestep" data-for="first" data-lines="10"></i>
+      <div class="callout step" data-with style="--a:var(--api)"><b>Endpoint</b> — GET მოთხოვნა ამ მისამართზე → დააბრუნე სია</div>
+      <i class="codestep" data-for="first" data-lines="12"></i>
+      <div class="callout step" data-with style="--a:var(--mvc)"><b>გაშვება</b> — სერვერი იწყებს მოთხოვნების მიღებას</div>
+    </div>
+  </div>
+  <aside class="study">
+### ნაბიჯი 3 · პირველი endpoint
+
+Program.cs-ის შიგთავსს ვშლით და ვწერთ:
+
+```csharp Program.cs
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+var products = new List<Product>
+{
+    new(Guid.NewGuid(), "ლეპტოპი", 2400),
+    new(Guid.NewGuid(), "მაუსი", 45),
+};
+
+app.MapGet("/api/products", () => products);
+
+app.Run();
+
+record Product(Guid Id, string Name, decimal Price);
+```
+
+- **ხაზები 1–2** — აპლიკაციის შექმნა. ასე ყოველთვის იწყება.
+- **მონაცემი** — ბაზა ჯერ არ გვაქვს, ამიტომ უბრალო სიას ვიყენებთ. `Guid.NewGuid()` — უნიკალური id (C#-იდან იცნობთ), მთვლელი არ გვჭირდება. `record Product` — მოკლე ჩანაწერი: Id, Name, Price.
+- **`app.MapGet`** — ჩვენი პირველი endpoint: GET მოთხოვნა ამ მისამართზე → დააბრუნე სია.
+- **`app.Run()`** — სერვერი იწყებს მოთხოვნების მიღებას.
+  </aside>
+</section>
+<section class="slide" data-section="2 · პირველი Web API">
+  <div class="kicker">💡 ახსნა · ერთი ხაზის ანატომია</div>
+  <h2>რას ნიშნავს ეს ხაზი?</h2>
+  <div style="text-align:center;margin-top:60px;font:700 44px var(--mono);letter-spacing:-.5px">
+    <span style="color:var(--muted)">app.</span><span class="c-mvc" style="border-bottom:5px solid var(--mvc);padding-bottom:6px">MapGet</span><span style="color:var(--muted)">(</span><span class="c-asp" style="border-bottom:5px solid var(--asp);padding-bottom:6px">"/api/products"</span><span style="color:var(--muted)">, </span><span class="c-api" style="border-bottom:5px solid var(--api);padding-bottom:6px">() => products</span><span style="color:var(--muted)">);</span>
+  </div>
+  <div class="grid3" style="margin-top:70px">
+    <div class="card step" style="border-color:rgba(34,197,94,.5);text-align:center"><h3 class="c-mvc" style="justify-content:center">MapGet</h3><p>REST მეთოდი: <b>GET</b><br>„წაკითხვა“</p></div>
+    <div class="card step" style="border-color:rgba(245,165,36,.5);text-align:center"><h3 class="c-asp" style="justify-content:center">"/api/products"</h3><p>მისამართი — <b>რესურსი</b></p></div>
+    <div class="card step" style="border-color:rgba(34,211,238,.5);text-align:center"><h3 class="c-api" style="justify-content:center">() => products</h3><p>რა გავაკეთოთ და <b>რა დავაბრუნოთ</b></p></div>
+  </div>
+  <div class="callout step mt2" style="--a:var(--net);font-size:24px;text-align:center;border-left:0;border-radius:14px">REST ცოდნა პირდაპირ კოდად იქცა: <b>მეთოდი + რესურსი + პასუხი</b></div>
+  <aside class="study">
+### ერთი ხაზის ანატომია
+
+```csharp
+app.MapGet("/api/products", () => products);
+```
+
+| ნაწილი | მნიშვნელობა |
+|---|---|
+| `MapGet` | REST მეთოდი: **GET** — „წაკითხვა“ |
+| `"/api/products"` | მისამართი — **რესურსი** |
+| `() => products` | რა გავაკეთოთ და რა დავაბრუნოთ — ფუნქცია, რომელსაც endpoint იძახებს |
+
+REST-ის ცოდნა პირდაპირ კოდად იქცა: **მეთოდი + რესურსი + პასუხი**.
+
+```terms
+() => products — lambda: მოკლე, უსახელო ფუნქცია; ფრჩხილებში პარამეტრები, => შემდეგ — რას აბრუნებს
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · პირველი Web API">
+  <div class="kicker">⌨️ ვწერთ · ვამოწმებთ</div>
+  <h2>ვამოწმებთ 🎉</h2>
+  <div class="grid2">
+    <div class="col">
+      <code-block lang="http" cls="big" title="ProductsApi.http">
+GET https://localhost:7001/api/products
+      </code-block>
+      <p class="tiny">პორტი ყველას თავისი აქვს — Visual Studio თვითონ ჩაწერს</p>
+      <div class="callout step" style="--a:var(--muted)">ან უბრალოდ ბრაუზერში აკრიფე მისამართი — ესეც GET მოთხოვნაა!</div>
+    </div>
+    <div class="col">
+      <code-block lang="http" cls="big step" title="Response">
+HTTP/1.1 200 OK
+Content-Type: application/json
+      </code-block>
+      <code-block lang="json" cls="big step" data-with>
+[
+  { "id": "3f2c8a1e-6b4d-4e0a-9c7f-1d2e3a4b5c6d", "name": "ლეპტოპი", "price": 2400 },
+  { "id": "9a7b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d", "name": "მაუსი", "price": 45 }
+]
+      </code-block>
+    </div>
+  </div>
+  <aside class="study">
+### ნაბიჯი 4 · ვამოწმებთ 🎉
+
+`.http` ფაილში (პორტი ყველას თავისი აქვს — Visual Studio თვითონ ჩაწერს):
+
+```http ProductsApi.http
+GET https://localhost:7001/api/products
+```
+
+**Send Request** → პასუხი:
+
+```json HTTP/1.1 200 OK
+[
+  { "id": "3f2c8a1e-6b4d-4e0a-9c7f-1d2e3a4b5c6d", "name": "ლეპტოპი", "price": 2400 },
+  { "id": "9a7b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d", "name": "მაუსი", "price": 45 }
+]
+```
+
+ან უბრალოდ ბრაუზერში აკრიფე მისამართი — ესეც GET მოთხოვნაა!
+
+```note
+C#-ში `Name` დიდი ასოთი დავწერეთ, JSON-ში კი `name` პატარით მოვიდა. ASP.NET Core JSON-ში სახელებს ავტომატურად ასე წერს (camelCase) — JavaScript-ში ასეა მიღებული.
+```
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker">შეჯამება</div>
+  <h2>დღეს ვისწავლეთ</h2>
+  <div class="col" style="gap:30px;margin-top:36px">
+    <div class="row step left" style="gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">📮</span><span style="font-size:30px"><b>REST</b> — რესურსი მისამართში + მოქმედება მეთოდით</span></div>
+    <div class="row step left" style="gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">5️⃣</span><span style="font-size:30px">GET · POST · PUT · PATCH · DELETE — და წარმატების კოდები</span></div>
+    <div class="row step left" style="gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">🔌</span><span style="font-size:30px"><b>ASP.NET Core Web API</b> — და ჩვენი პირველი <code class="i">MapGet</code></span></div>
+    <div class="row step left" style="gap:20px;align-items:center"><span class="big-emoji" style="font-size:44px">⏭️</span><span style="font-size:30px">შემდეგ: <b>Controller</b>-ები, სრული CRUD და Swagger</span></div>
+  </div>
+  <div class="ix-score step" data-teams="A,B,C" style="margin-top:30px"></div>
+  <aside class="study">
+## შეჯამება · დღეს ვისწავლეთ
+
+- 📮 **REST** — რესურსი მისამართშია (`/api/products/2`), მოქმედება — HTTP მეთოდით.
+- 5️⃣ **GET** (200) · **POST** (201) · **PUT** / **PATCH** (204) · **DELETE** (204); ვერ იპოვა — 404.
+- 🔌 **ASP.NET Core Web API** პროექტი Visual Studio-ში და პირველი endpoint: `app.MapGet("/api/products", () => products)`.
+- ⏭️ შემდეგ ლექციაზე: **Controller**-ები, სრული CRUD და Swagger.
+
+```prompt REST-ის ვარჯიში
+ვსწავლობ REST API-ს. მომეცი 6 სიტუაცია ონლაინ ბიბლიოთეკიდან (მაგ. „წიგნის ფასის შეცვლა“, „ყველა ავტორის ნახვა“).
+თითოეულზე მე დავწერ HTTP მეთოდს, მისამართს და წარმატების სტატუს კოდს — შენ შემისწორე და ამიხსენი შეცდომები. სათითაოდ, ქართულად.
+```
+  </aside>
+</section>
+<lecture-homework/>

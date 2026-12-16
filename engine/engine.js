@@ -163,3 +163,131 @@
   addEventListener('resize', fit); fit();
   render(true);
 })();
+
+// ---------- ინტერაქტიული სლაიდები (ix-*): ლექტორი აჭერს, კლასი კარნახობს ----------
+// .ix-score[data-teams="A,B"]      ქულების დაფა — ყველა დაფა ერთ ლექციაში ერთ ქულებს აჩვენებს (sessionStorage)
+// .ix-quiz[data-options]  > .ix-q[data-a][data-options?] (კითხვა) > .why          რაუნდები, პასუხის ღილაკები
+// .ix-order > .ix-item[data-n][data-hint?]                                     სწორი რიგის აწყობა
+// .ix-sort[data-cols="A,B"] > .ix-item[data-c="0|1"][data-why?]                  დახარისხება ორ სვეტში
+// .ix-rest[data-parts] > .ix-q[data-a="DELETE /api/x/{id}"] > .why              REST მისამართის აწყობა
+(() => {
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const stop = el => ['click', 'keydown', 'dblclick'].forEach(t => el.addEventListener(t, e => { if (t !== 'keydown' || e.key === ' ' || e.key === 'Enter') e.stopPropagation(); }));
+  const flash = (b, cls) => { b.classList.remove(cls); void b.offsetWidth; b.classList.add(cls); };
+
+  // ქულები
+  const KEY = 'ix-score:' + location.pathname;
+  const load = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+  const boards = [...document.querySelectorAll('.ix-score')];
+  const drawScores = () => {
+    const s = load(), max = Math.max(0, ...Object.values(s));
+    boards.forEach(el => {
+      el.innerHTML = '🏆 ' + el.dataset.teams.split(',').map(t => t.trim()).map(t =>
+        `<span class="tm${max && s[t] === max ? ' lead' : ''}"><b>${esc(t)}</b><span class="pt">${s[t] || 0}</span><button class="ix-btn" data-t="${esc(t)}" data-d="1">+1</button><button class="ix-btn ghost" data-t="${esc(t)}" data-d="-1">−</button></span>`).join('');
+    });
+  };
+  boards.forEach(el => {
+    stop(el);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-t]'); if (!b) return;
+      const s = load(); s[b.dataset.t] = Math.max(0, (s[b.dataset.t] || 0) + +b.dataset.d);
+      try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch (err) {}
+      drawScores();
+    });
+  });
+  drawScores();
+
+  // რაუნდები (ix-quiz და ix-rest)
+  function rounds(el, renderBody) {
+    const qs = [...el.querySelectorAll(':scope > .ix-q')];
+    const card = document.createElement('div'); card.className = 'ix-card';
+    const body = document.createElement('div'), msg = document.createElement('div'), foot = document.createElement('div');
+    msg.className = 'ix-msg'; foot.className = 'ix-foot';
+    foot.innerHTML = '<span class="ix-count"></span><span class="ix-row"><button class="ix-btn ghost" data-nav="-1">← წინა</button><button class="ix-btn" data-nav="1">შემდეგი →</button></span>';
+    card.append(body, msg); el.append(card, foot); stop(el);
+    let i = 0;
+    const show = () => {
+      const q = qs[i]; msg.className = 'ix-msg'; msg.innerHTML = '';
+      foot.querySelector('.ix-count').textContent = `${i + 1} / ${qs.length}`;
+      renderBody(body, q, (ok, extra) => {
+        const why = q.querySelector('.why');
+        msg.className = 'ix-msg ' + (ok ? 'ok' : 'bad');
+        msg.innerHTML = ok ? '✅ ' + (why ? why.innerHTML : 'სწორია!') : '❌ ' + (extra || 'არა — სცადეთ კიდევ');
+      });
+    };
+    foot.addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (!b) return; i = Math.max(0, Math.min(qs.length - 1, i + +b.dataset.nav)); show(); });
+    show();
+  }
+  document.querySelectorAll('.ix-quiz').forEach(el => rounds(el, (body, q, say) => {
+    const opts = (q.dataset.options || el.dataset.options).split('|');
+    body.innerHTML = `<div class="q">${q.querySelector('.q')?.innerHTML || ''}</div><div class="ix-row" style="margin-top:16px">${opts.map(o => `<button class="ix-btn mono" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+    body.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+      const ok = b.dataset.o === q.dataset.a;
+      flash(b, ok ? 'ok' : 'bad'); say(ok, q.dataset.hint);
+    });
+  }));
+  document.querySelectorAll('.ix-rest').forEach(el => rounds(el, (body, q, say) => {
+    const methods = (el.dataset.methods || 'GET|POST|PUT|PATCH|DELETE').split('|'), parts = el.dataset.parts.split('|');
+    let m = '', path = [];
+    body.innerHTML = `<div class="q">${q.querySelector('.q').innerHTML}</div>
+      <div class="built"><span class="m">—</span><span class="p"></span></div>
+      <div class="ix-row">${methods.map(x => `<button class="ix-btn mono" data-m="${x}">${x}</button>`).join('')}</div>
+      <div class="ix-row" style="margin-top:10px">${parts.map(x => `<button class="ix-btn mono" data-p="${esc(x)}">${esc(x)}</button>`).join('')}
+        <button class="ix-btn ghost" data-undo>⌫</button><button class="ix-btn" data-check style="margin-left:auto">შემოწმება ✓</button></div>`;
+    const draw = () => { body.querySelector('.m').textContent = m || '—'; body.querySelector('.p').textContent = path.join(''); body.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m)); };
+    body.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.m) m = b.dataset.m;
+      else if (b.dataset.p) path.push(b.dataset.p);
+      else if ('undo' in b.dataset) path.pop();
+      else if ('check' in b.dataset) {
+        const ok = `${m} ${path.join('')}` === q.dataset.a;
+        flash(b, ok ? 'ok' : 'bad');
+        say(ok, !m ? 'ჯერ მეთოდი აირჩიეთ' : `ჯერ არა — ${m !== q.dataset.a.split(' ')[0] ? 'მეთოდს' : 'მისამართს'} გადახედეთ`);
+      }
+      draw();
+    };
+    draw();
+  }));
+
+  // რიგის აწყობა
+  document.querySelectorAll('.ix-order').forEach(el => {
+    const items = [...el.querySelectorAll('.ix-item')], total = items.length;
+    const line = document.createElement('div'), pool = document.createElement('div'), msg = document.createElement('div'), foot = document.createElement('div');
+    line.className = 'line'; pool.className = 'pool'; msg.className = 'ix-msg'; foot.className = 'ix-foot';
+    foot.innerHTML = '<span class="ix-count"></span><button class="ix-btn ghost" data-reset>↺ თავიდან</button>';
+    items.forEach(it => { it.classList.add('ix-btn'); pool.append(it); });
+    el.append(line, pool, msg, foot); stop(el);
+    let next = 1;
+    const count = () => foot.querySelector('.ix-count').textContent = `${next - 1} / ${total}`;
+    pool.addEventListener('click', e => {
+      const it = e.target.closest('.ix-item'); if (!it) return;
+      if (+it.dataset.n === next) {
+        if (next > 1) line.insertAdjacentHTML('beforeend', '<span class="ar">→</span>');
+        it.classList.add('ok'); line.append(it); next++;
+        msg.className = 'ix-msg ok'; msg.innerHTML = next > total ? '✅ სრული გზა აწყობილია!' : (it.dataset.why ? '✅ ' + it.dataset.why : '✅');
+      } else { flash(it, 'bad'); msg.className = 'ix-msg bad'; msg.innerHTML = '❌ ' + (it.dataset.hint || 'ჯერ ადრეა — რა ხდება მანამდე?'); }
+      count();
+    });
+    foot.addEventListener('click', e => { if (!e.target.closest('[data-reset]')) return;
+      items.sort(() => Math.random() - .5).forEach(it => { it.classList.remove('ok', 'bad'); pool.append(it); }); line.innerHTML = ''; next = 1; msg.innerHTML = ''; count(); });
+    count();
+  });
+
+  // დახარისხება
+  document.querySelectorAll('.ix-sort').forEach(el => {
+    const names = el.dataset.cols.split(','), items = [...el.querySelectorAll('.ix-item')];
+    const pool = document.createElement('div'), cols = document.createElement('div'), msg = document.createElement('div');
+    pool.className = 'ix-row'; cols.className = 'cols'; msg.className = 'ix-msg';
+    cols.innerHTML = names.map((n, c) => `<div class="col" data-c="${c}"><h4>${esc(n)}</h4></div>`).join('');
+    items.forEach(it => { it.classList.add('ix-btn'); pool.append(it); });
+    el.append(pool, cols, msg); stop(el);
+    let sel = null;
+    pool.addEventListener('click', e => { const it = e.target.closest('.ix-item'); if (!it) return; sel?.classList.remove('on'); sel = it; it.classList.add('on'); cols.querySelectorAll('.col').forEach(c => c.classList.add('hot')); });
+    cols.addEventListener('click', e => {
+      const col = e.target.closest('.col'); if (!col || !sel) return;
+      if (sel.dataset.c === col.dataset.c) { sel.classList.remove('on'); sel.classList.add('ok'); col.append(sel); msg.className = 'ix-msg ok'; msg.innerHTML = '✅ ' + (sel.dataset.why || 'სწორია'); sel = null; cols.querySelectorAll('.col').forEach(c => c.classList.remove('hot')); }
+      else { flash(sel, 'bad'); msg.className = 'ix-msg bad'; msg.innerHTML = '❌ ' + (sel.dataset.hint || 'არა — დაფიქრდით, სად ხდება ეს'); }
+    });
+  });
+})();

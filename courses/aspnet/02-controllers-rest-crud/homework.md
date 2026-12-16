@@ -4,7 +4,7 @@
 
 ## მოთხოვნები
 
-- `Book`: `Id`, `Title`, `Author`, `Year`, `Price`
+- `Book`: `Id` (`Guid`), `Title`, `Author`, `Year`, `Price`
 - `BooksController` — `static` სია 3 წიგნით, 5 endpoint
 - სწორი სტატუს კოდები: 200 · 201 · 204 · 404
 - POST-ში ცარიელი `Title` → `BadRequest()` (400)
@@ -32,14 +32,14 @@ public IActionResult Create(Book book)
     if (string.IsNullOrWhiteSpace(book.Title))
         return BadRequest();
 
-    book.Id = _nextId++;
+    book.Id = Guid.NewGuid();
     _books.Add(book);
     return CreatedAtAction(nameof(GetById), new { id = book.Id }, book);
 }
 ```
 
 ```note
-`[HttpGet("cheap")]` მუშაობს `[HttpGet("{id}")]`-თან ერთად, რადგან `cheap` რიცხვი არ არის: ASP.NET Core ჯერ ზუსტ მისამართს ეძებს. `GetCheap` კლასში სადაც გინდა, იქ შეიძლება იდგეს.
+`[HttpGet("cheap")]` მუშაობს `[HttpGet("{id:guid}")]`-თან ერთად, რადგან `cheap` Guid არ არის — `{id:guid}` მხოლოდ Guid-ს ემთხვევა, და ASP.NET Core ზუსტ მისამართს (`cheap`) ისედაც უპირატესობას ანიჭებს. `GetCheap` კლასში სადაც გინდა, იქ შეიძლება იდგეს.
 ```
 
 `string.IsNullOrWhiteSpace` ცარიელ ტექსტსაც იჭერს და მხოლოდ სივრცეებისგან შედგენილსაც (`"   "`). უბრალო `book.Title == ""` მეორე შემთხვევას გამოტოვებდა.

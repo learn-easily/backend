@@ -1,10 +1,3 @@
-<!-- =========================================================
-     ლექცია 2 — Minimal API vs Controller · REST · CRUD · Swagger
-     ფერები (მთელ დეკში ერთნაირი):
-       Minimal API = ზღვისფერი (teal) · Controller = იისფერი · Swagger = ვარდისფერი
-       მოთხოვნა = ლურჯი · წარმატება = მწვანე · შეცდომა = წითელი
-       მეთოდები: GET მწვანე · POST ქარვისფერი · PUT ლურჯი · DELETE წითელი
-     ========================================================= -->
 <style>
 i.codestep{display:none}
 .mono{font-family:var(--mono)}
@@ -87,12 +80,14 @@ i.codestep{display:none}
 .big-n{font:800 110px/1 var(--mono)}
 .strike{text-decoration:line-through;text-decoration-thickness:3px;color:var(--muted)}
 </style>
-
-<!-- 1. TITLE -->
+<!-- =========================================================
+     ASP.NET · ლექცია 02 — Controller, CRUD და Swagger: 💥 30 endpoint → ორი გზა → ანატომია → Product + GetAll → Swagger
+     → ☕ → GetById · POST · PUT/DELETE → ❓ რომელი კოდი → 🛠 BooksController
+     ========================================================= -->
 <section class="slide" data-section="შესავალი">
   <div class="vcenter" style="max-width:820px">
     <div class="kicker in" style="color:var(--net)">ASP.NET Core Web API · ლექცია 2</div>
-    <h1 class="in" style="--d:.15s">Minimal API<br><span class="grad">vs Controller</span></h1>
+    <h1 class="in" style="--d:.15s">Controller,<br><span class="grad">CRUD და Swagger</span></h1>
     <p class="lead in mt" style="--d:.35s">API-ის აწყობის <b>ორი გზა</b>, REST-ის წესები, პროდუქტების სრული <b>CRUD</b> და <b>Swagger</b></p>
   </div>
   <div class="abs" style="right:80px;top:230px">
@@ -114,120 +109,43 @@ i.codestep{display:none}
 <lecture-review/>
 <lecture-homework-review/>
 <lecture-intro/>
-<section class="slide divider" data-section="1 · ორი გზა">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 1</div>
-    <h1 class="in" style="--d:.1s">ორი გზა,<br><span class="grad">ერთი მიზანი</span></h1>
-    <p class="lead mt in" style="--d:.3s">API-ს ASP.NET Core-ში ორნაირად ვაწყობთ</p>
-  </div>
-  <div class="big-num">01</div>
-  <aside class="study">
-## ნაწილი 1 · ორი გზა, ერთი მიზანი
-
-მიზანი ერთია — API, რომელიც მოთხოვნას იღებს და JSON-ს აბრუნებს. ASP.NET Core-ში მას ორი გზით ვაწყობთ.
-  </aside>
-</section>
-<section class="slide" data-section="1 · ორი გზა">
-  <div class="kicker">გაიხსენეთ</div>
-  <h2>წინა ლექციაზე ასე დავწერეთ</h2>
-  <div class="grid2" style="grid-template-columns:1.25fr 1fr;align-items:start">
-    <code-block id="rc" lang="csharp" title="Program.cs">
-var builder = WebApplication.CreateBuilder(args);
-var app = builder.Build();
-
-app.MapGet("/hello", () => "გამარჯობა!");
-
-app.Run();
-    </code-block>
-    <div class="col" style="gap:18px">
-      <i class="codestep" data-for="rc" data-lines="4"></i>
-      <div class="callout step" data-with style="--a:var(--core)"><b>ერთი ხაზი</b> = ერთი endpoint: მისამართი <code class="i">/hello</code> + რა დავაბრუნოთ</div>
-      <div class="mock step">
-        <div class="mh">🌐 https://localhost:7001/hello</div>
-        <div class="mb" style="font:700 26px var(--mono);color:var(--ink)">გამარჯობა!</div>
+<section class="slide" data-section="1 · Controller">
+  <div class="kicker c-red">💥 პრობლემა · პროექტი იზრდება</div>
+  <h2>რა ხდება, როცა endpoint-ი <span class="c-red">30</span> გახდება?</h2>
+  <div class="grid2" style="align-items:start;gap:40px">
+    <div class="card accent step left" style="--a:var(--core)">
+      <h3><span class="ico">📄</span>Minimal API · ყველაფერი ერთად</h3>
+      <div class="mock" style="margin-top:6px"><div class="mh">Program.cs · 400+ ხაზი</div>
+        <div class="mb mono" style="font-size:15px;line-height:1.75;color:var(--ink2);height:250px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 65%,transparent)">
+          app.MapGet("/api/products", …);<br>app.MapPost("/api/products", …);<br>app.MapGet("/api/categories", …);<br>app.MapDelete("/api/products/{id}", …);<br>app.MapPut("/api/orders/{id}", …);<br>app.MapGet("/api/users", …);<br>app.MapPost("/api/orders", …);<br>app.MapGet("/api/categories/{id}", …);<br>app.MapPost("/api/users", …);<br>…
+        </div></div>
+      <div class="problem mt" style="margin-top:14px">ყველაფერი <b>ერთ ფაილში</b> — ძებნა რთულია</div>
+    </div>
+    <div class="card accent step right" style="--a:var(--net)">
+      <h3><span class="ico">🗂️</span>Controllers · თემების მიხედვით</h3>
+      <div class="tree" style="margin-top:6px">
+        <span class="n hi"><i>📁</i>Controllers/</span>
+        <span class="n lvl1"><i>📄</i>ProductsController.cs <span class="tiny">· 5</span></span>
+        <span class="n lvl1"><i>📄</i>CategoriesController.cs <span class="tiny">· 5</span></span>
+        <span class="n lvl1"><i>📄</i>OrdersController.cs <span class="tiny">· 6</span></span>
+        <span class="n lvl1"><i>📄</i>UsersController.cs <span class="tiny">· 7</span></span>
+        <span class="n"><i>📄</i>Program.cs <span class="tiny">· 2 ხაზი Controller-ებისთვის</span></span>
       </div>
-      <i class="codestep" data-for="rc" data-lines="all"></i>
-      <div class="solve step" data-with>ამ სტილს ჰქვია <b>Minimal API</b> — ყველაფერი Program.cs-ში, მინიმალური კოდით</div>
+      <div class="solve mt" style="margin-top:14px">ყოველ თემას — <b>თავისი ფაილი</b>. სტრუქტურა მზადაა</div>
     </div>
   </div>
+  <div class="callout step mt" style="--a:var(--asp)">Minimal API-ის დალაგებაც შეიძლება — მაგრამ <b>სტრუქტურა თვითონ უნდა მოიფიქრო</b>. ამას <b>არქიტექტურის</b> ლექციებზე ვისწავლით</div>
   <aside class="study">
-### წინა ლექციაზე: Minimal API
+### რა ხდება, როცა endpoint-ი 30 გახდება?
 
-წინა ლექციაზე endpoint პირდაპირ `Program.cs`-ში დავწერეთ:
+- 📄 **Minimal API, ყველაფერი ერთად** — Program.cs 400+ ხაზი: პროდუქტები, კატეგორიები, შეკვეთები ერთმანეთში აირევა.
+- 📁 **Controllers** — ყოველ თემას თავისი ფაილი აქვს: პროდუქტებზე სამუშაოდ ProductsController-ს ხსნი და მეტს არაფერს.
 
-```csharp Program.cs
-var builder = WebApplication.CreateBuilder(args);
-var app = builder.Build();
-
-app.MapGet("/hello", () => "გამარჯობა!");
-
-app.Run();
-```
-
-ერთი ხაზი = ერთი endpoint: მისამართი + რა დავაბრუნოთ. (შენ შეიძლება სხვა მისამართი დაწერე, მაგ. `/api/products` — იდეა იგივეა.) ამ სტილს **Minimal API** ჰქვია: ყველაფერი Program.cs-ში, მინიმალური კოდით.
+(Minimal API-საც შეიძლება ფაილებად დაყოფა — ოღონდ ეს სტრუქტურა შენ თვითონ უნდა მოიფიქრო.)
   </aside>
 </section>
-<section class="slide" data-section="1 · ორი გზა">
-  <div class="kicker">პროექტის შექმნა</div>
-  <h2>გზას <span class="c-asp">ერთი checkbox</span> ირჩევს</h2>
-  <div class="grid2" style="grid-template-columns:1.05fr 1fr;align-items:start">
-    <div class="mock vs">
-      <div class="mh">Visual Studio · ASP.NET Core Web API · Additional information</div>
-      <div class="mb">
-        <div class="row2"><span class="lbl">Framework</span><span class="sel">.NET 10.0 (Long Term Support) ▾</span></div>
-        <div class="row2"><span class="lbl">Authentication type</span><span class="sel">None ▾</span></div>
-        <div class="cbrow"><span class="cb on">✓</span>Configure for HTTPS</div>
-        <div class="cbrow"><span class="cb on">✓</span>Enable OpenAPI support</div>
-        <div class="cbrow step hot"><span class="cb">&nbsp;</span><b>Use controllers</b><span class="tiny" style="margin-left:auto">← აი ის</span></div>
-      </div>
-    </div>
-    <div class="col" style="gap:16px">
-      <div class="card accent step left" style="--a:var(--core)"><h3><span class="cb" style="margin-right:6px">&nbsp;</span>მოხსნილია</h3><p>→ <b>Minimal API</b> · endpoint-ები Program.cs-ში</p></div>
-      <div class="card accent step left" style="--a:var(--net)"><h3><span class="cb on" style="margin-right:6px">✓</span>მონიშნულია</h3><p>→ <b>Controllers</b> · endpoint-ები ცალკე კლასებში</p></div>
-      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Terminal</span></div><div class="body"><span class="c-core">$</span> dotnet new webapi <span style="color:#8b8fa3"># Minimal API</span><br><span class="c-core">$</span> dotnet new webapi <span style="color:#fbbf24">--use-controllers</span></div></div>
-    </div>
-  </div>
-  <aside class="study">
-### გზას ერთი checkbox ირჩევს
-
-Visual Studio → ASP.NET Core Web API → **Additional information**: Framework .NET 10, ☑ Configure for HTTPS, ☑ Enable OpenAPI support და — **Use controllers**:
-
-- ☐ **მოხსნილია** → Minimal API: endpoint-ები Program.cs-ში.
-- ☑ **მონიშნულია** → Controllers: endpoint-ები ცალკე კლასებში, `Controllers/` ფოლდერში.
-  </aside>
-</section>
-<section class="slide" data-section="1 · ორი გზა">
-  <div class="kicker">სხვა გზებიც არსებობს?</div>
-  <h2>კი — მაგრამ შაბლონი <span class="c-net">ორს</span> გვთავაზობს</h2>
-  <div class="grid2" style="grid-template-columns:1.2fr 1fr;align-items:center">
-    <div class="found">
-      <div class="row" style="gap:10px">
-        <div class="layer f1 step zoom" style="--a:var(--mvc);opacity:.85">FastEndpoints<small>NuGet პაკეტი</small></div>
-        <div class="layer f1 step zoom" data-with style="--a:var(--mvc);opacity:.85">Carter<small>NuGet პაკეტი</small></div>
-        <div class="layer f1 step zoom" data-with style="--a:var(--mvc);opacity:.85">…<small>სხვა</small></div>
-      </div>
-      <div class="row" style="gap:10px">
-        <div class="layer f1 in" style="--a:var(--core);--d:.3s">Minimal API<small>ჩაშენებული</small></div>
-        <div class="layer f1 in" style="--a:var(--net);--d:.45s">Controllers<small>ჩაშენებული</small></div>
-      </div>
-      <div class="layer in" style="--a:var(--ink2);--d:.15s;font-size:24px">ASP.NET Core<small>საძირკველი — HTTP, მარშრუტიზაცია, JSON</small></div>
-    </div>
-    <div class="col" style="gap:16px">
-      <div class="callout in" style="--a:var(--net);--d:.6s"><b>ჩაშენებული ორი</b> — პროექტის შექმნისას ვირჩევთ, არაფრის დაყენება არ სჭირდება</div>
-      <div class="callout step" style="--a:var(--mvc)"><b>დანარჩენი</b> — საზოგადოების პაკეტებია, ცალკე ყენდება. ყველა <b>იმავე ASP.NET Core-ზე</b> დგას</div>
-      <div class="solve step">ჩვენ ვსწავლობთ <b>ორ ოფიციალურს</b>. ვინც მათ გაიგებს — დანარჩენს მარტივად აითვისებს</div>
-    </div>
-  </div>
-  <aside class="study">
-### სხვა გზებიც არსებობს?
-
-ძირში დგას **ASP.NET Core** — იღებს HTTP მოთხოვნას, პოულობს, ვინ უნდა უპასუხოს, და JSON-ს აბრუნებს. მასზე **ორი ჩაშენებული** გზაა — Minimal API და Controllers; სწორედ ამ ორს გვთავაზობს შაბლონი და არაფრის დაყენება არ სჭირდება.
-
-არსებობს სხვა გზებიც — მაგ. **FastEndpoints**, **Carter**. ეს საზოგადოების მიერ დაწერილი NuGet პაკეტებია, იგივე საძირკველზე. ჩვენ ჩაშენებულ ორს ვსწავლობთ.
-  </aside>
-</section>
-<section class="slide" data-section="1 · ორი გზა">
-  <div class="kicker">ერთი და იგივე endpoint</div>
+<section class="slide" data-section="1 · Controller">
+  <div class="kicker">💡 ახსნა · ერთი endpoint — ორი გზით</div>
   <h2><span class="c-core">Minimal API</span> და <span class="c-net">Controller</span> — გვერდიგვერდ</h2>
   <div class="grid2" style="grid-template-columns:1fr 1.15fr;align-items:start;gap:28px">
     <div class="col" style="gap:10px">
@@ -302,10 +220,18 @@ public class ProductsController : ControllerBase
 | რას ვაბრუნებთ | ფუნქცია (lambda) | კლასის მეთოდი + `Ok(...)` |
 
 Controller-ში მეტი კოდია — ვნახოთ, რატომ.
+
+**რატომ ვიწყებთ Controller-ით:** სტრუქტურა მზადაა — ყოველ თემას თავისი ფაილი, და ეს ყველაზე გავრცელებული გზაა არსებულ პროექტებში. Minimal API-ს დავუბრუნდებით, როცა არქიტექტურას ვისწავლით.
+
+| | Minimal API | Controller |
+|---|---|---|
+| სად იწერება | `Program.cs`-ში (ან გაფანტულად) | `Controllers/` — კლასი თითო თემაზე |
+| მისამართი + მეთოდი | `app.MapGet("/api/products", …)` | `[Route]` + `[HttpGet]` |
+| პასუხი | ფუნქცია (lambda) | მეთოდი + `Ok(...)`, `NotFound()`… |
   </aside>
 </section>
-<section class="slide" data-section="1 · ორი გზა">
-  <div class="kicker">ანატომია</div>
+<section class="slide" data-section="1 · Controller">
+  <div class="kicker">💡 ახსნა · Controller-ის ანატომია</div>
   <h2>Controller-ი — ნაწილ-ნაწილ</h2>
   <div class="grid2" style="grid-template-columns:1.1fr 1fr;align-items:start">
     <code-block id="an" lang="csharp" title="Controllers/ProductsController.cs">
@@ -361,436 +287,25 @@ IActionResult — მეთოდის დასაბრუნებელი 
 ```
   </aside>
 </section>
-<section class="slide" data-section="1 · ორი გზა">
-  <div class="kicker">Program.cs</div>
-  <h2>Controller-ებს Program.cs-ში <span class="c-net">ორი ხაზი</span> სჭირდება</h2>
-  <div class="grid2" style="grid-template-columns:1fr 1.05fr;align-items:center">
-    <code-block id="pg" lang="csharp" title="Program.cs · Controllers">
-var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddControllers();
-
-var app = builder.Build();
-
-app.MapControllers();
-
-app.Run();
-    </code-block>
-    <div class="col" style="gap:16px">
-      <i class="codestep" data-for="pg" data-lines="3"></i>
-      <div class="callout step" data-with style="--a:var(--net)"><span class="lnum" style="--a:var(--net)">1</span><b>AddControllers()</b> — „ჩემს პროექტში Controller-ები იქნება“ (რეგისტრაცია)</div>
-      <i class="codestep" data-for="pg" data-lines="7"></i>
-      <div class="col step" data-with style="gap:12px">
-        <div class="callout" style="--a:var(--api)"><span class="lnum" style="--a:var(--api)">2</span><b>MapControllers()</b> — „იპოვე ყველა Controller და მათი მისამართები მიაბი“</div>
-        <svg viewBox="0 0 700 210" width="100%" height="210">
-          <rect x="0" y="80" width="170" height="54" rx="12" fill="#eaf2fe" stroke="#2563eb" stroke-width="2"/><text x="85" y="114" text-anchor="middle" class="ta b mono" font-size="16">MapControllers</text>
-          <path class="autodraw" style="--d:.3s" d="M170 107 C 230 107, 240 30, 330 30" stroke="#6d28d9" stroke-width="3" fill="none"/>
-          <path class="autodraw" style="--d:.45s" d="M170 107 H 330" stroke="#6d28d9" stroke-width="3" fill="none"/>
-          <path class="autodraw" style="--d:.6s" d="M170 107 C 230 107, 240 184, 330 184" stroke="#6d28d9" stroke-width="3" fill="none"/>
-          <g class="in fade" style="--d:.5s"><rect x="330" y="8" width="370" height="44" rx="10" fill="#f3effe" stroke="#6d28d9"/><text x="345" y="37" class="tn b mono" font-size="15">ProductsController → api/products</text></g>
-          <g class="in fade" style="--d:.65s"><rect x="330" y="85" width="370" height="44" rx="10" fill="#f3effe" stroke="#6d28d9"/><text x="345" y="114" class="tn b mono" font-size="15">CategoriesController → api/categories</text></g>
-          <g class="in fade" style="--d:.8s"><rect x="330" y="162" width="370" height="44" rx="10" fill="#f3effe" stroke="#6d28d9"/><text x="345" y="191" class="tn b mono" font-size="15">OrdersController → api/orders</text></g>
-        </svg>
-      </div>
-      <div class="problem step">რომელიმე დაგავიწყდა? → ყველა მისამართზე <b>404</b> ან შეცდომა გაშვებისას</div>
-    </div>
-  </div>
-  <aside class="study">
-### Controller-ებს Program.cs-ში ორი ხაზი სჭირდება
-
-```csharp Program.cs
-var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddControllers();
-
-var app = builder.Build();
-
-app.MapControllers();
-
-app.Run();
-```
-
-1. **`AddControllers()`** — „ჩემს პროექტში Controller-ები იქნება“ (რეგისტრაცია).
-2. **`MapControllers()`** — „იპოვე ყველა Controller და მათი მისამართები მიაბი“: ProductsController → `api/products`, CategoriesController → `api/categories`…
-
-დანარჩენი კოდი ცალკე ფაილებშია.
-  </aside>
-</section>
-<section class="slide" data-section="1 · ორი გზა">
-  <div class="kicker">პროექტი იზრდება</div>
-  <h2>რა ხდება, როცა endpoint-ი <span class="c-red">30</span> გახდება?</h2>
-  <div class="grid2" style="align-items:start;gap:40px">
-    <div class="card accent step left" style="--a:var(--core)">
-      <h3><span class="ico">📄</span>Minimal API · ყველაფერი ერთად</h3>
-      <div class="mock" style="margin-top:6px"><div class="mh">Program.cs · 400+ ხაზი</div>
-        <div class="mb mono" style="font-size:15px;line-height:1.75;color:var(--ink2);height:250px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 65%,transparent)">
-          app.MapGet("/api/products", …);<br>app.MapPost("/api/products", …);<br>app.MapGet("/api/categories", …);<br>app.MapDelete("/api/products/{id}", …);<br>app.MapPut("/api/orders/{id}", …);<br>app.MapGet("/api/users", …);<br>app.MapPost("/api/orders", …);<br>app.MapGet("/api/categories/{id}", …);<br>app.MapPost("/api/users", …);<br>…
-        </div></div>
-      <div class="problem mt" style="margin-top:14px">ყველაფერი <b>ერთ ფაილში</b> — ძებნა რთულია</div>
-    </div>
-    <div class="card accent step right" style="--a:var(--net)">
-      <h3><span class="ico">🗂️</span>Controllers · თემების მიხედვით</h3>
-      <div class="tree" style="margin-top:6px">
-        <span class="n hi"><i>📁</i>Controllers/</span>
-        <span class="n lvl1"><i>📄</i>ProductsController.cs <span class="tiny">· 5</span></span>
-        <span class="n lvl1"><i>📄</i>CategoriesController.cs <span class="tiny">· 5</span></span>
-        <span class="n lvl1"><i>📄</i>OrdersController.cs <span class="tiny">· 6</span></span>
-        <span class="n lvl1"><i>📄</i>UsersController.cs <span class="tiny">· 7</span></span>
-        <span class="n"><i>📄</i>Program.cs <span class="tiny">· 2 ხაზი Controller-ებისთვის</span></span>
-      </div>
-      <div class="solve mt" style="margin-top:14px">ყოველ თემას — <b>თავისი ფაილი</b>. სტრუქტურა მზადაა</div>
-    </div>
-  </div>
-  <div class="callout step mt" style="--a:var(--asp)">Minimal API-ის დალაგებაც შეიძლება — მაგრამ <b>სტრუქტურა თვითონ უნდა მოიფიქრო</b>. ამას <b>არქიტექტურის</b> ლექციებზე ვისწავლით</div>
-  <aside class="study">
-### რა ხდება, როცა endpoint-ი 30 გახდება?
-
-- 📄 **Minimal API, ყველაფერი ერთად** — Program.cs 400+ ხაზი: პროდუქტები, კატეგორიები, შეკვეთები ერთმანეთში აირევა.
-- 📁 **Controllers** — ყოველ თემას თავისი ფაილი აქვს: პროდუქტებზე სამუშაოდ ProductsController-ს ხსნი და მეტს არაფერს.
-
-(Minimal API-საც შეიძლება ფაილებად დაყოფა — ოღონდ ეს სტრუქტურა შენ თვითონ უნდა მოიფიქრო.)
-  </aside>
-</section>
-<section class="slide" data-section="1 · ორი გზა">
-  <div class="kicker">შედარება</div>
-  <h2>Minimal API vs Controller</h2>
-  <table class="t" style="font-size:20px">
-    <tr><th style="width:22%"></th><th style="width:39%;color:var(--core)">Minimal API</th><th style="color:var(--net)">Controller</th></tr>
-    <tr class="step fade"><td>სად წერია</td><td>Program.cs-ში (ან ჩვენ მიერ შექმნილ ფაილებში)</td><td>ცალკე კლასებში, <code class="i">Controllers/</code> ფოლდერში</td></tr>
-    <tr class="step fade"><td>როგორ იწერება</td><td>ფუნქცია: <code class="i">app.MapGet(...)</code></td><td>კლასი + მეთოდები + <code class="i">[HttpGet]</code></td></tr>
-    <tr class="step fade"><td>სტრუქტურა</td><td>შენ წყვეტ</td><td>მზა წესი — ყველა ერთნაირად წერს</td></tr>
-    <tr class="step fade"><td>კოდის რაოდენობა</td><td class="c-mvc">ნაკლები ✓</td><td>მეტი (კლასი, ატრიბუტები)</td></tr>
-    <tr class="step fade"><td>სიჩქარე</td><td class="c-mvc">ოდნავ უფრო მსუბუქი ✓</td><td>ოდნავ მძიმე — მაგრამ საკმარისად სწრაფი</td></tr>
-    <tr class="step fade"><td>სად შეხვდებით</td><td>ახალ პროექტებში, პატარა სერვისებში</td><td>ბევრ არსებულ და დიდ პროექტში</td></tr>
-  </table>
-  <div class="callout step mt" style="--a:var(--mvc);font-size:23px;text-align:center;border-left:0;border-radius:16px">ორივე <b>ერთი და იგივე ASP.NET Core-ია</b> — ერთ პროექტში ორივე შეიძლება ერთად იყოს. „უკეთესი“ არ არსებობს — არსებობს <b>უფრო შესაფერისი</b></div>
-  <aside class="study">
-### Minimal API vs Controller
-
-| | Minimal API | Controller |
-|---|---|---|
-| სად წერია | Program.cs-ში (ან ჩვენ მიერ შექმნილ ფაილებში) | ცალკე კლასებში, `Controllers/` ფოლდერში |
-| როგორ იწერება | ფუნქცია: `app.MapGet(...)` | კლასი + მეთოდები + `[HttpGet]` |
-| სტრუქტურა | შენ წყვეტ | მზა წესი — ყველა ერთნაირად წერს |
-| კოდის რაოდენობა | ნაკლები | მეტი |
-
-მთავარი განსხვავება სტრუქტურაშია: Controller-ს მზა წესი აქვს.
-  </aside>
-</section>
-<section class="slide" data-section="1 · ორი გზა">
-  <div class="kicker">ჩვენი გეგმა</div>
-  <h2>რატომ ვიწყებთ <span class="c-net">Controller</span>-ებით</h2>
-  <div class="flowrow" style="margin-top:10px">
-    <div class="fbox in" style="--a:var(--net);--d:.2s"><div class="e">🏗️</div><div class="l">ახლა: Controllers</div><div class="s">CRUD · REST · მომდევნო ლექციები</div></div>
-    <div class="farrow in" style="--a:var(--muted);--d:.4s"><span class="ar">→</span></div>
-    <div class="fbox in" style="--a:var(--asp);--d:.5s"><div class="e">📐</div><div class="l">არქიტექტურა</div><div class="s">როგორ დავალაგოთ პროექტი</div></div>
-    <div class="farrow in" style="--a:var(--muted);--d:.7s"><span class="ar">→</span></div>
-    <div class="fbox in" style="--a:var(--core);--d:.8s"><div class="e">⚡</div><div class="l">Minimal API</div><div class="s">სწორი სტრუქტურით</div></div>
-  </div>
-  <div class="grid3 mt2">
-    <div class="card accent step zoom" style="--a:var(--net)"><h3><span class="ico">🧭</span>სტრუქტურა მზადაა</h3><p class="small">ვფიქრობთ <b>API-ზე</b>, არა იმაზე, რომელ ფაილში რა ჩავწეროთ</p></div>
-    <div class="card accent step zoom" style="--a:var(--api)"><h3><span class="ico">🏢</span>სამსახურში შეხვდებით</h3><p class="small">არსებული პროექტების დიდი ნაწილი Controller-ებითაა</p></div>
-    <div class="card accent step zoom" style="--a:var(--core)"><h3><span class="ico">🔁</span>Minimal API — მერე</h3><p class="small">არქიტექტურის შემდეგ მას <b>სწორად</b> დავალაგებთ</p></div>
-  </div>
-  <aside class="study">
-### რატომ ვიწყებთ Controller-ებით
-
-🏗️ ახლა: **Controllers** (CRUD, REST, მომდევნო ლექციები) → 📐 **არქიტექტურა** (როგორ დავალაგოთ პროექტი) → ⚡ **Minimal API** — უკვე სწორი სტრუქტურით.
-
-- 🧭 **სტრუქტურა მზადაა** — ვფიქრობთ API-ზე და არა იმაზე, რომელ ფაილში რა ჩავწეროთ.
-- 🏢 **სამსახურში შეხვდები** — არსებული პროექტების დიდი ნაწილი Controller-ებითაა დაწერილი.
-  </aside>
-</section>
-<section class="slide divider" data-section="2 · REST">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 2</div>
-    <h1 class="in" style="--d:.1s">REST —<br><span class="grad">წესები ყველასთვის</span></h1>
-    <p class="lead mt in" style="--d:.3s">რატომ არ ვწერთ მისამართებს ისე, როგორც მოგვესურვება</p>
-  </div>
-  <div class="big-num">02</div>
-  <aside class="study">
-## ნაწილი 2 · REST — წესები ყველასთვის
-
-REST წინა ლექციაზე თეორიულად ვახსენეთ. დღეს ვნახავთ, რატომ არსებობს და რა მოხდებოდა მის გარეშე.
-  </aside>
-</section>
-<section class="slide" data-section="2 · REST">
-  <div class="kicker">წარმოიდგინეთ</div>
-  <h2>REST რომ <span class="c-red">არ არსებობდეს</span>…</h2>
-  <p class="small" style="margin-top:-8px">სამ დეველოპერს ერთი და იგივე დავალება აქვს: პროდუქტების წაკითხვა, დამატება, წაშლა</p>
-  <div class="grid3" style="margin-top:14px">
-    <div class="dev step zoom"><h3>👩‍💻 დეველოპერი A</h3>
-      <div class="ep"><b class="c-asp">POST</b> /getAllProducts</div>
-      <div class="ep"><b class="c-asp">POST</b> /addNewProduct</div>
-      <div class="ep"><b class="c-asp">POST</b> /removeProduct?id=5</div></div>
-    <div class="dev step zoom"><h3>🧑‍💻 დეველოპერი B</h3>
-      <div class="ep"><b class="c-mvc">GET</b> /products_list</div>
-      <div class="ep"><b class="c-mvc">GET</b> /product/create?name=…</div>
-      <div class="ep"><b class="c-mvc">GET</b> /delete-product/5</div></div>
-    <div class="dev step zoom"><h3>👨‍💻 დეველოპერი C</h3>
-      <div class="ep"><b class="c-asp">POST</b> /api/ProductService</div>
-      <div class="ep" style="color:var(--muted)">{ "action": "getAll" }</div>
-      <div class="ep" style="color:var(--muted)">{ "action": "delete", "id": 5 }</div></div>
-  </div>
-  <div class="grid3 mt">
-    <div class="problem step">ყოველ API-ს <b>თავისი ენა</b> აქვს — ყველაფერი ცალ-ცალკე უნდა ისწავლო</div>
-    <div class="problem step"><b>GET-ით წაშლა</b> — ბმულზე დაჭერამ შეიძლება მონაცემი წაშალოს</div>
-    <div class="problem step">შეცდომაზეც <b>200 OK</b> + <code class="i">{"error":true}</code> — რა მოხდა, გაურკვეველია</div>
-  </div>
-  <aside class="study">
-### REST რომ არ არსებობდეს…
-
-სამ დეველოპერს ერთი დავალება აქვს — პროდუქტების API:
-
-- 👩‍💻 **A** ყველაფერს POST-ით აკეთებს, მოქმედებას მისამართში წერს: `POST /getAllProducts`, `POST /addNewProduct`, `POST /removeProduct?id=5`.
-- 🧑‍💻 **B** ყველაფერს GET-ით, წაშლასაც კი: `GET /products_list`, `GET /product/create?name=…`, `GET /delete-product/5`.
-- 👨‍💻 **C**-ს ერთი მისამართი აქვს, და რა ქნას — JSON-ში წერს.
-
-სამივე მუშაობს — მაგრამ Frontend დეველოპერმა ყოველ API-ზე თავიდან უნდა ისწავლოს ყველაფერი.
-  </aside>
-</section>
-<section class="slide" data-section="2 · REST">
-  <div class="kicker">და ახლა — REST-ით</div>
-  <h2>ერთი მისამართი + <span class="c-api">HTTP მეთოდი</span> = მოქმედება</h2>
-  <div style="margin-top:6px">
-    <div class="method-card step left" style="--a:var(--mvc);margin:10px 0"><span class="m">GET</span><span class="url" style="width:340px">/api/products</span><span class="t">ყველა პროდუქტი</span></div>
-    <div class="method-card step left" style="--a:var(--mvc);margin:10px 0"><span class="m">GET</span><span class="url" style="width:340px">/api/products/5</span><span class="t">ერთი პროდუქტი (Id = 5)</span></div>
-    <div class="method-card step left" style="--a:var(--asp);margin:10px 0"><span class="m">POST</span><span class="url" style="width:340px">/api/products</span><span class="t">ახალი პროდუქტის დამატება</span></div>
-    <div class="method-card step left" style="--a:var(--api);margin:10px 0"><span class="m">PUT</span><span class="url" style="width:340px">/api/products/5</span><span class="t">პროდუქტი 5-ის განახლება</span></div>
-    <div class="method-card step left" style="--a:var(--red);margin:10px 0"><span class="m">DELETE</span><span class="url" style="width:340px">/api/products/5</span><span class="t">პროდუქტი 5-ის წაშლა</span></div>
-  </div>
-  <div class="callout step mt" style="--a:var(--api);font-size:23px">მისამართი = <b>რა</b> (არსებითი სახელი) · მეთოდი = <b>რა ვუყოთ</b> (ზმნა). ამ ცხრილს <b>ნებისმიერი დეველოპერი</b> მსოფლიოში ერთნაირად წაიკითხავს</div>
-  <aside class="study">
-### REST-ით: ერთი მისამართი + HTTP მეთოდი = მოქმედება
-
-| მოთხოვნა | მოქმედება |
-|---|---|
-| `GET /api/products` | ყველა პროდუქტი |
-| `GET /api/products/5` | ერთი პროდუქტი (Id = 5) |
-| `POST /api/products` | ახალი პროდუქტის დამატება |
-| `PUT /api/products/5` | პროდუქტი 5-ის განახლება |
-| `DELETE /api/products/5` | პროდუქტი 5-ის წაშლა |
-
-**მისამართი = რას, მეთოდი = რა ვუყოთ.** შენიშნე: POST-ის მისამართი იგივეა, რაც ყველას წაკითხვისას — განსხვავება მხოლოდ მეთოდშია.
-  </aside>
-</section>
-<section class="slide" data-section="2 · REST">
-  <div class="kicker">REST-ის წესები</div>
-  <h2>4 მთავარი წესი</h2>
-  <div class="grid4" style="margin-top:16px">
-    <div class="card accent step zoom" style="--a:var(--net)"><div class="verb" style="--a:var(--net);font-size:52px">1</div><h3>რესურსი</h3><p class="small">მისამართი — <b>არსებითი სახელი</b>, მრავლობითში</p><p class="tiny mono mt" style="margin-top:10px">✓ /api/products<br><span class="c-red">✗ /getProducts</span></p></div>
-    <div class="card accent step zoom" style="--a:var(--api)"><div class="verb" style="--a:var(--api);font-size:52px">2</div><h3>მოქმედება</h3><p class="small">ვირჩევთ <b>HTTP მეთოდით</b></p><p class="tiny mono mt" style="margin-top:10px">GET · POST · PUT · DELETE</p></div>
-    <div class="card accent step zoom" style="--a:var(--mvc)"><div class="verb" style="--a:var(--mvc);font-size:52px">3</div><h3>შედეგი</h3><p class="small">ვაცნობებთ <b>სტატუს კოდით</b></p><p class="tiny mono mt" style="margin-top:10px">200 · 201 · 204 · 404</p></div>
-    <div class="card accent step zoom" style="--a:var(--asp)"><div class="verb" style="--a:var(--asp);font-size:52px">4</div><h3>ფორმატი</h3><p class="small">მონაცემი მიდის და მოდის <b>JSON</b>-ით</p><p class="tiny mono mt" style="margin-top:10px">{ "name": "მაუსი" }</p></div>
-  </div>
-  <div class="callout step mt2" style="--a:var(--net);font-size:24px;text-align:center;border-left:0;border-radius:16px;padding:22px">REST <b>არ არის</b> პაკეტი ან ბიბლიოთეკა — ეს <b>შეთანხმებაა</b>. ASP.NET Core ამ შეთანხმების დაცვას გვიმარტივებს</div>
-  <aside class="study">
-### REST-ის 4 მთავარი წესი
-
-1. **რესურსი** — მისამართი არსებითი სახელია, მრავლობითში: ✓ `/api/products` ✗ `/getProducts`.
-2. **მოქმედება** — ვირჩევთ HTTP მეთოდით: GET · POST · PUT · DELETE.
-3. **შედეგი** — ვაცნობებთ სტატუს კოდით: 200 · 201 · 204 · 404. აღარავითარი `{ "success": false }` 200-იან პასუხში.
-4. **ფორმატი** — მონაცემი მიდის და მოდის JSON-ით: `{ "name": "მაუსი", "price": 45 }`.
-  </aside>
-</section>
-<section class="slide" data-section="2 · REST">
-  <div class="kicker">სტატუს კოდები</div>
-  <h2>რომელ კოდს რომელი მეთოდი აბრუნებს</h2>
-  <div class="grid2" style="grid-template-columns:330px 1fr;align-items:start;gap:40px">
-    <div class="col" style="gap:14px">
-      <div class="callout in" style="--a:var(--mvc);--d:.2s"><b class="c-mvc" style="font:800 30px var(--mono)">2xx</b><br>წარმატება ✓</div>
-      <div class="callout in" style="--a:var(--asp);--d:.35s"><b class="c-asp" style="font:800 30px var(--mono)">4xx</b><br>კლიენტის შეცდომა — <b>შენ</b> გაგზავნე რაღაც არასწორად</div>
-      <div class="callout in" style="--a:var(--red);--d:.5s"><b class="c-red" style="font:800 30px var(--mono)">5xx</b><br>სერვერის შეცდომა — <b>ჩვენ</b> დაგვიშავდა</div>
-    </div>
-    <table class="t" style="font-size:20px">
-      <tr><th style="width:27%">კოდი</th><th style="width:33%">Controller-ში</th><th>როდის</th></tr>
-      <tr class="step fade"><td class="c-mvc mono" style="white-space:nowrap">200 OK</td><td><code class="i">Ok(data)</code></td><td>მონაცემს ვაბრუნებთ</td></tr>
-      <tr class="step fade"><td class="c-mvc mono" style="white-space:nowrap">201 Created</td><td><code class="i">CreatedAtAction(...)</code></td><td>ახალი რამ შეიქმნა</td></tr>
-      <tr class="step fade"><td class="c-mvc mono" style="white-space:nowrap">204 No Content</td><td><code class="i">NoContent()</code></td><td>გამოვიდა, დასაბრუნებელი არაფერია</td></tr>
-      <tr class="step fade"><td class="c-asp mono" style="white-space:nowrap">400 Bad Request</td><td><code class="i">BadRequest()</code></td><td>არასწორი მონაცემი გამოგზავნე</td></tr>
-      <tr class="step fade"><td class="c-asp mono" style="white-space:nowrap">404 Not Found</td><td><code class="i">NotFound()</code></td><td>ასეთი არ არსებობს</td></tr>
-    </table>
-  </div>
-  <aside class="study">
-### რომელ კოდს რომელი მეთოდი აბრუნებს
-
-- **2xx** — წარმატება ✓ · **4xx** — კლიენტის შეცდომა (შენ გაგზავნე რაღაც არასწორად) · **5xx** — სერვერის შეცდომა (ჩვენ დაგვიშავდა)
-
-| კოდი | Controller-ში | როდის |
-|---|---|---|
-| 200 OK | `Ok(data)` | მონაცემს ვაბრუნებთ |
-| 201 Created | `CreatedAtAction(...)` | ახალი რამ შეიქმნა |
-| 204 No Content | `NoContent()` | შესრულდა, დასაბრუნებელი არაფერია |
-| 400 Bad Request | `BadRequest()` | არასწორი მოთხოვნა |
-| 404 Not Found | `NotFound()` | ვერ ვიპოვე |
-
-თითოეული კოდისთვის `ControllerBase`-ს მზა მეთოდი აქვს.
-  </aside>
-</section>
-<section class="slide" data-section="2 · REST">
-  <div class="kicker">ჩვენი გეგმა</div>
-  <h2>ProductsController — <span class="c-asp">5 endpoint</span></h2>
-  <div class="row in" style="gap:14px;margin:0 0 6px;font-size:21px;--d:.15s">
-    <span class="chip"><b class="c-asp">C</b>reate → POST</span><span class="chip"><b class="c-mvc">R</b>ead → GET</span><span class="chip"><b class="c-api">U</b>pdate → PUT</span><span class="chip"><b class="c-red">D</b>elete → DELETE</span>
-  </div>
-  <div class="mr hd"><span>მეთოდი</span><span>მისამართი</span><span>რას აკეთებს</span><span>C# მეთოდი</span><span style="text-align:right">პასუხი</span></div>
-  <div class="mr step left"><span class="mth" style="--a:var(--mvc)">GET</span><span class="u">/api/products</span><span>ყველა პროდუქტი</span><span class="fn">GetAll()</span><span class="sc">200</span></div>
-  <div class="mr step left"><span class="mth" style="--a:var(--mvc)">GET</span><span class="u">/api/products/{id}</span><span>ერთი პროდუქტი</span><span class="fn">GetById(id)</span><span class="sc">200 · 404</span></div>
-  <div class="mr step left"><span class="mth" style="--a:var(--asp)">POST</span><span class="u">/api/products</span><span>დამატება</span><span class="fn">Create(product)</span><span class="sc">201</span></div>
-  <div class="mr step left"><span class="mth" style="--a:var(--api)">PUT</span><span class="u">/api/products/{id}</span><span>განახლება</span><span class="fn">Update(id, …)</span><span class="sc">204 · 404</span></div>
-  <div class="mr step left"><span class="mth" style="--a:var(--red)">DELETE</span><span class="u">/api/products/{id}</span><span>წაშლა</span><span class="fn">Delete(id)</span><span class="sc">204 · 404</span></div>
-  <aside class="study">
-### ჩვენი გეგმა: ProductsController — 5 endpoint
-
-CRUD — **C**reate, **R**ead, **U**pdate, **D**elete:
-
-| მეთოდი | მისამართი | რას აკეთებს | C# მეთოდი | პასუხი |
-|---|---|---|---|---|
-| GET | `/api/products` | ყველა პროდუქტი | `GetAll()` | 200 |
-| GET | `/api/products/{id}` | ერთი პროდუქტი | `GetById(id)` | 200 · 404 |
-| POST | `/api/products` | დამატება | `Create(product)` | 201 |
-| PUT | `/api/products/{id}` | განახლება | `Update(id, …)` | 204 · 404 |
-| DELETE | `/api/products/{id}` | წაშლა | `Delete(id)` | 204 · 404 |
-
-ამ ცხრილს ლექციის ბოლომდე მივყვებით.
-  </aside>
-</section>
-<section class="slide divider" data-section="3 · CRUD">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 3</div>
-    <h1 class="in" style="--d:.1s">პირველი <span class="grad">endpoint</span></h1>
-    <p class="lead mt in" style="--d:.3s">ლაივ კოდინგი: მე ვწერ — თქვენ თვალს ადევნებთ და კითხვებს სვამთ</p>
-  </div>
-  <div class="big-num">03</div>
-  <aside class="study">
-## ნაწილი 3 · პირველი endpoint
-
-ლაივ კოდინგი: ლექტორი წერს, შენ თვალს ადევნებ და კითხვებს სვამ. ჯერ პროექტს ვამზადებთ.
-  </aside>
-</section>
-<section class="slide" data-section="3 · CRUD">
-  <div class="kicker">ნაბიჯი 0</div>
-  <h2>პროექტის მომზადება</h2>
-  <div class="grid2" style="grid-template-columns:1.2fr 1fr;align-items:start">
-    <ul class="check" style="margin-top:0">
-      <li class="step">New Project → <b>ASP.NET Core Web API</b> · სახელი: <b>ShopApi</b></li>
-      <li class="step">.NET 10 · ☑ <b>Use controllers</b> · ☑ Enable OpenAPI support</li>
-      <li class="step">წაშალეთ შაბლონის მაგალითი: <code class="i">WeatherForecast.cs</code> და <code class="i">WeatherForecastController.cs</code></li>
-      <li class="step">შექმენით ფოლდერი <code class="i">Models</code></li>
-    </ul>
-    <div class="card in" style="--d:.2s">
-      <div class="tree">
-        <span class="n hi"><i>📦</i>ShopApi</span>
-        <span class="n lvl1 hi"><i>📁</i>Controllers/</span>
-        <span class="n lvl2"><i>📄</i><span class="x">WeatherForecastController.cs</span></span>
-        <span class="n lvl2"><i>📄</i>ProductsController.cs <span class="tiny">← მალე</span></span>
-        <span class="n lvl1 hi"><i>📁</i>Models/</span>
-        <span class="n lvl2"><i>📄</i>Product.cs <span class="tiny">← მალე</span></span>
-        <span class="n lvl1"><i>📄</i><span class="x">WeatherForecast.cs</span></span>
-        <span class="n lvl1"><i>📄</i>Program.cs</span>
-      </div>
-    </div>
-  </div>
-  <aside class="study">
-### ნაბიჯი 0 · პროექტის მომზადება
-
-1. New Project → **ASP.NET Core Web API** · სახელი: **ShopApi**
-2. .NET 10 · ☑ **Use controllers** · ☑ Enable OpenAPI support
-3. წაშალე შაბლონის მაგალითი: `WeatherForecast.cs` და `Controllers/WeatherForecastController.cs`
-4. შექმენი ფოლდერი **Models**
-  </aside>
-</section>
-<section class="slide" data-section="3 · CRUD">
-  <div class="kicker">ნაბიჯი 1 · მოდელი</div>
-  <h2>Product — რას ვინახავთ</h2>
-  <div class="grid2" style="grid-template-columns:1.1fr 1fr;align-items:center">
-    <code-block id="md" lang="csharp" title="Models/Product.cs">
+<section class="slide" data-section="2 · CRUD">
+  <div class="kicker c-mvc">⌨️ ვწერთ · ShopApi: Product და ProductsController</div>
+  <h2>პროექტი, მოდელი და <span class="grad">პირველი GET</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.35fr;gap:20px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:12px">
+      <div class="callout step" style="--a:var(--net);font-size:17px">New Project → <b>ASP.NET Core Web API</b> · ShopApi · ☑ <b>Use controllers</b> · WeatherForecast — წავშალოთ</div>
+      <code-block id="md" lang="csharp" cls="sm" title="Models/Product.cs">
 namespace ShopApi.Models;
 
 public class Product
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public decimal Price { get; set; }
 }
-    </code-block>
-    <div class="col" style="gap:18px">
-      <i class="codestep" data-for="md" data-lines="5"></i>
-      <div class="callout step" data-with style="--a:var(--net)"><b>Id</b> — პროდუქტის „პირადი ნომერი“. სწორედ ის ჩაჯდება მისამართში: <code class="i">/api/products/<b>2</b></code></div>
-      <i class="codestep" data-for="md" data-lines="all"></i>
-      <div class="col step" data-with style="gap:10px">
-        <div class="tiny">ეს კლასი JSON-ში ასე გამოიყურება:</div>
-        <div class="rs" style="--a:var(--asp)"><pre class="json">{
-  <span class="k">"id"</span>: <span class="n">2</span>,
-  <span class="k">"name"</span>: <span class="s">"მაუსი"</span>,
-  <span class="k">"price"</span>: <span class="n">45</span>
-}</pre></div>
-        <div class="tiny">C#-ის <b>Name</b> → JSON-ის <b>name</b> — ASP.NET Core თვითონ გარდაქმნის</div>
-      </div>
+      </code-block>
+      <div class="callout step" style="--a:var(--asp);font-size:17px"><b>static</b> სია — Controller ყოველ მოთხოვნაზე <b>თავიდან</b> იქმნება, static კი კლასს ეკუთვნის: ერთი სია ყველასთვის</div>
     </div>
-  </div>
-  <aside class="study">
-### ნაბიჯი 1 · Product — რას ვინახავთ
-
-```csharp Models/Product.cs
-namespace ShopApi.Models;
-
-public class Product
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public decimal Price { get; set; }
-}
-```
-
-- **Id** — პროდუქტის „პირადი ნომერი“. სწორედ ის ჩაჯდება მისამართში: `/api/products/2`.
-- ეს კლასი ამავდროულად **JSON-ის ფორმაა**: `{ "id": 2, "name": "მაუსი", "price": 45 }`. C#-ის `Name` → JSON-ის `name` — ASP.NET Core თვითონ გარდაქმნის, ორივე მიმართულებით.
-  </aside>
-</section>
-<section class="slide" data-section="3 · CRUD">
-  <div class="kicker">ნაბიჯი 2 · მონაცემები</div>
-  <h2>ბაზა ჯერ არ გვაქვს — სად შევინახოთ?</h2>
-  <p class="small" style="margin-top:-8px">პასუხი: <b>List&lt;Product&gt;</b> პირდაპირ Controller-ში. მაგრამ ერთი ხაფანგია…</p>
-  <div class="col" style="gap:14px;margin-top:10px">
-    <div class="flowrow step left">
-      <div class="fbox" style="--a:var(--asp);flex:.7"><div class="l"><span class="mth" style="--a:var(--asp);font-size:15px;min-width:60px">POST</span> მოთხოვნა 1</div><div class="s">„დაამატე მონიტორი“</div></div>
-      <div class="farrow" style="--a:var(--muted);min-width:60px"><span class="ar">→</span></div>
-      <div class="fbox" style="--a:var(--net)"><div class="l">🆕 ProductsController #1</div><div class="s">სია: ლეპტოპი, მაუსი, <b class="c-mvc">+ მონიტორი</b></div></div>
-      <div class="farrow" style="--a:var(--muted);min-width:60px"><span class="ar">→</span></div>
-      <div class="fbox" style="--a:var(--muted);flex:.55"><div class="e">🗑️</div><div class="s">პასუხის შემდეგ ქრება</div></div>
-    </div>
-    <div class="flowrow step left">
-      <div class="fbox" style="--a:var(--mvc);flex:.7"><div class="l"><span class="mth" style="--a:var(--mvc);font-size:15px;min-width:60px">GET</span> მოთხოვნა 2</div><div class="s">„მომეცი ყველა“</div></div>
-      <div class="farrow" style="--a:var(--muted);min-width:60px"><span class="ar">→</span></div>
-      <div class="fbox" style="--a:var(--net)"><div class="l">🆕 ProductsController #2</div><div class="s">სია: ლეპტოპი, მაუსი</div></div>
-      <div class="farrow" style="--a:var(--muted);min-width:60px"><span class="ar">→</span></div>
-      <div class="fbox shake" style="--a:var(--red);flex:.55"><div class="e">😱</div><div class="s c-red">მონიტორი სად არის?!</div></div>
-    </div>
-    <div class="grid2" style="gap:20px">
-      <div class="solve step"><b>static</b> — სია ეკუთვნის <b>კლასს</b>, არა ობიექტს. ყველა მოთხოვნას <b>ერთი საერთო</b> სია აქვს</div>
-      <div class="callout step" style="--a:var(--asp)">⚠ პროგრამის <b>გადატვირთვაზე</b> static სიაც იშლება — ამიტომ გვჭირდება <b>ბაზა</b> (მომავალი ლექციები)</div>
-    </div>
-  </div>
-  <aside class="study">
-### ნაბიჯი 2 · ბაზა ჯერ არ გვაქვს — სად შევინახოთ?
-
-პასუხი: `List<Product>` პირდაპირ Controller-ში. მაგრამ ერთი ხაფანგია: **ASP.NET Core ყოველ მოთხოვნაზე Controller-ის ახალ ობიექტს ქმნის.**
-
-1. **POST** „დაამატე მონიტორი“ → 🆕 ProductsController #1 → სია: ლეპტოპი, მაუსი, + მონიტორი → 🗑️ პასუხის შემდეგ ქრება.
-2. **GET** „მომეცი ყველა“ → 🆕 ProductsController #2 → ახალი სია: ლეპტოპი, მაუსი. მონიტორი სად არის?
-
-**გამოსავალი: `static`.** `static` ველი ობიექტს კი არა, **კლასს** ეკუთვნის — ყველა ობიექტს, ყველა მოთხოვნას ერთი სია აქვს.
-
-```terms
-static — ველი ან მეთოდი, რომელიც კლასს ეკუთვნის და არა მის ცალკეულ ობიექტს; ერთია ყველასთვის
-```
-  </aside>
-</section>
-<section class="slide" data-section="3 · CRUD">
-  <div class="kicker">ნაბიჯი 3 · Controller</div>
-  <h2>ProductsController და საწყისი მონაცემები</h2>
-  <div class="grid2" style="grid-template-columns:1.5fr 1fr;align-items:start">
-    <code-block id="cl" lang="csharp" cls="sm" title="Controllers/ProductsController.cs">
+    <code-block id="cl" lang="csharp" cls="xs" title="Controllers/ProductsController.cs">
 using Microsoft.AspNetCore.Mvc;
 using ShopApi.Models;
 
@@ -802,27 +317,36 @@ public class ProductsController : ControllerBase
 {
     private static List<Product> _products = new List<Product>
     {
-        new Product { Id = 1, Name = "ლეპტოპი", Price = 2400 },
-        new Product { Id = 2, Name = "მაუსი", Price = 45 },
-        new Product { Id = 3, Name = "კლავიატურა", Price = 120 }
+        new Product { Id = Guid.NewGuid(), Name = "ლეპტოპი", Price = 2400 },
+        new Product { Id = Guid.NewGuid(), Name = "მაუსი", Price = 45 },
+        new Product { Id = Guid.NewGuid(), Name = "კლავიატურა", Price = 120 }
     };
 
-    private static int _nextId = 4;
-
-    // აქ დავწერთ 5 endpoint-ს
+    // GET /api/products
+    [HttpGet]
+    public IActionResult GetAll()
+    {
+        return Ok(_products);
+    }
 }
     </code-block>
-    <div class="col" style="gap:16px">
-      <i class="codestep" data-for="cl" data-lines="6-8"></i>
-      <div class="callout step" data-with style="--a:var(--net)">ნაცნობი ანატომია: <b>[ApiController]</b>, <b>[Route]</b>, <b>ControllerBase</b></div>
-      <i class="codestep" data-for="cl" data-lines="10-15"></i>
-      <div class="callout step" data-with style="--a:var(--asp)"><b>static</b> სია — ჩვენი დროებითი „ბაზა“. 3 პროდუქტი, რომ ცარიელი არ იყოს</div>
-      <i class="codestep" data-for="cl" data-lines="17"></i>
-      <div class="callout step" data-with style="--a:var(--api)"><b>_nextId</b> — შემდეგი პროდუქტის Id. ბაზა ამას თვითონ გააკეთებდა, აქ ხელით ვითვლით</div>
-    </div>
   </div>
   <aside class="study">
-### ნაბიჯი 3 · ProductsController და საწყისი მონაცემები
+### ⌨️ პროექტი, მოდელი და პირველი GET
+
+1. New Project → **ASP.NET Core Web API** · სახელი **ShopApi** · .NET 10 · ☑ **Use controllers** · ☑ Enable OpenAPI support. Program.cs-ში Controller-ებისთვის ორი ხაზი უკვე წერია: `builder.Services.AddControllers()` და `app.MapControllers()`.
+2. წაშალე შაბლონის მაგალითი: `WeatherForecast.cs` და `WeatherForecastController.cs`. შექმენი ფოლდერი **Models**.
+
+```csharp Models/Product.cs
+namespace ShopApi.Models;
+
+public class Product
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public decimal Price { get; set; }
+}
+```
 
 ```csharp Controllers/ProductsController.cs
 using Microsoft.AspNetCore.Mvc;
@@ -836,150 +360,35 @@ public class ProductsController : ControllerBase
 {
     private static List<Product> _products = new List<Product>
     {
-        new Product { Id = 1, Name = "ლეპტოპი", Price = 2400 },
-        new Product { Id = 2, Name = "მაუსი", Price = 45 },
-        new Product { Id = 3, Name = "კლავიატურა", Price = 120 }
+        new Product { Id = Guid.NewGuid(), Name = "ლეპტოპი", Price = 2400 },
+        new Product { Id = Guid.NewGuid(), Name = "მაუსი", Price = 45 },
+        new Product { Id = Guid.NewGuid(), Name = "კლავიატურა", Price = 120 }
     };
 
-    private static int _nextId = 4;
-
-    // აქ დავწერთ 5 endpoint-ს
+    // GET /api/products
+    [HttpGet]
+    public IActionResult GetAll()
+    {
+        return Ok(_products);
+    }
 }
 ```
 
-- ნაცნობი ანატომია: `[ApiController]`, `[Route]`, `ControllerBase`.
-- **`static` სია** — ჩვენი დროებითი „ბაზა“, 3 პროდუქტით, რომ ცარიელი არ იყოს.
-- **`_nextId`** — შემდეგი პროდუქტის Id. ბაზა ამას თვითონ გააკეთებდა, აქ ხელით ვითვლით.
-  </aside>
-</section>
-<section class="slide" data-section="3 · CRUD">
-  <div class="kicker">Read · 1</div>
-  <h2><span class="mth" style="--a:var(--mvc);font-size:26px">GET</span> ყველა პროდუქტი</h2>
-  <div class="grid2" style="grid-template-columns:1fr 1fr;align-items:start">
-    <code-block id="g1" lang="csharp" title="ProductsController.cs">
-// GET /api/products
-[HttpGet]
-public IActionResult GetAll()
-{
-    return Ok(_products);
-}
-    </code-block>
-    <div class="col" style="gap:14px">
-      <i class="codestep" data-for="g1" data-lines="2-3"></i>
-      <div class="callout step" data-with style="--a:var(--mvc)"><b>[HttpGet]</b> მისამართის გარეშე → მხოლოდ <code class="i">[Route]</code>-ის მისამართი: <code class="i">/api/products</code></div>
-      <i class="codestep" data-for="g1" data-lines="5"></i>
-      <div class="col step" data-with style="gap:10px">
-        <div class="rq"><span class="mth" style="--a:var(--mvc)">GET</span><span class="url">/api/products</span></div>
-        <div class="rs" style="--a:var(--mvc)"><div class="h"><span class="st" style="--a:var(--mvc);font-size:15px">200 OK</span></div><pre class="json">[
-  { <span class="k">"id"</span>: <span class="n">1</span>, <span class="k">"name"</span>: <span class="s">"ლეპტოპი"</span>, <span class="k">"price"</span>: <span class="n">2400</span> },
-  { <span class="k">"id"</span>: <span class="n">2</span>, <span class="k">"name"</span>: <span class="s">"მაუსი"</span>, <span class="k">"price"</span>: <span class="n">45</span> },
-  { <span class="k">"id"</span>: <span class="n">3</span>, <span class="k">"name"</span>: <span class="s">"კლავიატურა"</span>, <span class="k">"price"</span>: <span class="n">120</span> }
-]</pre></div>
-      </div>
-    </div>
-  </div>
-  <aside class="study">
-### Read · GET ყველა პროდუქტი
-
-```csharp ProductsController.cs
-// GET /api/products
-[HttpGet]
-public IActionResult GetAll()
-{
-    return Ok(_products);
-}
-```
-
-- `[HttpGet]` მისამართის გარეშე → მხოლოდ `[Route]`-ის მისამართი: `/api/products`.
-- `Ok` — სიას 200 კოდით ვაბრუნებთ; ASP.NET Core მას JSON მასივად აქცევს.
+- **`Guid Id`** — პროდუქტის უნიკალური id. `Guid.NewGuid()` ყოველ ჯერზე ახალს იძლევა — მთვლელი არ გვჭირდება, და `/api/products/1`-ის შემდეგ `/2`-ს ვერავინ გამოიცნობს.
+- კლასი ამავდროულად **JSON-ის ფორმაა**: `Name` → `"name"` — ASP.NET Core თვითონ გარდაქმნის.
+- **ბაზა ჯერ არ გვაქვს** — სია პირდაპირ Controller-შია. ხაფანგი: ASP.NET Core **ყოველ მოთხოვნაზე** Controller-ის ახალ ობიექტს ქმნის, და ჩვეულებრივი სია POST-ის შემდეგ გაქრებოდა. **`static`** ველი კლასს ეკუთვნის — ყველა მოთხოვნას ერთი სია აქვს.
+- `[HttpGet]` მისამართის გარეშე → მხოლოდ `[Route]`-ის მისამართი: `/api/products`. `Ok` → 200 + JSON მასივი.
 
 გაუშვი (F5) და ბრაუზერში გახსენი `/api/products` — სამი პროდუქტი JSON-ად.
-  </aside>
-</section>
-<lecture-break next="Swagger — და სრული CRUD"/>
-<section class="slide divider" data-section="4 · Swagger">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 4</div>
-    <h1 class="in" style="--d:.1s"><span class="grad">Swagger</span> —<br>API-ის მენიუ</h1>
-    <p class="lead mt in" style="--d:.3s">დოკუმენტაცია და ტესტირება — კოდიდან, ავტომატურად</p>
-  </div>
-  <div class="big-num">04</div>
-  <aside class="study">
-## ნაწილი 4 · Swagger — API-ის მენიუ
-
-დანარჩენი endpoint-ების დაწერამდე გვჭირდება გარემო, სადაც მათ გავტესტავთ. Swagger ორ პრობლემას ერთად წყვეტს: დოკუმენტაციას და ტესტირებას.
-  </aside>
-</section>
-<section class="slide" data-section="4 · Swagger">
-  <div class="kicker">ბრაუზერი მხოლოდ GET-ს აგზავნის</div>
-  <h2>GET მუშაობს. მაგრამ ასე ტესტვა <span class="c-red">რთულია</span></h2>
-  <div class="grid2" style="grid-template-columns:1.1fr 1fr;align-items:start;gap:40px">
-    <div class="col" style="gap:14px">
-      <div class="mock step"><div class="mh">🌐 https://localhost:7001/api/products</div><div class="mb row" style="gap:12px;align-items:center"><span class="st" style="--a:var(--mvc)">GET</span><span class="small">GetAll — მუშაობს ✓</span></div></div>
-      <div class="col step" style="gap:10px">
-        <div class="rq" style="opacity:.75"><span class="mth" style="--a:var(--asp)">POST</span><span class="small">სად დავწერო JSON?</span><span class="c-red" style="margin-left:auto;font-size:26px">✗</span></div>
-        <div class="rq" style="opacity:.75"><span class="mth" style="--a:var(--api)">PUT</span><span class="small">მისამართის ზოლში — შეუძლებელია</span><span class="c-red" style="margin-left:auto;font-size:26px">✗</span></div>
-        <div class="rq" style="opacity:.75"><span class="mth" style="--a:var(--red)">DELETE</span><span class="small">მისამართის ზოლში — შეუძლებელია</span><span class="c-red" style="margin-left:auto;font-size:26px">✗</span></div>
-      </div>
-    </div>
-    <div class="card accent step right" style="--a:var(--pink)">
-      <h3><span class="ico">🧑‍🎨</span>Frontend დეველოპერი გეკითხებათ:</h3>
-      <ul class="clean small">
-        <li>რა endpoint-ები გაქვს?</li>
-        <li>რომელს რა მისამართი აქვს?</li>
-        <li>POST-ს რა JSON უნდა გავუგზავნო?</li>
-        <li>რას დამიბრუნებს?</li>
-      </ul>
-      <p class="tiny mt" style="margin-top:12px">→ საჭიროა <b>დოკუმენტაცია</b>. ხელით? ყოველ ცვლილებაზე განახლება? 😩</p>
-    </div>
-  </div>
-  <aside class="study">
-### ბრაუზერი მხოლოდ GET-ს აგზავნის
-
-მისამართის ზოლი ყოველთვის GET მოთხოვნას აგზავნის:
-
-- **GET** GetAll — მუშაობს ✓
-- **POST** — სად დავწერო JSON? ✗
-- **PUT**, **DELETE** — მისამართის ზოლიდან შეუძლებელია ✗
-
-და Frontend დეველოპერი გეკითხება: რა endpoint-ები გაქვს და რა JSON უნდა გამოგიგზავნო? ასე ტესტვაც რთულია და ახსნაც.
-  </aside>
-</section>
-<section class="slide" data-section="4 · Swagger">
-  <div class="kicker">რა არის Swagger</div>
-  <h2>კოდი → <span class="c-asp">აღწერა</span> → <span class="c-pink">გვერდი</span></h2>
-  <div class="flowrow" style="margin-top:6px">
-    <div class="fbox in" style="--a:var(--net);--d:.2s"><div class="e">🧩</div><div class="l">ჩვენი Controller-ები</div><div class="s">[HttpGet] · [HttpPost] · Product</div></div>
-    <div class="farrow step" style="--a:var(--asp)"><span class="ar">→</span>კითხულობს</div>
-    <div class="fbox step" data-with style="--a:var(--asp)"><div class="e">📄</div><div class="l">swagger.json</div><div class="s">OpenAPI — API-ის აღწერა</div></div>
-    <div class="farrow step" style="--a:var(--pink)"><span class="ar">→</span>ხატავს</div>
-    <div class="fbox step" data-with style="--a:var(--pink)"><div class="e">🖥️</div><div class="l">Swagger UI</div><div class="s">ვებგვერდი ღილაკებით</div></div>
-  </div>
-  <div class="grid2 mt2" style="gap:28px">
-    <div class="card accent step zoom" style="--a:var(--asp)"><h3><span class="ico">📖</span>1 · დოკუმენტაცია</h3><p class="small">ყველა endpoint, პარამეტრი და JSON-ის ფორმა — <b>კოდიდან ავტომატურად</b>. კოდი შეიცვალა → დოკუმენტაციაც შეიცვალა</p></div>
-    <div class="card accent step zoom" style="--a:var(--pink)"><h3><span class="ico">🧪</span>2 · ტესტირება</h3><p class="small"><b>Try it out</b> — ნებისმიერი მეთოდის გაგზავნა ბრაუზერიდან: GET, POST, PUT, DELETE</p></div>
-  </div>
-  <aside class="study">
-### რა არის Swagger: კოდი → აღწერა → გვერდი
-
-1. 🧩 **ჩვენი Controller-ები** (`[HttpGet]`, `[HttpPost]`, `Product`) → Swagger **კითხულობს**
-2. 📄 **swagger.json** — API-ის აღწერა. ამ აღწერის სტანდარტს **OpenAPI** ჰქვია → Swagger **ხატავს**
-3. 🖥️ **Swagger UI** — ვებგვერდი ღილაკებით
-
-ორი სარგებელი:
-
-- 📖 **დოკუმენტაცია** — ყველა endpoint, პარამეტრი და JSON-ის ფორმა, კოდიდან ავტომატურად. კოდი იცვლება → დოკუმენტაციაც.
-- 🧪 **ტესტირება** — ნებისმიერი მოთხოვნა (POST, PUT, DELETE) ბრაუზერიდან.
 
 ```terms
-OpenAPI — API-ის აღწერის სტანდარტი (JSON ფაილი: რა endpoint-ებია და რა მონაცემს იღებენ/აბრუნებენ)
-Swagger UI — ვებგვერდი, რომელიც OpenAPI აღწერიდან ღილაკებიან დოკუმენტაციას ხატავს
+static — ველი ან მეთოდი, რომელიც კლასს ეკუთვნის და არა მის ცალკეულ ობიექტს; ერთია ყველასთვის
 ```
   </aside>
 </section>
-<section class="slide" data-section="4 · Swagger">
-  <div class="kicker">დაყენება</div>
-  <h2>1 პაკეტი + <span class="c-pink">3 ხაზი</span></h2>
+<section class="slide" data-section="2 · CRUD">
+  <div class="kicker">💥 პრობლემა → ⌨️ ვწერთ · Swagger</div>
+  <h2>ბრაუზერი მხოლოდ GET-ს აგზავნის → <span class="c-pink">Swagger</span></h2>
   <div class="grid2" style="grid-template-columns:1.25fr 1fr;align-items:start">
     <code-block id="sg" lang="csharp" cls="sm" title="Program.cs">
 var builder = WebApplication.CreateBuilder(args);
@@ -1004,6 +413,7 @@ app.MapControllers();
 app.Run();
     </code-block>
     <div class="col" style="gap:14px">
+      <div class="problem" style="display:block;font-size:17px">POST, PUT, DELETE მისამართის ზოლიდან <b>ვერ</b> გაიგზავნება · Frontend-ელი კი გეკითხება: რა endpoint-ები გაქვს და რა JSON გამოგიგზავნო?</div>
       <div class="nuget step"><div class="logo">{ }</div><div><div class="nm">Swashbuckle.AspNetCore</div><div class="ds">NuGet · Swagger .NET-ისთვის</div></div><div class="btn">Install</div></div>
       <i class="codestep" data-for="sg" data-lines="5"></i>
       <div class="callout step" data-with style="--a:var(--asp)"><span class="lnum" style="--a:var(--asp)">1</span><b>AddSwaggerGen</b> — Controller-ებიდან <b>აღწერას ქმნის</b></div>
@@ -1018,6 +428,12 @@ app.Run();
     </div>
   </div>
   <aside class="study">
+### 💥 ბრაუზერი მხოლოდ GET-ს აგზავნის
+
+მისამართის ზოლში დაწერილი მისამართი ყოველთვის GET-ია: POST, PUT და DELETE-ს იქიდან ვერ გავგზავნით — და JSON-ის Body-ც არსად ჩაიწერება. Frontend-ის დეველოპერსაც სჭირდება **დოკუმენტაცია**: რა endpoint-ებია, რა JSON გაუგზავნოს, რას მიიღებს. ხელით დაწერილი დოკუმენტაცია ყოველ ცვლილებაზე ძველდება.
+
+**Swagger** კოდიდან თვითონ აღწერს API-ს და გვერდს ხატავს, სადაც ყოველ endpoint-ს **Try it out → Execute**-ით გაუშვებ.
+
 ### დაყენება: 1 პაკეტი + 3 ხაზი
 
 .NET 9-დან შაბლონი Swagger-ის გვერდს აღარ შეიცავს — მხოლოდ OpenAPI აღწერას (`AddOpenApi`, `MapOpenApi`). გვერდისთვის NuGet-იდან ვაყენებთ **Swashbuckle.AspNetCore**-ს:
@@ -1056,82 +472,15 @@ app.Run();
 🔒 მხოლოდ **Development**-ში — რეალურ სერვერზე API-ს რუკას ყველას არ ვაჩვენებთ.
   </aside>
 </section>
-<section class="slide" data-section="4 · Swagger">
-  <div class="kicker">ასე გამოიყურება</div>
-  <h2>Swagger UI — ჩვენი API ერთ გვერდზე</h2>
-  <div class="grid2" style="grid-template-columns:1.35fr 1fr;align-items:start">
-    <div class="sw">
-      <div class="top"><i></i>Swagger</div>
-      <div class="ttl">ShopApi <small>v1</small> <small style="background:#89bf04">OAS 3</small></div>
-      <div class="grp" style="margin-left:22px">Products</div>
-      <div class="in" style="padding-bottom:4px;--d:.3s">
-        <div class="op c-get"><span class="m">GET</span><span class="p">/api/Products</span></div>
-        <div class="op" style="--c:#cfc6b6;border-style:dashed;background:transparent;justify-content:center"><span class="d">+ ახალი endpoint აქ თვითონ გამოჩნდება</span></div>
-      </div>
-      <div class="grp in" style="margin-left:22px;margin-top:10px;--d:.5s">Schemas</div>
-      <div class="schema in" style="--d:.6s">Product {<br>&nbsp;&nbsp;id&nbsp;&nbsp;&nbsp;&nbsp;integer($int32)<br>&nbsp;&nbsp;name&nbsp;&nbsp;string<br>&nbsp;&nbsp;price&nbsp;number($double)<br>}</div>
-    </div>
-    <div class="col" style="gap:16px">
-      <div class="solve step">ჩვენი <b>GetAll</b> — კოდიდან, ავტომატურად. ყოველი ახალი endpoint <b>თვითონ დაემატება</b></div>
-      <div class="callout step" style="--a:var(--asp)"><b>Schemas</b> — JSON-ის ფორმა: Product კლასიდან. Frontend დეველოპერმა იცის, რა გამოგზავნოს</div>
-      <div class="callout step" style="--a:var(--muted)">🎨 Swagger-ს <b>თავისი ფერები</b> აქვს: GET — ლურჯი, POST — მწვანე. ნუ დაიბნევით 🙂</div>
-    </div>
-  </div>
-  <aside class="study">
-### Swagger UI — ჩვენი API ერთ გვერდზე
-
-გახსენი `https://localhost:<პორტი>/swagger`:
-
-- **Products** ჯგუფში ჩანს `GET /api/Products` — სახელი Controller-ის კლასიდან აიღო.
-- ქვემოთ **Schemas** — `Product` { id, name, price } და მათი ტიპები.
-
-დოკუმენტაციის არცერთი ხაზი არ დაგვიწერია. ყოველი ახალი endpoint აქ **თვითონ გამოჩნდება**.
-  </aside>
-</section>
-<section class="slide" data-section="4 · Swagger">
-  <div class="kicker">Try it out</div>
-  <h2>ნებისმიერი მოთხოვნა — <span class="c-pink">4 დაჭერით</span></h2>
-  <div class="grid4" style="margin-top:20px">
-    <div class="card accent step zoom" style="--a:var(--api);text-align:center"><div class="verb" style="--a:var(--api)">1</div><h3 style="justify-content:center">გახსენი</h3><p class="small">დააჭირე endpoint-ს — ჩამოიშლება</p></div>
-    <div class="card accent step zoom" style="--a:var(--asp);text-align:center"><div class="verb" style="--a:var(--asp)">2</div><h3 style="justify-content:center">Try it out</h3><p class="small">ველები რედაქტირებადი ხდება</p></div>
-    <div class="card accent step zoom" style="--a:var(--net);text-align:center"><div class="verb" style="--a:var(--net)">3</div><h3 style="justify-content:center">შეავსე</h3><p class="small"><b>id</b> — ველში · <b>JSON</b> — Request body-ში</p></div>
-    <div class="card accent step zoom" style="--a:var(--mvc);text-align:center"><div class="verb" style="--a:var(--mvc)">4</div><h3 style="justify-content:center">Execute</h3><p class="small">ქვემოთ: <b>კოდი</b> + <b>Response body</b></p></div>
-  </div>
-  <div class="grid2 mt2 step" style="gap:24px;align-items:start">
-    <div class="sw"><div class="op c-get" style="margin:12px"><span class="m">GET</span><span class="p">/api/Products</span></div>
-      <div class="schema" style="margin-top:0">Parameters<br><span style="color:#3b4151;font-weight:400">No parameters</span><br><span style="color:#3b4151;font-weight:400;opacity:.7">(id და JSON — შემდეგ endpoint-ებში)</span></div></div>
-    <div class="sw"><div class="schema" style="margin:12px">Code: <b style="color:#49cc90">200</b><br>Response body<br><span style="font-weight:400">[ { "id": 1, "name": "ლეპტოპი", … }, … ]</span></div></div>
-  </div>
-  <aside class="study">
-### Try it out — ნებისმიერი მოთხოვნა 4 დაჭერით
-
-1. **გახსენი** — დააჭირე endpoint-ს, ჩამოიშლება.
-2. **Try it out** — ველები რედაქტირებადი ხდება.
-3. **შეავსე** — id ველში, JSON — Request body-ში.
-4. **Execute** — ქვემოთ: სტატუს კოდი + Response body.
-  </aside>
-</section>
-<section class="slide divider" data-section="5 · სრული CRUD">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 5</div>
-    <h1 class="in" style="--d:.1s">CRUD —<br><span class="grad">ბოლომდე</span></h1>
-    <p class="lead mt in" style="--d:.3s">ვწერთ endpoint-ს → მაშინვე ვტესტავთ Swagger-ში</p>
-  </div>
-  <div class="big-num">05</div>
-  <aside class="study">
-## ნაწილი 5 · CRUD — ბოლომდე
-
-დანარჩენ ოთხ endpoint-ს ერთი რიტმით ვწერთ: **ვწერ → ვუშვებ → Swagger-ში ვცდი → ვნახულობთ შედეგს**.
-  </aside>
-</section>
-<section class="slide" data-section="5 · სრული CRUD">
-  <div class="kicker">Read · 2</div>
+<lecture-break next="CRUD ბოლომდე"/>
+<section class="slide" data-section="3 · CRUD ბოლომდე">
+  <div class="kicker">⌨️ ვწერთ · Read</div>
   <h2><span class="mth" style="--a:var(--mvc);font-size:26px">GET</span> ერთი პროდუქტი Id-ით</h2>
   <div class="grid2" style="grid-template-columns:1.15fr 1fr;align-items:start">
     <code-block id="g2" lang="csharp" title="ProductsController.cs">
-// GET /api/products/2
-[HttpGet("{id}")]
-public IActionResult GetById(int id)
+// GET /api/products/9a7b…
+[HttpGet("{id:guid}")]
+public IActionResult GetById(Guid id)
 {
     var product = _products.FirstOrDefault(p => p.Id == id);
 
@@ -1147,19 +496,19 @@ public IActionResult GetById(int id)
       <i class="codestep" data-for="g2" data-lines="5"></i>
       <div class="callout step" data-with style="--a:var(--api)"><b>FirstOrDefault</b> — იპოვე პირველი, რომლის Id = id. ვერ იპოვა? → <b>null</b></div>
       <i class="codestep" data-for="g2" data-lines="7-8"></i>
-      <div class="row step" data-with style="gap:12px;align-items:center"><div class="rq"><span class="mth" style="--a:var(--mvc)">GET</span><span class="url">/api/products/99</span></div><span class="st" style="--a:var(--asp)">404</span></div>
+      <div class="row step" data-with style="gap:12px;align-items:center"><div class="rq"><span class="mth" style="--a:var(--mvc)">GET</span><span class="url">/api/products/{არარსებული}</span></div><span class="st" style="--a:var(--asp)">404</span></div>
       <i class="codestep" data-for="g2" data-lines="10"></i>
-      <div class="col step" data-with style="gap:8px"><div class="row" style="gap:12px;align-items:center"><div class="rq"><span class="mth" style="--a:var(--mvc)">GET</span><span class="url">/api/products/2</span></div><span class="st" style="--a:var(--mvc)">200</span></div>
-        <div class="rs" style="--a:var(--mvc)"><pre class="json">{ <span class="k">"id"</span>: <span class="n">2</span>, <span class="k">"name"</span>: <span class="s">"მაუსი"</span>, <span class="k">"price"</span>: <span class="n">45</span> }</pre></div></div>
+      <div class="col step" data-with style="gap:8px"><div class="row" style="gap:12px;align-items:center"><div class="rq"><span class="mth" style="--a:var(--mvc)">GET</span><span class="url">/api/products/9a7b…</span></div><span class="st" style="--a:var(--mvc)">200</span></div>
+        <div class="rs" style="--a:var(--mvc)"><pre class="json">{ <span class="k">"id"</span>: <span class="s">"9a7b…"</span>, <span class="k">"name"</span>: <span class="s">"მაუსი"</span>, <span class="k">"price"</span>: <span class="n">45</span> }</pre></div></div>
     </div>
   </div>
   <aside class="study">
 ### Read · GET ერთი პროდუქტი Id-ით
 
 ```csharp ProductsController.cs
-// GET /api/products/2
-[HttpGet("{id}")]
-public IActionResult GetById(int id)
+// GET /api/products/9a7b…
+[HttpGet("{id:guid}")]
+public IActionResult GetById(Guid id)
 {
     var product = _products.FirstOrDefault(p => p.Id == id);
 
@@ -1170,15 +519,15 @@ public IActionResult GetById(int id)
 }
 ```
 
-- **`{id}`** — მისამართის ეს ნაწილი ცვლადია და იმავე სახელის პარამეტრში ჯდება: `/api/products/2` → `int id = 2`. სახელები ერთნაირი უნდა იყოს.
+- **`{id}`** — მისამართის ეს ნაწილი ცვლადია და იმავე სახელის პარამეტრში ჯდება: `/api/products/9a7b…` → `int id = 2`. სახელები ერთნაირი უნდა იყოს.
 - **`FirstOrDefault`** (LINQ) — იპოვე პირველი, რომლის `Id == id`. ვერ იპოვა → `null`.
 - `null` → **404**, იპოვა → **200** და პროდუქტი.
 
-`GET /api/products/99` → 404 · `GET /api/products/2` → 200 `{ "id": 2, "name": "მაუსი", "price": 45 }`
+`GET /api/products/{არარსებული}` → 404 · `GET /api/products/9a7b…` → 200 `{ "id": "9a7b…", "name": "მაუსი", "price": 45 }`
   </aside>
 </section>
-<section class="slide" data-section="5 · სრული CRUD">
-  <div class="kicker">Create</div>
+<section class="slide" data-section="3 · CRUD ბოლომდე">
+  <div class="kicker">⌨️ ვწერთ · Create</div>
   <h2><span class="mth" style="--a:var(--asp);font-size:26px">POST</span> ახალი პროდუქტი</h2>
   <div class="grid2" style="grid-template-columns:1.25fr 1fr;align-items:start">
     <code-block id="po" lang="csharp" title="ProductsController.cs">
@@ -1186,7 +535,7 @@ public IActionResult GetById(int id)
 [HttpPost]
 public IActionResult Create(Product product)
 {
-    product.Id = _nextId++;
+    product.Id = Guid.NewGuid();
     _products.Add(product);
 
     return CreatedAtAction(
@@ -1207,7 +556,7 @@ public IActionResult Create(Product product)
       <div class="callout step" data-with style="--a:var(--asp)">სიაში ვამატებთ — ახლა <b>GET</b>-იც დაინახავს</div>
       <i class="codestep" data-for="po" data-lines="8-11"></i>
       <div class="col step" data-with style="gap:8px">
-        <div class="rs" style="--a:var(--mvc)"><div class="h"><span class="st" style="--a:var(--mvc);font-size:15px">201 Created</span> · Location: /api/products/4</div><pre class="json">{ <span class="k">"id"</span>: <span class="n">4</span>, <span class="k">"name"</span>: <span class="s">"მონიტორი"</span>, <span class="k">"price"</span>: <span class="n">650</span> }</pre></div>
+        <div class="rs" style="--a:var(--mvc)"><div class="h"><span class="st" style="--a:var(--mvc);font-size:15px">201 Created</span> · Location: /api/products/9a7b…</div><pre class="json">{ <span class="k">"id"</span>: <span class="n">4</span>, <span class="k">"name"</span>: <span class="s">"მონიტორი"</span>, <span class="k">"price"</span>: <span class="n">650</span> }</pre></div>
         <div class="tiny">201 + „სად იპოვო“ (GetById-ის მისამართი) + თავად პროდუქტი</div>
       </div>
     </div>
@@ -1220,7 +569,7 @@ public IActionResult Create(Product product)
 [HttpPost]
 public IActionResult Create(Product product)
 {
-    product.Id = _nextId++;
+    product.Id = Guid.NewGuid();
     _products.Add(product);
 
     return CreatedAtAction(
@@ -1231,19 +580,19 @@ public IActionResult Create(Product product)
 ```
 
 - მონაცემი მისამართში კი არა, **Body-ში** მოდის, JSON-ად: `{ "name": "მონიტორი", "price": 650 }`. ASP.NET Core მას თვითონ აქცევს `Product` ობიექტად.
-- JSON-ში `id` არ გამოგვიგზავნია, ამიტომ `product.Id` 0-ია. **Id-ს ჩვენ ვაძლევთ**: 4, მერე 5, 6… (`_nextId++` — ჯერ მიანიჭე, მერე გაზარდე).
+- JSON-ში `id` არ გამოგვიგზავნია (ის ცარიელია — `Guid.Empty`). **Id-ს ჩვენ ვაძლევთ**: `Guid.NewGuid()`.
 - სიაში ვამატებთ — ახლა GET-იც დაინახავს.
-- **`CreatedAtAction`** → **201 Created**, header-ში `Location: /api/products/4` (სად ვიპოვო ახალი პროდუქტი) და body-ში — შექმნილი პროდუქტი.
+- **`CreatedAtAction`** → **201 Created**, header-ში `Location: /api/products/9a7b…` (სად ვიპოვო ახალი პროდუქტი) და body-ში — შექმნილი პროდუქტი.
   </aside>
 </section>
-<section class="slide" data-section="5 · სრული CRUD">
-  <div class="kicker">Update</div>
-  <h2><span class="mth" style="--a:var(--api);font-size:26px">PUT</span> პროდუქტის განახლება</h2>
-  <div class="grid2" style="grid-template-columns:1.15fr 1fr;align-items:start">
-    <code-block id="pu" lang="csharp" title="ProductsController.cs">
-// PUT /api/products/2
-[HttpPut("{id}")]
-public IActionResult Update(int id, Product updated)
+<section class="slide" data-section="3 · CRUD ბოლომდე">
+  <div class="kicker c-mvc">⌨️ ვწერთ · Update და Delete</div>
+  <h2><span class="mth" style="--a:var(--api);font-size:26px">PUT</span> და <span class="mth" style="--a:var(--red);font-size:26px">DELETE</span> — იპოვე → არ არის? <span class="c-red">404</span></h2>
+  <div class="grid2" style="gap:20px;align-items:start;margin-top:8px">
+    <code-block id="pu" lang="csharp" cls="sm" title="ProductsController.cs">
+// PUT /api/products/9a7b…
+[HttpPut("{id:guid}")]
+public IActionResult Update(Guid id, Product updated)
 {
     var product = _products.FirstOrDefault(p => p.Id == id);
 
@@ -1256,28 +605,34 @@ public IActionResult Update(int id, Product updated)
     return NoContent();
 }
     </code-block>
-    <div class="col" style="gap:14px">
-      <i class="codestep" data-for="pu" data-lines="2-3"></i>
-      <div class="col step" data-with style="gap:8px">
-        <div class="rq"><span class="mth" style="--a:var(--api)">PUT</span><span class="url">/api/products/<b class="c-net">2</b></span></div>
-        <div class="rs" style="--a:var(--api)"><div class="h">Body → <b>Product updated</b></div><pre class="json">{ <span class="k">"name"</span>: <span class="s">"უსადენო მაუსი"</span>, <span class="k">"price"</span>: <span class="n">60</span> }</pre></div>
-        <div class="tiny"><b class="c-net">id</b> — მისამართიდან · <b class="c-api">updated</b> — Body-დან</div>
-      </div>
-      <i class="codestep" data-for="pu" data-lines="5-8"></i>
-      <div class="callout step" data-with style="--a:var(--muted)">ნაცნობია? <b>იპოვე → არ არის? 404</b> — იგივე, რაც GetById-ში</div>
-      <i class="codestep" data-for="pu" data-lines="10-11"></i>
-      <div class="callout step" data-with style="--a:var(--api)">ძველ პროდუქტს ახალ მნიშვნელობებს <b>გადავაწერთ</b></div>
-      <i class="codestep" data-for="pu" data-lines="13"></i>
-      <div class="row step" data-with style="gap:12px;align-items:center"><span class="st" style="--a:var(--mvc)">204 No Content</span><span class="small">გამოვიდა — დასაბრუნებელი არაფერია</span></div>
-    </div>
+    <code-block id="de" lang="csharp" cls="sm" title="ProductsController.cs">
+// DELETE /api/products/9a7b…
+[HttpDelete("{id:guid}")]
+public IActionResult Delete(Guid id)
+{
+    var product = _products.FirstOrDefault(p => p.Id == id);
+
+    if (product is null)
+        return NotFound();
+
+    _products.Remove(product);
+
+    return NoContent();
+}
+    </code-block>
+  </div>
+  <div class="grid3 mt" style="gap:12px">
+    <div class="callout step" style="--a:var(--muted);font-size:16px">ნაცნობი სამი ხაზი: <b>იპოვე → არ არის? 404</b> — როგორც GetById-ში</div>
+    <div class="callout step" style="--a:var(--api);font-size:16px"><b>id</b> — მისამართიდან · <b>updated</b> — Body-დან (JSON)</div>
+    <div class="callout step" style="--a:var(--mvc);font-size:16px"><b>204 No Content</b> — გამოვიდა, დასაბრუნებელი არაფერია</div>
   </div>
   <aside class="study">
 ### Update · PUT პროდუქტის განახლება
 
 ```csharp ProductsController.cs
-// PUT /api/products/2
-[HttpPut("{id}")]
-public IActionResult Update(int id, Product updated)
+// PUT /api/products/9a7b…
+[HttpPut("{id:guid}")]
+public IActionResult Update(Guid id, Product updated)
 {
     var product = _products.FirstOrDefault(p => p.Id == id);
 
@@ -1295,44 +650,14 @@ public IActionResult Update(int id, Product updated)
 - იპოვე → არ არის? **404** — იგივე, რაც GetById-ში.
 - ძველ პროდუქტს ახალ მნიშვნელობებს ვანიჭებთ. **Id-ს არ ვცვლით.**
 - **204 No Content** — განახლდა, დასაბრუნებელი არაფერია.
-  </aside>
-</section>
-<section class="slide" data-section="5 · სრული CRUD">
-  <div class="kicker">Delete</div>
-  <h2><span class="mth" style="--a:var(--red);font-size:26px">DELETE</span> პროდუქტის წაშლა</h2>
-  <div class="grid2" style="grid-template-columns:1.15fr 1fr;align-items:start">
-    <code-block id="de" lang="csharp" title="ProductsController.cs">
-// DELETE /api/products/2
-[HttpDelete("{id}")]
-public IActionResult Delete(int id)
-{
-    var product = _products.FirstOrDefault(p => p.Id == id);
+  
 
-    if (product is null)
-        return NotFound();
-
-    _products.Remove(product);
-
-    return NoContent();
-}
-    </code-block>
-    <div class="col" style="gap:14px">
-      <div class="rq in" style="--d:.3s"><span class="mth" style="--a:var(--red)">DELETE</span><span class="url">/api/products/2</span></div>
-      <i class="codestep" data-for="de" data-lines="5-8"></i>
-      <div class="callout step" data-with style="--a:var(--muted)">მესამედ: <b>იპოვე → არ არის? 404</b></div>
-      <i class="codestep" data-for="de" data-lines="10"></i>
-      <div class="callout step" data-with style="--a:var(--red)"><b>Remove</b> — სიიდან ამოგვაქვს</div>
-      <i class="codestep" data-for="de" data-lines="12"></i>
-      <div class="row step" data-with style="gap:12px;align-items:center"><span class="st" style="--a:var(--mvc)">204 No Content</span><span class="small">წაიშალა</span></div>
-    </div>
-  </div>
-  <aside class="study">
 ### Delete · DELETE პროდუქტის წაშლა
 
 ```csharp ProductsController.cs
-// DELETE /api/products/2
-[HttpDelete("{id}")]
-public IActionResult Delete(int id)
+// DELETE /api/products/9a7b…
+[HttpDelete("{id:guid}")]
+public IActionResult Delete(Guid id)
 {
     var product = _products.FirstOrDefault(p => p.Id == id);
 
@@ -1346,116 +671,40 @@ public IActionResult Delete(int id)
 ```
 
 მესამედ იგივე ნიმუში: იპოვე → არ არის? 404 → `Remove` → **204**. Swagger-ში: `DELETE 2` → 204, მერე `GET 2` → 404.
+  
   </aside>
 </section>
-<section class="slide" data-section="5 · სრული CRUD">
-  <div class="kicker">შეჯამება</div>
-  <h2>სრული CRUD — <span class="c-mvc">5 endpoint</span> ✓</h2>
-  <div class="mr hd"><span>მეთოდი</span><span>მისამართი</span><span>რას აკეთებს</span><span>C# მეთოდი</span><span style="text-align:right">პასუხი</span></div>
-  <div class="mr in" style="--d:.1s"><span class="mth" style="--a:var(--mvc)">GET</span><span class="u">/api/products</span><span>ყველა</span><span class="fn">GetAll()</span><span class="sc">200 ✓</span></div>
-  <div class="mr in" style="--d:.2s"><span class="mth" style="--a:var(--mvc)">GET</span><span class="u">/api/products/{id}</span><span>ერთი</span><span class="fn">GetById(id)</span><span class="sc">200 · 404 ✓</span></div>
-  <div class="mr in" style="--d:.3s"><span class="mth" style="--a:var(--asp)">POST</span><span class="u">/api/products</span><span>დამატება</span><span class="fn">Create(product)</span><span class="sc">201 ✓</span></div>
-  <div class="mr in" style="--d:.4s"><span class="mth" style="--a:var(--api)">PUT</span><span class="u">/api/products/{id}</span><span>განახლება</span><span class="fn">Update(id, …)</span><span class="sc">204 · 404 ✓</span></div>
-  <div class="mr in" style="--d:.5s"><span class="mth" style="--a:var(--red)">DELETE</span><span class="u">/api/products/{id}</span><span>წაშლა</span><span class="fn">Delete(id)</span><span class="sc">204 · 404 ✓</span></div>
-  <div class="grid2 mt" style="gap:20px">
-    <div class="callout step" style="--a:var(--net)">ნიმუში {id}-იან endpoint-ებში: <b>იპოვე → არ არის? 404 → გააკეთე → უპასუხე</b></div>
-    <div class="solve step">ყველა endpoint <b>Swagger-ში გატესტილია</b> — ახლა ერთ სცენარად გავიაროთ</div>
+<section class="slide" data-section="3 · CRUD ბოლომდე">
+  <div class="kicker">❓ შევამოწმოთ · ერთად</div>
+  <h2>რომელ კოდს <span class="grad">აბრუნებს?</span></h2>
+  <div class="ix-quiz" data-options="200|201|204|400|404" style="margin-top:14px">
+    <div class="ix-q" data-a="200"><div class="q"><code class="i">GET /api/products</code> — სია მოვიდა</div><div class="why"><code class="i">Ok(_products)</code> → 200 OK</div></div>
+    <div class="ix-q" data-a="404"><div class="q"><code class="i">GET /api/products/{id}</code> — ასეთი id არ არის</div><div class="why"><code class="i">NotFound()</code> → 404</div></div>
+    <div class="ix-q" data-a="201"><div class="q"><code class="i">POST /api/products</code> — პროდუქტი შეიქმნა</div><div class="why"><code class="i">CreatedAtAction(...)</code> → 201 Created + Location</div></div>
+    <div class="ix-q" data-a="204"><div class="q"><code class="i">PUT /api/products/{id}</code> — განახლდა</div><div class="why"><code class="i">NoContent()</code> → 204: დასაბრუნებელი არაფერია</div></div>
+    <div class="ix-q" data-a="404"><div class="q"><code class="i">DELETE /api/products/{id}</code> — უკვე წაშლილი პროდუქტი</div><div class="why"><code class="i">ვერ იპოვა</code> → NotFound() → 404</div></div>
+    <div class="ix-q" data-a="400"><div class="q"><code class="i">POST</code> ცარიელი <code class="i">name</code>-ით — ამას საშინაოში დაწერთ</div><div class="why"><code class="i">BadRequest()</code> → 400: კლიენტმა არასწორი მონაცემი გამოგზავნა</div></div>
   </div>
   <aside class="study">
-### სრული CRUD — 5 endpoint ✓
+### ❓ რომელ კოდს აბრუნებს?
 
-| მეთოდი | მისამართი | რას აკეთებს | C# მეთოდი | პასუხი |
-|---|---|---|---|---|
-| GET | `/api/products` | ყველა | `GetAll()` | 200 |
-| GET | `/api/products/{id}` | ერთი | `GetById(id)` | 200 · 404 |
-| POST | `/api/products` | დამატება | `Create(product)` | 201 |
-| PUT | `/api/products/{id}` | განახლება | `Update(id, …)` | 204 · 404 |
-| DELETE | `/api/products/{id}` | წაშლა | `Delete(id)` | 204 · 404 |
-
-დაიმახსოვრე ნიმუში: **იპოვე → არ არის? 404 → გააკეთე → უპასუხე.**
-  </aside>
-</section>
-<section class="slide" data-section="5 · სრული CRUD">
-  <div class="kicker">ყველაფერი ერთად</div>
-  <h2>სრული სცენარი — თავიდან ბოლომდე</h2>
-  <div class="grid2" style="grid-template-columns:1.3fr 1fr;align-items:start">
-    <ul class="check" style="margin-top:0">
-      <li class="step"><b class="c-asp">POST</b> მონიტორი, 650 → <b class="c-mvc mono">201</b>, id = 4</li>
-      <li class="step"><b class="c-mvc">GET</b> ყველა → <b>4</b> პროდუქტი</li>
-      <li class="step"><b class="c-api">PUT</b> /4 → ფასი 599 → <b class="c-mvc mono">204</b></li>
-      <li class="step"><b class="c-mvc">GET</b> /4 → ფასი უკვე <b>599</b></li>
-      <li class="step"><b class="c-red">DELETE</b> /4 → <b class="c-mvc mono">204</b></li>
-      <li class="step"><b class="c-mvc">GET</b> /4 → <b class="c-asp mono">404</b> ✓ ასეც უნდა იყოს</li>
-    </ul>
-    <div class="col" style="gap:16px">
-      <div class="callout step" style="--a:var(--asp)"><b>ექსპერიმენტი:</b> POST კიდევ ერთი → გააჩერეთ პროგრამა → გაუშვით თავიდან → GET ყველა</div>
-      <div class="problem step" data-with>ისევ <b>3</b> პროდუქტი — ახალი გაქრა. მეხსიერება გადატვირთვაზე იშლება</div>
-      <div class="solve step">ამიტომ გვჭირდება <b>ბაზა</b> — ეს მომავალი ლექციების თემაა</div>
-    </div>
-  </div>
-  <aside class="study">
-### სრული სცენარი — თავიდან ბოლომდე
-
-1. POST მონიტორი, 650 → **201**, id = 4
-2. GET ყველა → **4 პროდუქტი** (`static` მუშაობს: POST და GET სხვადასხვა Controller იყო, სია კი ერთი)
-3. PUT /4 → ფასი 599 → **204**
-4. GET /4 → ფასი უკვე 599
-5. DELETE /4 → **204**
-6. GET /4 → **404** ✓ ასეც უნდა იყოს
-
-```warn
-ექსპერიმენტი: POST კიდევ ერთი → გააჩერე პროგრამა → გაუშვი თავიდან → GET ყველა. ახალი პროდუქტი გაქრა: `static` სია მეხსიერებაშია და პროგრამასთან ერთად ქრება. მუდმივად შენახვისთვის ბაზა გვჭირდება — ის მოგვიანებით მოვა.
+```check
+? GET /api/products — სია მოვიდა
+= 200 — Ok(_products) → 200 OK
+? GET /api/products/{id} — ასეთი id არ არის
+= 404 — NotFound() → 404
+? POST /api/products — პროდუქტი შეიქმნა
+= 201 — CreatedAtAction(...) → 201 Created + Location
+? PUT /api/products/{id} — განახლდა
+= 204 — NoContent() → 204: დასაბრუნებელი არაფერია
+? DELETE /api/products/{id} — უკვე წაშლილი პროდუქტი
+= 404 — ვერ იპოვა → NotFound() → 404
+? POST ცარიელი name-ით — ამას საშინაოში დაწერთ
+= 400 — BadRequest() → 400: კლიენტმა არასწორი მონაცემი გამოგზავნა
 ```
-  </aside>
-</section>
-<section class="slide divider" data-section="პრაქტიკა">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 6</div>
-    <h1 class="in" style="--d:.1s">ახლა <span class="grad">თქვენი ჯერია</span></h1>
-    <p class="lead mt in" style="--d:.3s">თქვენი პირველი Controller — დამოუკიდებლად</p>
-  </div>
-  <div class="big-num">06</div>
-  <aside class="study">
-## ნაწილი 6 · ახლა თქვენი ჯერია
-
-ProductsController ლექტორმა დაწერა, შენ უყურე. ახლა — იგივე, დამოუკიდებლად, წიგნებზე.
   </aside>
 </section>
 <lecture-classwork/>
-<section class="slide" data-section="პრაქტიკა">
-  <div class="kicker">გაჭედე?</div>
-  <h2>ხშირი შეცდომები</h2>
-  <table class="t" style="font-size:17px">
-    <tr><th style="width:36%">რას ხედავ</th><th style="width:30%">მიზეზი</th><th>გამოსწორება</th></tr>
-    <tr class="step fade"><td>POST-ის შემდეგ GET-ში ახალი <b>არ ჩანს</b></td><td>სიას <b>static</b> აკლია</td><td><code class="i">private static List&lt;…&gt;</code></td></tr>
-    <tr class="step fade"><td>Swagger: <span class="mono">Failed to load API definition</span></td><td>public მეთოდს <b>[Http…]</b> ატრიბუტი აკლია</td><td>დაამატე <code class="i">[HttpGet]</code> / <code class="i">[HttpPost]</code>…</td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:15px">AmbiguousMatchException: matched multiple endpoints</td><td>ორ მეთოდს <b>ერთი მისამართი</b> აქვს</td><td>შეამოწმე <code class="i">"{id}"</code> — ხომ არ დაგავიწყდა</td></tr>
-    <tr class="step fade"><td><span class="mono">'AddSwaggerGen' does not exist</span></td><td>პაკეტი არ არის დაყენებული</td><td>NuGet: <code class="i">Swashbuckle.AspNetCore</code></td></tr>
-    <tr class="step fade"><td>/swagger → <b>404</b></td><td><code class="i">UseSwaggerUI()</code> აკლია</td><td>3 ხაზი — Program.cs-ში</td></tr>
-    <tr class="step fade"><td>Controller Swagger-ში <b>არ ჩანს</b></td><td>კლასი არ არის <b>public</b> ან <b>ControllerBase</b>-ს არ აშენებს</td><td><code class="i">public class …Controller : ControllerBase</code></td></tr>
-    <tr class="step fade"><td><b>400</b> — <span class="mono">The Title field is required</span></td><td>JSON-ში <b>title</b> არ გაგზავნე</td><td>შეავსე Request body სრულად</td></tr>
-  </table>
-  <aside class="study">
-### ხშირი შეცდომები
-
-| რას ხედავ | მიზეზი | გამოსწორება |
-|---|---|---|
-| POST-ის შემდეგ GET-ში ახალი არ ჩანს | სიას `static` აკლია | `private static List<…>` |
-| Swagger: Failed to load API definition | public მეთოდს `[Http…]` ატრიბუტი აკლია | დაამატე `[HttpGet]` / `[HttpPost]` … |
-| `AmbiguousMatchException: matched multiple endpoints` | ორ მეთოდს ერთი მისამართი აქვს | შეამოწმე `"{id}"` — ხომ არ დაგავიწყდა |
-| `'AddSwaggerGen' does not exist` | პაკეტი არ არის დაყენებული | NuGet: Swashbuckle.AspNetCore |
-| `/swagger` → 404 | `UseSwaggerUI()` აკლია | 3 ხაზი — Program.cs-ში |
-| Controller Swagger-ში არ ჩანს | კლასი არ არის public, ან ControllerBase-ს არ აშენებს | `public class …Controller : ControllerBase` |
-| 400 — The Title field is required | JSON-ში title არ გაგზავნე | შეავსე Request body სრულად |
-
-```prompt როცა რამე არ მუშაობს
-ვწერ ASP.NET Core Web API-ს Controller-ებით (BooksController, static List, CRUD). მაქვს პრობლემა: [აღწერე, რას ხედავ]
-შეცდომა: [ჩასვი ტექსტი]
-კოდი: [ჩასვი Controller-ის შესაბამისი ნაწილი]
-ჯერ მითხარი, სად არის პრობლემა და რატომ — მზა კოდი ნუ დამიწერე.
-```
-  </aside>
-</section>
 <lecture-check/>
 <section class="slide" data-section="შეჯამება">
   <div class="vcenter" style="max-width:980px">
@@ -1480,14 +729,14 @@ ProductsController ლექტორმა დაწერა, შენ უყ
 **დაიმახსოვრე:**
 
 1. **ორი გზა** — Minimal API და Controller; ვიწყებთ Controller-ით, რადგან სტრუქტურა მზადაა.
-2. **REST** — რესურსი მისამართში, მოქმედება მეთოდით, შედეგი სტატუს კოდით.
+2. **Controller** — `[ApiController]`, `[Route("api/[controller]")]`, `ControllerBase`; სია `static`-ია, id — `Guid`.
 3. **Swagger** — დოკუმენტაცია და ტესტირება, კოდიდან ავტომატურად.
-4. **CRUD** — იპოვე → არ არის? 404 → გააკეთე → უპასუხე.
+4. **CRUD** — იპოვე → არ არის? 404 → გააკეთე → უპასუხე: 200 · 201 · 204.
 
 ეს უკვე ნამდვილი REST API-ია — ზუსტად ასე გამოიყურება API რეალურ პროექტებშიც, უბრალოდ იქ მონაცემი ბაზაშია.
 
 ```prompt გამოცდა ლექციაზე
-ვსწავლობ ASP.NET Core Web API-ს. გავიარეთ: Minimal API vs Controller, [ApiController], [Route], ControllerBase, IActionResult, REST-ის წესები, სტატუს კოდები (200, 201, 204, 400, 404), Swagger, static სია და სრული CRUD.
+ვსწავლობ ASP.NET Core Web API-ს. გავიარეთ: Minimal API vs Controller, [ApiController], [Route], ControllerBase, IActionResult, Guid id, სტატუს კოდები (200, 201, 204, 400, 404), Swagger, static სია და სრული CRUD.
 დამისვი 8 კითხვა სათითაოდ — ზოგი კოდის ნაწყვეტზე („რას დააბრუნებს?“). ყოველ პასუხზე შემიფასე და ამიხსენი. ბოლოს მითხარი, რა გავიმეორო. ქართულად.
 ```
   </aside>

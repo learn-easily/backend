@@ -304,7 +304,7 @@ def check_md(review):
     return '```check\n' + '\n'.join(f'? {r["q"]}\n= {r["a"]}' for r in review) + '\n```'
 
 def gen_review(prev):
-    pm, num = prev['meta'], prev['num']
+    pm, num = prev['meta'], lec_label(prev['num'])
     return f'''<section class="slide qa-slide" data-section="გამეორება">
   <div class="kicker">გამეორება · ლექცია {num}</div>
   <h2>გავიხსენოთ: <span class="grad">{esc(pm["title"])}</span></h2>
@@ -323,10 +323,10 @@ def gen_homework_review(prev):
     sol = part(hw, 'ამოხსნ')
     code = first_code(sol)
     if code and code[2].strip('\n').count('\n') >= 20:
-        print(f'  ⚠ ლექცია {prev["num"]}-ის ამოხსნის კოდი სლაიდზე {code[2].strip(chr(10)).count(chr(10)) + 1} ხაზია — ≤20 ჯობია (მონიშნე სხვა ბლოკი "!"-ით)')
+        print(f'  ⚠ ლექცია {lec_label(prev["num"])}-ის ამოხსნის კოდი სლაიდზე {code[2].strip(chr(10)).count(chr(10)) + 1} ხაზია — ≤20 ჯობია (მონიშნე სხვა ბლოკი "!"-ით)')
     right = (f'<code-block lang="{code[0]}" cls="sm" title="{esc(code[1])}">\n{code[2]}</code-block>' if code else '')   # code-block escapes itself
     return f'''<section class="slide task" data-section="საშინაოს განხილვა">
-  <div class="kicker">🏠 საშინაოს განხილვა · ლექცია {prev["num"]}</div>
+  <div class="kicker">🏠 საშინაოს განხილვა · ლექცია {lec_label(prev["num"])}</div>
   <h2>{esc(hw["title"])}</h2>
   <div class="grid2" style="grid-template-columns:1fr 1.25fr;align-items:start;gap:30px">
     <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">📝</span>რა უნდა გაგეკეთებინათ</h3>{slide_md(part(hw, "მოთხოვნ"))}</div>
@@ -525,11 +525,26 @@ def course_variants(cdir, course):
                    'code': v.get('code', 'lms' if i == 0 else v['id'])})
     return vs
 
+# ლექციის ნომერი საქაღალდიდან: '04-di' → 4, '04b-lifetimes' → '04b' (ქვე-ნომერი: ახალი ლექცია ძველების გადანომრვის გარეშე)
+def lec_num(name):
+    m = re.match(r'(\d+)([a-z]?)-', name)
+    return f'{m.group(1)}{m.group(2)}' if m.group(2) else int(m.group(1))
+
+def lec_label(num):  # ეკრანზე: 4 → '4', '04b' → '4b'
+    return str(num) if isinstance(num, int) else num.lstrip('0')
+
+def lec_int(num):   # რიცხვითი ნაწილი (ვარიანტები, შედარება)
+    return num if isinstance(num, int) else int(re.match(r'\d+', num).group(0))
+
+def lec_key(x):     # სილაბუსის გასაღები: 1, '01', '1b', '01b' → '1' / '1b'
+    m = re.match(r'0*(\d+)([a-z]?)$', str(x))
+    return m.group(1) + m.group(2)
+
 def lecture_variant(course, meta, num):
     vs = course.get('variants')
     if meta.get('variant') or not vs:
         return meta.get('variant')
-    return vs[0]['id'] if num >= course.get('variants_from', 1) else None
+    return vs[0]['id'] if lec_int(num) >= course.get('variants_from', 1) else None
 
 def shared_syllabus(base, start):
     # syllabus.md პირველი ნაწილიდან (## …) პირველ ლექციამდე, რომლის ნომერი ≥ start — ვარიანტის სილაბუსში {{SHARED}}-ის ადგილას.
@@ -548,8 +563,8 @@ def shared_syllabus(base, start):
 
 def build_lecture(course, cdir, ldir, meta, prev, vtitle=None):
     src, problems = expand((ldir / 'deck.html').read_text(), meta, ldir, prev)
-    num = int(ldir.name.split('-', 1)[0])
-    title = f'{course["title"]}{f" · {vtitle}" if vtitle else ""} · {num} — {meta["title"]}'   # also the BroadcastChannel key: must be unique
+    num = lec_num(ldir.name)
+    title = f'{course["title"]}{f" · {vtitle}" if vtitle else ""} · {lec_label(num)} — {meta["title"]}'   # also the BroadcastChannel key: must be unique
     out = OUT / cdir.name / ldir.name
     if problems:
         print(f'  {cdir.name}/{ldir.name}: ⚠ ' + '; '.join(problems))
@@ -626,7 +641,7 @@ def write_study(out, course, meta, num, deck_title, study, materials):
                     f'{b["html"]}</article>')
     mats = ''.join(f'<a href="materials/{esc(m)}" download>📎 {esc(m)}</a>' for m in materials)
     page = (ENGINE / 'study.html').read_text()
-    for k, v in {'{{TITLE}}': esc(meta['title']), '{{COURSE}}': esc(course['title']), '{{NUM}}': str(num),
+    for k, v in {'{{TITLE}}': esc(meta['title']), '{{COURSE}}': esc(course['title']), '{{NUM}}': lec_label(num),
                  '{{DECK_TITLE_JSON}}': json.dumps(deck_title, ensure_ascii=False), '{{TOC}}': ''.join(toc),
                  '{{BODY}}': '\n'.join(body), '{{MATERIALS}}': mats, '{{TOKEN_CSS}}': TOKEN_CSS, '{{FONTS}}': FONTS,
                  '{{THEME_HEAD}}': THEME_HEAD, '{{THEME_BTN_STUDY}}': THEME_BTN.replace('class="themebtn"', 'class="themebtn btn"'), '{{THEME_BTN_CSS}}': THEME_BTN_CSS}.items():
@@ -735,16 +750,16 @@ def write_syllabus(cdir, course, v=None, variants=()):
     for d in sorted(cdir.iterdir()):
         if (d / 'deck.html').exists() and d.name[:2].isdigit():
             m = json.loads((d / 'lecture.json').read_text())
-            num = int(d.name.split('-', 1)[0])
+            num = lec_num(d.name)
             lv = lecture_variant(course, m, num)
             if not m.get('outside_series') and (lv is None or (v and lv == v['id'])):
-                built[m.get('syllabus', num)] = d.name
+                built[lec_key(m.get('syllabus', num))] = d.name
     # "📚 …" = რას ისწავლის სტუდენტი, "🛠 [პროექტი |] …" = რას ვწერთ პროექტში (ერთი ხაზი = ერთი პუნქტი) → ლექციის ⓘ drawer (გვერდზე არ ჩანს)
     briefs, cur, lines = {}, None, []
     for line in text.splitlines():
-        m = re.match(r'### (\d+)\.', line)
+        m = re.match(r'### (\d+[a-z]?)\.', line)
         if m:
-            cur = int(m.group(1))
+            cur = int(m.group(1)) if m.group(1).isdigit() else m.group(1)
         if cur is not None and line.startswith(('📚', '🛠')):
             kind, body = ('learn' if line.startswith('📚') else 'build'), line[1:].strip()
             if kind == 'build' and '|' in body:
@@ -754,13 +769,13 @@ def write_syllabus(cdir, course, v=None, variants=()):
         lines.append(line)
     h = markdown.markdown('\n'.join(lines), extensions=['tables', 'sane_lists'])
     def lec(m):
-        num, title, desc = int(m.group(1)), m.group(2), m.group(3) or ''
-        slug, b = built.get(num), briefs.get(num, {})
+        num, title, desc = (int(m.group(1)) if m.group(1).isdigit() else m.group(1)), m.group(2), m.group(3) or ''
+        slug, b = built.get(lec_key(num)), briefs.get(num, {})
         proj = b.get('project')
         links = []   # ⋯ მენიუ: მხოლოდ ის, რაც ნამდვილად არსებობს
         if slug:
             links += [f'<a href="{slug}/">▶ პრეზენტაცია</a>', f'<a href="{slug}/study.html">📖 კონსპექტი</a>']
-        if (cdir / code / f'{num:02d}.md').exists():
+        if isinstance(num, int) and (cdir / code / f'{num:02d}.md').exists():
             links.append(f'<a href="{code}/{num:02d}.html">💻 კოდი{f" · {esc(proj)}" if proj else ""}</a>')
         menu = (f'<span class="mw"><button class="more" type="button" title="გახსნა" aria-label="მენიუ">⋯</button>'
                 f'<span class="menu">{"".join(links)}</span></span>') if links else ''
@@ -773,9 +788,9 @@ def write_syllabus(cdir, course, v=None, variants=()):
         return (f'<div class="lec{" ready" if slug else ""}" id="l-{num}"><div class="lh" role="button" tabindex="0">'
                 f'<span class="chev">›</span><h3>{m.group(1)}. {title}</h3>{tag}{menu}</div>'
                 f'<div class="lb">{body}</div></div>')
-    h = re.sub(r'<h3>(\d+)\.\s*(.*?)</h3>\s*(<p>.*?</p>)?', lec, h, flags=re.S)
+    h = re.sub(r'<h3>(\d+[a-z]?)\.\s*(.*?)</h3>\s*(<p>.*?</p>)?', lec, h, flags=re.S)
     titles = {int(a): b_ for a, b_ in re.findall(r'^### (\d+)\.\s*(.+)$', text, re.M)}
-    write_lms_pages(cdir, course, briefs, titles, code)
+    write_lms_pages(cdir, course, {k: x for k, x in briefs.items() if isinstance(k, int)}, titles, code)   # კოდის გვერდები — მხოლოდ მთელ ნომრებზე
     switch = ''
     if v:   # ვარიანტის გადამრთველი: LMS | KERA
         switch = '<nav class="vsw">' + ''.join(
@@ -820,7 +835,7 @@ def main(filters):
         lectures, prev, vprev = [], None, {}   # prev — საერთო ჯაჭვი, vprev — ჯაჭვი თითო ვარიანტში
         for ldir in sorted(p for p in cdir.iterdir() if (p / 'deck.html').exists()):
             meta = json.loads((ldir / 'lecture.json').read_text())
-            num = int(ldir.name.split('-', 1)[0])
+            num = lec_num(ldir.name)
             var = lecture_variant(course, meta, num)
             if meta.get('starts_series'):   # e.g. a guest lecture for another group: no review of the previous lecture
                 prev, vprev = None, {}

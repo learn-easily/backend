@@ -30,27 +30,34 @@
 
 ---
 
-## API-ის საფუძვლები (5 ლექცია)
+## API-ის საფუძვლები (6 ლექცია)
 
-### 01. Backend, API, REST და პირველი Web API
+### 01. Backend და API — როგორ მუშაობს საიტი
 
-რა არის Backend და რატომ არსებობს; API და REST, HTTP მეთოდები და სტატუს კოდები; როგორ ელაპარაკება frontend სერვერს; .NET-ის პროექტის ტიპები API-სთვის; პირველი ASP.NET Core Web API პროექტი Visual Studio-ში და პირველი endpoint.
+თეორიული ლექცია, გუნდური რაუნდებით და ინტერაქტიული სლაიდებით. რა არის Backend და რატომ არსებობს; Frontend-ის და Backend-ის საქმე; API და Endpoint; ერთი კლიკის მოგზაურობა — Request → Backend → ბაზა → Response; JSON და სტატუს კოდები.
 
-📚 გაიგებს, რა არის Backend და რა ადგილი უჭირავს მას აპლიკაციაში
-📚 გაარჩევს API-ს და REST-ს: რესურსი, HTTP მეთოდები, სტატუს კოდები
-📚 აუხსნის, როგორ ელაპარაკება frontend სერვერს (მოთხოვნა → პასუხი, JSON)
+📚 აუხსნის, რატომ ვერ იარსებებს მაღაზია Backend-ის გარეშე და რა არის Frontend-ის, რა — Backend-ის საქმე
+📚 გაარჩევს API-ს და Endpoint-ს
+📚 რიგზე აალაგებს ერთი კლიკის მოგზაურობას და წაიკითხავს JSON-ს და სტატუს კოდებს
+
+
+### 01b. REST და პირველი Web API
+
+REST — რესურსი მისამართში, მოქმედება მეთოდით; 5 მეთოდი და წარმატების კოდები; PUT vs PATCH (გუნდური რაუნდი: „ააწყვე REST მისამართი“); რატომ ASP.NET Core Web API; პირველი პროექტი Visual Studio-ში და პირველი endpoint.
+
+📚 დაწერს სწორ მეთოდს, მისამართს და კოდს ნებისმიერ მოქმედებაზე
 📚 შექმნის ASP.NET Core Web API პროექტს Visual Studio-ში და გაუშვებს
-🛠 ShopApi | პროექტი `ShopApi` (ASP.NET Core Web API)
-🛠 `GET /api/products` — პროდუქტების სია მეხსიერებიდან
-🛠 ბრაუზერით შემოწმება და JSON პასუხი
+🛠 ProductsApi | პროექტი `ProductsApi` (ASP.NET Core Web API)
+🛠 `GET /api/products` — პროდუქტების სია მეხსიერებიდან (`Guid` id)
+🛠 `.http` ფაილით და ბრაუზერით შემოწმება
 
 
-### 02. Minimal API vs Controller, REST, CRUD და Swagger
+### 02. Controller, CRUD და Swagger
 
-API-ის აწყობის ორი გზა და მათი შედარება; Controller-ები და routing; REST-ის წესები პრაქტიკაში; `IActionResult` და სწორი სტატუს კოდები; Swagger; პროდუქტების სრული CRUD.
+API-ის აწყობის ორი გზა და მათი შედარება; Controller-ის ანატომია და routing; `IActionResult` და სწორი სტატუს კოდები; Swagger; პროდუქტების სრული CRUD `Guid` id-ით.
 
 📚 გაარჩევს Minimal API-ს და Controller-ს და იცის, რომელი როდის
-📚 დაწერს სრულ CRUD-ს REST-ის წესებით და სწორი სტატუს კოდებით
+📚 დაწერს სრულ CRUD-ს REST-ის წესებით და სწორი სტატუს კოდებით (`Guid` id)
 📚 გამოიყენებს `IActionResult`-ს (Ok, NotFound, CreatedAtAction, NoContent)
 📚 შეამოწმებს API-ს Swagger-ში
 🛠 ShopApi | `ProductsController`
