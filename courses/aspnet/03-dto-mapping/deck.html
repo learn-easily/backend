@@ -80,11 +80,6 @@ i.codestep{display:none}
 .big-n{font:800 110px/1 var(--mono)}
 .strike{text-decoration:line-through;text-decoration-thickness:3px;color:var(--muted)}
 </style>
-<!-- =========================================================
-     ლექცია 3 — DTO და Mapping
-     ფერები: Request DTO = ლურჯი · Entity (Product) = ქარვისფერი · Response DTO = მწვანე
-             JSON/კლიენტი = ვარდისფერი · Mapperly/framework = ზღვისფერი · შეცდომა/გაპარვა = წითელი
-     ========================================================= -->
 <style>
 .swr{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;font-family:system-ui,sans-serif}
 .swr .rh{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid #e5e5e5;background:color-mix(in srgb,var(--c) 10%,#fff)}
@@ -129,7 +124,7 @@ table.t td .new{color:var(--mvc);font:700 17px var(--mono)}
 .errbox .eb{padding:16px 20px;font:600 19px/1.6 var(--mono);color:var(--ink2)}
 .errbox .eb u{text-decoration:none;border-bottom:3px solid var(--a,var(--red));padding-bottom:1px}
 </style>
-<!-- 1. TITLE -->
+<!-- ASP.NET · 03 — DTO და Mapping: 💥 სამი პრობლემა → DTO → ✋ ველი სად? → Dtos · GET · POST/PUT → ☕ → 💥 გამეორება → Mapper → Mapperly -->
 <section class="slide" data-section="შესავალი">
   <div class="vcenter" style="max-width:820px">
     <div class="kicker in" style="color:var(--asp)">ASP.NET Core Web API · ლექცია 3</div>
@@ -147,123 +142,10 @@ table.t td .new{color:var(--mvc);font:700 17px var(--mono)}
 <lecture-review/>
 <lecture-homework-review/>
 <lecture-intro/>
-<section class="slide" data-section="დღის თემა">
-  <div class="kicker">გავიხსენოთ · ლექცია 2</div>
-  <h2>წინა ლექციაზე <span class="grad">ასე დავწერეთ</span></h2>
-  <div class="grid2" style="grid-template-columns:1.3fr 1fr;align-items:start;gap:30px">
-    <code-block id="old" lang="csharp" cls="sm" title="Controllers/ProductsController.cs">
-[HttpGet]
-public IActionResult GetAll()
-{
-    return Ok(_products);
-}
-
-[HttpPost]
-public IActionResult Create(Product product)
-{
-    product.Id = Guid.NewGuid();
-    _products.Add(product);
-    return CreatedAtAction(nameof(GetById),
-        new { id = product.Id }, product);
-}
-
-[HttpPut("{id:guid}")]
-public IActionResult Update(Guid id, Product updated) { ... }
-    </code-block>
-    <div class="col" style="gap:16px">
-      <i class="codestep" data-for="old" data-lines="1-5"></i>
-      <div class="callout step" data-with style="--a:var(--mvc)">სტატუსი სწორია, მაგრამ <code class="i">Ok()</code>-ში <b>Product</b> დევს — პირდაპირ</div>
-      <i class="codestep" data-for="old" data-lines="7-8,12-13"></i>
-      <div class="callout step" data-with style="--a:var(--api)">შიგნით <b>Product</b> შემოდის და გარეთაც <b>Product</b> გადის</div>
-      <i class="codestep" data-for="old" data-lines="16-17"></i>
-      <div class="callout step" data-with style="--a:var(--wf)">განახლებაც — <b>Product</b>-ით</div>
-      <div class="callout step" style="--a:var(--asp)">ერთი კლასი <b>ყველაფრისთვის</b>: შენახვა, მიღება, გაგზავნა. მუშაობს. <b>მაგრამ ასე არ კეთდება</b> 🤔</div>
-    </div>
-  </div>
-  <aside class="study">
-## საიდან ვიწყებთ
-
-წინა ლექციაზე ProductsController დავწერეთ და ხუთივე endpoint მუშაობს. სტატუს კოდებიც სწორია: `Ok`, `NotFound`, `CreatedAtAction`, `NoContent`.
-
-მაგრამ ერთ რამეს დააკვირდი: **ყველგან ერთი და იგივე კლასი, `Product`, გამოიყენება**.
-
-- `GetAll` — `Ok(_products)`: კლიენტს პირდაპირ `Product`-ების სია მიდის.
-- `Create` — კლიენტისგან პირდაპირ `Product` შემოდის და პასუხადაც `Product` გადის.
-- `Update` — განახლებაც `Product`-ით ხდება.
-
-ანუ ერთი კლასი სამ საქმეს აკეთებს: მასში **ვინახავთ** მონაცემს, მას **ვიღებთ** კლიენტისგან და მას **ვაგზავნით** კლიენტთან. პატარა სასწავლო პროექტში ეს მუშაობს. რეალურ პროექტში კი ასე არ წერენ — ამ ლექციაში ვნახავთ, რატომ.
-  </aside>
-</section>
-<section class="slide" data-section="დღის თემა">
-  <div class="kicker">მთავარი იდეა</div>
-  <h2>Product — უბრალო კლასი კი არა, <span class="c-asp">ბაზის ნაწილია</span></h2>
-  <div class="grid2" style="grid-template-columns:1fr 1.15fr;gap:30px;align-items:center">
-    <code-block lang="csharp" cls="big" title="Models/Product.cs">
-public class Product
-{
-    public Guid Id { get; set; }
-    public string Name { get; set; } = "";
-    public decimal Price { get; set; }
-}
-    </code-block>
-    <svg viewBox="0 0 700 380" width="700" height="380">
-      <g class="step">
-        <path class="draw" d="M10 190 H 140" stroke="#d97706" stroke-width="4" fill="none"/>
-        <text x="75" y="175" text-anchor="middle" class="to b" font-size="17">ხდება</text>
-        <rect x="150" y="60" width="400" height="260" rx="14" fill="#fff" stroke="#d97706" stroke-width="3"/>
-        <rect x="150" y="60" width="400" height="54" rx="14" fill="#fef5e4" stroke="#d97706" stroke-width="3"/>
-        <text x="350" y="95" text-anchor="middle" class="to b" font-size="22">🗄️ Products ცხრილი</text>
-        <text x="180" y="150" class="tw b mono" font-size="18">Id</text><text x="330" y="150" class="tm mono" font-size="16">Guid · PK</text>
-        <text x="180" y="200" class="tw b mono" font-size="18">Name</text><text x="330" y="200" class="tm mono" font-size="16">nvarchar</text>
-        <text x="180" y="250" class="tw b mono" font-size="18">Price</text><text x="330" y="250" class="tm mono" font-size="16">decimal</text>
-        <text x="180" y="300" class="tm" font-size="15">… ყოველი ობიექტი = ერთი რიგი</text>
-      </g>
-      <g class="step"><text x="350" y="30" text-anchor="middle" class="tp b" font-size="20">ამას ჰქვია Entity</text></g>
-    </svg>
-  </div>
-  <div class="callout step mt" style="--a:var(--asp)">ბაზა ჯერ <b>არ გვაქვს</b> — static სია მის ადგილს იკავებს. მაგრამ Product უკვე ისე უნდა მოვეპყრათ, როგორც <b>ბაზის ცხრილს</b></div>
-  <aside class="study">
-### Product — ბაზის ცხრილის აღწერაა
-
-ჩვენთვის `Product` ჯერჯერობით უბრალო კლასია. მაგრამ როცა ბაზა (Entity Framework Core) შემოვა, ზუსტად ამ კლასიდან შეიქმნება ცხრილი `Products`:
-
-| კლასში | ბაზაში |
-|---|---|
-| კლასი `Product` | ცხრილი `Products` |
-| property (`Name`, `Price`) | სვეტი |
-| ერთი ობიექტი | ერთი რიგი |
-| `Id` | Primary Key |
-
-კლასს, რომელიც ბაზის ცხრილს აღწერს, **Entity** ჰქვია. `Product` ჩვენი Entity-ა.
-
-ბაზა ჯერ არ გვაქვს — მის ადგილს `static List<Product>` იკავებს. მაგრამ კოდი ახლავე ისე უნდა დავწეროთ, თითქოს ბაზა უკვე გვაქვს. მაშინ, როცა ნამდვილი ბაზა შემოვა, Controller-ის თავიდან წერა არ მოგვიწევს.
-
-```note
-ამიტომ ჩნდება კითხვა, რომელზეც მთელი ლექცია დგას: **ბაზის ცხრილი პირდაპირ უნდა ვაჩვენოთ კლიენტს? და კლიენტმა პირდაპირ უნდა ჩაწეროს მასში?**
-```
-
-```terms
-Entity — კლასი, რომელიც ბაზის ცხრილს აღწერს. ყოველი property — სვეტი, ყოველი ობიექტი — რიგი
-```
-  </aside>
-</section>
-<section class="slide divider" data-section="1 · პრობლემა">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 1</div>
-    <h1 class="in" style="--d:.1s">Entity <span class="grad">გარეთ</span></h1>
-    <p class="lead mt in" style="--d:.3s">რა ხდება, როცა ბაზის ცხრილს პირდაპირ ვაჩვენებთ და ვავსებინებთ</p>
-  </div>
-  <div class="big-num">01</div>
-  <aside class="study">
-## ნაწილი 1 · Entity გარეთ
-
-ვნახოთ, რა პრობლემებს იწვევს, როცა `Product`-ს პირდაპირ ვაბრუნებთ და პირდაპირ ვიღებთ. სამი პრობლემაა — და სამივე რეალურ პროექტებში ხშირად ხდება.
-  </aside>
-</section>
 <section class="slide" data-section="1 · პრობლემა">
-  <div class="kicker">ბიზნესის მოთხოვნა</div>
-  <h2>ცხრილს <span class="c-asp">ახალი სვეტები</span> სჭირდება</h2>
-  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:34px;align-items:start">
+  <div class="kicker c-red">💥 პრობლემა · Product ბაზის ნაწილია</div>
+  <h2>ცხრილს ახალი სვეტები დაემატა — <span class="c-red">და რა მოხდა?</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.15fr;gap:26px;align-items:start;margin-top:6px">
     <code-block id="pm" lang="csharp" cls="sm" title="Models/Product.cs">
 public class Product
 {
@@ -274,12 +156,13 @@ public class Product
     public DateTime CreatedAt { get; set; } // როდის დაემატა
 }
     </code-block>
-    <div class="col" style="gap:16px">
-      <i class="codestep" data-for="pm" data-lines="6"></i>
-      <div class="callout step" data-with style="--a:var(--asp)">მაღაზიას უნდა იცოდეს, <b>რამდენად იყიდა</b> — მოგების დასათვლელად</div>
-      <i class="codestep" data-for="pm" data-lines="7"></i>
-      <div class="callout step" data-with style="--a:var(--asp)">და <b>როდის</b> დაემატა — ამას სერვერი წერს</div>
-      <div class="callout step" style="--a:var(--net)">ეს <b>შიდა</b> ინფორმაციაა — ბაზისთვის და ჩვენთვის. მყიდველისთვის <b>არა</b></div>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="pm" data-lines="6-7"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px">მაღაზიამ ითხოვა: <b>რამდენად იყიდა</b> და <b>როდის</b> დაემატა — ეს <b>შიდა</b> ინფორმაციაა</div>
+      <div class="problem step" style="display:block;font-size:17px">1️⃣ <code class="i">GET</code> — პასუხში <b>"costPrice": 1650</b>: კონკურენტიც ხედავს, რამდენს ვიგებთ 😬</div>
+      <div class="problem step" style="display:block;font-size:17px">2️⃣ <code class="i">POST</code> — Swagger კლიენტს <b>id</b>-ს და <b>createdAt</b>-ს სთხოვს — მათ ჩვენ ვავსებთ</div>
+      <div class="problem step" style="display:block;font-size:17px">3️⃣ <code class="i">Name</code> → <code class="i">Title</code> — და საიტზე <b>undefined</b>, აპლიკაცია ფუჭდება</div>
+      <div class="callout step" style="--a:var(--net);font-size:17px">მიზეზი: <b>ერთი</b> კლასი ორ როლს ასრულებს — ბაზის ფორმაც არის და კლიენტთან <b>შეთანხმებაც</b></div>
     </div>
   </div>
   <aside class="study">
@@ -302,30 +185,8 @@ public class Product
 - `CreatedAt` — როდის დაემატა პროდუქტი. ამას კლიენტი კი არ წერს, **სერვერი** წერს.
 
 ორივე **შიდა ინფორმაციაა**: ბაზას და ჩვენ გვჭირდება, მყიდველს — არა. ახლა ვნახოთ, რა მოხდება, თუ Controller-ს არ შევეხებით.
-  </aside>
-</section>
-<section class="slide" data-section="1 · პრობლემა">
-  <div class="kicker">პრობლემა 1</div>
-  <h2>შიდა მონაცემი <span class="c-red">გაიპარა</span></h2>
-  <div class="grid2" style="grid-template-columns:1fr 1fr;gap:40px;align-items:start">
-    <div class="swr step left" style="--c:#61affe">
-      <div class="rh"><span class="m">GET</span><span class="p">/api/products/7c9e…</span></div>
-      <div class="lab"><span>Code</span><span>Response body</span></div>
-      <div class="rr"><span class="sc">200</span><pre class="rb">{
-  <span class="k">"id"</span>: <span class="s">"7c9e6679-…"</span>,
-  <span class="k">"name"</span>: <span class="s">"ლეპტოპი"</span>,
-  <span class="k">"price"</span>: <span class="n">2400</span>,
-  <span class="leak"><span class="k">"costPrice"</span>: <span class="n">1650</span></span>,
-  <span class="k">"createdAt"</span>: <span class="s">"2026-10-26T…"</span>
-}</pre></div>
-    </div>
-    <div class="col" style="gap:18px">
-      <div class="problem step">ყველა მყიდველი — და <b>კონკურენტიც</b> — ხედავს, რამდენს ვიგებთ 😬</div>
-      <div class="callout step" style="--a:var(--red)">ეს ჩვენ <b>არ დაგვიწერია</b>. უბრალოდ ცხრილს სვეტი დავუმატეთ — და ის <b>ავტომატურად</b> გარეთ გავიდა</div>
-      <div class="callout step" style="--a:var(--red)">ახლა წარმოიდგინეთ <code class="i">User</code> ცხრილი სვეტით <code class="i">PasswordHash</code> — და <code class="i">GET /api/users</code></div>
-    </div>
-  </div>
-  <aside class="study">
+  
+
 ### პრობლემა 1 · შიდა მონაცემი გაიპარა
 
 `GET /api/products/7c9e…`-ის პასუხი ახლა ასეთია:
@@ -339,30 +200,8 @@ public class Product
 ```warn
 წარმოიდგინე მომხმარებლების ცხრილი სვეტით `PasswordHash` და endpoint `GET /api/users`. ერთი მოთხოვნა — და ყველა პაროლის hash გარეთაა. ეს ნამდვილი და ძალიან გავრცელებული უსაფრთხოების შეცდომაა.
 ```
-  </aside>
-</section>
-<section class="slide" data-section="1 · პრობლემა">
-  <div class="kicker">პრობლემა 2</div>
-  <h2>კლიენტი ავსებს იმას, რასაც <span class="c-red">არ უნდა ეხებოდეს</span></h2>
-  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:40px;align-items:start">
-    <div class="swr step left" style="--c:#49cc90">
-      <div class="rh"><span class="m">POST</span><span class="p">/api/products</span></div>
-      <div class="lab"><span>Request body · Example Value</span></div>
-      <div style="padding:6px 16px 16px"><pre class="rb">{
-  <span class="leak"><span class="k">"id"</span>: <span class="s">"3fa85f64-5717-4562-b3fc-2c963f66afa6"</span></span>,
-  <span class="k">"name"</span>: <span class="s">"string"</span>,
-  <span class="k">"price"</span>: <span class="n">0</span>,
-  <span class="k">"costPrice"</span>: <span class="n">0</span>,
-  <span class="leak"><span class="k">"createdAt"</span>: <span class="s">"2026-10-26…"</span></span>
-}</pre></div>
-    </div>
-    <div class="col" style="gap:18px">
-      <div class="callout step" style="--a:var(--red)"><b>Id</b>-ს ბაზა (ჩვენ) ანიჭებს. <b>CreatedAt</b>-ს — სერვერი. Swagger კი კლიენტს <b>ორივეს სთხოვს</b></div>
-      <div class="callout step" style="--a:var(--asp)"><b>PUT</b>-ში უარესია: Id მისამართშიც არის <code class="i">/products/7c9e…</code> და body-შიც <code class="i">"id": "1f4b…"</code>. რომელს დავუჯეროთ?</div>
-      <div class="problem step">კონტრაქტი <b>იტყუება</b>: „გამომიგზავნე Id“ — თუმცა არ გვჭირდება</div>
-    </div>
-  </div>
-  <aside class="study">
+  
+
 ### პრობლემა 2 · კლიენტი ავსებს იმას, რასაც არ უნდა ეხებოდეს
 
 Swagger-ში POST-ის მაგალითი ახლა ასეთია:
@@ -383,26 +222,8 @@ PUT-ში კიდევ უარესია: `Id` ორ ადგილა
 ```note
 Swagger აღწერს **კონტრაქტს** — რა უნდა გამოგზავნოს კლიენტმა და რას მიიღებს. ახლა ჩვენი კონტრაქტი იტყუება: „გამომიგზავნე Id“ — თუმცა ის არ გვჭირდება.
 ```
-  </aside>
-</section>
-<section class="slide" data-section="1 · პრობლემა">
-  <div class="kicker">პრობლემა 3</div>
-  <h2>ცხრილის ცვლილება <span class="c-red">ამტვრევს კლიენტებს</span></h2>
-  <div class="flowrow mt" style="gap:12px">
-    <div class="fbox step" style="--a:var(--asp)"><div class="e">🗄️</div><div class="l">Product</div><div class="s"><span class="strike">Name</span> → Title</div></div>
-    <div class="farrow step" data-with style="--a:var(--asp)"><span class="ar">→</span>JSON</div>
-    <div class="fbox step" data-with style="--a:var(--api)"><div class="e">📨</div><div class="l">პასუხი</div><div class="s"><span class="strike">"name"</span> → "title"</div></div>
-    <div class="farrow step" style="--a:var(--red)"><span class="ar">→</span></div>
-    <div class="col" style="flex:1.2;gap:12px">
-      <div class="fbox step" data-with style="--a:var(--red)"><div class="l">🌐 საიტი</div><div class="s">product.name → undefined</div></div>
-      <div class="fbox step" data-with style="--a:var(--red)"><div class="l">📱 აპლიკაცია</div><div class="s">ველი ვერ მოიძებნა 💥</div></div>
-    </div>
-  </div>
-  <div class="grid2 mt2" style="gap:26px">
-    <div class="card accent step" style="--a:var(--asp)"><h3><span class="ico">🗄️</span>Entity</h3><p class="small">ბაზის ფორმა — <b>ჩვენი შიდა</b> საქმე. იცვლება, როცა ბაზას ან ბიზნესს სჭირდება</p></div>
-    <div class="card accent step" data-with style="--a:var(--api)"><h3><span class="ico">🤝</span>JSON</h3><p class="small"><b>შეთანხმება</b> კლიენტთან (კონტრაქტი). არ უნდა შეიცვალოს <b>შემთხვევით</b></p></div>
-  </div>
-  <aside class="study">
+  
+
 ### პრობლემა 3 · ცხრილის ცვლილება ამტვრევს კლიენტებს
 
 ბაზაში სვეტს გადავარქმევთ: `Name` → `Title`. კოდში ეს ერთი ცვლილებაა — Visual Studio ყველგან ჩაანაცვლებს.
@@ -420,23 +241,11 @@ Swagger აღწერს **კონტრაქტს** — რა უნდ�
 | **JSON** | შეთანხმება კლიენტთან (კონტრაქტი) | არ უნდა შეიცვალოს შემთხვევით |
 
 ისინი სხვადასხვა მიზეზით იცვლება — ამიტომ ერთი კლასი ორად უნდა გავყოთ.
-  </aside>
-</section>
-<section class="slide divider" data-section="2 · DTO">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 2</div>
-    <h1 class="in" style="--d:.1s"><span class="grad">DTO</span></h1>
-    <p class="lead mt in" style="--d:.3s">თითოეული მიმართულებისთვის — საკუთარი ფორმა</p>
-  </div>
-  <div class="big-num">02</div>
-  <aside class="study">
-## ნაწილი 2 · DTO
-
-სამივე პრობლემას ერთი გამოსავალი აქვს: თითოეული მიმართულებისთვის — საკუთარი ფორმა.
+  
   </aside>
 </section>
 <section class="slide" data-section="2 · DTO">
-  <div class="kicker">გამოსავალი</div>
+  <div class="kicker">💡 ახსნა · DTO</div>
   <h2><span class="grad">DTO</span> — Data Transfer Object</h2>
   <p class="lead">კლასი, რომელიც მხოლოდ <b>მონაცემის გადასატანად</b> არსებობს — ლოგიკის გარეშე. Entity <b>შიგნით</b> რჩება, გარეთ DTO გადის</p>
   <div class="grid3 mt2" style="gap:24px">
@@ -468,28 +277,7 @@ Response DTO — რასაც კლიენტს ვაჩვენებ�
 ამიხსენი, რა არის DTO და რატომ არ უნდა დავაბრუნო Entity პირდაპირ. გამოიყენე ცხოვრებისეული მაგალითი (არა ბანკის) და მერე C#-ის პატარა მაგალითი Product-ზე: CreateProductRequest, Product, ProductResponse.
 ახსნა ქართულად, მარტივად.
 ```
-  </aside>
-</section>
-<section class="slide" data-section="2 · DTO">
-  <div class="kicker">მონაცემის გზა · POST</div>
-  <h2>JSON → <span class="c-wf">Request</span> → <span class="c-asp">Entity</span> → <span class="c-mvc">Response</span> → JSON</h2>
-  <div class="flowrow mt" style="gap:10px;align-items:stretch">
-    <div class="dto in" style="--a:var(--pink);--d:.1s;flex:1"><div class="h">📥 JSON</div><div class="f">"name": "მონიტორი"<br>"price": 650<br>"costPrice": 480</div></div>
-    <div class="farrow step" style="--a:var(--api);align-self:center;min-width:70px"><span class="ar">→</span></div>
-    <div class="dto step" data-with style="--a:var(--api);flex:1.1"><div class="h">CreateProductRequest</div><div class="f">Name<br>Price<br>CostPrice<br><span class="no">Id</span><br><span class="no">CreatedAt</span></div></div>
-    <div class="farrow step" style="--a:var(--asp);align-self:center;min-width:70px"><span class="ar">→</span>map</div>
-    <div class="dto step" data-with style="--a:var(--asp);flex:1.1"><div class="h">Product</div><div class="f"><span class="add">Id = Guid</span> ← სერვერი<br>Name<br>Price<br>CostPrice<br><span class="add">CreatedAt</span> ← სერვერი</div></div>
-    <div class="farrow step" style="--a:var(--mvc);align-self:center;min-width:70px"><span class="ar">→</span>map</div>
-    <div class="dto step" data-with style="--a:var(--mvc);flex:1.1"><div class="h">ProductResponse</div><div class="f">Id<br>Name<br>Price<br><span class="no">CostPrice</span><br><span class="no">CreatedAt</span></div></div>
-    <div class="farrow step" style="--a:var(--pink);align-self:center;min-width:70px"><span class="ar">→</span></div>
-    <div class="dto step" data-with style="--a:var(--pink);flex:1"><div class="h">📤 JSON</div><div class="f">"id": "9b2e…"<br>"name": "მონიტორი"<br>"price": 650</div></div>
-  </div>
-  <div class="grid3 mt2" style="gap:20px">
-    <div class="solve step"><b>CostPrice</b> გარეთ აღარ გადის</div>
-    <div class="solve step" data-with><b>Id</b> და <b>CreatedAt</b> კლიენტს აღარ ეთხოვება</div>
-    <div class="solve step" data-with>ცხრილის ცვლილება <b>JSON-ს არ ცვლის</b></div>
-  </div>
-  <aside class="study">
+
 ### მონაცემის გზა POST-ის დროს
 
 ასე გაივლის მონაცემი, როცა ახალ პროდუქტს ვამატებთ:
@@ -510,10 +298,40 @@ Response DTO — რასაც კლიენტს ვაჩვენებ�
 ```terms
 Mapping — ველების გადატანა ერთი ობიექტიდან მეორეში (მაგ. Request → Entity)
 ```
+  
   </aside>
 </section>
 <section class="slide" data-section="2 · DTO">
-  <div class="kicker">🧑‍💻 ვწერთ · Dtos ფოლდერი</div>
+  <div class="kicker">✋ ერთად · კლასი წყვეტს</div>
+  <h2>ეს ველი <span class="grad">სად</span> უნდა იყოს?</h2>
+  <div class="grid2" style="grid-template-columns:1.5fr 1fr;gap:26px;align-items:start;margin-top:10px">
+    <div class="ix-quiz" data-options="მხოლოდ Request|მხოლოდ Response|ორივეში|მხოლოდ Entity">
+    <div class="ix-q" data-a="ორივეში"><div class="q">ველი <code class="i">Name</code> — სად უნდა იყოს?</div><div class="why">Name-ს კლიენტი გვიგზავნის და ხედავს — Request-შიც და Response-შიც</div></div>
+    <div class="ix-q" data-a="ორივეში"><div class="q">ველი <code class="i">Price</code> — სად უნდა იყოს?</div><div class="why">ფასს ადმინი წერს, მყიდველი ხედავს</div></div>
+    <div class="ix-q" data-a="მხოლოდ Request"><div class="q">ველი <code class="i">CostPrice</code> — სად უნდა იყოს?</div><div class="why">შესყიდვის ფასს ადმინი შეიყვანს, მაგრამ მყიდველი არ უნდა ხედავდეს</div></div>
+    <div class="ix-q" data-a="მხოლოდ Response"><div class="q">ველი <code class="i">Id</code> — სად უნდა იყოს?</div><div class="why">Id-ს ჩვენ ვანიჭებთ — კლიენტი არ გვიგზავნის, მაგრამ უნდა მიიღოს, რომ მერე მოგვმართოს</div></div>
+    <div class="ix-q" data-a="მხოლოდ Entity"><div class="q">ველი <code class="i">CreatedAt</code> — სად უნდა იყოს?</div><div class="why">სერვერი წერს და მყიდველს არ ვაჩვენებთ — მხოლოდ ბაზაშია</div></div>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="callout" style="--a:var(--api)"><b>Request</b> — რას <b>გვიგზავნის</b> კლიენტი</div>
+      <div class="callout" style="--a:var(--mvc)"><b>Response</b> — რას <b>ვაჩვენებთ</b></div>
+      <div class="callout" style="--a:var(--asp)"><b>Entity</b> — ბაზაში ყველაფერია</div>
+    </div>
+  </div>
+  <aside class="study">
+### ✋ ეს ველი სად უნდა იყოს?
+
+| ველი | სად | რატომ |
+|---|---|---|
+| `Name` | ორივეში | Name-ს კლიენტი გვიგზავნის და ხედავს — Request-შიც და Response-შიც |
+| `Price` | ორივეში | ფასს ადმინი წერს, მყიდველი ხედავს |
+| `CostPrice` | მხოლოდ Request | შესყიდვის ფასს ადმინი შეიყვანს, მაგრამ მყიდველი არ უნდა ხედავდეს |
+| `Id` | მხოლოდ Response | Id-ს ჩვენ ვანიჭებთ — კლიენტი არ გვიგზავნის, მაგრამ უნდა მიიღოს, რომ მერე მოგვმართოს |
+| `CreatedAt` | მხოლოდ Entity | სერვერი წერს და მყიდველს არ ვაჩვენებთ — მხოლოდ ბაზაშია |
+  </aside>
+</section>
+<section class="slide" data-section="2 · DTO">
+  <div class="kicker">⌨️ ვწერთ · Dtos ფოლდერი</div>
   <h2>DTO-ები კოდში — <span class="grad">record</span></h2>
   <div class="grid2" style="grid-template-columns:1.2fr 1fr;align-items:start;gap:30px">
     <code-block id="r" lang="csharp" cls="sm" title="Dtos/*.cs">
@@ -588,7 +406,7 @@ public record ProductResponse(Guid Id, string Name, decimal Price);
   </aside>
 </section>
 <section class="slide" data-section="2 · DTO">
-  <div class="kicker">🧑‍💻 ვწერთ · GET</div>
+  <div class="kicker">⌨️ ვწერთ · GET</div>
   <h2>გარეთ — მხოლოდ <span class="c-mvc">ProductResponse</span></h2>
   <div class="grid2" style="grid-template-columns:1.4fr 1fr;align-items:start;gap:28px">
     <code-block id="g" lang="csharp" cls="sm" title="Controllers/ProductsController.cs">
@@ -652,7 +470,7 @@ public IActionResult GetById(Guid id)
   </aside>
 </section>
 <section class="slide" data-section="2 · DTO">
-  <div class="kicker">🧑‍💻 ვწერთ · POST და PUT</div>
+  <div class="kicker">⌨️ ვწერთ · POST და PUT</div>
   <h2>შიგნით — <span class="c-wf">Request</span>, ინახება — <span class="c-asp">Product</span></h2>
   <div class="grid2" style="grid-template-columns:1.45fr 1fr;align-items:start;gap:26px">
     <code-block id="c" lang="csharp" cls="xs" title="Controllers/ProductsController.cs">
@@ -744,39 +562,7 @@ public IActionResult Update(Guid id, UpdateProductRequest request)
 ```note
 `Delete` არ იცვლება: მას body არ აქვს და არაფერს აბრუნებს, ამიტომ DTO არ სჭირდება.
 ```
-  </aside>
-</section>
-<section class="slide" data-section="2 · DTO">
-  <div class="kicker">Swagger · შედეგი</div>
-  <h2>კონტრაქტი ახლა <span class="grad">სიმართლეს ამბობს</span></h2>
-  <div class="grid2" style="gap:40px;align-items:start">
-    <div class="col" style="gap:10px">
-      <div class="tag step" style="--a:var(--api);align-self:flex-start">Request · რას ვიღებთ</div>
-      <div class="swr step" data-with style="--c:#49cc90">
-        <div class="rh"><span class="m">POST</span><span class="p">/api/products</span></div>
-        <div class="lab"><span>Request body · Example Value</span></div>
-        <div style="padding:6px 16px 16px"><pre class="rb">{
-  <span class="k">"name"</span>: <span class="s">"string"</span>,
-  <span class="k">"price"</span>: <span class="n">0</span>,
-  <span class="k">"costPrice"</span>: <span class="n">0</span>
-}</pre></div>
-      </div>
-    </div>
-    <div class="col" style="gap:10px">
-      <div class="tag step" style="--a:var(--mvc);align-self:flex-start">Response · რას ვაჩვენებთ</div>
-      <div class="swr step" data-with style="--c:#61affe">
-        <div class="rh"><span class="m">GET</span><span class="p">/api/products/7c9e…</span></div>
-        <div class="lab"><span>Code</span><span>Response body</span></div>
-        <div class="rr"><span class="sc">200</span><pre class="rb">{
-  <span class="k">"id"</span>: <span class="s">"7c9e6679-…"</span>,
-  <span class="k">"name"</span>: <span class="s">"ლეპტოპი"</span>,
-  <span class="k">"price"</span>: <span class="n">2400</span>
-}</pre></div>
-      </div>
-    </div>
-  </div>
-  <div class="callout step mt" style="--a:var(--net)">Product-ს <b>Name → Title</b> რომ გადავარქვათ, JSON <b>არ შეიცვლება</b> — შეიცვლება მხოლოდ ერთი ხაზი, სადაც Response-ს ვაწყობთ</div>
-  <aside class="study">
+
 ### კონტრაქტი ახლა სიმართლეს ამბობს
 
 Swagger-ში:
@@ -789,24 +575,12 @@ Swagger-ში:
 ```warn
 მაგრამ რამდენ ადგილას ვაწყობთ `ProductResponse`-ს? GetAll-ში, GetById-ში, Create-ში… ამაზე — შემდეგ ნაწილში.
 ```
+  
   </aside>
 </section>
 <lecture-break next="რა ღირს ამდენი new ProductResponse(...)-ის წერა"/>
-<section class="slide divider" data-section="3 · Mapper">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 3</div>
-    <h1 class="in" style="--d:.1s"><span class="grad">Mapper</span> — ხელით</h1>
-    <p class="lead mt in" style="--d:.3s">mapping-ის კოდი — ერთ ადგილას</p>
-  </div>
-  <div class="big-num">03</div>
-  <aside class="study">
-## ნაწილი 3 · Mapper — ხელით
-
-DTO-მ სამი პრობლემა მოაგვარა, მაგრამ ახალი მოიტანა: mapping-ის კოდი Controller-ში ყველგანაა გაბნეული. მას ერთ ადგილას გავიტანთ.
-  </aside>
-</section>
 <section class="slide" data-section="3 · Mapper">
-  <div class="kicker">ახალი პრობლემა</div>
+  <div class="kicker c-red">💥 პრობლემა · ერთი და იგივე კოდი</div>
   <h2>ერთი და იგივე კოდი — <span class="c-red">ყველგან</span></h2>
   <div class="grid2" style="grid-template-columns:1.35fr 1fr;align-items:start;gap:28px">
     <code-block id="rep" lang="csharp" cls="sm" title="ProductsController.cs · მოკლედ">
@@ -859,10 +633,19 @@ Name = request.Name, Price = request.Price, CostPrice = request.CostPrice
 ```note
 წესი პროგრამირებაში: **ერთი და იგივე ცოდნა ერთ ადგილას უნდა ცხოვრობდეს.** „როგორ ვაქციოთ Product Response-ად“ — ერთი ცოდნაა. მას ერთ ადგილას გავიტანთ. ამ წესს ხშირად **DRY**-ს უწოდებენ: Don't Repeat Yourself.
 ```
+
+### მაგრამ რეალურ პროექტში — ასობით ასეთი ხაზი
+
+Mapper-მა განმეორება მოაშორა, მაგრამ ერთი პროდუქტისთვის უკვე 20-ზე მეტი ხაზი დავწერეთ. რეალურ პროექტში:
+
+**20 Entity × 3 DTO × 10 ველი = 600 ხაზი** ტიპის `Name = request.Name`, `Price = request.Price`…
+
+ეს კოდი მოსაწყენი და ერთნაირია: სახელი ემთხვევა სახელს. ასეთ კოდს წესით დაწერა შეუძლია პროგრამასაც — და ასეთი პროგრამები არსებობს.
+  
   </aside>
 </section>
 <section class="slide" data-section="3 · Mapper">
-  <div class="kicker">🧑‍💻 ვწერთ · Mappers ფოლდერი</div>
+  <div class="kicker">⌨️ ვწერთ · ProductMapper</div>
   <h2><span class="grad">ProductMapper</span> — mapping ერთ ადგილას</h2>
   <div class="grid2" style="grid-template-columns:1.35fr 1fr;align-items:start;gap:26px">
     <code-block id="m" lang="csharp" cls="xs" title="Mappers/ProductMapper.cs">
@@ -962,53 +745,7 @@ public static ProductResponse ToResponse(this Product product) { ... }
 რატომ შეიძლება product.ToResponse() დავწერო, თუ ეს მეთოდი Product კლასში არ არის? რატომ უნდა იყოს კლასი static?
 მომიყევი, რომელი ცნობილი extension method-ები მაქვს უკვე გამოყენებული (LINQ). ახსნა ქართულად.
 ```
-  </aside>
-</section>
-<section class="slide" data-section="3 · Mapper">
-  <div class="kicker">🧑‍💻 ვწერთ · Controller</div>
-  <h2>Controller — <span class="grad">ბევრად სუფთა</span></h2>
-  <div class="grid2" style="grid-template-columns:1.45fr 1fr;align-items:start;gap:26px">
-    <code-block id="ca" lang="csharp" cls="xs" title="Controllers/ProductsController.cs">
-[HttpGet]
-public IActionResult GetAll()
-{
-    return Ok(_products.Select(p => p.ToResponse()).ToList());
-}
 
-[HttpPost]
-public IActionResult Create(CreateProductRequest request)
-{
-    var product = request.ToEntity();
-    product.Id = Guid.NewGuid();
-    product.CreatedAt = DateTime.UtcNow;
-    _products.Add(product);
-
-    return CreatedAtAction(nameof(GetById),
-        new { id = product.Id }, product.ToResponse());
-}
-
-[HttpPut("{id:guid}")]
-public IActionResult Update(Guid id, UpdateProductRequest request)
-{
-    var product = _products.FirstOrDefault(p => p.Id == id);
-    if (product is null)
-        return NotFound();
-
-    product.UpdateFrom(request);
-    return NoContent();
-}
-    </code-block>
-    <div class="col" style="gap:14px">
-      <i class="codestep" data-for="ca" data-lines="4"></i>
-      <div class="callout step" data-with style="--a:var(--mvc)">სიაში: <code class="i">p =&gt; p.ToResponse()</code></div>
-      <i class="codestep" data-for="ca" data-lines="10-12,16"></i>
-      <div class="callout step" data-with style="--a:var(--api)">შემოსვლა — <code class="i">ToEntity()</code>, გასვლა — <code class="i">ToResponse()</code>. სერვერის ველები — აქვე</div>
-      <i class="codestep" data-for="ca" data-lines="26"></i>
-      <div class="callout step" data-with style="--a:var(--wf)">განახლება — <b>ერთი</b> ხაზი</div>
-      <div class="solve step">Category დაემატება → ვცვლით <b>მხოლოდ ProductMapper-ს</b></div>
-    </div>
-  </div>
-  <aside class="study">
 ### Controller — ბევრად სუფთა
 
 ```csharp Controllers/ProductsController.cs
@@ -1047,108 +784,11 @@ public IActionResult Update(Guid id, UpdateProductRequest request)
 - `GetById`-შიც იგივე: `return Ok(product.ToResponse());`. ფაილის თავში — `using ShopApi.Mappers;`.
 
 ახლა კატეგორია რომ დაემატოს, ვცვლით **მხოლოდ `ProductMapper`-ს**. Controller-მა არც კი იცის, რომ რამე შეიცვალა. Swagger-შიც არაფერი შეცვლილა: კოდი შიგნით გადავალაგეთ, გარედან ყველაფერი იგივეა.
+  
   </aside>
 </section>
 <section class="slide" data-section="3 · Mapper">
-  <div class="kicker">მაგრამ…</div>
-  <h2>რეალურ პროექტში — <span class="c-red">ასობით</span> ასეთი ხაზი</h2>
-  <div class="grid3 mt" style="gap:24px">
-    <div class="card accent step" style="--a:var(--asp);text-align:center"><div class="big-n c-asp">20</div><p class="small">Entity<br><span class="tiny">Product, Order, User, Category…</span></p></div>
-    <div class="card accent step" style="--a:var(--api);text-align:center"><div class="big-n c-wf">× 3</div><p class="small">DTO თითოეულზე<br><span class="tiny">Create · Update · Response</span></p></div>
-    <div class="card accent step" style="--a:var(--red);text-align:center"><div class="big-n c-red">× 10</div><p class="small">ველი თითოეულში<br><span class="tiny">= 600 ხაზი <b>„A = B“</b></span></p></div>
-  </div>
-  <div class="callout mt2 step" style="--a:var(--net)">ეს კოდი <b>მოსაწყენია</b> და <b>ერთნაირი</b>: სახელი ემთხვევა სახელს. ასეთ კოდს <b>პროგრამა</b> უნდა წერდეს და არა ადამიანი 🤖</div>
-  <aside class="study">
-### მაგრამ რეალურ პროექტში — ასობით ასეთი ხაზი
-
-Mapper-მა განმეორება მოაშორა, მაგრამ ერთი პროდუქტისთვის უკვე 20-ზე მეტი ხაზი დავწერეთ. რეალურ პროექტში:
-
-**20 Entity × 3 DTO × 10 ველი = 600 ხაზი** ტიპის `Name = request.Name`, `Price = request.Price`…
-
-ეს კოდი მოსაწყენი და ერთნაირია: სახელი ემთხვევა სახელს. ასეთ კოდს წესით დაწერა შეუძლია პროგრამასაც — და ასეთი პროგრამები არსებობს.
-  </aside>
-</section>
-<section class="slide divider" data-section="4 · Mapperly">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 4</div>
-    <h1 class="in" style="--d:.1s">Mapping <span class="grad">package</span></h1>
-    <p class="lead mt in" style="--d:.3s">ჩვენ ვწერთ <b>რა</b> გადავიტანოთ — package წერს <b>როგორ</b></p>
-  </div>
-  <div class="big-num">04</div>
-  <aside class="study">
-## ნაწილი 4 · Mapping package
-
-ჩვენ ვწერთ, **რა** გადავიტანოთ; package წერს, **როგორ**. ჯერ ხელით იმიტომ დავწერეთ, რომ package „მაგიად“ არ მოგეჩვენოს — ახლა ზუსტად იცი, რას აკეთებს.
-  </aside>
-</section>
-<section class="slide" data-section="4 · Mapperly">
-  <div class="kicker">NuGet</div>
-  <h2>სამი ცნობილი <span class="grad">package</span></h2>
-  <table class="t">
-    <tr><th>Package</th><th>როგორ მუშაობს</th><th>ლიცენზია</th><th>სტატუსი</th></tr>
-    <tr class="step fade"><td class="mono">AutoMapper</td><td>პროგრამის მუშაობისას (reflection)</td><td>2025-დან <b>ფასიანი</b> (კომერციული)</td><td>წლების განმავლობაში #1 — ახალი პროექტები მისგან მიდიან</td></tr>
-    <tr class="step fade"><td class="mono">Mapster</td><td>პროგრამის მუშაობისას</td><td>უფასო · MIT</td><td>პოპულარული ალტერნატივა</td></tr>
-    <tr class="step fade"><td class="mono" style="color:var(--mvc)">Mapperly ✓</td><td><b>კომპილაციისას</b> კოდს წერს (source generator)</td><td>უფასო · Apache-2.0</td><td>ყველაზე სწრაფად მზარდი — ABP framework-იც მასზე გადავიდა</td></tr>
-  </table>
-  <div class="callout mt step" style="--a:var(--mvc)">ჩვენ ვიყენებთ <b>Mapperly</b>-ს: ის წერს <b>ზუსტად ისეთ კოდს</b>, როგორიც ჩვენ ხელით დავწერეთ — და მას <b>ვხედავთ</b></div>
-  <aside class="study">
-### სამი ცნობილი package
-
-| Package | როგორ მუშაობს | ლიცენზია | სტატუსი |
-|---|---|---|---|
-| **AutoMapper** | პროგრამის მუშაობისას (reflection) | 2025-დან ფასიანი კომერციულისთვის | წლების განმავლობაში #1; ახალი პროექტები მისგან მიდიან |
-| **Mapster** | პროგრამის მუშაობისას | უფასო · MIT | პოპულარული ალტერნატივა |
-| **Mapperly** ✓ | კომპილაციისას წერს კოდს (source generator) | უფასო · Apache-2.0 | ყველაზე სწრაფად მზარდი |
-
-AutoMapper-ის სახელი უნდა იცოდე — ბევრ არსებულ პროექტში შეხვდები.
-
-ჩვენ **Mapperly**-ს ვიყენებთ, რადგან ის კოდს **კომპილაციისას** წერს — ზუსტად ისეთს, როგორიც ჩვენ ხელით დავწერეთ, და ამ კოდს Visual Studio-ში ვხედავთ. AutoMapper და Mapster კი ველებს პროგრამის მუშაობისას „ეძებენ“ — შეცდომა მხოლოდ გაშვებისას ჩანს. Mapperly-ში — Build-ისას.
-
-```terms
-NuGet — .NET-ის package-ების საცავი; აქედან ვაყენებთ სხვების დაწერილ ბიბლიოთეკებს
-Source generator — კოდი, რომელიც კომპილაციისას ჩვენთვის ახალ C# კოდს წერს
-```
-  </aside>
-</section>
-<section class="slide" data-section="4 · Mapperly">
-  <div class="kicker">🧑‍💻 ვაყენებთ</div>
-  <h2>NuGet → <span class="grad">Riok.Mapperly</span></h2>
-  <div class="grid2" style="gap:34px;align-items:start">
-    <div class="col" style="gap:16px">
-      <ul class="check" style="margin-top:0">
-        <li class="step">Solution Explorer → პროექტზე მარჯვენა კლიკი → <b>Manage NuGet Packages</b></li>
-        <li class="step"><b>Browse</b> → ძებნა: <code class="i">Riok.Mapperly</code> → <b>Install</b></li>
-        <li class="step"><b>Dependencies → Packages</b>-ში გამოჩნდა</li>
-      </ul>
-      <div class="term step">
-        <div class="bar"><i></i><i></i><i></i><span>ან ტერმინალიდან</span></div>
-        <div class="body"><div><span class="cmd">dotnet add package Riok.Mapperly</span></div></div>
-      </div>
-    </div>
-    <div class="nuget step zoom">
-      <div class="logo">RM</div>
-      <div><div class="nm">Riok.Mapperly</div><div class="ds">A .NET source generator for object-to-object mappings</div></div>
-      <div class="btn">Install</div>
-    </div>
-  </div>
-  <aside class="study">
-### Mapperly-ის დაყენება
-
-**Visual Studio-დან:**
-
-1. Solution Explorer → პროექტზე მარჯვენა კლიკი → **Manage NuGet Packages**.
-2. **Browse** → ძებნა: `Riok.Mapperly` → **Install**. (Riok მისი ავტორების კომპანიაა.)
-3. შეამოწმე: **Dependencies → Packages**-ში ჩანს `Riok.Mapperly`.
-
-**ან ტერმინალიდან**, პროექტის ფოლდერში:
-
-```bash
-dotnet add package Riok.Mapperly
-```
-  </aside>
-</section>
-<section class="slide" data-section="4 · Mapperly">
-  <div class="kicker">🧑‍💻 ვწერთ · ProductMapper-ის ახალი ვერსია</div>
+  <div class="kicker">⌨️ ვწერთ · Riok.Mapperly</div>
   <h2>ვწერთ მხოლოდ <span class="grad">„რა“</span> — სხეულის გარეშე</h2>
   <div class="grid2" style="grid-template-columns:1.4fr 1fr;align-items:start;gap:26px">
     <code-block id="mp" lang="csharp" cls="sm" title="Mappers/ProductMapper.cs">
@@ -1177,6 +817,39 @@ public static partial class ProductMapper
     </div>
   </div>
   <aside class="study">
+### სამი ცნობილი package
+
+| Package | როგორ მუშაობს | ლიცენზია | სტატუსი |
+|---|---|---|---|
+| **AutoMapper** | პროგრამის მუშაობისას (reflection) | 2025-დან ფასიანი კომერციულისთვის | წლების განმავლობაში #1; ახალი პროექტები მისგან მიდიან |
+| **Mapster** | პროგრამის მუშაობისას | უფასო · MIT | პოპულარული ალტერნატივა |
+| **Mapperly** ✓ | კომპილაციისას წერს კოდს (source generator) | უფასო · Apache-2.0 | ყველაზე სწრაფად მზარდი |
+
+AutoMapper-ის სახელი უნდა იცოდე — ბევრ არსებულ პროექტში შეხვდები.
+
+ჩვენ **Mapperly**-ს ვიყენებთ, რადგან ის კოდს **კომპილაციისას** წერს — ზუსტად ისეთს, როგორიც ჩვენ ხელით დავწერეთ, და ამ კოდს Visual Studio-ში ვხედავთ. AutoMapper და Mapster კი ველებს პროგრამის მუშაობისას „ეძებენ“ — შეცდომა მხოლოდ გაშვებისას ჩანს. Mapperly-ში — Build-ისას.
+
+```terms
+NuGet — .NET-ის package-ების საცავი; აქედან ვაყენებთ სხვების დაწერილ ბიბლიოთეკებს
+Source generator — კოდი, რომელიც კომპილაციისას ჩვენთვის ახალ C# კოდს წერს
+```
+  
+
+### Mapperly-ის დაყენება
+
+**Visual Studio-დან:**
+
+1. Solution Explorer → პროექტზე მარჯვენა კლიკი → **Manage NuGet Packages**.
+2. **Browse** → ძებნა: `Riok.Mapperly` → **Install**. (Riok მისი ავტორების კომპანიაა.)
+3. შეამოწმე: **Dependencies → Packages**-ში ჩანს `Riok.Mapperly`.
+
+**ან ტერმინალიდან**, პროექტის ფოლდერში:
+
+```bash
+dotnet add package Riok.Mapperly
+```
+  
+
 ### ProductMapper თავიდან — მხოლოდ „რა“
 
 ```csharp Mappers/ProductMapper.cs
@@ -1211,34 +884,7 @@ partial — კლასი ან მეთოდი, რომლის ნა
 [Mapper] public static partial class ProductMapper { public static partial ProductResponse ToResponse(this Product product); }
 ამიხსენი ნაბიჯ-ნაბიჯ: რას ნიშნავს partial, ვინ წერს მეთოდის სხეულს, როდის (კომპილაციისას თუ გაშვებისას) და როგორ ვნახო დაწერილი კოდი Visual Studio-ში. ახსნა ქართულად.
 ```
-  </aside>
-</section>
-<section class="slide" data-section="4 · Mapperly">
-  <div class="kicker">Build · გაფრთხილებები</div>
-  <h2>Mapperly <span class="c-asp">გეკითხება</span>: „განზრახ გამოტოვე?“</h2>
-  <div class="errbox step" style="--a:var(--asp);border-color:var(--asp)">
-    <div class="eh" style="background:#fef5e4;color:#92400e;border-color:#fcd34d">⚠ Warning RMG020 · ProductMapper.cs</div>
-    <div class="eb">The member <u>CostPrice</u> on the mapping source type Product is not mapped to any member on the mapping target type ProductResponse</div>
-  </div>
-  <div class="grid2 mt" style="grid-template-columns:1.3fr 1fr;gap:26px;align-items:start">
-    <code-block id="ig" lang="csharp" cls="sm" title="Mappers/ProductMapper.cs">
-[MapperIgnoreSource(nameof(Product.CostPrice))]
-[MapperIgnoreSource(nameof(Product.CreatedAt))]
-public static partial ProductResponse ToResponse(this Product product);
 
-[MapperIgnoreTarget(nameof(Product.Id))]
-[MapperIgnoreTarget(nameof(Product.CreatedAt))]
-public static partial Product ToEntity(this CreateProductRequest request);
-    </code-block>
-    <div class="col" style="gap:14px">
-      <i class="codestep" data-for="ig" data-lines="1-3"></i>
-      <div class="callout step" data-with style="--a:var(--mvc)">„დიახ, <b>განზრახ</b> არ გავიტანე“</div>
-      <i class="codestep" data-for="ig" data-lines="5-7"></i>
-      <div class="callout step" data-with style="--a:var(--api)">„ამათ <b>სერვერი</b> ავსებს“</div>
-      <div class="solve step">ველი <b>შემთხვევით</b> ვეღარ გამოგვრჩება — Mapperly <b>შეგვახსენებს</b></div>
-    </div>
-  </div>
-  <aside class="study">
 ### Mapperly გეკითხება: „განზრახ გამოტოვე?“
 
 Build-ის შემდეგ Error List-ში გაფრთხილება ჩნდება:
@@ -1265,44 +911,8 @@ public static partial Product ToEntity(this CreateProductRequest request);
 - **`nameof(...)`** — სახელს ტექსტად არ ვწერთ, რომ შეცდომა არ დავუშვათ. თუ ველს გადავარქმევთ, `nameof` კომპილაციისას შეგვახსენებს.
 
 ხელით დაწერილ Mapper-ში ახალი ველის დამატება შეიძლებოდა დაგვვიწყებოდა. Mapperly-ში ახალ ველზე **ის თვითონ გვეტყვის** — ზუსტად ის პრობლემა მოგვარდა, რომლითაც ეს ნაწილი დავიწყეთ.
-  </aside>
-</section>
-<section class="slide" data-section="4 · Mapperly">
-  <div class="kicker">კაპოტის ქვეშ</div>
-  <h2>Mapperly-მ <span class="grad">ზუსტად ჩვენი კოდი</span> დაწერა</h2>
-  <div class="grid2" style="gap:26px;align-items:start">
-    <div class="col" style="gap:10px">
-      <div class="tag step" style="--a:var(--net);align-self:flex-start">ჩვენ · ხელით</div>
-      <code-block lang="csharp" cls="xs" title="ჩვენი ProductMapper" style="padding-top:36px">
-public static ProductResponse ToResponse(this Product product)
-{
-    return new ProductResponse(
-        product.Id, product.Name, product.Price);
-}
-      </code-block>
-    </div>
-    <div class="col" style="gap:10px">
-      <div class="tag step" style="--a:var(--core);align-self:flex-start">Mapperly · გენერირებული</div>
-      <code-block lang="csharp" cls="xs" title="ProductMapper.g.cs · გამარტივებული" style="padding-top:36px">
-public static partial ProductResponse ToResponse(this Product product)
-{
-    var target = new ProductResponse(
-        product.Id, product.Name, product.Price);
-    return target;
-}
-      </code-block>
-    </div>
-  </div>
-  <div class="mock mt step">
-    <div class="mh">Solution Explorer — სად ვნახოთ</div>
-    <div class="mb tree" style="font-size:18px">
-      <span class="n"><i>📦</i>ShopApi</span>
-      <span class="n lvl1"><i>📁</i>Dependencies → Analyzers → <b>Riok.Mapperly</b></span>
-      <span class="n lvl2 hi"><i>📄</i>ProductMapper.g.cs</span>
-    </div>
-  </div>
-  <div class="solve mt step">მაგია არ არის: Mapperly <b>კოდს წერს</b>, ჩვენ კი მას <b>ვხედავთ და ვამოწმებთ</b></div>
-  <aside class="study">
+  
+
 ### Mapperly-მ ზუსტად ჩვენი კოდი დაწერა
 
 ჩვენი ხელით დაწერილი და Mapperly-ს გენერირებული `ToResponse` თითქმის ერთნაირია:
@@ -1325,25 +935,8 @@ public static partial ProductResponse ToResponse(this Product product)
 **სად ვნახოთ:** Solution Explorer → **Dependencies → Analyzers → Riok.Mapperly → ProductMapper.g.cs**. ნამდვილ ფაილში სახელები სრულად წერია (`global::ShopApi…`).
 
 მაგია არ არის: Mapperly კოდს წერს, ჩვენ კი მას ვხედავთ და ვამოწმებთ. თუ რამე არასწორად გადაიტანა, ამ ფაილს გახსნი და დაინახავ.
-  </aside>
-</section>
-<section class="slide" data-section="4 · Mapperly">
-  <div class="kicker">ჩვენი გზა</div>
-  <h2>სამი ნაბიჯი — <span class="grad">ერთი შედეგი</span></h2>
-  <div class="flowrow mt" style="gap:12px">
-    <div class="fbox step" style="--a:var(--red)"><div class="e">😵</div><div class="l">mapping ყველგან</div><div class="s">ერთი კოდი რამდენჯერმე</div></div>
-    <div class="farrow step" data-with style="--a:var(--muted)"><span class="ar">→</span></div>
-    <div class="fbox step" style="--a:var(--asp)"><div class="e">✍️</div><div class="l">ხელით Mapper</div><div class="s">ერთ ადგილას · ჩვენ ვწერთ</div></div>
-    <div class="farrow step" data-with style="--a:var(--muted)"><span class="ar">→</span></div>
-    <div class="fbox step" style="--a:var(--mvc)"><div class="e">⚙️</div><div class="l">Mapperly</div><div class="s">ერთ ადგილას · package წერს</div></div>
-  </div>
-  <table class="t mt2 step">
-    <tr><th></th><th>ხელით Mapper</th><th>Mapperly</th></tr>
-    <tr><td>კოდის რაოდენობა</td><td>ყველა ველი ხელით</td><td>მხოლოდ მეთოდის სათაური</td></tr>
-    <tr><td>ახალი ველი</td><td>შეიძლება <b>დაგვავიწყდეს</b></td><td>გაფრთხილება Build-ზე</td></tr>
-    <tr><td>Controller</td><td colspan="2" style="text-align:center"><b>ერთნაირი</b> — <code class="i">product.ToResponse()</code></td></tr>
-  </table>
-  <aside class="study">
+  
+
 ### სამი ნაბიჯი — ერთი შედეგი
 
 😵 mapping ყველგან → ✍️ ხელით Mapper → ⚙️ Mapperly
@@ -1355,20 +948,8 @@ public static partial ProductResponse ToResponse(this Product product)
 | Controller | `product.ToResponse()` | `product.ToResponse()` — იგივე |
 
 **როდის დავწერდით ხელით?** პატარა პროექტში, 2-3 DTO-ზე — package ზედმეტია. ან როცა გადატანა რთულია: მაგალითად, ველი უნდა გამოითვალოს და არა უბრალოდ დაკოპირდეს.
-  </aside>
-</section>
-<lecture-classwork/>
-<section class="slide" data-section="პრაქტიკა">
-  <div class="kicker">ყურადღება</div>
-  <h2>ხშირი <span class="c-red">შეცდომები</span></h2>
-  <div class="col" style="gap:14px">
-    <div class="grid2 step" style="grid-template-columns:1fr 1fr;gap:18px"><div class="problem">ერთ endpoint-ში <code class="i">Book</code> დარჩა — ველი „გაიპარა“</div><div class="solve">ყველგან <code class="i">.ToResponse()</code> · Swagger-ში შეამოწმე</div></div>
-    <div class="grid2 step" style="grid-template-columns:1fr 1fr;gap:18px"><div class="problem">Request DTO-ში <code class="i">Id</code> ჩაწერე</div><div class="solve">Id — სერვერი ანიჭებს ან მისამართიდან მოდის</div></div>
-    <div class="grid2 step" style="grid-template-columns:1fr 1fr;gap:18px"><div class="problem"><code class="i">this</code> დაგავიწყდა → <code class="i">book.ToResponse()</code> არ ჩანს</div><div class="solve">extension method = <b>static</b> კლასი + <code class="i">this</code></div></div>
-    <div class="grid2 step" style="grid-template-columns:1fr 1fr;gap:18px"><div class="problem">Mapperly: <code class="i">partial</code> აკლია კლასს ან მეთოდს</div><div class="solve"><code class="i">static partial class</code> + <code class="i">static partial</code> მეთოდი</div></div>
-    <div class="grid2 step" style="grid-template-columns:1fr 1fr;gap:18px"><div class="problem">გაფრთხილებები <b>იგნორირებულია</b></div><div class="solve">წაიკითხე: <b>განზრახ</b> გამოტოვე? → <code class="i">MapperIgnore…</code></div></div>
-  </div>
-  <aside class="study">
+  
+
 ### ხშირი შეცდომები
 
 | რას ხედავ | მიზეზი და გამოსწორება |
@@ -1389,8 +970,10 @@ public static partial ProductResponse ToResponse(this Product product)
 აი შეცდომა / გაფრთხილება: [ჩასვი ტექსტი]
 ნუ დამიწერ მთლიან გამოსწორებულ კოდს — ჯერ მიმითითე, სად არის პრობლემა და რატომ, რომ თვითონ გავასწორო.
 ```
+  
   </aside>
 </section>
+<lecture-classwork/>
 <lecture-check/>
 <section class="slide" data-section="შეჯამება">
   <div class="kicker in" style="color:var(--asp)">დღეს</div>

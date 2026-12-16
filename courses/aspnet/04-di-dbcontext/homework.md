@@ -16,11 +16,11 @@
 ## ⭐ ბონუსი
 
 - `GET /api/members/{id}/loans` — წევრის გატანები (404, თუ წევრი არ არის)
-- მთვლელი DataContext-ში: Scoped → Transient → Singleton — რას ხედავ console-ში და რატომ?
+- `GET /api/loans/active-count` — რამდენი წიგნია ახლა გატანილი
 
 ## 💡 მინიშნება
 
-მიგრაციის სახელი, მაგ. `AddMembersAndLoans`. DTO-ები — `record CreateLoanRequest(Guid BookId, Guid MemberId)` და `record LoanResponse(Guid Id, Guid BookId, Guid MemberId, DateTime LoanedAt)`. LoansController წიგნსაც, წევრსაც და გატანასაც ერთი DataContext-ით ამოწმებს: `_db.Books.Find(...)`, `_db.Members.Find(...)`, `_db.Loans.Any(...)` — ბაზაში ყველა ცხრილი ერთ DataContext-შია. ბონუსის მთვლელი ბოლოს წაშალე.
+მიგრაციის სახელი, მაგ. `AddMembersAndLoans`. DTO-ები — `record CreateLoanRequest(Guid BookId, Guid MemberId)` და `record LoanResponse(Guid Id, Guid BookId, Guid MemberId, DateTime LoanedAt)`. LoansController წიგნსაც, წევრსაც და გატანასაც ერთი DataContext-ით ამოწმებს: `_db.Books.Find(...)`, `_db.Members.Find(...)`, `_db.Loans.Any(...)` — ბაზაში ყველა ცხრილი ერთ DataContext-შია.
 
 ## ამოხსნა
 
@@ -71,15 +71,6 @@ public class LoansController : ControllerBase
 public DbSet<Book> Books { get; set; }
 public DbSet<Member> Members { get; set; }
 public DbSet<Loan> Loans { get; set; }
-```
-
-ბონუსის პასუხი:
-
-```check
-? Transient — რა შეიცვალა console-ში?
-= არაფერი: ერთ მოთხოვნაზე DataContext-ს მხოლოდ ერთი Controller ითხოვს, ამიტომ ერთხელ იქმნება — ისევე, როგორც Scoped-ით
-? Singleton — რა ჩანს?
-= `new DataContext #1` მხოლოდ ერთხელ — ერთი DataContext ყველა მოთხოვნას ემსახურება. ლოკალურად მუშაობს, მაგრამ Change Tracker იზრდება და ერთდროულ მოთხოვნებზე „A second operation was started…“ შეცდომა ჩნდება
 ```
 
 ```note

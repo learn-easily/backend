@@ -30,7 +30,7 @@
 
 ---
 
-## API-ის საფუძვლები (6 ლექცია)
+## API-ის საფუძვლები (7 ლექცია)
 
 ### 01. Backend და API — როგორ მუშაობს საიტი
 
@@ -77,16 +77,25 @@ API-ის აწყობის ორი გზა და მათი შე�
 🛠 ყველა endpoint DTO-ებზე
 
 
-### 04. Dependency Injection და DbContext
+### 04. ბაზა API-ში: Dependency Injection და DbContext
 
-API-ს ნამდვილ ბაზას ვუერთებთ (EF Core — კურსიდან ნაცნობი, ახლა DI-ით); IoC და DI Container; რეგისტრაცია და lifetime-ები: Singleton, Scoped, Transient; DataContext Controller-ში.
+API-ს ნამდვილ ბაზას ვუერთებთ (EF Core — კურსიდან ნაცნობი, ახლა DI-ით); რატომ არა `new DataContext()`; IoC და DI Container; `AddDbContext` და connection string `appsettings.json`-ში; DataContext Controller-ში constructor-ით.
 
 📚 აუხსნის, ვინ ქმნის ობიექტებს და რატომ: IoC და DI Container
-📚 გაარჩევს Singleton, Scoped და Transient lifetime-ებს
 📚 მიუერთებს API-ს ნამდვილ ბაზას EF Core-ით
 🛠 ShopApi | `DataContext` + `DbSet<Product>` · რეგისტრაცია `Program.cs`-ში
 🛠 მიგრაცია და PostgreSQL ბაზა (Docker)
 🛠 `ProductsController` სტატიკური სიის ნაცვლად `DataContext`-ით
+
+
+### 04b. Lifetimes: Singleton, Scoped, Transient
+
+მსუბუქი ლექცია ორი პრაქტიკით: ექსპერიმენტები — რამდენი DataContext იქმნება სამივე lifetime-ზე; Lifetime-ის არჩევა რეალურ სიტუაციებში (გუნდური რაუნდი); არასწორი lifetime — რას ხედავს მომხმარებელი; საკუთარი კლასის რეგისტრაცია `AddSingleton<T>()`-ით.
+
+📚 გაარჩევს Singleton, Scoped და Transient lifetime-ებს და აუხსნის, რატომ არის DataContext Scoped
+📚 დაარეგისტრირებს საკუთარ კლასს სწორი lifetime-ით
+🛠 ShopApi | მთვლელი DataContext-ში — Scoped · Transient · Singleton ექსპერიმენტი
+🛠 `VisitCounter` (Singleton) · `GET /api/stats`
 
 
 ### 05. Async / Await API-ში
