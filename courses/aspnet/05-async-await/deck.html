@@ -154,15 +154,7 @@ i.codestep{display:none}
 @keyframes rv22{0%{opacity:0} 99.42%{opacity:0} 99.52%{opacity:1} 100%{opacity:1}}
 .rest .shown .rv22{animation:rv22 10.4s linear forwards}
 </style>
-<!-- =========================================================
-     ლექცია 5 — Async / Await API-ში
-     ფერები:
-       Thread (ნაკადი) / კოდი მუშაობს = იისფერი · ბაზის ლოდინი = ქარვისფერი (დაშტრიხული)
-       Task / await = ზღვისფერი (teal) · მოთხოვნა = ლურჯი
-       სინქრონული (ცუდი შედეგი) = წითელი · ასინქრონული (კარგი შედეგი) = მწვანე
-     ========================================================= -->
-
-<!-- 1. TITLE -->
+<!-- ASP.NET · 05 — Async: 💥 საიტი გაიჭედა → Thread Pool → ყველა დგას → Task = პეიჯერი → სამი ცვლილება → ✋ სიმულაცია → ☕ → EF Core → ShopApi async → მცდარი წარმოდგენა → 🏆 ეს კოდი სწორია? -->
 <section class="slide" data-section="შესავალი">
   <div class="vcenter" style="max-width:800px">
     <div class="kicker in" style="color:var(--core)">ASP.NET Core Web API · ლექცია 5</div>
@@ -184,87 +176,8 @@ i.codestep{display:none}
 <lecture-review/>
 <lecture-homework-review/>
 <lecture-intro/>
-<section class="slide" data-section="დღის თემა">
-  <div class="kicker">გავიხსენოთ</div>
-  <h2>ShopApi — სადაც შევჩერდით</h2>
-  <div class="grid2" style="grid-template-columns:1.25fr 1fr;align-items:start">
-    <code-block id="rc" lang="csharp" cls="sm" title="Controllers/ProductsController.cs">
-[HttpGet]
-public IActionResult GetAll()
-{
-    return Ok(_db.Products.ToList());
-}
-
-[HttpGet("{id:guid}")]
-public IActionResult GetById(Guid id)
-{
-    var product = _db.Products.Find(id);
-    if (product is null) return NotFound();
-    return Ok(product);
-}
-
-[HttpPost]
-public IActionResult Create(Product product)
-{
-    _db.Products.Add(product);
-    _db.SaveChanges();
-    return CreatedAtAction(nameof(GetById), new { id = product.Id }, product);
-}
-    </code-block>
-    <div class="col" style="gap:16px">
-      <div class="solve step">DataContext — <b>constructor-ით</b>, Scoped · მონაცემი <b>ბაზაშია</b></div>
-      <i class="codestep" data-for="rc" data-lines="4,10,19"></i>
-      <div class="col step" data-with style="gap:12px">
-        <div class="callout" style="--a:var(--asp)">ეს სამი ხაზი <b>ბაზაში მიდის</b> — PostgreSQL-მა უნდა უპასუხოს</div>
-        <div class="qbig" style="font-size:36px">რას აკეთებს პროგრამა, <span class="c-asp">სანამ ბაზა პასუხობს?</span></div>
-      </div>
-    </div>
-  </div>
-  <aside class="study">
-### სადაც შევჩერდით
-
-ShopApi ნამდვილ ბაზასთან მუშაობს: DataContext-ს Controller-ი constructor-ით ითხოვს, Container მას Scoped-ად ქმნის, პროდუქტები PostgreSQL-ში ინახება.
-
-```csharp Controllers/ProductsController.cs
-[HttpGet]
-public IActionResult GetAll()
-{
-    return Ok(_db.Products.ToList());
-}
-
-[HttpGet("{id:guid}")]
-public IActionResult GetById(Guid id)
-{
-    var product = _db.Products.Find(id);
-    if (product is null) return NotFound();
-    return Ok(product);
-}
-```
-
-`ToList()`, `Find()` და `SaveChanges()` — სამივე ბაზაში მიდის: EF Core SQL-ს აწყობს, PostgreSQL-ს უგზავნის და **პასუხს ელოდება**. დღევანდელი ლექცია სწორედ ამ ლოდინზეა: რას აკეთებს ჩვენი პროგრამა, სანამ ბაზა პასუხობს?
-
-```note
-სლაიდებზე Controller-ი `Product`-ს პირდაპირ იღებს და აბრუნებს — რომ ყურადღება მხოლოდ async-ზე იყოს. შენს პროექტში DTO-ები და Mapper ადგილზე რჩება, async-ზე გადასვლა მათ არ ეხება.
-```
-  </aside>
-</section>
-
-<!-- ================= PART 1 ================= -->
-<section class="slide divider" data-section="1 · ლოდინის პრობლემა">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 1</div>
-    <h1 class="in" style="--d:.1s">ლოდინის <span class="grad">პრობლემა</span></h1>
-    <p class="lead mt in" style="--d:.3s">სერვერი ცარიელია — საიტი კი გაჭედილი</p>
-  </div>
-  <div class="big-num">01</div>
-  <aside class="study">
-## ნაწილი 1 · ლოდინის პრობლემა
-
-ჯერ ვნახავთ პრობლემას — ისეთს, რომელსაც ერთ მომხმარებელზე ტესტირებისას ვერასდროს შეამჩნევ, მაგრამ ნამდვილ საიტზე დატვირთვისას აუცილებლად გამოჩნდება.
-  </aside>
-</section>
 <section class="slide" data-section="1 · ლოდინის პრობლემა">
-  <div class="kicker">მენეჯერი წერს</div>
+  <div class="kicker c-red">💥 პრობლემა · მენეჯერი წერს</div>
   <h2>„ფასდაკლების დღეს საიტი <span class="c-red">გაიჭედა</span>“</h2>
   <div class="grid2" style="grid-template-columns:1fr 1.1fr;align-items:center;gap:50px">
     <div class="card in" style="--d:.2s">
@@ -291,7 +204,7 @@ public IActionResult GetById(Guid id)
   </aside>
 </section>
 <section class="slide" data-section="1 · ლოდინის პრობლემა">
-  <div class="kicker">ვინ ასრულებს ჩვენს კოდს?</div>
+  <div class="kicker">💡 ახსნა · Thread და Thread Pool</div>
   <h2><span class="c-net">Thread</span> და <span class="c-net">Thread Pool</span></h2>
   <div class="grid2" style="grid-template-columns:1.2fr 1fr;align-items:center;gap:40px">
     <div class="col" style="gap:26px">
@@ -332,7 +245,7 @@ Thread Pool — მზა ნაკადების აუზი; ASP.NET Core
   </aside>
 </section>
 <section class="slide" data-section="1 · ლოდინის პრობლემა">
-  <div class="kicker">Black Friday-ს გახსნილი საიდუმლო</div>
+  <div class="kicker">💡 ახსნა · Black Friday-ს საიდუმლო</div>
   <h2>ყველა ნაკადი <span class="c-red">დგას და ელოდება</span></h2>
   <div class="grid2" style="grid-template-columns:1.2fr 1fr;align-items:center;gap:40px">
     <div class="col" style="gap:26px">
@@ -371,23 +284,8 @@ Thread Pool Starvation — ყველა ნაკადი ლოდინშ
 ```
   </aside>
 </section>
-
-<!-- ================= PART 2 ================= -->
-<section class="slide divider" data-section="2 · Task და await">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 2</div>
-    <h1 class="in" style="--d:.1s"><span class="grad">Task</span> და await</h1>
-    <p class="lead mt in" style="--d:.3s">დაელოდე ისე, რომ ნაკადი არ გააჩერო</p>
-  </div>
-  <div class="big-num">02</div>
-  <aside class="study">
-## ნაწილი 2 · Task და await
-
-C#-ში ასინქრონული ლოდინისთვის სამი რამ გვჭირდება: **Task** — „ქვითარი“ მომავალ შედეგზე, **async** — მეთოდის ნიშანი და **await** — „დაელოდე, ოღონდ ნაკადი გაათავისუფლე“.
-  </aside>
-</section>
 <section class="slide" data-section="2 · Task და await">
-  <div class="kicker">ფუდ-კორტი</div>
+  <div class="kicker">💡 ახსნა · ფუდ-კორტი</div>
   <h2><span class="c-core">Task</span> — პეიჯერი, რომელიც <span class="c-core">დარეკავს</span></h2>
   <div class="grid2" style="grid-template-columns:1fr 1fr;align-items:start;gap:40px">
     <div class="col" style="gap:16px">
@@ -423,7 +321,7 @@ await — დაელოდე Task-ს ნაკადის დაბლო�
   </aside>
 </section>
 <section class="slide" data-section="2 · Task და await">
-  <div class="kicker">სამი ცვლილება</div>
+  <div class="kicker">💡 ახსნა · სამი ცვლილება</div>
   <h2><code class="i" style="font-size:.8em">async</code> · <code class="i" style="font-size:.8em">Task&lt;…&gt;</code> · <code class="i" style="font-size:.8em">await</code></h2>
   <div class="grid2" style="gap:30px;align-items:start">
     <div class="col" style="gap:10px">
@@ -486,33 +384,7 @@ public async Task<IActionResult> GetAll()
 ```tip
 async მეთოდი თავიდან ბოლომდე ჩვეულებრივ კოდს ჰგავს — ზემოდან ქვემოთ იკითხება. ეს არის async/await-ის მთავარი ღირსება: ასინქრონულ კოდს ვწერთ ისე, თითქოს სინქრონული იყოს.
 ```
-  </aside>
-</section>
-<section class="slide" data-section="2 · Task და await">
-  <div class="kicker">ნაბიჯ-ნაბიჯ</div>
-  <h2>რა ხდება <code class="i" style="font-size:.8em">await</code>-ზე?</h2>
-  <div class="grid2" style="grid-template-columns:1fr 1.15fr;gap:34px;align-items:start">
-    <code-block id="aw" lang="csharp" title="Controllers/ProductsController.cs">
-[HttpGet]
-public async Task<IActionResult> GetAll()
-{
-    var products = await _db.Products.ToListAsync();
-    return Ok(products);
-}
-    </code-block>
-    <div class="flowv">
-      <i class="codestep" data-for="aw" data-lines="2-3"></i>
-      <div class="fstep step" data-with style="--a:var(--api)"><span class="n">1</span><span>მოთხოვნა მოვიდა → მეთოდს იწყებს</span><span class="who">Thread 7</span></div>
-      <i class="codestep" data-for="aw" data-lines="4"></i>
-      <div class="fstep step" data-with style="--a:var(--asp)"><span class="n">2</span><span>SQL ბაზაში გაიგზავნა → Task დაბრუნდა</span><span class="who">Thread 7</span></div>
-      <div class="fstep step" style="--a:var(--core)"><span class="n">3</span><span><b>await</b>: მეთოდი „პაუზაზეა“ — ნაკადი <b>აუზში ბრუნდება</b></span><span class="who">Thread 7 → 🏊</span></div>
-      <div class="fstep step" style="--a:var(--mvc)"><span class="n">4</span><span>ბაზა ეძებს · ნაკადი <b>სხვა მოთხოვნებს</b> ემსახურება</span><span class="who">0 ნაკადი ელოდება</span></div>
-      <div class="fstep step" style="--a:var(--asp)"><span class="n">5</span><span>🔔 ბაზამ უპასუხა → აუზიდან თავისუფალი ნაკადი</span><span class="who">Thread 12</span></div>
-      <i class="codestep" data-for="aw" data-lines="5"></i>
-      <div class="fstep step" data-with style="--a:var(--api)"><span class="n">6</span><span>მეთოდი <b>გრძელდება</b> მე-5 ხაზიდან → პასუხი</span><span class="who">Thread 12</span></div>
-    </div>
-  </div>
-  <aside class="study">
+
 ### რა ხდება await-ზე — ნაბიჯ-ნაბიჯ
 
 | # | რა ხდება | ნაკადი |
@@ -555,10 +427,11 @@ Swagger-ში რამდენჯერმე ვაჭერთ Execute-ს 
 ```note
 ზოგჯერ ნომერი ემთხვევა — ეს ნორმალურია: აუზმა გაგრძელება შემთხვევით იმავე ნაკადს მისცა. მთავარი ის არის, რომ ლოდინის დროს ეს ნაკადი თავისუფალი იყო. ექსპერიმენტის შემდეგ ეს სამი ხაზი წაშალე.
 ```
+  
   </aside>
 </section>
 <section class="slide" data-section="2 · Task და await">
-  <div class="kicker">სიმულაცია · 4 ნაკადი · ყოველ მოთხოვნას 1.4 წმ ბაზის ლოდინი</div>
+  <div class="kicker">✋ სიმულაცია · კლასი წყვეტს: sync თუ async, რამდენი მოთხოვნა?</div>
   <h2 style="margin-bottom:18px">ჩართე და <span class="c-net">შეადარე</span></h2>
   <div id="sim" class="sim">
     <div class="sim-ctl">
@@ -602,21 +475,9 @@ Swagger-ში რამდენჯერმე ვაჭერთ Execute-ს 
 ```
   </aside>
 </section>
-<section class="slide divider" data-section="3 · ShopApi → async">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 3</div>
-    <h1 class="in" style="--d:.1s">ShopApi → <span class="grad">async</span></h1>
-    <p class="lead mt in" style="--d:.3s">ყველა Controller, ყველა endpoint</p>
-  </div>
-  <div class="big-num">03</div>
-  <aside class="study">
-## ნაწილი 3 · ShopApi → async
-
-ახლა ShopApi-ის ორივე Controller-ს ასინქრონულზე გადავიყვანთ. ლოგიკა არ იცვლება — მხოლოდ ბაზასთან მიმართვა.
-  </aside>
-</section>
+<lecture-break next="ShopApi → async"/>
 <section class="slide" data-section="3 · ShopApi → async">
-  <div class="kicker">EF Core · რა იცვლება</div>
+  <div class="kicker">⌨️ ვწერთ · EF Core-ში რა იცვლება</div>
   <h2>ბაზაში მიდის? → <span class="c-core">…Async</span> + <span class="c-core">await</span></h2>
   <div class="grid2" style="grid-template-columns:1.3fr 1fr;gap:34px;align-items:start">
     <table class="t" style="font-size:18px">
@@ -660,7 +521,7 @@ EF Core-ს `AddAsync`-იც აქვს, მაგრამ ჩვეულ�
   </aside>
 </section>
 <section class="slide" data-section="3 · ShopApi → async">
-  <div class="kicker">ლაივ კოდი · ProductsController · 1/2</div>
+  <div class="kicker">⌨️ ვწერთ · ProductsController → async</div>
   <h2>GetAll · GetById · Create</h2>
   <div class="grid2" style="grid-template-columns:1.35fr 1fr;align-items:start;gap:30px">
     <code-block id="p1" lang="csharp" cls="sm" title="Controllers/ProductsController.cs">
@@ -734,52 +595,7 @@ public async Task<IActionResult> Create(Product product)
 ```warn
 Controller-ის მეთოდებს (action-ებს) სახელის ბოლოს **Async არ ვუწერთ**: `GetById`, არა `GetByIdAsync`. ASP.NET Core action-ის სახელიდან „Async“-ს თვითონ აცილებს, და `CreatedAtAction(nameof(GetByIdAsync), …)` შეცდომას იძლევა: „No route matches the supplied values“. Async სუფიქსი ჩვენს სხვა მეთოდებს ეწერება, Controller-ის action-ებს — არა.
 ```
-  </aside>
-</section>
-<section class="slide" data-section="3 · ShopApi → async">
-  <div class="kicker">ლაივ კოდი · 2/2</div>
-  <h2>Update · Delete · StatsController</h2>
-  <div class="grid2" style="gap:26px;align-items:start">
-    <code-block id="p2" lang="csharp" cls="xs" title="Controllers/ProductsController.cs">
-[HttpPut("{id:guid}")]
-public async Task<IActionResult> Update(Guid id, Product updated)
-{
-    var product = await _db.Products.FindAsync(id);
-    if (product is null) return NotFound();
-    product.Name = updated.Name;
-    product.Price = updated.Price;
-    await _db.SaveChangesAsync();
-    return NoContent();
-}
 
-[HttpDelete("{id:guid}")]
-public async Task<IActionResult> Delete(Guid id)
-{
-    var product = await _db.Products.FindAsync(id);
-    if (product is null) return NotFound();
-    _db.Products.Remove(product);
-    await _db.SaveChangesAsync();
-    return NoContent();
-}
-    </code-block>
-    <div class="col" style="gap:16px">
-      <code-block id="p3" lang="csharp" cls="sm" title="Controllers/StatsController.cs">
-[HttpGet]
-public async Task<IActionResult> Get()
-{
-    var count = await _db.Products.CountAsync();
-    var totalValue = await _db.Products.SumAsync(p => p.Price);
-    return Ok(new { Count = count, TotalValue = totalValue });
-}
-      </code-block>
-      <i class="codestep" data-for="p2" data-lines="4,8,15,18"></i>
-      <div class="callout step" data-with style="--a:var(--net)">ყველგან ერთი ნიმუში: <b>FindAsync → ცვლილება → SaveChangesAsync</b></div>
-      <i class="codestep" data-for="p3" data-lines="4-5"></i>
-      <div class="callout step" data-with style="--a:var(--asp)">ორი მოთხოვნა ბაზაში — <b>რიგრიგობით</b>, თითოს თავისი <code class="i">await</code></div>
-      <div class="solve step">Swagger-ში ყველაფერი <b>ისევე</b> მუშაობს — განსხვავება მხოლოდ დატვირთვისას ჩანს</div>
-    </div>
-  </div>
-  <aside class="study">
 ### Update · Delete · StatsController
 
 ```csharp Controllers/ProductsController.cs
@@ -842,23 +658,11 @@ public async Task<IActionResult> GetAll(
 ```terms
 CancellationToken — სიგნალი „შეწყვიტე, ეს აღარ სჭირდება“; ASP.NET Core მოთხოვნის გაუქმებისას რთავს
 ```
+  
   </aside>
 </section>
-<section class="slide divider" data-section="4 · როდის — და როდის არა">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 4</div>
-    <h1 class="in" style="--d:.1s">როდის — და <span class="grad">როდის არა</span></h1>
-    <p class="lead mt in" style="--d:.3s">async ყველაფრის წამალი არ არის</p>
-  </div>
-  <div class="big-num">04</div>
-  <aside class="study">
-## ნაწილი 4 · როდის — და როდის არა
-
-async ძლიერი ხელსაწყოა, მაგრამ ყველაფრის წამალი არ არის. ვნახავთ, რას გვაძლევს და რას — არა, სად გვჭირდება, სად არაფერს გვიშველის და რა შეცდომებს უშვებენ ყველაზე ხშირად.
-  </aside>
-</section>
-<section class="slide" data-section="4 · როდის — და როდის არა">
-  <div class="kicker">ყველაზე ხშირი მცდარი წარმოდგენა</div>
+<section class="slide" data-section="4 · როდის და როდის არა">
+  <div class="kicker">💡 ახსნა · ყველაზე ხშირი მცდარი წარმოდგენა</div>
   <h2>async ერთ მოთხოვნას <span class="c-red">არ აჩქარებს</span></h2>
   <div class="grid2" style="gap:40px;align-items:start">
     <div class="col" style="gap:14px">
@@ -893,23 +697,7 @@ async-ის მოგება **მასშტაბია** (scalability) �
 ```terms
 Scalability (მასშტაბირება) — რამდენ დატვირთვას უძლებს სისტემა ისე, რომ არ ნელდება
 ```
-  </aside>
-</section>
-<section class="slide" data-section="4 · როდის — და როდის არა">
-  <div class="kicker">გადაწყვეტილება</div>
-  <h2>ერთი კითხვა <span class="c-net">ყოველ მეთოდზე</span></h2>
-  <div class="dq in" style="--d:.1s">მეთოდი რამეს ელოდება <span class="c-asp">პროგრამის გარეთ?</span> <span class="tiny" style="font-size:18px">(ბაზა · ქსელი · ფაილი)</span></div>
-  <div class="grid2 mt" style="gap:30px;align-items:start">
-    <div class="col" style="gap:14px">
-      <div class="dbr step left" style="--a:var(--mvc)"><h3>✓ კი → async</h3><p><code class="i">async Task&lt;…&gt;</code> · Async მეთოდები · <b>await ყველგან</b>, ზემოთ ბოლომდე</p></div>
-      <div class="dbr step left" style="--a:var(--mvc)"><h3>მაგ.</h3><p class="mono" style="font-size:16px">GetAll · Create · Stats · ChargeCard · AskAi</p></div>
-    </div>
-    <div class="col" style="gap:14px">
-      <div class="dbr step right" style="--a:var(--muted)"><h3>✗ არა → ჩვეულებრივი მეთოდი</h3><p><code class="i">decimal</code>, <code class="i">bool</code>, <code class="i">ProductResponse</code> — <b>Task-ის გარეშე</b></p></div>
-      <div class="dbr step right" style="--a:var(--red)"><h3>⚠ გამოთვლა ნელია? <code class="i">Task.Run</code> — არა</h3><p>API-ში მხოლოდ ერთი ნაკადიდან <b>მეორეზე გადააქვს</b> — თავისუფალი ნაკადი არ ემატება, მოგება 0</p></div>
-    </div>
-  </div>
-  <aside class="study">
+
 ### ერთი კითხვა ყოველ მეთოდზე
 
 **მეთოდი რამეს ელოდება პროგრამის გარეთ — ბაზას, ქსელს, ფაილს?**
@@ -925,35 +713,30 @@ Scalability (მასშტაბირება) — რამდენ და
 ვსწავლობ C#-ში async/await-ს ASP.NET Core Web API-ში. მომეცი 8 მოკლე მეთოდის აღწერა რეალური პროექტებიდან (ონლაინ მაღაზია, რესტორნის დაჯავშნა, ბანკი) — მაგალითად „ფასდაკლების დათვლა“, „შეკვეთის შენახვა ბაზაში“, „SMS-ის გაგზავნა“.
 თითოეულზე მკითხე: უნდა იყოს async თუ არა და რატომ (I/O-bound თუ CPU-bound)? ჩემს პასუხს დაელოდე და შემიფასე. ქართულად.
 ```
+  
   </aside>
 </section>
-<section class="slide" data-section="4 · როდის — და როდის არა">
-  <div class="kicker">ასე არა</div>
-  <h2>ხუთი <span class="c-red">ხშირი</span> შეცდომა</h2>
-  <div class="grid3" style="gap:18px;align-items:start;grid-template-columns:1fr 1fr 1fr">
-    <div class="col step" style="gap:8px">
-      <div class="errbox"><div class="eh">1 · დავიწყებული await</div><div class="eb">var products = _db.Products<br>&nbsp;&nbsp;.ToListAsync();<br>return Ok(products);</div></div>
-      <p class="small">სია კი არა — <b>Task</b>. კლიენტს სიის ნაცვლად Task-ის ველები მიდის</p>
+<section class="slide" data-section="4 · როდის და როდის არა">
+  <div class="kicker c-mvc">🏆 გუნდური რაუნდი · ეს კოდი სწორია?</div>
+  <h2>✅ თუ ❌ — <span class="grad">და რატომ?</span></h2>
+  <div class="grid2" style="grid-template-columns:1.6fr 1fr;gap:26px;align-items:start;margin-top:10px">
+    <div class="ix-quiz" data-options="✅ სწორია|❌ შეცდომაა">
+    <div class="ix-q" data-a="❌ შეცდომაა"><div class="q"><pre class="mono" style="font-size:20px;line-height:1.5;margin:0;white-space:pre-wrap">var products = _db.Products.ToListAsync();
+return Ok(products);</pre></div><div class="why">დავიწყებული <code class="i">await</code>: <code class="i">products</code> სია კი არა, Task-ია — პეიჯერი, არა ბურგერი</div></div>
+    <div class="ix-q" data-a="✅ სწორია"><div class="q"><pre class="mono" style="font-size:20px;line-height:1.5;margin:0;white-space:pre-wrap">var products = await _db.Products.ToListAsync();
+return Ok(products);</pre></div><div class="why">await → ნაკადი თავისუფლდება, ბაზის პასუხის შემდეგ გრძელდება</div></div>
+    <div class="ix-q" data-a="❌ შეცდომაა"><div class="q"><pre class="mono" style="font-size:20px;line-height:1.5;margin:0;white-space:pre-wrap">var products = _db.Products.ToListAsync().Result;</pre></div><div class="why"><code class="i">.Result</code> Task-ს ბლოკავს — ნაკადი ისევ დგას და ელოდება</div></div>
+    <div class="ix-q" data-a="❌ შეცდომაა"><div class="q"><pre class="mono" style="font-size:20px;line-height:1.5;margin:0;white-space:pre-wrap">public async void Delete(Guid id) { … }</pre></div><div class="why"><code class="i">async void</code> — ASP.NET Core-ს დასალოდებელი არაფერი აქვს; DataContext იხურება, მეთოდი კი ჯერ მუშაობს → ObjectDisposedException</div></div>
+    <div class="ix-q" data-a="✅ სწორია"><div class="q"><pre class="mono" style="font-size:20px;line-height:1.5;margin:0;white-space:pre-wrap">var p = await _db.Products.FindAsync(id);
+if (p is null) return NotFound();</pre></div><div class="why">ბაზაში მიდის → …Async + await</div></div>
+    <div class="ix-q" data-a="❌ შეცდომაა"><div class="q"><pre class="mono" style="font-size:20px;line-height:1.5;margin:0;white-space:pre-wrap">public async Task&lt;IActionResult&gt; GetAll()
+    =&gt; Ok(_db.Products.ToList());</pre></div><div class="why">async წერია, await — არსად: CS1998. <code class="i">ToList()</code> ნაკადს ისევ ბლოკავს</div></div>
+    <div class="ix-q" data-a="❌ შეცდომაა"><div class="q"><pre class="mono" style="font-size:20px;line-height:1.5;margin:0;white-space:pre-wrap">var count = _db.Products.CountAsync();
+var sum = _db.Products.SumAsync(p =&gt; p.Price);</pre></div><div class="why">ორი ოპერაცია ერთ DataContext-ზე ერთდროულად → „A second operation was started…“. თითოს — თავისი await</div></div>
     </div>
-    <div class="col step" style="gap:8px">
-      <div class="errbox"><div class="eh">2 · .Result / .Wait()</div><div class="eb">var products = _db.Products<br>&nbsp;&nbsp;.ToListAsync()<b>.Result</b>;</div></div>
-      <p class="small">ნაკადი <b>ისევ დგას</b> — უარეს შემთხვევაში deadlock</p>
-    </div>
-    <div class="col step" style="gap:8px">
-      <div class="errbox"><div class="eh">3 · ორი Task ერთ DataContext-ზე</div><div class="eb">var c = _db.Products.CountAsync();<br>var s = _db.Products.SumAsync(…);</div></div>
-      <p class="small">💥 <b>„A second operation was started…“</b> — თითოს თავისი await</p>
-    </div>
-    <div class="col step" style="gap:8px">
-      <div class="errbox"><div class="eh">4 · async void</div><div class="eb">public async <b>void</b> Delete(…)</div></div>
-      <p class="small">ASP.NET Core <b>ვერ დაელოდება</b> — DataContext იხურება შუა სამუშაოში. ყოველთვის <code class="i">Task</code></p>
-    </div>
-    <div class="col step" style="gap:8px">
-      <div class="errbox"><div class="eh">5 · async, მაგრამ შიგნით sync</div><div class="eb">public async Task&lt;…&gt; GetAll()<br>&nbsp;&nbsp;=&gt; Ok(_db.Products.<b>ToList()</b>);</div></div>
-      <p class="small">⚠ CS1998: <i>„lacks 'await' operators“</i> — ნაკადი ისევ იბლოკება</p>
-    </div>
-    <div class="col step" style="gap:8px">
-      <div class="errbox" style="border-color:var(--mvc)"><div class="eh" style="background:#f0fdf4;color:#166534;border-color:#86efac">✓ წესი</div><div class="eb">Task → <b>await</b><br>ბაზა → <b>…Async</b><br>void → <b>Task</b></div></div>
-      <p class="small">კომპილატორის <b>warning</b>-ებს ნუ უგულებელყოფ</p>
+    <div class="col" style="gap:14px">
+      <div class="card accent" style="--a:var(--asp);padding:16px 20px"><p style="font-size:19px">გუნდი პასუხობს <b>და ამბობს, რატომ</b>. სწორი მიზეზით = <b>+1</b></p></div>
+      <div class="ix-score" data-teams="A,B,C"></div>
     </div>
   </div>
   <aside class="study">
@@ -1004,56 +787,10 @@ public async Task<IActionResult> GetAll() => Ok(_db.Products.ToList());
 ```tip
 წესი სამ ხაზად: **Task-ს → await** · **ბაზაში მიდის → …Async** · **void → Task**. და კომპილატორის warning-ებს (ყვითელი ტალღოვანი ხაზი) ნუ უგულებელყოფ — async-ის შეცდომების ნახევარს ისინი გეუბნებიან.
 ```
-  </aside>
-</section>
-
-<lecture-break next="თქვენი ჯერია — LibraryApi → async"/>
-
-<!-- ================= PRACTICE ================= -->
-<section class="slide divider" data-section="პრაქტიკა">
-  <div class="vcenter">
-    <div class="kicker in">ნაწილი 5</div>
-    <h1 class="in" style="--d:.1s">ახლა <span class="grad">თქვენი ჯერია</span></h1>
-    <p class="lead mt in" style="--d:.3s">LibraryApi → async</p>
-  </div>
-  <div class="big-num">05</div>
-  <aside class="study">
-## ნაწილი 5 · თქვენი ჯერია
-
-იგივე გზა LibraryApi-ში: ყველა endpoint, რომელიც ბაზაში მიდის, async ხდება.
+  
   </aside>
 </section>
 <lecture-classwork/>
-<section class="slide" data-section="პრაქტიკა">
-  <div class="kicker">გაჭედე?</div>
-  <h2>ხშირი შეცდომები</h2>
-  <table class="t" style="font-size:16px">
-    <tr><th style="width:40%">რას ხედავ</th><th style="width:28%">მიზეზი</th><th>გამოსწორება</th></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">'DbSet&lt;Book&gt;' does not contain a definition for 'ToListAsync'</td><td>using აკლია</td><td><code class="i">using Microsoft.EntityFrameworkCore;</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">The 'await' operator can only be used within an async method</td><td>მეთოდს <code class="i">async</code> აკლია</td><td><code class="i">public async Task&lt;IActionResult&gt; …</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">Cannot implicitly convert type 'Task&lt;List&lt;Book&gt;&gt;' to 'List&lt;Book&gt;'</td><td><code class="i">await</code> დაგავიწყდა</td><td><code class="i">await _db.Books.ToListAsync()</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">⚠ CS1998: This async method lacks 'await' operators</td><td>შიგნით ისევ <code class="i">ToList()</code> / <code class="i">SaveChanges()</code></td><td>Async ვერსია + <code class="i">await</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">No route matches the supplied values</td><td>action-ს <code class="i">GetByIdAsync</code> დაარქვი</td><td>სახელი — <code class="i">GetById</code>, Async-ის გარეშე</td></tr>
-  </table>
-  <aside class="study">
-### ხშირი შეცდომები
-
-| რას ხედავ | მიზეზი და გამოსწორება |
-|---|---|
-| `'DbSet<Book>' does not contain a definition for 'ToListAsync'` | `using Microsoft.EntityFrameworkCore;` აკლია Controller-ის თავში |
-| `The 'await' operator can only be used within an async method` | მეთოდს `async` აკლია → `public async Task<IActionResult> …` |
-| `Cannot implicitly convert type 'Task<List<Book>>' to 'List<Book>'` | `await` დაგავიწყდა → `await _db.Books.ToListAsync()` |
-| ⚠ `CS1998: This async method lacks 'await' operators…` | `async` წერია, მაგრამ შიგნით ისევ `ToList()` / `SaveChanges()` → Async ვერსია + `await` |
-| `No route matches the supplied values` (POST-ზე, 500) | action-ს `GetByIdAsync` დაარქვი, `CreatedAtAction(nameof(GetByIdAsync), …)` კი მას ვერ პოულობს → სახელი `GetById` |
-
-```prompt როცა რამე არ მუშაობს
-ASP.NET Core Web API-ში Controller-ებს async/await-ზე გადავიყვანე (EF Core: ToListAsync, FindAsync, SaveChangesAsync). მაქვს პრობლემა: [აღწერე]
-შეცდომის ან warning-ის ტექსტი: [ჩასვი]
-ჩემი Controller-ის მეთოდი: [ჩასვი]
-ჯერ მითხარი, რას ნიშნავს შეცდომა და სად ვეძებო — მზა კოდი ნუ დამიწერე.
-```
-  </aside>
-</section>
 <lecture-check/>
 <section class="slide" data-section="შეჯამება">
   <div class="kicker in" style="color:var(--core)">დღეს</div>
@@ -1104,7 +841,6 @@ public async Task<IActionResult> GetAll()
   </aside>
 </section>
 <lecture-homework/>
-
 <script>
 (() => {
   const root = document.getElementById('sim'); if (!root) return;

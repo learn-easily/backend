@@ -278,7 +278,7 @@
   document.querySelectorAll('.ix-sort').forEach(el => {
     const names = el.dataset.cols.split(','), items = [...el.querySelectorAll('.ix-item')];
     const pool = document.createElement('div'), cols = document.createElement('div'), msg = document.createElement('div');
-    pool.className = 'ix-row'; cols.className = 'cols'; msg.className = 'ix-msg';
+    pool.className = 'ix-row'; cols.className = 'cols'; msg.className = 'ix-msg'; cols.style.setProperty('--n', names.length);
     cols.innerHTML = names.map((n, c) => `<div class="col" data-c="${c}"><h4>${esc(n)}</h4></div>`).join('');
     items.forEach(it => { it.classList.add('ix-btn'); pool.append(it); });
     el.append(pool, cols, msg); stop(el);

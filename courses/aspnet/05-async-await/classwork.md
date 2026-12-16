@@ -1,13 +1,12 @@
 # LibraryApi → async
 
-დავალება · LibraryApi
+დავალება · LibraryApi · ეტაპებად: ვინც ადრე მორჩება, შემდეგ ⭐-ზე გადადის
 
 ## ნაბიჯები
 
-- BooksController — `using Microsoft.EntityFrameworkCore;`
-- 5 endpoint → `async Task<IActionResult>` · action-ების სახელები **Async-ის გარეშე**
-- `ToListAsync` · `FindAsync` · `SaveChangesAsync` — ყველას `await` · `Add` / `Remove` უცვლელია
-- თუ StatsController გაქვს — `CountAsync` და `AverageAsync`
+- ⭐ BooksController — `using Microsoft.EntityFrameworkCore;` · GetAll და GetById → `async Task<IActionResult>`: `ToListAsync`, `FindAsync` + `await` · სახელები **Async-ის გარეშე**
+- ⭐⭐ Create, Update, Delete → `SaveChangesAsync` + `await` · `Add` / `Remove` უცვლელია
+- ⭐⭐⭐ StatsController და LoansController — `CountAsync`, `AverageAsync`, `AnyAsync`
 
 ## ✓ მზადაა, როცა
 
