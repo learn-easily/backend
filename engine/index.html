@@ -41,10 +41,17 @@ h1{font-size:34px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em
 .course>h2 small{font:500 13px var(--mono);color:var(--muted)}
 .course>h2 .syl{margin-left:auto;font:700 14px var(--sans);color:var(--c);text-decoration:none;border:1.5px solid var(--c);border-radius:10px;padding:6px 14px}
 .course>h2 .syl:hover{background:var(--c);color:var(--on)}
-.vsw{display:inline-flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px}
-.vsw button{all:unset;cursor:pointer;font:700 14px var(--sans);padding:5px 14px;border-radius:9px;color:var(--muted)}
-.vsw button:hover{color:var(--ink);background:var(--bg)}
-.vsw button.on{background:var(--c);color:var(--on)}
+.vname{font:700 13px var(--mono);padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.tabs{position:relative}
+.tab .vt{font-weight:600;opacity:.85}
+.tab .car{font-size:12px;margin-left:-2px;transition:transform .15s}
+.tab.open .car{transform:rotate(180deg)}
+.ddm{position:absolute;z-index:20;min-width:190px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(30,33,50,.14)}
+.ddm[hidden]{display:none}
+.ddm button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;font:700 15px var(--sans);padding:9px 12px;border-radius:9px;color:var(--ink)}
+.ddm button:hover{background:var(--bg)}
+.ddm button.on{color:var(--c)}
+.ddm button .n{font:600 12px var(--mono);color:var(--muted)}
 .course .tbl+.soon{margin-top:14px}
 .course .soon{color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:22px;text-align:center}
 .tbl{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(30,33,50,.04)}
@@ -111,7 +118,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const COLORS = ['var(--k1)', 'var(--k2)', 'var(--k3)', 'var(--k4)', 'var(--k5)'];   // light/dark
 const courses = CATALOG.map((c, i) => ({ ...c, variants: c.variants || [], color: c.color || COLORS[i % COLORS.length] }));
 
-// ვარიანტები (მაგ. ASP.NET: LMS | KERA) — საერთო ლექციები (variant: null) ყველგან ჩანს, დანარჩენი მხოლოდ არჩეულში.
+// ვარიანტები (მაგ. SQL: PostgreSQL | MS SQL) — საერთო ლექციები (variant: null) ყველგან ჩანს, დანარჩენი მხოლოდ არჩეულში.
 // არჩევანი: URL (#aspnet/kera) → ბრაუზერში დამახსოვრებული → პირველი ვარიანტი
 const vsel = {};
 courses.forEach(c => {
@@ -161,8 +168,7 @@ document.addEventListener('click', e => {
 const table = c => `<div class="tbl"><div class="th"><span>#</span><span>ლექცია</span><span class="r">სლაიდი</span><span></span></div>${c.lectures.map(row(c)).join('')}</div>`;
 document.getElementById('courses').innerHTML = courses.map(c => `
   <section class="course" data-cat="${esc(c.slug)}" style="--c:${c.color}">
-    <h2>${esc(c.title)}<small class="cnt">${countOf(c)} ლექცია</small>${c.variants.length ? `<span class="vsw">${c.variants.map(v =>
-      `<button type="button" data-v="${esc(v.id)}" title="პროექტი: ${esc(v.title)}">${esc(v.title)}</button>`).join('')}</span>` : ''}${c.syllabus ? `<a class="syl" href="${esc(c.slug)}/${esc(sylHref(c))}">📄 სილაბუსი</a>` : ``}</h2>
+    <h2>${esc(c.title)}<small class="cnt">${countOf(c)} ლექცია</small>${c.variants.length ? `<span class="vname"></span>` : ''}${c.syllabus ? `<a class="syl" href="${esc(c.slug)}/${esc(sylHref(c))}">📄 სილაბუსი</a>` : ``}</h2>
     ${c.lectures.length ? table(c) : ``}<div class="soon hidden">ლექციები მალე დაემატება</div>
     ${(c.links || []).length ? `<div class="tbl"><div class="part">🔗 დამატებითი გვერდები<small>${c.links.length}</small></div>${c.links.map(linkRow(c)).join('')}</div>` : ''}
   </section>`).join('');
@@ -175,8 +181,10 @@ const EXTERNAL = [
 // category tabs — the choice lives in the URL (#devops), so a category can be linked directly
 const tabs = document.getElementById('tabs');
 const renderTabs = () => tabs.innerHTML = [{ slug: '', title: 'ყველა', count: totalCount(), color: '' }, ...courses.map(c => ({ ...c, count: countOf(c) }))].map(k =>
-  `<button class="tab${k.count ? '' : ' none'}${k.slug === cur ? ' on' : ''}" data-cat="${k.slug}" style="${k.color ? `--c:${k.color}` : ''}">${esc(k.title)}<span class="n">${k.count}</span></button>`).join('')
-  + EXTERNAL.map(x => `<a class="tab ext" href="${esc(x.href)}" target="_blank" rel="noopener" style="--c:${x.color}">${esc(x.title)}<span class="n">↗</span></a>`).join('');
+  `<button class="tab${k.count ? '' : ' none'}${k.slug === cur ? ' on' : ''}${(k.variants || []).length ? ' dd' : ''}" data-cat="${k.slug}" style="${k.color ? `--c:${k.color}` : ''}"${(k.variants || []).length ? ' aria-haspopup="menu"' : ''}>${esc(k.title)}${(k.variants || []).length
+    ? `<span class="vt">· ${esc(k.variants.find(v => v.id === vsel[k.slug]).title)}</span>` : ''}<span class="n">${k.count}</span>${(k.variants || []).length ? '<span class="car">▾</span>' : ''}</button>`).join('')
+  + EXTERNAL.map(x => `<a class="tab ext" href="${esc(x.href)}" target="_blank" rel="noopener" style="--c:${x.color}">${esc(x.title)}<span class="n">↗</span></a>`).join('')
+  + `<div class="ddm" id="ddm" role="menu" hidden></div>`;
 let cur = '';
 function setVariant(slug, v, save) {
   const c = courses.find(k => k.slug === slug);
@@ -184,7 +192,7 @@ function setVariant(slug, v, save) {
   vsel[slug] = v;
   if (save) try { localStorage.setItem('lectures:variant:' + slug, v); } catch (e) {}
   const sec = document.querySelector(`.course[data-cat="${slug}"]`);
-  sec.querySelectorAll('.vsw button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  sec.querySelector('.vname').textContent = c.variants.find(x => x.id === v).title;
   sec.querySelectorAll('.row[data-v]').forEach(r => r.classList.toggle('voff', !!r.dataset.v && r.dataset.v !== v));
   sec.querySelector('.cnt').textContent = `${countOf(c)} ლექცია`;
   const syl = sec.querySelector('.syl'); if (syl) syl.href = `${slug}/${sylHref(c)}`;
@@ -198,21 +206,34 @@ function showCat(hash) {
   applyFilter();
 }
 courses.forEach(c => c.variants.length && setVariant(c.slug, vsel[c.slug]));
-document.getElementById('courses').addEventListener('click', e => {
-  const b = e.target.closest('.vsw button'); if (!b) return;
-  const slug = b.closest('.course').dataset.cat;
-  setVariant(slug, b.dataset.v, true);
-  if (cur === slug) history.replaceState(null, '', `#${slug}/${b.dataset.v}`);
-  renderTabs();
-  document.getElementById('sub').textContent = `${totalCount()} ლექცია`;
-  applyFilter();
-});
+// ვარიანტიანი კურსის ჩანართი (მაგ. SQL ▾) ჩამოსაშლელია: PostgreSQL | MS SQL — არჩევანი ბრაუზერში რჩება
+function openMenu(slug) {
+  const c = courses.find(k => k.slug === slug), t = tabs.querySelector(`.tab[data-cat="${slug}"]`), m = document.getElementById('ddm');
+  const vc = v => c.lectures.filter(l => !l.variant || l.variant === v.id).length;
+  m.innerHTML = c.variants.map(v => `<button type="button" role="menuitem" data-v="${esc(v.id)}" class="${v.id === vsel[slug] ? 'on' : ''}" style="--c:${c.color}">${esc(v.title)}<span class="n">${vc(v)}</span></button>`).join('');
+  m.dataset.cat = slug;
+  m.style.left = t.offsetLeft + 'px'; m.style.top = (t.offsetTop + t.offsetHeight + 6) + 'px';
+  m.hidden = false; t.classList.add('open');
+}
+const closeMenu = () => { const m = document.getElementById('ddm'); if (m) m.hidden = true; tabs.querySelectorAll('.tab.open').forEach(t => t.classList.remove('open')); };
 tabs.addEventListener('click', e => {
+  e.stopPropagation();   // tabs re-render below; the document "click outside" handler must not see the detached target
+  const mi = e.target.closest('.ddm button');
+  if (mi) {
+    const slug = mi.parentElement.dataset.cat;
+    setVariant(slug, mi.dataset.v, true);
+    history.replaceState(null, '', `#${slug}/${mi.dataset.v}`);
+    showCat(`${slug}/${mi.dataset.v}`);
+    return;
+  }
   const t = e.target.closest('.tab'); if (!t || t.classList.contains('ext')) return;
-  const slug = t.dataset.cat;
+  const slug = t.dataset.cat, wasOpen = t.classList.contains('open');
   history.replaceState(null, '', slug ? '#' + slug + (vsel[slug] ? '/' + vsel[slug] : '') : location.pathname);
-  showCat(t.dataset.cat);
+  showCat(slug);
+  if (t.classList.contains('dd') && !wasOpen) openMenu(slug);
 });
+document.addEventListener('click', e => { if (!e.target.closest('.tabs')) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 
 // last opened (per-browser convenience only)
 const lastEl = document.getElementById('last');
