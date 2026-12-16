@@ -2,7 +2,7 @@
 #   python3 build.py              → ყველა ლექცია + მთავარი გვერდი → dist/ (index.html, <კურსი>/<ლექცია>/)
 #   python3 build.py efcore/03    → მხოლოდ ის ლექციები, რომელთა გზაც ამას შეიცავს (მთავარი გვერდის გარეშე)
 #
-# courses/<კურსი>/course.json — {"title", "order"}: ერთი კურსი = ერთი ჩანართი მთავარ გვერდზე (C#, EF Core, ASP.NET, SQL, DevOps)
+# courses/<კურსი>/course.json — {"title", "order"}: ერთი კურსი = ერთი ჩანართი მთავარ გვერდზე (C#, SQL, EF Core, ASP.NET, DevOps)
 # ლექციის საქაღალდე courses/<კურსი>/<NN-slug>/:
 #   deck.html       სლაიდები. ყოველ სლაიდში შეიძლება <aside class="study">…markdown…</aside> — სტუდენტის ახსნა
 #   lecture.json    {"title", "why", "outcomes": [...], "review": [{"q", "a"}, ...], "starts_series": true?, "outside_series": true?
@@ -66,7 +66,23 @@ def access_key():
         _key = (salt, kdf.derive(code.encode()))
     return _key
 
+# ყველა გვერდის <head>-ში: favicon (inline SVG — ნებისმიერ სიღრმეზე მუშაობს) + მეტა
+FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E"
+           "%3Crect width='64' height='64' rx='14' fill='%236d28d9'/%3E"
+           "%3Cpath d='M22 20 10 32l12 12M42 20l12 12-12 12M36 16 28 48' fill='none' stroke='%23fff' "
+           "stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+HEAD_META = (f'<link rel="icon" type="image/svg+xml" href="{FAVICON}">'
+             '<meta name="application-name" content="Backend Engineer">'
+             '<meta name="description" content="Backend Engineer — ლექციები: C#, SQL, EF Core, ASP.NET Core, DevOps">'
+             '<meta property="og:title" content="Backend Engineer — ლექციები">'
+             '<meta name="theme-color" content="#6d28d9">')
+
+def with_head_meta(page):
+    pat = r'(<meta charset="utf-8">)' if '<meta charset="utf-8">' in page else r'(<head[^>]*>)'
+    return re.sub(pat, lambda m: m.group(1) + HEAD_META, page, count=1, flags=re.I)
+
 def write_page(path, page, encrypt=True):
+    page = with_head_meta(page)
     if not encrypt:                       # კონსპექტი სტუდენტებისთვის ღიაა — კოდის გარეშე
         path.write_text(page)
         return
@@ -74,7 +90,7 @@ def write_page(path, page, encrypt=True):
     iv = os.urandom(12)
     b = lambda x: base64.b64encode(x).decode()
     payload = {'s': b(salt), 'i': b(iv), 'n': PBKDF2_ITERATIONS, 'c': b(AESGCM(key).encrypt(iv, page.encode(), None))}
-    path.write_text((ENGINE / 'gate.html').read_text().replace('/*PAYLOAD*/{}', json.dumps(payload)))
+    path.write_text(with_head_meta((ENGINE / 'gate.html').read_text().replace('/*PAYLOAD*/{}', json.dumps(payload))))
 
 # ---------- მუქი თემა ----------
 # გვერდები ღია ფერებითაა დაწერილი (inline style-ებიც). build-ისას ყველა ფერი, რომელსაც მუქ თემაში სხვა ფერი სჭირდება,
