@@ -1,0 +1,647 @@
+<style>
+#deck,#deck *{font-variant-ligatures:none}
+i.codestep{display:none}
+.mono{font-family:var(--mono)}
+.term .ok,.term .g{color:#4ade80}
+.term .warn{color:#fbbf24}
+.term .err,.term .r{color:#f87171}
+.term .cy{color:#22d3ee}
+.term .body{font-size:18px;line-height:1.65}
+.tree{font:19px/1.9 var(--mono);color:var(--ink2)}
+.tree .n{display:block;white-space:nowrap}
+.tree .n i{font-style:normal;margin-right:8px}
+.tree .lvl1{padding-left:30px}.tree .lvl2{padding-left:60px}
+.tree .hi{color:var(--ink);font-weight:700}
+.flowrow{display:flex;align-items:center;gap:18px}
+.fbox{flex:1;border-radius:16px;padding:18px 20px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center}
+.fbox .e{font-size:38px;line-height:1.2}
+.fbox .l{font-size:21px;font-weight:700;color:var(--ink)}
+.fbox .s{font:15px var(--mono);color:var(--muted)}
+.farrow{font:700 17px var(--mono);color:var(--a);text-align:center;min-width:150px}
+.farrow .ar{display:block;font-size:40px;line-height:1}
+.mock{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.mock .mh{background:var(--bg2);padding:10px 16px;font:600 14px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.mock .mb{padding:18px 20px}
+.who{display:flex;align-items:center;justify-content:center;gap:26px}
+.who .bx{border-radius:16px;padding:18px 24px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;min-width:180px}
+.who .bx .e{font-size:46px;line-height:1.2}
+.who .bx .l{font-size:19px;font-weight:700;color:var(--ink)}
+.data{border-collapse:collapse;font:17px var(--mono);background:#fff;box-shadow:var(--shadow);border-radius:12px;overflow:hidden;width:100%}
+.data th{background:var(--bg2);color:var(--ink2);font-weight:700;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.data td{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--ink)}
+.data tr:last-child td{border-bottom:0}
+.data .bad{background:#fef2f2;color:var(--red);font-weight:800}
+.data .new{background:color-mix(in srgb,var(--mvc) 10%,#fff);color:var(--mvc);font-weight:700}
+.ent{border-radius:14px;border:2px solid var(--a);background:#fff;box-shadow:var(--shadow);overflow:hidden;min-width:210px}
+.ent .eh{background:color-mix(in srgb,var(--a) 12%,#fff);color:var(--a);font:800 19px var(--mono);padding:9px 14px;border-bottom:1px solid color-mix(in srgb,var(--a) 30%,#fff)}
+.ent .eb{padding:10px 14px;font:16px/1.7 var(--mono);color:var(--ink2)}
+.ent .eb b{color:var(--ink)}
+.ent.later{border-style:dashed;opacity:.8}
+.link{font:700 15px var(--mono);color:var(--muted);text-align:center}
+.link .ar{display:block;font-size:30px;line-height:1;color:var(--ink2)}
+.objs{display:flex;gap:18px;justify-content:center}
+.obj{border-radius:14px;border:2px solid var(--net);background:color-mix(in srgb,var(--net) 6%,#fff);padding:12px 18px;font:16px/1.7 var(--mono);min-width:200px}
+.obj .t{font-weight:800;color:var(--net)}
+.obj .tax{color:var(--red);font-weight:700}
+.lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
+.static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+</style>
+<!-- =========================================================
+     C# · ლექცია 17 — Guid და მენიუიანი აპი: Taxi ცოცხლდება
+     ========================================================= -->
+<!-- TITLE -->
+<section class="slide" data-section="შესავალი">
+  <div class="vcenter" style="max-width:900px">
+    <div class="kicker in" style="color:var(--net)">C# · ლექცია 17</div>
+    <h1 class="in" style="--d:.15s">Taxi<br><span class="grad">ცოცხლდება</span></h1>
+    <p class="lead in mt" style="--d:.35s"><code class="i">Guid</code> id-სთვის, სერვისი და მენიუ: შეკვეთა, სია, გაუქმება 🚕</p>
+  </div>
+  <div class="abs in" style="--d:.4s;right:140px;top:250px;font-size:150px">🆔</div>
+</section>
+<lecture-review/>
+<lecture-homework-review/>
+<lecture-intro/>
+<section class="slide" data-section="1 · Guid">
+  <div class="kicker c-red">💥 პრობლემა კოდში · ნომერი მთვლელით</div>
+  <h2>#1 <span class="c-red">ისევ #1-ია</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:26px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:12px">
+      <code-block id="counter" lang="csharp" cls="sm" title="Ride.cs · 16-დან">
+public static int Count { get; private set; }
+public int Number { get; private set; }
+
+public Ride(string from, string to, decimal km, CarClass carClass)
+{
+    Count++;
+    Number = Count;
+    // ...
+}
+      </code-block>
+      <div class="callout step" style="--a:var(--asp);font-size:18px">static მთვლელი — <b>ამ გაშვებაში</b> მუშაობს: #1, #2, #3…</div>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="problem step" style="display:block;font-size:18px">🔁 აპი თავიდან ჩაირთო — <code class="i">Count</code> ისევ 0-ია. ახალი მგზავრობა <b>#1</b>, გუშინდელიც <b>#1</b> იყო</div>
+      <div class="problem step" style="display:block;font-size:18px">📱📱 ორ ტელეფონზე ერთდროულად შეუკვეთეს — ორივეს <b>#1</b>. მძღოლი რომელთან წავიდეს?</div>
+      <div class="problem step" style="display:block;font-size:18px">🕵️ ჩემი #7-ია → #6 <b>სხვისია</b>. ნომრის გამოცნობა ადვილია</div>
+      <div class="solve step" style="display:block;font-size:19px">გვინდა id, რომელსაც <b>არავინ ითვლის</b> და მაინც <b>არასდროს</b> მეორდება</div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 1 · Guid
+
+id, რომელსაც არ ითვლი და რომელიც არასდროს მეორდება.
+
+### 💥 პრობლემა: ნომერი მთვლელით
+
+16-ზე ყოველ მგზავრობას static მთვლელით ვაძლევდით ნომერს:
+
+```csharp Ride.cs · 16-დან
+public static int Count { get; private set; }
+public int Number { get; private set; }
+
+public Ride(string from, string to, decimal km, CarClass carClass)
+{
+    Count++;
+    Number = Count;
+    // ...
+}
+```
+
+ერთ გაშვებაში ეს მუშაობს: #1, #2, #3… ნამდვილ აპში კი:
+
+- 🔁 აპი თავიდან ჩაირთო — `Count` ისევ 0-ია. ახალი მგზავრობა #1-ია, გუშინდელიც #1 იყო. ორი მგზავრობა ერთი ნომრით.
+- 📱📱 ორ ტელეფონზე ერთდროულად შეუკვეთეს — ორივე იღებს #1-ს.
+- 🕵️ ჩემი მგზავრობა #7-ია — მაშ, #6 სხვისია. ნომრის გამოცნობა ადვილია.
+
+გვინდა id, რომელსაც არავინ ითვლის და მაინც არასდროს მეორდება.
+  </aside>
+</section>
+<section class="slide" data-section="1 · Guid">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Ride.cs</div>
+  <h2><span class="grad">Guid.NewGuid()</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:24px;align-items:start;margin-top:6px">
+    <code-block id="guid" lang="csharp" cls="sm" title="Ride.cs · class Ride">
+public static int Count { get; private set; }
+
+public Guid Id { get; private set; }
+
+public Ride(string from, string to, decimal km, CarClass carClass)
+{
+    Count++;
+    Id = Guid.NewGuid();
+    From = from;
+    To = to;
+    Km = km;
+    CarClass = carClass;
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="guid" data-lines="3"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:18px"><code class="i">Number</code> → <code class="i">Guid Id</code>. <code class="i">private set</code> — id დაბადებისას ენიჭება და <b>აღარასდროს</b> იცვლება</div>
+      <i class="codestep" data-for="guid" data-lines="8"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">Guid.NewGuid()</code> — <b>static</b> მეთოდი (16!), ყოველ ჯერზე ახალ id-ს აბრუნებს</div>
+      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body" style="font-size:16px">3f2b8c1e-9a4d-4b7f-8e21-6c0d5a9f1b33<br>a71c04d2-5e8b-41f6-9c3a-2b7e8d6f0a15</div></div>
+      <div class="callout step" style="--a:var(--asp);font-size:18px">128 ბიტი — დამთხვევის შანსი <b>პრაქტიკულად ნულია</b>, მსოფლიოს ყველა ტელეფონზეც. გამოცნობაც შეუძლებელია</div>
+      <div class="callout step" style="--a:var(--muted);font-size:16px"><code class="i">Count</code> რჩება — „სულ რამდენი“ ისევ საჭიროა. ნომერი კი id აღარ არის</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Guid.NewGuid()
+
+```csharp Ride.cs · class Ride
+public static int Count { get; private set; }
+
+public Guid Id { get; private set; }
+
+public Ride(string from, string to, decimal km, CarClass carClass)
+{
+    Count++;
+    Id = Guid.NewGuid();
+    From = from;
+    To = to;
+    Km = km;
+    CarClass = carClass;
+}
+```
+
+- `Number` წაიშალა, მის ნაცვლად — `Guid Id`. `private set` — id ობიექტის შექმნისას ენიჭება და აღარასდროს იცვლება.
+- `Guid.NewGuid()` — static მეთოდი (16-ე ლექცია), რომელიც ყოველ ჯერზე ახალ id-ს აბრუნებს, მაგალითად `3f2b8c1e-9a4d-4b7f-8e21-6c0d5a9f1b33`.
+- Guid 128-ბიტიანი რიცხვია. ორი ერთნაირის მიღების შანსი პრაქტიკულად ნულია — მსოფლიოს ყველა კომპიუტერზეც კი. ამიტომ მთვლელი აღარ გვჭირდება, და id-ს ვერავინ გამოიცნობს.
+- `Count` რჩება: „სულ რამდენი მგზავრობა“ ისევ საჭიროა. უბრალოდ id აღარ არის.
+
+```terms
+Guid — 128-ბიტიანი უნიკალური იდენტიფიკატორი; Guid.NewGuid() ქმნის ახალს
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · სტატუსი">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · RideStatus.cs + Ride.cs</div>
+  <h2>მგზავრობის <span class="grad">სტატუსი</span> — enum</h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.15fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:12px">
+      <code-block id="st" lang="csharp" cls="xs" title="RideStatus.cs">
+namespace Taxi
+{
+    internal enum RideStatus
+    {
+        Searching,
+        Finished,
+        Cancelled
+    }
+}
+      </code-block>
+      <div class="problem step" style="display:block;font-size:17px">მომხმარებელმა გადაიფიქრა — მგზავრობა უნდა <b>გაუქმდეს</b>. მაგრამ დასრულებულს ვეღარ გააუქმებ</div>
+    </div>
+    <code-block id="cancel" lang="csharp" cls="xs" title="Ride.cs · class Ride">
+public RideStatus Status { get; private set; }
+
+// კონსტრუქტორში:
+Status = RideStatus.Searching;
+
+public bool Cancel()
+{
+    if (Status == RideStatus.Finished || Status == RideStatus.Cancelled)
+    {
+        return false;
+    }
+    Status = RideStatus.Cancelled;
+    return true;
+}
+    </code-block>
+  </div>
+  <div class="grid3 mt" style="gap:14px">
+    <div class="callout step" style="--a:var(--net);font-size:17px">ახალი მგზავრობა — <code class="i">Searching</code>: ეძებს მძღოლს</div>
+    <div class="callout step" style="--a:var(--asp);font-size:17px"><code class="i">private set</code> — სტატუსი <b>მხოლოდ მეთოდით</b> იცვლება (10 · ინკაფსულაცია)</div>
+    <div class="callout step" style="--a:var(--mvc);font-size:17px"><code class="i">bool</code> — მენიუმ უნდა <b>გაიგოს</b>, გაუქმდა თუ არა</div>
+  </div>
+  <aside class="study">
+## ნაწილი 2 · სტატუსი
+
+მგზავრობა ეძებს მძღოლს, სრულდება ან უქმდება — სხვა არაფერი. ეს enum-ის ამოცანაა.
+
+### ⌨️ RideStatus და Cancel()
+
+```csharp RideStatus.cs
+namespace Taxi
+{
+    internal enum RideStatus
+    {
+        Searching,
+        Finished,
+        Cancelled
+    }
+}
+```
+
+```csharp Ride.cs · class Ride
+public RideStatus Status { get; private set; }
+
+// კონსტრუქტორში:
+Status = RideStatus.Searching;
+
+public bool Cancel()
+{
+    if (Status == RideStatus.Finished || Status == RideStatus.Cancelled)
+    {
+        return false;
+    }
+    Status = RideStatus.Cancelled;
+    return true;
+}
+```
+
+- ახალი მგზავრობა იწყება `Searching`-ით — ეძებს მძღოლს.
+- `private set` — სტატუსი გარედან პირდაპირ არ იცვლება, მხოლოდ მეთოდით. წესი ობიექტის შიგნითაა: დასრულებულს ან უკვე გაუქმებულს ვეღარ გააუქმებ (10 · ინკაფსულაცია).
+- `Cancel()` აბრუნებს `bool`-ს: მენიუმ უნდა იცოდეს, რა უთხრას მომხმარებელს.
+  </aside>
+</section>
+<section class="slide" data-section="2 · სტატუსი">
+  <div class="kicker c-mvc">🛠 პრაქტიკა 1 · ~10 წუთი · თქვენ წერთ</div>
+  <h2>სტატუსი — <span class="grad">ქართულად</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:28px;align-items:start;margin-top:10px">
+    <div class="col" style="gap:12px">
+      <div class="card accent" style="--a:var(--mvc);padding:16px 20px"><p style="font-size:20px;line-height:1.5"><code class="i">Ride</code>-ში მეთოდი <code class="i">string StatusName()</code> — switch expression <code class="i">Status</code>-ზე:</p></div>
+      <ul class="check"><li class="step"><code class="i">Searching</code> → „🔎 ეძებს მძღოლს“</li><li class="step"><code class="i">Finished</code> → „✅ დასრულებული“ · <code class="i">Cancelled</code> → „❌ გაუქმებული“</li><li class="step">Program.cs-ში: ერთი მგზავრობა → სტატუსი → <code class="i">Cancel()</code> → ისევ სტატუსი → ისევ <code class="i">Cancel()</code> — რა დააბრუნა?</li></ul>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="solve step" style="display:block;font-size:19px">✓ მზადაა, როცა: „🔎 ეძებს მძღოლს“ → „❌ გაუქმებული“; მეორე <code class="i">Cancel()</code> → <code class="i">False</code></div>
+      <div class="callout step" style="--a:var(--asp);font-size:17px">16-ის <code class="i">ClassName</code>-ის მსგავსია. მერე ერთად ვნახავთ ერთ ამოხსნას</div>
+    </div>
+  </div>
+  <aside class="study">
+### 🛠 პრაქტიკა 1 · სტატუსი ქართულად
+
+`Ride`-ში დაწერე `string StatusName()` — switch expression `Status`-ზე: `Searching` → „🔎 ეძებს მძღოლს“, `Finished` → „✅ დასრულებული“, `Cancelled` → „❌ გაუქმებული“. Program.cs-ში შექმენი მგზავრობა, დაბეჭდე სტატუსი, გააუქმე, ისევ დაბეჭდე და კიდევ ერთხელ სცადე გაუქმება.
+
+**ამოხსნა:**
+
+```csharp Ride.cs · class Ride
+public string StatusName()
+{
+    return Status switch
+    {
+        RideStatus.Searching => "🔎 ეძებს მძღოლს",
+        RideStatus.Finished => "✅ დასრულებული",
+        RideStatus.Cancelled => "❌ გაუქმებული",
+        _ => "❓"
+    };
+}
+```
+
+მეორე `Cancel()` აბრუნებს `False`-ს — უკვე გაუქმებულს ვეღარ გააუქმებ.
+  </aside>
+</section>
+<lecture-break/>
+<section class="slide" data-section="3 · მენიუ">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · RideService.cs</div>
+  <h2>სერვისი: <span class="grad">მგზავრობები ერთ ადგილას</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <code-block id="svc" lang="csharp" cls="xs" title="RideService.cs">
+namespace Taxi
+{
+    internal class RideService
+    {
+        private Ride[] rides = new Ride[50];
+        private int count = 0;
+
+        public void Order()
+        {
+            Console.Write("საიდან: ");
+            string from = Console.ReadLine();
+            Console.Write("სად: ");
+            string to = Console.ReadLine();
+            Console.Write("კილომეტრი: ");
+            decimal km = decimal.Parse(Console.ReadLine());
+
+            Console.WriteLine("1  ეკონომი · 2  კომფორტი · 3  ბიზნესი");
+            Console.Write("კლასი (1–3): ");
+            int number = int.Parse(Console.ReadLine());
+            if (number < 1 || number > 3)
+            {
+                Console.WriteLine("❌ ასეთი კლასი არ არის");
+                return;
+            }
+
+            Ride ride = new Ride(from, to, km, (CarClass)number);
+            rides[count] = ride;
+            count++;
+            Console.WriteLine($"✅ შეკვეთილია · ${ride.Price():0.00}");
+            Console.WriteLine($"id: {ride.Id}");
+        }
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <div class="problem step" style="display:block;font-size:17px">აქამდე მგზავრობებს Program.cs-ში <b>ხელით</b> ვქმნიდით. ნამდვილ აპში მომხმარებელი წყვეტს — <b>რამდენჯერაც უნდა</b></div>
+      <i class="codestep" data-for="svc" data-lines="5-6"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:17px">მასივი + <code class="i">count</code> (04 · 07) — <b>დამალულია</b>: მგზავრობებთან მუშაობს მხოლოდ სერვისი</div>
+      <i class="codestep" data-for="svc" data-lines="8"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px">მეთოდი <b>პარამეტრებს არ იღებს</b>: შეყვანა და გამოტანა სერვისის შიგნითაა. მენიუ უბრალოდ იძახებს</div>
+      <i class="codestep" data-for="svc" data-lines="26-30"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:17px">შემდეგ თავისუფალ ადგილზე · id — დადასტურებაში, როგორც ნამდვილ აპში</div>
+    </div>
+  </div>
+  <aside class="study">
+## ნაწილი 3 · Taxi მენიუთი
+
+მომხმარებელი წყვეტს, რა გააკეთოს — და რამდენჯერაც უნდა.
+
+### ⌨️ RideService: მგზავრობები ერთ ადგილას
+
+```csharp RideService.cs
+namespace Taxi
+{
+    internal class RideService
+    {
+        private Ride[] rides = new Ride[50];
+        private int count = 0;
+
+        public void Order()
+        {
+            Console.Write("საიდან: ");
+            string from = Console.ReadLine();
+            Console.Write("სად: ");
+            string to = Console.ReadLine();
+            Console.Write("კილომეტრი: ");
+            decimal km = decimal.Parse(Console.ReadLine());
+
+            Console.WriteLine("1  ეკონომი · 2  კომფორტი · 3  ბიზნესი");
+            Console.Write("კლასი (1–3): ");
+            int number = int.Parse(Console.ReadLine());
+            if (number < 1 || number > 3)
+            {
+                Console.WriteLine("❌ ასეთი კლასი არ არის");
+                return;
+            }
+
+            Ride ride = new Ride(from, to, km, (CarClass)number);
+            rides[count] = ride;
+            count++;
+            Console.WriteLine($"✅ შეკვეთილია · ${ride.Price():0.00}");
+            Console.WriteLine($"id: {ride.Id}");
+        }
+    }
+}
+```
+
+- აქამდე მგზავრობებს Program.cs-ში ხელით ვქმნიდით. ნამდვილ აპში მომხმარებელი წყვეტს, რამდენი შეუკვეთოს.
+- მასივი და `count` (რამდენი ადგილია დაკავებული) `private`-ია: მგზავრობებთან მხოლოდ სერვისი მუშაობს.
+- სერვისის მეთოდები პარამეტრებს არ იღებს და არაფერს აბრუნებს: შეყვანა და გამოტანა შიგნითაა, მენიუ მხოლოდ იძახებს.
+- ახალი მგზავრობა შემდეგ თავისუფალ ადგილზე იწერება. id დადასტურებაში ჩანს — ნამდვილ აპშიც ასეა.
+
+```note
+`Console.ReadLine()`-ზე Visual Studio ყვითელ ხაზს აჩვენებს. ეს nullable-ის გაფრთხილებაა — მე-20 ლექციის თემა. „აბც“ კილომეტრში? `Parse` პროგრამას აგდებს — ეს მე-19-ის თემაა.
+```
+  </aside>
+</section>
+<section class="slide" data-section="3 · მენიუ">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · RideService.cs</div>
+  <h2>სია და გაუქმება: <span class="grad">ნომერი ეკრანზე, Id — შიგნით</span></h2>
+  <div class="grid2" style="grid-template-columns:1.2fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <code-block id="list" lang="csharp" cls="xs" title="RideService.cs · class RideService">
+public void ShowAll()
+{
+    Console.WriteLine("\n🚕 მგზავრობები");
+    for (int i = 0; i < count; i++)
+    {
+        Ride r = rides[i];
+        Console.WriteLine($"{i + 1}  {r.From} → {r.To} · {TaxiSettings.ClassName(r.CarClass)} · ${r.Price():0.00} · {r.StatusName()}");
+    }
+}
+
+public void Cancel()
+{
+    ShowAll();
+    Console.Write($"\nრომელი (1–{count}): ");
+    int number = int.Parse(Console.ReadLine());
+    if (number < 1 || number > count)
+    {
+        Console.WriteLine("❌ ასეთი ნომერი არ არის");
+        return;
+    }
+
+    Ride ride = rides[number - 1];
+    if (ride.Cancel())
+    {
+        Console.WriteLine($"✅ გაუქმდა: {ride.From} → {ride.To}");
+    }
+    else
+    {
+        Console.WriteLine("❌ უკვე გაუქმებულია ან დასრულებულია");
+    }
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="list" data-lines="4-8"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:17px"><code class="i">i + 1</code> — ადამიანი 1-დან ითვლის. Guid-ის აკრეფას <b>არავინ</b> მოითხოვს</div>
+      <i class="codestep" data-for="list" data-lines="16-22"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px">ჯერ <b>ვამოწმებთ</b> ნომერს, მერე <code class="i">rides[number - 1]</code></div>
+      <i class="codestep" data-for="list" data-lines="23-30"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:17px">წესი <code class="i">Ride</code>-შია — სერვისი მხოლოდ <b>პასუხს</b> აჩვენებს</div>
+      <div class="solve step" style="display:block;font-size:17px">ნომერი <b>ეკრანისთვისაა</b> და შეიძლება შეიცვალოს. <code class="i">Id</code> — მგზავრობის <b>ნამდვილი</b> სახელი: მძღოლის აპში, ჩეკში, ბაზაში</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ სია და გაუქმება
+
+```csharp RideService.cs · class RideService
+public void ShowAll()
+{
+    Console.WriteLine("\n🚕 მგზავრობები");
+    for (int i = 0; i < count; i++)
+    {
+        Ride r = rides[i];
+        Console.WriteLine($"{i + 1}  {r.From} → {r.To} · {TaxiSettings.ClassName(r.CarClass)} · ${r.Price():0.00} · {r.StatusName()}");
+    }
+}
+
+public void Cancel()
+{
+    ShowAll();
+    Console.Write($"\nრომელი (1–{count}): ");
+    int number = int.Parse(Console.ReadLine());
+    if (number < 1 || number > count)
+    {
+        Console.WriteLine("❌ ასეთი ნომერი არ არის");
+        return;
+    }
+
+    Ride ride = rides[number - 1];
+    if (ride.Cancel())
+    {
+        Console.WriteLine($"✅ გაუქმდა: {ride.From} → {ride.To}");
+    }
+    else
+    {
+        Console.WriteLine("❌ უკვე გაუქმებულია ან დასრულებულია");
+    }
+}
+```
+
+- სიაში ნომერი `i + 1`-ია: ადამიანი 1-დან ითვლის, მასივი — 0-დან. Guid-ის აკრეფას მომხმარებელს არავინ სთხოვს.
+- `Cancel`: ჯერ ვაჩვენებთ სიას, მერე ვამოწმებთ ნომერს (1–count) და მხოლოდ მერე ვიღებთ `rides[number - 1]`-ს.
+- გაუქმების წესი `Ride`-შია (`Cancel()` აბრუნებს `bool`-ს). სერვისი მხოლოდ შედეგს აჩვენებს.
+
+**ნომერი და Id:** ნომერი მხოლოდ ეკრანისთვისაა — სია შეიცვლება და ნომრებიც შეიცვლება. `Id` მგზავრობის ნამდვილი, მუდმივი „სახელია“: ის მიდის მძღოლის აპში, ჩეკში, მოგვიანებით კი ბაზაში.
+  </aside>
+</section>
+<section class="slide" data-section="3 · მენიუ">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Program.cs</div>
+  <h2>მენიუ — <span class="grad">Taxi მუშაობს</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <code-block id="prog" lang="csharp" cls="xs" title="Program.cs">
+using Taxi;
+
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+RideService rideService = new RideService();
+
+while (true)
+{
+    Console.Clear();
+    Console.WriteLine("══════════════════════════════");
+    Console.WriteLine("🚕 Taxi");
+    Console.WriteLine("══════════════════════════════");
+    Console.WriteLine("1  შეკვეთა");
+    Console.WriteLine("2  მგზავრობები");
+    Console.WriteLine("3  გაუქმება");
+    Console.WriteLine("0  გასვლა");
+    Console.Write("\nარჩევანი: ");
+    string choice = Console.ReadLine();
+
+    if (choice == "0") break;
+
+    switch (choice)
+    {
+        case "1":
+            rideService.Order();
+            break;
+        case "2":
+            rideService.ShowAll();
+            break;
+        case "3":
+            rideService.Cancel();
+            break;
+        default:
+            Console.WriteLine("❌ ასეთი პუნქტი არ არის");
+            break;
+    }
+
+    Console.Write("\nEnter — მენიუში დაბრუნება");
+    Console.ReadLine();
+}
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="prog" data-lines="7-18"></i>
+      <div class="callout step" data-with style="--a:var(--net);font-size:17px"><code class="i">while (true)</code> — მენიუ <b>ბრუნდება</b>, სანამ მომხმარებელი არ გავა. <code class="i">Console.Clear()</code> — ეკრანზე მხოლოდ მენიუ</div>
+      <i class="codestep" data-for="prog" data-lines="18-20"></i>
+      <div class="callout step" data-with style="--a:var(--asp);font-size:17px">არჩევანი <b>ტექსტია</b> — <code class="i">Parse</code> არ სჭირდება, „აბც“ პროგრამას ვერ ააგდებს. <code class="i">0</code> → <code class="i">break</code></div>
+      <i class="codestep" data-for="prog" data-lines="22-36"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:17px"><code class="i">switch</code> (03) — მენიუ მხოლოდ <b>იძახებს</b> სერვისს. ლოგიკა სერვისშია</div>
+      <i class="codestep" data-for="prog" data-lines="38-39"></i>
+      <div class="callout step" data-with style="--a:var(--pink);font-size:17px">შედეგი ეკრანზე რჩება, სანამ <b>Enter</b>-ს არ დააჭერ</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Program.cs: მენიუ
+
+```csharp Program.cs
+using Taxi;
+
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+RideService rideService = new RideService();
+
+while (true)
+{
+    Console.Clear();
+    Console.WriteLine("══════════════════════════════");
+    Console.WriteLine("🚕 Taxi");
+    Console.WriteLine("══════════════════════════════");
+    Console.WriteLine("1  შეკვეთა");
+    Console.WriteLine("2  მგზავრობები");
+    Console.WriteLine("3  გაუქმება");
+    Console.WriteLine("0  გასვლა");
+    Console.Write("\nარჩევანი: ");
+    string choice = Console.ReadLine();
+
+    if (choice == "0") break;
+
+    switch (choice)
+    {
+        case "1":
+            rideService.Order();
+            break;
+        case "2":
+            rideService.ShowAll();
+            break;
+        case "3":
+            rideService.Cancel();
+            break;
+        default:
+            Console.WriteLine("❌ ასეთი პუნქტი არ არის");
+            break;
+    }
+
+    Console.Write("\nEnter — მენიუში დაბრუნება");
+    Console.ReadLine();
+}
+```
+
+- `while (true)` — მენიუ ბრუნდება, სანამ მომხმარებელი `0`-ს არ აირჩევს (`break`). `Console.Clear()` — ყოველ ჯერზე ეკრანზე მხოლოდ მენიუა.
+- არჩევანს ტექსტად ვკითხულობთ: `Parse` არ სჭირდება, ამიტომ „აბც“ პროგრამას ვერ ააგდებს — უბრალოდ `default`-ში მოხვდება.
+- Program.cs მხოლოდ იძახებს სერვისს — ლოგიკა სერვისშია.
+- ბოლოს ვჩერდებით, სანამ მომხმარებელი Enter-ს არ დააჭერს — თორემ `Console.Clear()` შედეგს მაშინვე წაშლიდა.
+
+ეს ჩონჩხი — მენიუ, სერვისი, მოდელი — ნებისმიერი კონსოლის აპის საფუძველია. შემდეგ ლექციაზე ზუსტად ასე დავიწყებთ ონლაინ მაღაზიას.
+  </aside>
+</section>
+<lecture-classwork/>
+<lecture-check/>
+<section class="slide" data-section="შეჯამება">
+  <div class="kicker">📸 სურათი გადაუღეთ</div>
+  <h2>TS <span class="muted">→</span> C# · <span class="grad">16–17-ის თემები</span></h2>
+  <table class="t" style="font-size:19px;margin-top:6px">
+    <tr><th style="width:40%">TypeScript</th><th style="width:42%">C#</th><th></th></tr>
+    <tr><td class="mono">static pricePerKm = 0.8;</td><td class="mono">public static decimal PricePerKm = 0.8m;</td><td>static ველი</td></tr>
+    <tr><td class="mono">enum CarClass { Economy = 1 }</td><td class="mono">enum CarClass { Economy = 1 }</td><td>თითქმის იგივე</td></tr>
+    <tr><td class="mono">2 as CarClass</td><td class="mono">(CarClass)2 / (int)c</td><td>cast</td></tr>
+    <tr><td class="mono">crypto.randomUUID()</td><td class="mono">Guid.NewGuid()</td><td>უნიკალური id</td></tr>
+  </table>
+  <aside class="study">
+### 📸 TS → C# · 16–17-ის თემები
+
+| TypeScript | C# | |
+|---|---|---|
+| `static pricePerKm = 0.8;` | `public static decimal PricePerKm = 0.8m;` | static ველი |
+| `enum CarClass { Economy = 1 }` | `enum CarClass { Economy = 1 }` | თითქმის იგივე |
+| `2 as CarClass` | `(CarClass)2` / `(int)c` | cast |
+| `crypto.randomUUID()` | `Guid.NewGuid()` | უნიკალური id |
+  </aside>
+</section>
+<section class="slide" data-section="შეჯამება">
+  <div class="vcenter" style="max-width:1050px">
+    <div class="kicker in" style="color:var(--net)">დღეს</div>
+    <h1 class="in" style="--d:.1s;font-size:62px">Taxi —<br><span class="grad">მენიუთი და Guid-ით</span></h1>
+    <div class="grid2 mt2">
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><code class="i">Guid.NewGuid()</code> — id დათვლის გარეშე, არასდროს მეორდება</li><li>ნომერი — ეკრანისთვის, <code class="i">Id</code> — პროგრამისთვის</li><li>მოდელი → სერვისი → მენიუ: მენიუ მხოლოდ იძახებს</li></ul></div>
+      <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🛒 <b>Shop</b> — ონლაინ მაღაზია, რომელსაც კურსის ბოლომდე ავაწყობთ. და შენი საფინალო პროექტი</p></div>
+    </div>
+  </div>
+  <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🚕</div>
+  <aside class="study">
+## შეჯამება · Taxi — მენიუთი და Guid-ით
+
+**დაიმახსოვრე:**
+
+1. `Guid.NewGuid()` — id, რომელსაც არავინ ითვლის და არასდროს მეორდება. `private set` — id არ იცვლება.
+2. სიაში ნომერი ეკრანისთვისაა (`i + 1`), `Id` — მგზავრობის მუდმივი სახელი პროგრამისთვის.
+3. სტატუსი — enum; წესი („დასრულებულს ვერ გააუქმებ“) ობიექტის შიგნითაა.
+4. კონსოლის აპის ჩონჩხი: მოდელი → სერვისი (მასივი, მეთოდები პარამეტრების გარეშე) → მენიუ `while (true)` + `switch`.
+
+### ⏭️ შემდეგ
+
+**Shop** — ონლაინ მაღაზია, რომელსაც კურსის ბოლომდე ავაწყობთ, და შენი საფინალო პროექტი. ჩონჩხი იგივეა, რაც დღეს.
+  </aside>
+</section>
+<lecture-homework/>

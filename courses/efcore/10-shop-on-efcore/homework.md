@@ -8,9 +8,9 @@
 - `DataContext` Core პროექტში, სერვისები — კონსტრუქტორით; `Database` static კლასი აღარ არის
 - enum-ები ტექსტად, ფული — `HasPrecision`, თარიღები — UTC, unique Email
 - „შეკვეთის“ განთავსება — **ერთი** `SaveChanges` (შეკვეთა + ხაზები + მარაგი / ადგილი)
-- C#-ის 5 ანგარიში (HW-20 / 22) — ბაზაში, projection-ით; არცერთში მთელი ცხრილი მეხსიერებაში
+- C#-ის 5 ანგარიში (HW-25 / 27) — ბაზაში, projection-ით; არცერთში მთელი ცხრილი მეხსიერებაში
 - ძველი `database.json`-ის ერთჯერადი იმპორტი
-- **ყველა** C#-ის ტესტი (HW-26) — მწვანე, ტესტების შეცვლის გარეშე (ან README-ში: რომელი და რატომ შეიცვალა)
+- **ყველა** C#-ის ტესტი (HW-31) — მწვანე, ტესტების შეცვლის გარეშე (ან README-ში: რომელი და რატომ შეიცვალა)
 
 ## ✓ მზადაა, როცა
 
@@ -35,7 +35,7 @@ public async Task BorrowAsync(Guid bookId)
     Book? book = await _db.Books.FindAsync(bookId);
     if (book == null) throw new BookNotFoundException(bookId);
 
-    book.Borrow();                                // წესი — Book-ში, უცვლელი (C# 15)
+    book.Borrow();                                // წესი — Book-ში, უცვლელი (C# 19)
     Loan loan = new Loan(member.Id, book.Id, DateOnly.FromDateTime(DateTime.Today).AddDays(14));
     _db.Loans.Add(loan);
 
