@@ -58,6 +58,36 @@ i.codestep{display:none}
 .lvl{display:inline-block;font:800 13px var(--mono);color:#fff;background:var(--a);border-radius:6px;padding:2px 8px}
 .logline{font:600 14px/1.5 var(--mono);background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 14px;white-space:pre-wrap}
 .logline .w{color:#fbbf24}.logline .i{color:#4ade80}.logline .e{color:#f87171}.logline .d{color:#94a3b8}
+/* pipeline simulator (psim) + matryoshka */
+.psim{display:flex;flex-direction:column;gap:14px}
+.psim-ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.psim .seg{display:inline-flex;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:4px}
+.psim .seg button,.psim .tg,.psim .go{all:unset;cursor:pointer;font:700 16px var(--mono);padding:8px 14px;border-radius:9px;color:var(--ink2)}
+.psim .seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.psim .tg{border:1.5px solid var(--line2);background:var(--card)}
+.psim .tg.on{border-color:var(--red);color:var(--red)}
+.psim .go{margin-left:auto;background:var(--ink);color:#fff;padding:10px 24px;border-radius:12px;font-family:var(--font);font-size:18px}
+.psim-main{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:start}
+.psim-chain{display:flex;flex-direction:column;gap:10px}
+.pmw{border:2px solid var(--a,var(--core));border-radius:14px;overflow:hidden;background:var(--card)}
+.pmw .h{padding:8px 14px;font:800 17px var(--mono);color:var(--a,var(--core));background:color-mix(in srgb,var(--a,var(--core)) 8%,var(--card));display:flex;justify-content:space-between}
+.pmw .h small{font:600 13px var(--mono);color:var(--muted)}
+.pmw .r{display:grid;grid-template-columns:1fr 1fr}
+.pmw .r div{padding:8px 12px;font:600 15px var(--mono);color:var(--muted);transition:background .2s,color .2s}
+.pmw .r div+div{border-left:1px solid var(--line)}
+.pmw.ep{border-style:dashed;text-align:center;padding:10px;font:800 17px var(--mono);color:var(--mvc);--a:var(--mvc)}
+.psim .hot{background:color-mix(in srgb,var(--net) 22%,var(--card))!important;color:var(--ink)!important}
+.psim .cut{background:color-mix(in srgb,var(--red) 20%,var(--card))!important;color:var(--red)!important}
+.psim .skip{opacity:.35}
+.psim-lbl{font:600 14px var(--mono);color:var(--muted)}
+.psim-box{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;font:600 15px/1.6 var(--mono);min-height:46px}
+.psim-now{font:600 17px/1.5 var(--font)}
+.psim-log{min-height:46px}
+.doll{border:2px solid var(--a,var(--mvc));border-radius:14px;padding:8px 12px;background:color-mix(in srgb,var(--a,var(--mvc)) 7%,var(--card))}
+.doll .dl{font:700 15px var(--mono);color:var(--ink)}
+.doll .in-doll{margin-top:8px;--a:var(--mvc)}
+#bld+.col .doll .in-doll .in-doll{--a:var(--mvc)}
+.ix-card .q.sm,.cw-q .ix-card .q{font-size:19px}
 </style>
 <!-- =========================================================
      ლექცია 14 — Middleware, Pipeline და Logging
@@ -150,43 +180,57 @@ public async Task<Result<Guid>> HandleAsync(CreateCourseRequest request)
   </aside>
 </section>
 <section class="slide" data-section="1 · Pipeline">
-  <div class="kicker">მოთხოვნის გზა</div>
-  <h2>Pipeline — <span class="grad">middleware-ების ჯაჭვი</span></h2>
-  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:28px;align-items:start">
-    <div class="pipe">
-      <div class="mw step" style="--a:var(--muted)">📨 HTTP მოთხოვნა <small>↓ წინ</small></div>
-      <div class="mw step" style="--a:var(--core)">RequestTiming <small>ჩვენი · დღეს</small></div>
-      <div class="mw step" style="--a:var(--core)">Maintenance <small>ჩვენი · დღეს</small></div>
-      <div class="mw step" style="--a:var(--asp)">UseHttpsRedirection <small>ჩაშენებული</small></div>
-      <div class="mw step" style="--a:var(--asp)">Routing <small>რომელი endpoint?</small></div>
-      <div class="mw end step" style="--a:var(--mvc)">🎯 endpoint → handler</div>
-      <div class="mw step" style="--a:var(--muted)">📤 პასუხი <small>↑ უკან, იგივე გზით</small></div>
+  <div class="kicker">მოთხოვნის გზა · კლასი კარნახობს: „სად წავა ახლა?“</div>
+  <h2>Pipeline — <span class="grad">წინ endpoint-მდე და უკან</span></h2>
+  <div class="psim" id="psim">
+    <div class="psim-ctl">
+      <span class="seg"><button data-req="ok" class="on">GET /api/courses</button><button data-req="nf">GET /api/nope</button></span>
+      <button class="tg" data-tg="maint">Maintenance: <b>off</b></button>
+      <button class="tg" data-tg="order">რიგი: <b>Timing → Maintenance</b></button>
+      <button class="go" data-step>ნაბიჯი ▶</button>
+      <button class="tg" data-reset>↺</button>
     </div>
-    <div class="col" style="gap:12px">
-      <div class="callout step" style="--a:var(--core);font-size:17px"><b>middleware</b> — კოდი, რომელიც <b>ყოველ</b> მოთხოვნას ხედავს: რაღაცას აკეთებს → <code class="i">next</code>-ს გადასცემს → პასუხზე <b>უკან</b> ისევ ხედავს</div>
-      <div class="callout step" style="--a:var(--asp);font-size:17px"><code class="i">Program.cs</code>-ის <code class="i">app.Use…()</code> ხაზები — <b>middleware-ებია</b>. ზემოთ = გარეთ</div>
-      <div class="callout step" style="--a:var(--mvc);font-size:17px">handler — ჯაჭვის <b>ბოლო</b> რგოლი. ის მხოლოდ ერთ მისამართს ხედავს, middleware — <b>ყველას</b></div>
+    <div class="psim-main">
+      <div class="psim-chain"></div>
+      <div class="col" style="gap:10px">
+        <div class="psim-lbl">call stack — ვინ ელოდება <code class="i">await next</code>-ს</div>
+        <div class="psim-box psim-stack"></div>
+        <div class="psim-lbl">კონსოლი</div>
+        <div class="logline psim-log"></div>
+        <div class="psim-lbl">ახლა</div>
+        <div class="psim-box psim-now"></div>
+      </div>
     </div>
   </div>
   <aside class="study">
-### Pipeline: middleware-ების ჯაჭვი
+### Pipeline: მოთხოვნის გზა წინ და უკან
 
 მოთხოვნა endpoint-მდე პირდაპირ არ მიდის. ის გადის **middleware-ების ჯაჭვს** — ამ ჯაჭვს **pipeline** ჰქვია:
 
 ```
 📨 მოთხოვნა
-   ↓  RequestTiming      (ჩვენი, დღეს)
-   ↓  Maintenance        (ჩვენი, დღეს)
-   ↓  HttpsRedirection   (ჩაშენებული)
-   ↓  Routing            (რომელი endpoint?)
-   🎯 endpoint → handler
-   ↑  … პასუხი უკან, იგივე გზით, უკუღმა
+   ↓  RequestTiming      start = now               (ჩვენი, დღეს)
+   ↓  Maintenance        ჩართულია? → 503            (ჩვენი, დღეს)
+   ↓  Routing            რომელი endpoint?
+   🎯 endpoint → handler  → 200
+   ↑  Routing
+   ↑  Maintenance
+   ↑  RequestTiming      log(სტატუსი, ms)
 📤 პასუხი
 ```
 
-- **Middleware** — კოდის ნაწილი, რომელიც **ყოველ** მოთხოვნას ხედავს. შეუძლია რამე გააკეთოს, მოთხოვნა შემდეგს (`next`) გადასცეს და, როცა პასუხი უკან ბრუნდება, ისევ რამე გააკეთოს.
-- `Program.cs`-ის `app.UseHttpsRedirection()`, `app.UseAuthentication()` და მსგავსი ხაზები **middleware-ების რეგისტრაციაა**. რიგი = გზა: ზემოთ დარეგისტრირებული გარეთაა.
-- handler ჯაჭვის **ბოლო** რგოლია და მხოლოდ თავის მისამართს ხედავს. middleware — ყველას.
+- **Middleware** — ჩვეულებრივი class ერთი მეთოდით. მეთოდი სრულდება **ორჯერ თითო მოთხოვნაზე**: ერთი ნაწილი მოთხოვნის გზაზე (`next`-მდე), მეორე — პასუხის გზაზე (`next`-ის შემდეგ).
+- `await next(context)` — აქ middleware **ელოდება**, სანამ ყველა შემდეგი რგოლი (endpoint-ის ჩათვლით) მორჩება. ამიტომ call stack-ში ერთდროულად რამდენიმე middleware „ღიაა“.
+- ზოგი middleware მოთხოვნას **უკან აბრუნებს** შუა გზიდან: Routing — 404, თუ endpoint ვერ იპოვა; Maintenance — 503, თუ ჩართულია. შემდეგი რგოლები მაშინ საერთოდ არ სრულდება.
+- **რიგი მნიშვნელოვანია:** Timing გარეთაა → 503-იც და 404-იც ლოგში ჩანს. Maintenance რომ გარეთ იყოს, 503-იანი მოთხოვნა Timing-მდე ვერ მივა და ლოგში არაფერი ჩაიწერება.
+- `Program.cs`-ის `app.Use…()` ხაზები **middleware-ების რეგისტრაციაა**: ზემოთ დარეგისტრირებული — გარეთ.
+
+```check
+? GET /api/nope-ზე Maintenance-ის „უკან“ ნაწილი შესრულდება?
+= კი — Maintenance-მა next გამოიძახა, Routing-მა 404 დააბრუნა, და Maintenance-ის `await next`-ის შემდეგი კოდი პასუხის გზაზე სრულდება
+? Maintenance ჩართულია. Routing შესრულდება?
+= არა — Maintenance `next`-ს არ იძახებს (short-circuit), ამიტომ მისი შემდეგი რგოლები საერთოდ არ მუშაობს
+```
   </aside>
 </section>
 <section class="slide" data-section="1 · Pipeline">
@@ -215,10 +259,15 @@ app.Use(async (context, next) =>
       <div class="callout step" data-with style="--a:var(--asp);font-size:16px"><b>next</b> — აქ მუშაობს ყველაფერი დანარჩენი, endpoint-ის ჩათვლით</div>
       <i class="codestep" data-for="use" data-lines="5"></i>
       <div class="callout step" data-with style="--a:var(--mvc);font-size:16px"><b>next-ის შემდეგ</b> — პასუხი მზადაა: სტატუსი უკვე ცნობილია</div>
-      <div class="logline step">A → /api/courses
-  B →
-  B ←
-A ← 200</div>
+      <div class="step">
+        <div class="psim-lbl" style="margin-bottom:8px">🗳 გაშვებამდე: რა რიგით დაიბეჭდება? კლასი კარნახობს</div>
+        <div class="ix-order">
+          <span class="ix-item mono" data-n="3" data-why="B-ს next დასრულდა — პასუხის გზა იწყება შიგნიდან">  B ←</span>
+          <span class="ix-item mono" data-n="1" data-why="A გარეთაა — პირველი იწყებს">A → /api/courses</span>
+          <span class="ix-item mono" data-n="4" data-why="A — ბოლო ამთავრებს: სტატუსი უკვე ცნობილია" data-hint="A ჯერ ელოდება — მისი next (B და endpoint) ჯერ არ დასრულებულა">A ← 200</span>
+          <span class="ix-item mono" data-n="2" data-why="A-მ next გამოიძახა = B-ს InvokeAsync">  B →</span>
+        </div>
+      </div>
     </div>
   </div>
   <aside class="study">
@@ -375,7 +424,14 @@ public async Task InvokeAsync(HttpContext context)
 app.UseMiddleware<RequestTimingMiddleware>();
 app.UseMiddleware<MaintenanceMiddleware>();
       </code-block>
-      <div class="callout step" style="--a:var(--mvc);font-size:15px">Timing გარეთაა → ლოგში ჩანს <code class="i">→ 503 (0.4 ms)</code>. პირიქით რომ იყოს?</div>
+      <div class="step">
+        <div class="ix-score" data-teams="A,B" style="margin-bottom:10px"></div>
+        <div class="ix-quiz" data-options="კი|არა">
+          <div class="ix-q" data-a="არა" data-hint="სიმულატორში შეამოწმეთ: რიგი → Maintenance → Timing"><div class="q sm">Maintenance Timing-ზე <b>ზემოთ</b> რომ დავარეგისტრიროთ — 503 ლოგში ჩაიწერება?</div><div class="why">Maintenance <code class="i">next</code>-ს არ იძახებს → მოთხოვნა Timing-მდე ვერ მიდის → ლოგი არ არის. ამიტომ Timing ყველაზე გარეთაა</div></div>
+          <div class="ix-q" data-a="არა"><div class="q sm">Maintenance ჩართულია. handler-ის კოდი შესრულდება?</div><div class="why">short-circuit: შემდეგი middleware-ები და endpoint საერთოდ არ მუშაობს</div></div>
+          <div class="ix-q" data-a="კი"><div class="q sm"><code class="i">GET /api/nope</code> (404) — Timing ამას დალოგავს?</div><div class="why">Routing-მა 404 დააბრუნა, მაგრამ Timing მის გარეთაა — მისი next-ის შემდეგი კოდი მაინც სრულდება</div></div>
+        </div>
+      </div>
     </div>
   </div>
   <aside class="study">
@@ -412,6 +468,54 @@ public async Task InvokeAsync(HttpContext context)
 - `Retry-After: 600` — სტანდარტული header: კლიენტს ეუბნება, როდის სცადოს თავიდან (წამებში).
 - **რიგი:** Timing გარეთაა, Maintenance — შიგნით. ამიტომ ლოგში ჩანს `GET /api/courses → 503 (0.4 ms)`. პირიქით რომ ყოფილიყო, 503-იანი მოთხოვნები ლოგში საერთოდ არ გამოჩნდებოდა.
 - Maintenance ყველაფერს კეტავს, Scalar-ის ჩათვლით. ეს სწორია: ტექნიკური სამუშაოები ყველასთვისაა.
+  </aside>
+</section>
+<section class="slide" data-section="1 · Pipeline">
+  <div class="kicker">ჯადო არ არის · გამარტივებით</div>
+  <h2>ვინ იძახებს <span class="grad">InvokeAsync</span>-ს?</h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:26px;align-items:start">
+    <code-block id="bld" lang="csharp" cls="sm" title="app.Build() — ASP.NET ამას აკეთებს ჩვენ მაგივრად">
+// ერთხელ, აპლიკაციის გაშვებისას — შიგნიდან გარეთ:
+RequestDelegate endpoint = context => handler.HandleAsync(...);
+
+var maintenance = new MaintenanceMiddleware(next: endpoint, configuration);
+var timing      = new RequestTimingMiddleware(next: maintenance.InvokeAsync, logger);
+
+// ყოველ მოთხოვნაზე — მხოლოდ ერთი გამოძახება:
+await timing.InvokeAsync(context);
+    </code-block>
+    <div class="col" style="gap:12px">
+      <i class="codestep" data-for="bld" data-lines="2"></i>
+      <div class="doll step" data-with><div class="dl">endpoint</div></div>
+      <i class="codestep" data-for="bld" data-lines="4"></i>
+      <div class="doll step" data-with style="--a:var(--asp)"><div class="dl">MaintenanceMiddleware · <code class="i">_next</code> = endpoint</div><div class="doll in-doll"><div class="dl">endpoint</div></div></div>
+      <i class="codestep" data-for="bld" data-lines="5"></i>
+      <div class="doll step" data-with style="--a:var(--core)"><div class="dl">RequestTimingMiddleware · <code class="i">_next</code> = Maintenance</div><div class="doll in-doll" style="--a:var(--asp)"><div class="dl">MaintenanceMiddleware</div><div class="doll in-doll"><div class="dl">endpoint</div></div></div></div>
+      <i class="codestep" data-for="bld" data-lines="8"></i>
+      <div class="callout step" data-with style="--a:var(--mvc);font-size:16px"><code class="i">_next(context)</code> = <b>შემდეგი ობიექტის</b> <code class="i">InvokeAsync</code>. middleware = ჩვეულებრივი class, pipeline = ერთმანეთში ჩადებული ობიექტები</div>
+    </div>
+  </div>
+  <aside class="study">
+### ვინ იძახებს `InvokeAsync`-ს?
+
+middleware-ში ჯადო არ არის. გამარტივებით, `app.Build()` ერთხელ, გაშვებისას, ობიექტებს **შიგნიდან გარეთ** ქმნის და ერთმანეთში დებს:
+
+```csharp გამარტივებით — რას აკეთებს ASP.NET
+// ერთხელ, აპლიკაციის გაშვებისას — შიგნიდან გარეთ:
+RequestDelegate endpoint = context => handler.HandleAsync(...);
+
+var maintenance = new MaintenanceMiddleware(next: endpoint, configuration);
+var timing      = new RequestTimingMiddleware(next: maintenance.InvokeAsync, logger);
+
+// ყოველ მოთხოვნაზე — მხოლოდ ერთი გამოძახება:
+await timing.InvokeAsync(context);
+```
+
+- `RequestDelegate` — უბრალოდ მეთოდი, რომელიც `HttpContext`-ს იღებს და `Task`-ს აბრუნებს. `_next` სწორედ **შემდეგი ობიექტის `InvokeAsync`** არის.
+- ყოველ მოთხოვნაზე ASP.NET მხოლოდ **გარე** middleware-ს იძახებს. დანარჩენს თვითონ middleware-ები იძახებენ `await _next(context)`-ით — მატრიოშკასავით.
+- ამიტომ სრულდება `next`-ის შემდეგი კოდი **უკან** გზაზე: ეს უბრალოდ მეთოდის დარჩენილი ნაწილია, რომელიც შიდა მეთოდის დასრულებას ელოდებოდა.
+- ამიტომაც იქმნება middleware **ერთხელ** — ეს მნიშვნელოვანია DI-ში — შემდეგი სლაიდი.
+- ნამდვილ ASP.NET-ში ჯაჭვში მეტი რგოლია (Routing, HttpsRedirection…), მაგრამ პრინციპი იგივეა.
   </aside>
 </section>
 <section class="slide" data-section="1 · Pipeline">
@@ -483,13 +587,19 @@ public async Task InvokeAsync(HttpContext context, DataContext db)
   <div class="kicker">ILogger&lt;T&gt; · დონეები</div>
   <h2>რა <b>დონე</b> აქვს ამ მოვლენას?</h2>
   <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:24px;align-items:start">
-    <table class="data" style="font-size:15px">
-      <tr><th>დონე</th><th>როდის</th><th>LMS-ში</th></tr>
-      <tr class="step"><td><span class="lvl" style="--a:#94a3b8">Debug</span></td><td>დეველოპერისთვის, დეტალები</td><td>„ჯგუფი ჩაიტვირთა, 18 ჩარიცხვა“</td></tr>
-      <tr class="step"><td><span class="lvl" style="--a:#16a34a">Information</span></td><td>ჩვეულებრივი, მოსალოდნელი</td><td>ჩარიცხვა მოხერხდა · მოთხოვნის დრო</td></tr>
-      <tr class="step"><td><span class="lvl" style="--a:#d97706">Warning</span></td><td>მოსალოდნელი, მაგრამ „არა ბედნიერი“</td><td>ჯგუფი სავსეა · concurrency</td></tr>
-      <tr class="step"><td><span class="lvl" style="--a:#dc2626">Error</span></td><td>არ უნდა მომხდარიყო — გამოსაკვლევია</td><td>ბაზა გაითიშა · ბაგი</td></tr>
-    </table>
+    <div class="col" style="gap:10px">
+      <div class="ix-score" data-teams="A,B"></div>
+      <div class="ix-sort" data-cols="Information,Warning,Error">
+        <span class="ix-item" data-c="0" data-why="ჩვეულებრივი ბიზნეს-მოვლენა">სტუდენტი ჩაირიცხა</span>
+        <span class="ix-item" data-c="2" data-why="ასე არ უნდა მომხდარიყო — ვიღაცამ უნდა გამოიკვლიოს" data-hint="ეს მოსალოდნელია? თუ ვიღაცამ ღამით უნდა გაიღვიძოს?">ბაზასთან კავშირი ვერ დამყარდა</span>
+        <span class="ix-item" data-c="1" data-why="წესი დაირღვა — მოსალოდნელი, მაგრამ „არა ბედნიერი“ გზა" data-hint="ეს ბაგია, თუ ბიზნეს-წესმა იმუშავა?">ჯგუფი სავსეა</span>
+        <span class="ix-item" data-c="0" data-why="ყოველ მოთხოვნაზე — ჩვეულებრივი ამბავი">GET /api/courses → 200 (12 ms)</span>
+        <span class="ix-item" data-c="2" data-why="ბაგია — კოდი უნდა გასწორდეს">NullReferenceException handler-ში</span>
+        <span class="ix-item" data-c="1" data-why="ორი ადამიანი ერთდროულად — ხდება, მაგრამ თვალი უნდა ვადევნოთ">concurrency კონფლიქტი</span>
+        <span class="ix-item" data-c="1" data-why="მომხმარებლის შეცდომა, წესმა იმუშავა">კურსის სათაური დაკავებულია</span>
+        <span class="ix-item" data-c="0" data-why="ახალი კურსი — ბიზნეს-მოვლენა">კურსი შეიქმნა</span>
+      </div>
+    </div>
     <div class="col" style="gap:10px">
       <code-block lang="json" cls="xs" title="appsettings.json · ფილტრი">
 "Logging": {
@@ -670,21 +780,8 @@ _logger.LogInformation("სტუდენტი {StudentId} ჩაირიც�
 - წარმატება → **Information** — ბიზნეს-მოვლენა: ვინ, სად, რამდენი ადგილი დარჩა.
 - მოთხოვნის დრო და სტატუსი აქ **არ** იწერება — ეს middleware-ის საქმეა. handler მხოლოდ იმას წერს, რაც **მხოლოდ მან** იცის.
 - პერსონალური მონაცემი (Email, სახელი, პაროლი) ლოგში არ იწერება — მხოლოდ Id-ები.
-  </aside>
-</section>
-<section class="slide" data-section="საშინაოსთვის">
-  <div class="kicker">გაჭედე?</div>
-  <h2>ხშირი შეცდომები</h2>
-  <table class="t" style="font-size:16px">
-    <tr><th style="width:38%">რას ხედავ</th><th style="width:30%">მიზეზი</th><th>გამოსწორება</th></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">Cannot resolve scoped service … from root provider</td><td>Scoped სერვისი middleware-ის constructor-ში</td><td><code class="i">InvokeAsync(HttpContext, DataContext)</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">503 ლოგში არ ჩანს</td><td>Maintenance Timing-ზე ზემოთაა</td><td>Timing — პირველი <code class="i">Use…</code></td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">ყველა მოთხოვნა იკიდება, პასუხი არ მოდის</td><td><code class="i">await _next(context)</code> დაგავიწყდა</td><td>ან <code class="i">_next</code>, ან პასუხი + return</td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">ჩემი Information ლოგი არ ჩანს</td><td>ფილტრი: კატეგორია Warning-ზეა</td><td><code class="i">appsettings*.json</code> → LogLevel</td></tr>
-    <tr class="step fade"><td class="mono" style="font-size:14px">JSON-ში State-ში ველები არ არის</td><td><code class="i">$"…"</code> შაბლონის ნაცვლად</td><td><code class="i">"… {GroupId}", groupId</code></td></tr>
-  </table>
-  <aside class="study">
-### ხშირი შეცდომები
+
+### ხშირი შეცდომები (საშინაოსთვის)
 
 | რას ხედავ | მიზეზი და გამოსწორება |
 |---|---|
@@ -699,8 +796,10 @@ _logger.LogInformation("სტუდენტი {StudentId} ჩაირიც�
 აი ჩემი კოდი: [ჩასვი middleware-ები, Program.cs-ის Use… ხაზები, handler-ის ლოგები, appsettings-ის Logging ნაწილი]
 შეამოწმე: სწორია თუ არა middleware-ების რიგი? არის თუ არა Scoped სერვისი constructor-ში? ლოგები message template-ითაა თუ $"…"-ით? სწორ დონეებს ვიყენებ? ლოგში ხომ არ ვწერ პერსონალურ მონაცემებს? მზა კოდი ნუ დამიწერე, მიმითითე და ამიხსენი რატომ. ქართულად.
 ```
+  
   </aside>
 </section>
+<lecture-classwork/>
 <lecture-check/>
 <section class="slide" data-section="შეჯამება">
   <div class="kicker in" style="color:var(--core)">დღეს</div>
@@ -736,3 +835,80 @@ _logger.LogInformation("სტუდენტი {StudentId} ჩაირიც�
   </aside>
 </section>
 <lecture-homework/>
+<script>
+(() => {
+  const root = document.getElementById('psim'); if (!root) return;
+  ['click', 'keydown'].forEach(t => root.addEventListener(t, e => { if (t === 'click' || e.key === ' ' || e.key === 'Enter') e.stopPropagation(); }));
+  const $ = s => root.querySelector(s);
+  const MW = {
+    timing: { name: 'RequestTimingMiddleware', tag: 'ჩვენი', a: 'var(--core)', in: '↓ start = now', out: '↑ log(სტატუსი, ms)' },
+    maint: { name: 'MaintenanceMiddleware', tag: 'ჩვენი', a: 'var(--asp)', in: '↓ ჩართულია? → 503', out: '↑ (არაფერი)' },
+    routing: { name: 'Routing', tag: 'ჩაშენებული', a: 'var(--muted)', in: '↓ რომელი endpoint?', out: '↑ (არაფერი)' }
+  };
+  let req = 'ok', maint = false, timingFirst = true, steps = [], i = -1;
+  const order = () => (timingFirst ? ['timing', 'maint'] : ['maint', 'timing']).concat('routing');
+  const path = () => req === 'ok' ? 'GET /api/courses' : 'GET /api/nope';
+
+  function build() {
+    const chain = order(), s = [];
+    let status = 0;
+    const walk = (k, stack) => {
+      if (k === chain.length) {
+        status = 200; s.push({ at: 'ep', stack: [...stack, 'Handler'], t: 'handler: კურსები წაიკითხა → <b>200</b>' }); return;
+      }
+      const id = chain[k], st = [...stack, MW[id].name + '.InvokeAsync'];
+      if (id === 'timing') s.push({ at: id, p: 'in', stack: st, t: 'Timing: Stopwatch ჩაირთო → <code class="i">await _next(context)</code>' });
+      if (id === 'maint') {
+        if (maint) { status = 503; s.push({ at: id, p: 'in', cut: 1, stack: st, t: 'Maintenance: ჩართულია → <b>503</b>, <code class="i">_next</code> არ გამოიძახა — short-circuit' }); return; }
+        s.push({ at: id, p: 'in', stack: st, t: 'Maintenance: გამორთულია → <code class="i">await _next(context)</code>' });
+      }
+      if (id === 'routing') {
+        if (req === 'nf') { status = 404; s.push({ at: id, p: 'in', cut: 1, stack: st, t: 'Routing: ასეთი endpoint არ არის → <b>404</b>, handler-მდე ვერ მივიდა' }); return; }
+        s.push({ at: id, p: 'in', stack: st, t: 'Routing: იპოვა <code class="i">GET /api/courses</code> → endpoint' });
+      }
+      walk(k + 1, st);
+      s.push({ at: id, p: 'out', stack: st, log: id === 'timing', t: id === 'timing'
+        ? '<code class="i">_next</code> დასრულდა → სტატუსი უკვე ცნობილია → <b>ლოგი</b>'
+        : MW[id].name.replace('Middleware', '') + ': <code class="i">await _next</code> დასრულდა, პასუხი უკან მიდის' });
+    };
+    walk(0, []);
+    s.push({ at: null, stack: [], end: 1, t: '📤 პასუხი კლიენტთან: <b>' + status + '</b>' });
+    s.forEach(x => x.status = status);
+    return s;
+  }
+
+  function drawChain() {
+    $('.psim-chain').innerHTML = order().map(id => `<div class="pmw" data-mw="${id}" style="--a:${MW[id].a}"><div class="h">${MW[id].name}<small>${MW[id].tag}</small></div><div class="r"><div data-p="in">${MW[id].in}</div><div data-p="out">${MW[id].out}</div></div></div>`).join('')
+      + '<div class="pmw ep" data-mw="ep">🎯 endpoint → handler</div>';
+  }
+
+  function draw() {
+    root.querySelectorAll('.hot,.cut').forEach(e => e.classList.remove('hot', 'cut'));
+    const x = steps[i];
+    if (x && x.at) {
+      const box = root.querySelector(`[data-mw="${x.at}"]`), el = x.at === 'ep' ? box : box.querySelector(`[data-p="${x.p}"]`);
+      el.classList.add(x.cut ? 'cut' : 'hot');
+    }
+    $('.psim-stack').innerHTML = x && x.stack.length
+      ? x.stack.map((n, k) => `<div style="padding-left:${k * 22}px">${k ? '└ ' : ''}${n}</div>`).join('')
+      : '<span style="color:var(--muted)">ცარიელი</span>';
+    $('.psim-now').innerHTML = x ? x.t : '📨 მოთხოვნა მოვიდა: <b>' + path() + '</b> — დააჭირე „ნაბიჯი“';
+    const logged = steps.findIndex(s => s.log), shown = logged > -1 && i >= logged;
+    const ms = { 200: '12.4', 404: '1.1', 503: '0.3' }[steps[0].status];
+    $('.psim-log').innerHTML = shown
+      ? `<span class="i">info</span> ${path()} → ${steps[0].status} (${ms} ms)`
+      : (x && x.end && logged === -1 ? '<span class="e">ლოგში არაფერი ჩაიწერა — Timing-მდე მოთხოვნა ვერ მივიდა</span>' : '<span class="d">ჯერ ცარიელია — ლოგი next-ის შემდეგ იწერება</span>');
+  }
+
+  function reset() { drawChain(); steps = build(); i = -1; draw(); }
+  root.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.req) { req = b.dataset.req; root.querySelectorAll('[data-req]').forEach(c => c.classList.toggle('on', c === b)); }
+    else if (b.dataset.tg === 'maint') { maint = !maint; b.classList.toggle('on', maint); b.querySelector('b').textContent = maint ? 'on' : 'off'; }
+    else if (b.dataset.tg === 'order') { timingFirst = !timingFirst; b.querySelector('b').textContent = timingFirst ? 'Timing → Maintenance' : 'Maintenance → Timing'; }
+    else if ('step' in b.dataset) { if (i < steps.length - 1) i++; draw(); return; }
+    reset();
+  });
+  reset();
+})();
+</script>
