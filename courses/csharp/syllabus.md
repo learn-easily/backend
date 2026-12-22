@@ -135,12 +135,12 @@
 
 ### 16. static და enum — ტაქსის აპი
 
-**პრობლემა:** ტარიფი ყველა მგზავრობაში ცალკე წერია — გაძვირდა და 1000 ობიექტი უნდა შეიცვალოს; მანქანის კლასი ტექსტად (`"Comfort"`) — ერთი `"comfort"` და კომფორტი ეკონომის ფასად გაიყიდა. **თემები:** `static` ველი, მეთოდი და კლასი; static მთვლელი; static მეთოდი ობიექტის წევრებს ვერ ხედავს (CS0120); რატომ იყო `Main` static → `Program.cs` Main-ის გარეშე (top-level statements); `enum`, switch expression enum-ზე, cast მენიუდან (`(CarClass)number`) და ნომრის შემოწმება. ახალი, პატარა პროექტი — Shop ჯერ არ იწყება. **საშინაო:** ფეხბურთის კლუბი — `LeagueSettings` (static) და `MatchResult` (enum).
+**პრობლემა:** სამი ფერადი შეტყობინება — ცხრა ხაზი კოდი; მანქანის კლასი ტექსტად (`"Comfort"`) — ერთი `"comfort"` და კომფორტი ეკონომის ფასად გაიყიდა. **თემები:** `static` კლასი და მეთოდი საკუთარი დამხმარე კლასით (`ConsoleHelper`: `Title`, `Success`, `Error`, `ReadInt`); static მთვლელი; static მეთოდი ობიექტის წევრებს ვერ ხედავს (CS0120); რატომ იყო `Main` static → `Program.cs` Main-ის გარეშე (top-level statements); `enum`, switch expression enum-ზე, cast მენიუდან (`(CarClass)number`) და ნომრის შემოწმება. ყოველი ნაბიჯი გაშვებით (Ctrl+F5) და შედეგის შემოწმებით მთავრდება. ახალი, პატარა პროექტი — Shop ჯერ არ იწყება. **საშინაო:** ფეხბურთის კლუბი — `ConsoleHelper` (static) და `MatchResult` (enum).
 
-📚 გამოიყენებს `static`-ს: ველს, მეთოდს, კლასს
+📚 დაწერს static დამხმარე კლასს და აუხსნის, რატომ არ სჭირდება `new`
 📚 გამოიყენებს `enum`-ს და გადაიყვანს მენიუს ნომერს enum-ად
 📚 დაწერს Program.cs-ს Main-ის გარეშე
-🛠 Taxi | `TaxiSettings` (static ტარიფი, `Price`) · `Ride.Count` (static მთვლელი) · `enum CarClass` · `Multiplier` / `ClassName` (switch expression)
+🛠 Taxi | `ConsoleHelper` (static: `Title`, `Success`, `Error`, `ReadInt`) · `Ride.Count` (static მთვლელი) · `enum CarClass` · `Multiplier` / `ClassName` (switch expression)
 
 ### 17. Guid და მენიუიანი აპი — Taxi ცოცხლდება
 

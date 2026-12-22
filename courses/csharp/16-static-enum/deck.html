@@ -45,22 +45,31 @@ i.codestep{display:none}
 .obj .tax{color:var(--red);font-weight:700}
 .lang{display:inline-block;font:800 15px var(--mono);padding:5px 14px;border-radius:99px;color:#fff;background:var(--a);margin-bottom:10px;letter-spacing:.04em}
 .static-box{border-radius:14px;border:2px solid var(--asp);background:color-mix(in srgb,var(--asp) 8%,#fff);padding:14px 22px;font:18px/1.7 var(--mono);text-align:center}
+.run{margin:0}
+.run .bar span{color:#4ade80;font-size:14px;font-weight:700}
+.run .body{font-size:16px;line-height:1.6;padding:12px 18px}
+.run .key{color:#fbbf24;font-weight:700}
+.sum{display:flex;gap:10px;align-items:stretch}
+.sum .p{flex:1;border-radius:12px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 8%,#fff);text-align:center;padding:8px 6px;font-size:15px;color:var(--ink2)}
+.sum .p b{display:block;font:800 21px var(--mono);color:var(--ink)}
+.sum .o{align-self:center;font:800 22px var(--mono);color:var(--muted)}
 </style>
 <!-- =========================================================
      C# · ლექცია 16 — static და enum: ტაქსის აპი
+     ყოველი ნაბიჯი გაშვებით მთავრდება: კოდი → Program.cs → Ctrl+F5 → რა ჩანს და რატომ
      ========================================================= -->
 <!-- TITLE -->
 <section class="slide" data-section="შესავალი">
   <div class="vcenter" style="max-width:860px">
     <div class="kicker in" style="color:var(--net)">C# · ლექცია 16</div>
     <h1 class="in" style="--d:.15s"><span class="grad">static</span> და <span class="grad">enum</span></h1>
-    <p class="lead in mt" style="--d:.35s">ტაქსის აპი: ერთი ტარიფი ყველასთვის და მანქანის კლასი, რომელშიც შეცდომას ვერ დაუშვებ 🚕</p>
+    <p class="lead in mt" style="--d:.35s">ტაქსის აპი: საკუთარი დამხმარე კლასი კონსოლისთვის და მანქანის კლასი, რომელშიც შეცდომას ვერ დაუშვებ 🚕</p>
   </div>
   <div class="abs" style="right:110px;top:240px">
     <div class="who" style="flex-direction:column;gap:14px">
       <div class="bx in" style="--a:var(--net);--d:.4s"><div class="e">🚕</div><div class="l">Taxi</div></div>
       <div style="display:flex;gap:14px">
-        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">📌</div><div class="l">static</div></div>
+        <div class="bx in" style="--a:var(--asp);--d:.6s;min-width:120px"><div class="e">🧰</div><div class="l">static</div></div>
         <div class="bx in" style="--a:var(--mvc);--d:.75s;min-width:120px"><div class="e">🏷️</div><div class="l">enum</div></div>
       </div>
     </div>
@@ -70,183 +79,450 @@ i.codestep{display:none}
 <lecture-homework-review/>
 <lecture-intro/>
 <section class="slide" data-section="1 · static">
-  <div class="kicker c-red">💥 პრობლემა კოდში · ტარიფი</div>
-  <h2>ტარიფი <span class="c-red">ყველა მგზავრობას თავისი აქვს?</span></h2>
-  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:26px;align-items:start;margin-top:6px">
-    <code-block id="farebad" lang="csharp" cls="xs" title="Ride.cs · ცუდი ვარიანტი">
-internal class Ride
-{
-    public string From { get; set; }
-    public string To { get; set; }
-    public decimal Km { get; set; }
-    public decimal BaseFare { get; set; } = 2m;
-    public decimal PricePerKm { get; set; } = 0.8m;
+  <div class="kicker c-red">💥 პრობლემა კოდში · ფერადი შეტყობინებები</div>
+  <h2>სამი შეტყობინება — <span class="c-red">ცხრა ხაზი</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:12px">
+<code-block id="bad" lang="csharp" cls="xs" title="Program.cs · Main">
+Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-    public decimal Price()
-    {
-        return BaseFare + Km * PricePerKm;
-    }
-}
-    </code-block>
-    <div class="col" style="gap:14px">
-      <div class="objs step" style="flex-direction:column;gap:10px">
-        <div class="obj"><span class="t">ride1</span> · 12 კმ · <span class="tax">2 + 0.8/კმ</span></div>
-        <div class="obj"><span class="t">ride2</span> · 5 კმ · <span class="tax">2 + 0.8/კმ</span></div>
-        <div class="obj"><span class="t">ride3</span> · 3 კმ · <span class="tax">2 + 0.08/კმ 😬</span></div>
-      </div>
-      <div class="problem step" style="display:block;font-size:19px">1000 მგზავრობა — <b>1000 ასლი</b> ერთი და იგივე ტარიფის</div>
-      <div class="problem step" style="display:block;font-size:19px">ტარიფი გაძვირდა — <b>1000 ობიექტი</b> უნდა შეცვალო. ერთი გამოგრჩა — სხვა ფასი</div>
-      <div class="solve step" style="display:block;font-size:19px">ტარიფი <b>კომპანიისაა</b>, არა მგზავრობის. ერთი უნდა იყოს — <b>ყველასთვის</b></div>
+Console.ForegroundColor = ConsoleColor.Green;
+Console.WriteLine("✅ ტაქსი შეკვეთილია");
+Console.ResetColor();
+
+Console.ForegroundColor = ConsoleColor.Red;
+Console.WriteLine("❌ ასეთი კლასი არ არის");
+Console.ResetColor();
+
+Console.ForegroundColor = ConsoleColor.Green;
+Console.WriteLine("✅ მძღოლი გზაშია");
+Console.ResetColor();
+</code-block>
+    </div>
+    <div class="col" style="gap:10px">
+<div class="term run step"><div class="bar"><i></i><i></i><i></i><span>▶ Ctrl + F5 · რა ჩანს</span></div><div class="body"><span class="ok">✅ ტაქსი შეკვეთილია</span><br><span class="err">❌ ასეთი კლასი არ არის</span><br><span class="ok">✅ მძღოლი გზაშია</span></div></div>
+<div class="callout step" style="--a:var(--net);font-size:17px">მუშაობს: კარგი ამბავი <b>მწვანეა</b>, შეცდომა — <b>წითელი</b></div>
+<div class="problem step" style="display:block;font-size:17px">ყოველ შეტყობინებაზე იგივე <b>სამი ხაზი</b>: ფერი → ტექსტი → ფერის დაბრუნება</div>
+<div class="problem step" style="display:block;font-size:17px">წაშალე ერთი <code class="i">ResetColor()</code> და გაუშვი — შემდეგი ტექსტიც <b>ფერადი</b> დარჩება</div>
+<div class="solve step" style="display:block;font-size:17px">ხაზები მეორდება → <b>მეთოდი</b> გვინდა. ერთი დამხმარე, რომელსაც <b>მთელი პროგრამა</b> გამოიძახებს</div>
     </div>
   </div>
   <aside class="study">
 ## ნაწილი 1 · static
 
-რაც ობიექტს კი არა — მთელ პროგრამას ეკუთვნის.
+დამხმარე, რომელიც მთელ პროგრამას ერთი აქვს.
 
-### 💥 პრობლემა: ტარიფი ყველა მგზავრობას თავისი აქვს?
+### 🎯 რას ვწერთ დღეს
 
-Bolt-ის ან Yandex-ის მსგავსი ტაქსის აპი. მგზავრობის ფასი = საწყისი თანხა + კილომეტრი × ფასი კილომეტრზე.
+ახალი კონსოლის პროექტი **Taxi** — ტაქსის აპი, Bolt-ის მსგავსი. მომხმარებელი ირჩევს მანქანას და კილომეტრს, პროგრამა ფასს ითვლის. ყოველი ნაბიჯის შემდეგ პროგრამას **ვუშვებთ** (Ctrl + F5) და ვამოწმებთ, რა გამოვიდა.
 
-```csharp Ride.cs · ცუდი ვარიანტი
-internal class Ride
+### 💥 პრობლემა: სამი შეტყობინება — ცხრა ხაზი
+
+აპი მომხმარებელს ელაპარაკება: კარგი ამბავი მწვანედ, შეცდომა — წითლად. ფერები მე-2 ლექციიდან ვიცით. მთელი ფაილი:
+
+```csharp Program.cs
+namespace Taxi
 {
-    public string From { get; set; }
-    public string To { get; set; }
-    public decimal Km { get; set; }
-    public decimal BaseFare { get; set; } = 2m;
-    public decimal PricePerKm { get; set; } = 0.8m;
-
-    public decimal Price()
+    internal class Program
     {
-        return BaseFare + Km * PricePerKm;
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine("✅ ტაქსი შეკვეთილია");
+            Console.ResetColor();
+
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine("❌ ასეთი კლასი არ არის");
+            Console.ResetColor();
+
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine("✅ მძღოლი გზაშია");
+            Console.ResetColor();
+        }
     }
 }
 ```
 
-- ყოველ ობიექტს თავისი `BaseFare` და `PricePerKm` აქვს: 1000 მგზავრობა — 1000 ასლი ერთი და იგივე რიცხვის.
-- `ride3.PricePerKm = 0.08m;` — ერთი მგზავრობა სხვა ტარიფით. ეს შეცდომაა, მაგრამ კომპილირდება.
-- ტარიფი გაძვირდა — 1000 ობიექტი უნდა შეცვალო; ერთი გამოგრჩა — და ის სხვა ფასს აჩვენებს.
+**▶ Ctrl + F5** — რა ჩანს:
 
-ტარიფი კომპანიას ეკუთვნის, არა მგზავრობას. ის **ერთი** უნდა იყოს ყველასთვის.
+```plain Console
+✅ ტაქსი შეკვეთილია      ← მწვანე
+❌ ასეთი კლასი არ არის   ← წითელი
+✅ მძღოლი გზაშია         ← მწვანე
+```
+
+- პირველი ხაზი (`OutputEncoding`) საჭიროა, რომ კონსოლმა emoji სწორად აჩვენოს.
+- `ForegroundColor` ტექსტის ფერს ცვლის, `ResetColor()` ჩვეულებრივ ფერს აბრუნებს.
+- **სცადე:** წაშალე პირველი `Console.ResetColor();` და დაამატე `Console.WriteLine("ტესტი");` — „ტესტიც“ მწვანეა. ფერი რჩება, სანამ არ დავაბრუნებთ.
+
+ერთი და იგივე სამი ხაზი ყოველ შეტყობინებაზე მეორდება. როცა კოდი მეორდება, მეთოდი გვჭირდება (05).
   </aside>
 </section>
 <section class="slide" data-section="1 · static">
-  <div class="kicker">💡 ახსნა · static</div>
-  <h2><span class="grad">static</span> — ერთი ასლი, კლასს ეკუთვნის</h2>
-  <div style="margin-top:16px">
-    <div class="static-box in" style="max-width:640px;margin:0 auto">📌 <b>TaxiSettings.PricePerKm</b> = 0.8 <span class="muted">· ერთი, კლასში</span></div>
-    <div class="link step" style="margin:6px 0"><span class="ar">↓ ↓ ↓</span>ყველა იყენებს</div>
-    <div class="objs step">
-      <div class="obj"><span class="t">ride1</span> · 12 კმ</div>
-      <div class="obj"><span class="t">ride2</span> · 5 კმ</div>
-      <div class="obj"><span class="t">ride3</span> · 3 კმ</div>
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ConsoleHelper.cs</div>
+  <h2><span class="grad">static</span> კლასი: დამხმარე კონსოლისთვის</h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:12px">
+<code-block id="helper" lang="csharp" cls="xs" title="ConsoleHelper.cs · ახალი ფაილი">
+namespace Taxi
+{
+    internal static class ConsoleHelper
+    {
+        public static void Success(string text)
+        {
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine($"✅ {text}");
+            Console.ResetColor();
+        }
+
+        public static void Error(string text)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"❌ {text}");
+            Console.ResetColor();
+        }
+    }
+}
+</code-block>
+    </div>
+    <div class="col" style="gap:10px">
+<i class="codestep" data-for="helper" data-lines="5-10"></i>
+<div class="callout step" data-with style="--a:var(--mvc);font-size:17px">სამი ხაზი — <b>ერთ მეთოდში</b>. ტექსტი პარამეტრია</div>
+<code-block id="helperuse" lang="csharp" cls="xs" title="Program.cs · Main">
+ConsoleHelper.Success("ტაქსი შეკვეთილია");
+ConsoleHelper.Error("ასეთი კლასი არ არის");
+ConsoleHelper.Success("მძღოლი გზაშია");
+</code-block>
+<div class="term run step"><div class="bar"><i></i><i></i><i></i><span>▶ Ctrl + F5 · რა ჩანს</span></div><div class="body"><span class="ok">✅ ტაქსი შეკვეთილია</span><br><span class="err">❌ ასეთი კლასი არ არის</span><br><span class="ok">✅ მძღოლი გზაშია</span></div></div>
+<div class="callout step" style="--a:var(--net);font-size:17px">შედეგი <b>იგივეა</b>, 9 ხაზის ნაცვლად — <b>3</b></div>
+<i class="codestep" data-for="helper" data-lines="3"></i>
+<div class="callout step" data-with style="--a:var(--asp);font-size:17px"><code class="i">static</code> — ეკუთვნის <b>კლასს</b>, არა ობიექტს. ვიძახებთ კლასის სახელით, <code class="i">new</code> <b>არ სჭირდება</b></div>
+<div class="callout step" style="--a:var(--pink);font-size:17px">01-დან ასე წერთ: <code class="i">Console.WriteLine</code>. <code class="i">new Console()</code> არასდროს დაგიწერიათ — <code class="i">Console</code>-იც static-ია!</div>
     </div>
   </div>
-  <div class="grid3 mt" style="gap:18px">
-    <div class="callout step" style="--a:var(--net);font-size:18px">ჩვეულებრივი წევრი → <b>ობიექტის</b>: <code class="i">ride1.Km</code></div>
-    <div class="callout step" style="--a:var(--asp);font-size:18px"><code class="i">static</code> წევრი → <b>კლასის</b>: <code class="i">TaxiSettings.PricePerKm</code> — ობიექტი არ სჭირდება</div>
-    <div class="callout step" style="--a:var(--pink);font-size:18px">01-დან იყენებთ: <code class="i">Console.WriteLine</code>, <code class="i">int.Parse</code>, <code class="i">Math.Max</code> — <code class="i">new Console()</code> არასდროს დაგიწერიათ</div>
-  </div>
   <aside class="study">
-### 💡 static — ერთი ასლი, კლასს ეკუთვნის
+### ⌨️ static კლასი: დამხმარე კონსოლისთვის
 
-`static` წევრი კლასს ეკუთვნის და არა ობიექტს. ის **ერთია**, რამდენი ობიექტიც არ უნდა შექმნა.
+პროექტზე მარჯვენა ღილაკი → Add → Class… → `ConsoleHelper.cs`:
 
-| | ვის ეკუთვნის | როგორ ვიძახებთ |
-|---|---|---|
-| ჩვეულებრივი წევრი | ობიექტს | `ride1.Km` |
-| `static` წევრი | კლასს | `TaxiSettings.PricePerKm` — ობიექტის გარეშე |
+```csharp ConsoleHelper.cs
+namespace Taxi
+{
+    internal static class ConsoleHelper
+    {
+        public static void Success(string text)
+        {
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine($"✅ {text}");
+            Console.ResetColor();
+        }
 
-static-ს 01-დან იყენებთ: `Console.WriteLine`, `int.Parse`, `Math.Max` — კლასის სახელი, წერტილი, მეთოდი. `new Console()` არასდროს დაგიწერიათ, რადგან `Console` static კლასია.
+        public static void Error(string text)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"❌ {text}");
+            Console.ResetColor();
+        }
+    }
+}
+```
+
+```csharp Program.cs
+namespace Taxi
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+            ConsoleHelper.Success("ტაქსი შეკვეთილია");
+            ConsoleHelper.Error("ასეთი კლასი არ არის");
+            ConsoleHelper.Success("მძღოლი გზაშია");
+        }
+    }
+}
+```
+
+**▶ Ctrl + F5** — რა ჩანს:
+
+```plain Console
+✅ ტაქსი შეკვეთილია      ← მწვანე
+❌ ასეთი კლასი არ არის   ← წითელი
+✅ მძღოლი გზაშია         ← მწვანე
+```
+
+**რა გავაკეთეთ:** სამი ხაზი მეთოდში გადავიტანეთ. შედეგი იგივეა, `Program.cs` კი სამჯერ მოკლეა და ერთი შეხედვით იკითხება.
+
+**რატომ `static`?** ჩვეულებრივი კლასი თარგია: `new`-ით ბევრ ობიექტს ვქმნით და ყველას თავისი მონაცემები აქვს (არენაში — თავისი სიცოცხლე და ძალა). `ConsoleHelper`-ს დასამახსოვრებელი არაფერი აქვს: ის უბრალოდ ბეჭდავს. ათი ერთნაირი დამხმარე არ გვჭირდება, ამიტომ ობიექტს საერთოდ არ ვქმნით.
+
+| | როგორ ვიძახებთ |
+|---|---|
+| ჩვეულებრივი მეთოდი | ჯერ ობიექტი: `Warrior hero = new Warrior(...)`, მერე `hero.Attack(...)` |
+| `static` მეთოდი | პირდაპირ კლასის სახელით: `ConsoleHelper.Success("...")` |
+
+- `static class` — `new ConsoleHelper()` შეუძლებელია, წითლად გაიხაზება. მასში ყველა წევრი static უნდა იყოს.
+- static-ს პირველი ლექციიდან იყენებთ: `Console.WriteLine`, `int.Parse`, `Math.Max` — კლასის სახელი, წერტილი, მეთოდი.
 
 ```terms
-static — წევრი, რომელიც კლასს ეკუთვნის, არა ობიექტს; ერთადერთი ასლი
+static — წევრი, რომელიც კლასს ეკუთვნის და არა ობიექტს; ვიძახებთ კლასის სახელით, new-ის გარეშე
+helper (დამხმარე) კლასი — static კლასი პატარა მეთოდებით, რომლებიც პროგრამის ნებისმიერ ადგილას გვჭირდება
 ```
   </aside>
 </section>
 <section class="slide" data-section="1 · static">
-  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · TaxiSettings.cs</div>
-  <h2>static <span class="grad">კლასი</span>: კომპანიის ტარიფი</h2>
-  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:24px;align-items:start;margin-top:6px">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · ConsoleHelper.cs</div>
+  <h2>დამხმარე <span class="grad">კითხულობს და ამოწმებს</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:22px;align-items:start;margin-top:6px">
     <div class="col" style="gap:12px">
-      <code-block id="settings" lang="csharp" cls="xs" title="TaxiSettings.cs">
-namespace Taxi
+<code-block id="read" lang="csharp" cls="xs" title="ConsoleHelper.cs · კიდევ ორი მეთოდი">
+public static void Title(string title)
 {
-    internal static class TaxiSettings
-    {
-        public static decimal BaseFare = 2m;
-        public static decimal PricePerKm = 0.8m;
+    Console.Clear();
+    Console.WriteLine("══════════════════════════════");
+    Console.WriteLine(title);
+    Console.WriteLine("══════════════════════════════");
+}
 
-        public static decimal Price(decimal km)
+public static int ReadInt(string question, int min, int max)
+{
+    while (true)
+    {
+        Console.Write($"{question} ({min}–{max}): ");
+        int number = int.Parse(Console.ReadLine());
+        if (number >= min && number <= max)
         {
-            return BaseFare + km * PricePerKm;
+            return number;
         }
+        Error($"მხოლოდ {min}-დან {max}-მდე");
     }
 }
-      </code-block>
-      <code-block id="rideprice" lang="csharp" cls="xs" title="Ride.cs · class Ride">
-public decimal Price()
-{
-    return TaxiSettings.Price(Km);
-}
-      </code-block>
+</code-block>
     </div>
-    <div class="col" style="gap:12px">
-      <i class="codestep" data-for="settings" data-lines="3"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:18px"><code class="i">static class</code> — <code class="i">new TaxiSettings()</code> <b>შეუძლებელია</b>; ყველა წევრი static უნდა იყოს</div>
-      <i class="codestep" data-for="settings" data-lines="5-6"></i>
-      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><b>static ველი</b> — ერთი ტარიფი მთელი პროგრამისთვის</div>
-      <i class="codestep" data-for="settings" data-lines="8-11"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px"><b>static მეთოდი</b> — კლასის სახელით: <code class="i">TaxiSettings.Price(12)</code> → <b>11.6</b></div>
-      <div class="solve step" style="display:block;font-size:18px"><code class="i">Ride</code>-ში ტარიფი <b>აღარ წერია</b>. გაძვირდა? ერთი ხაზი <code class="i">TaxiSettings</code>-ში</div>
+    <div class="col" style="gap:10px">
+<code-block id="readuse" lang="csharp" cls="xs" title="Program.cs · Main">
+ConsoleHelper.Title("🚕 Taxi");
+int km = ConsoleHelper.ReadInt("კილომეტრი", 1, 100);
+ConsoleHelper.Success($"მივდივართ {km} კილომეტრზე");
+</code-block>
+<div class="term run step"><div class="bar"><i></i><i></i><i></i><span>▶ Ctrl + F5 · რა ჩანს</span></div><div class="body">══════════════════════════════<br>🚕 Taxi<br>══════════════════════════════<br>კილომეტრი (1–100): <b class="key">500</b><br><span class="err">❌ მხოლოდ 1-დან 100-მდე</span><br>კილომეტრი (1–100): <b class="key">12</b><br><span class="ok">✅ მივდივართ 12 კილომეტრზე</span></div></div>
+<i class="codestep" data-for="read" data-lines="11-14"></i>
+<div class="callout step" data-with style="--a:var(--net);font-size:17px"><code class="i">while (true)</code> — ვეკითხებით <b>თავიდან</b>, სანამ სწორ რიცხვს არ დაწერს</div>
+<i class="codestep" data-for="read" data-lines="15-18"></i>
+<div class="callout step" data-with style="--a:var(--mvc);font-size:17px">რიცხვი შუალედშია → <code class="i">return</code>: მეთოდიც მთავრდება, ციკლიც</div>
+<i class="codestep" data-for="read" data-lines="19"></i>
+<div class="callout step" data-with style="--a:var(--asp);font-size:17px">იმავე კლასში ვართ — <code class="i">Error</code> პირდაპირ, კლასის სახელის გარეშე</div>
     </div>
   </div>
   <aside class="study">
-### ⌨️ static კლასი: კომპანიის ტარიფი
+### ⌨️ Title და ReadInt: დამხმარე კითხულობს და ამოწმებს
 
-```csharp TaxiSettings.cs
+`ConsoleHelper`-ს ორი მეთოდი ემატება (`Success` და `Error` რჩება):
+
+```csharp ConsoleHelper.cs · class ConsoleHelper
+public static void Title(string title)
+{
+    Console.Clear();
+    Console.WriteLine("══════════════════════════════");
+    Console.WriteLine(title);
+    Console.WriteLine("══════════════════════════════");
+}
+
+public static int ReadInt(string question, int min, int max)
+{
+    while (true)
+    {
+        Console.Write($"{question} ({min}–{max}): ");
+        int number = int.Parse(Console.ReadLine());
+        if (number >= min && number <= max)
+        {
+            return number;
+        }
+        Error($"მხოლოდ {min}-დან {max}-მდე");
+    }
+}
+```
+
+```csharp Program.cs
 namespace Taxi
 {
-    internal static class TaxiSettings
+    internal class Program
     {
-        public static decimal BaseFare = 2m;
-        public static decimal PricePerKm = 0.8m;
-
-        public static decimal Price(decimal km)
+        static void Main(string[] args)
         {
-            return BaseFare + km * PricePerKm;
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+            ConsoleHelper.Title("🚕 Taxi");
+            int km = ConsoleHelper.ReadInt("კილომეტრი", 1, 100);
+            ConsoleHelper.Success($"მივდივართ {km} კილომეტრზე");
         }
     }
 }
 ```
 
-```csharp Ride.cs · class Ride
+**▶ Ctrl + F5** — რა ჩანს:
+
+```plain Console
+══════════════════════════════
+🚕 Taxi
+══════════════════════════════
+კილომეტრი (1–100): 500
+❌ მხოლოდ 1-დან 100-მდე
+კილომეტრი (1–100): 12
+✅ მივდივართ 12 კილომეტრზე
+```
+
+- `Title` ეკრანს ასუფთავებს (`Console.Clear()`) და სათაურს ხაზებს შორის წერს.
+- `ReadInt` კითხვას სვამს და რიცხვს აბრუნებს. `min` და `max` — უმცირესი და უდიდესი დასაშვები რიცხვი.
+- `while (true)` თავისით არ მთავრდება. გამოსავალი ერთია: `return`, როცა რიცხვი შუალედშია.
+- **შეამოწმე სამი რიცხვი:** `500` → წითელი შეცდომა და იგივე კითხვა; `0` → ისევ შეცდომა; `12` → პროგრამა გრძელდება.
+
+```note
+„აბც“ რომ დაწერო, `int.Parse` პროგრამას გააჩერებს. ამას მე-19 ლექციაზე გავასწორებთ — ერთ ადგილას, `ReadInt`-ში, და ყველგან გასწორდება.
+```
+  </aside>
+</section>
+<section class="slide" data-section="1 · static">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Ride.cs</div>
+  <h2>მგზავრობა: <span class="grad">რა ღირს?</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1.05fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:12px">
+<code-block id="ride" lang="csharp" cls="xs" title="Ride.cs · class Ride">
+public string From { get; private set; }
+public string To { get; private set; }
+public int Km { get; private set; }
+
+public Ride(string from, string to, int km)
+{
+    From = from;
+    To = to;
+    Km = km;
+}
+
 public decimal Price()
 {
-    return TaxiSettings.Price(Km);
+    decimal startPrice = 2m;      // ჩაჯდომა
+    decimal pricePerKm = 0.8m;    // ერთი კილომეტრი
+    return startPrice + Km * pricePerKm;
+}
+
+public void Print()
+{
+    Console.WriteLine($"{From} → {To} · {Km} კმ · ${Price():0.00}");
+}
+</code-block>
+    </div>
+    <div class="col" style="gap:10px">
+<div class="sum step"><div class="p" style="--a:var(--net)"><b>$2</b>ჩაჯდომა</div><span class="o">+</span><div class="p" style="--a:var(--asp)"><b>12 × $0.80</b>კილომეტრები</div><span class="o">=</span><div class="p" style="--a:var(--mvc)"><b>$11.60</b>ფასი</div></div>
+<i class="codestep" data-for="ride" data-lines="12-17"></i>
+<div class="callout step" data-with style="--a:var(--mvc);font-size:17px">ზუსტად ეს ანგარიში — კოდში</div>
+<code-block id="rideuse" lang="csharp" cls="xs" title="Program.cs · Main">
+ConsoleHelper.Title("🚕 Taxi");
+
+Ride ride1 = new Ride("ვაკე", "აეროპორტი", 12);
+ride1.Print();
+
+Ride ride2 = new Ride("საბურთალო", "ძველი თბილისი", 5);
+ride2.Print();
+</code-block>
+<div class="term run step"><div class="bar"><i></i><i></i><i></i><span>▶ Ctrl + F5 · რა ჩანს</span></div><div class="body">ვაკე → აეროპორტი · 12 კმ · $11.60<br>საბურთალო → ძველი თბილისი · 5 კმ · $6.00</div></div>
+<div class="callout step" style="--a:var(--net);font-size:17px"><code class="i">Ride</code> (მგზავრობა) <b>ჩვეულებრივი</b> კლასია: ყოველ მგზავრობას თავისი მისამართი და კილომეტრი აქვს → <code class="i">new</code></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ Ride.cs: რა ღირს მგზავრობა?
+
+ტაქსის ფასი ორი ნაწილისგან შედგება:
+
+- **ჩაჯდომა** — $2. ამას იხდი მაშინაც, როცა ძალიან ახლოს მიდიხარ;
+- **კილომეტრები** — ყოველი კილომეტრი $0.80.
+
+12 კილომეტრი: 2 + 12 × 0.80 = 2 + 9.60 = **$11.60**.
+
+```csharp Ride.cs
+namespace Taxi
+{
+    internal class Ride
+    {
+        public string From { get; private set; }
+        public string To { get; private set; }
+        public int Km { get; private set; }
+
+        public Ride(string from, string to, int km)
+        {
+            From = from;
+            To = to;
+            Km = km;
+        }
+
+        public decimal Price()
+        {
+            decimal startPrice = 2m;      // ჩაჯდომა
+            decimal pricePerKm = 0.8m;    // ერთი კილომეტრი
+            return startPrice + Km * pricePerKm;
+        }
+
+        public void Print()
+        {
+            Console.WriteLine($"{From} → {To} · {Km} კმ · ${Price():0.00}");
+        }
+    }
 }
 ```
 
-- **static ველი** `BaseFare`, `PricePerKm` — ერთი ტარიფი მთელი პროგრამისთვის.
-- **static მეთოდი** `Price` — იძახება კლასის სახელით, ობიექტის გარეშე: `TaxiSettings.Price(12)` → `11.6`.
-- **static კლასი** — მისი ობიექტის შექმნა (`new TaxiSettings()`) შეუძლებელია, და ყველა წევრი static უნდა იყოს. ტარიფი ერთია — მისი „ასლები“ არ გვჭირდება.
-- `Ride`-იდან `BaseFare` და `PricePerKm` წაიშალა. ფასს ახლა `TaxiSettings` ითვლის.
+```csharp Program.cs
+namespace Taxi
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+            ConsoleHelper.Title("🚕 Taxi");
+
+            Ride ride1 = new Ride("ვაკე", "აეროპორტი", 12);
+            ride1.Print();
+
+            Ride ride2 = new Ride("საბურთალო", "ძველი თბილისი", 5);
+            ride2.Print();
+        }
+    }
+}
+```
+
+**▶ Ctrl + F5** — რა ჩანს:
+
+```plain Console
+══════════════════════════════
+🚕 Taxi
+══════════════════════════════
+ვაკე → აეროპორტი · 12 კმ · $11.60
+საბურთალო → ძველი თბილისი · 5 კმ · $6.00
+```
+
+- `Ride` — მგზავრობა. `From` — საიდან, `To` — სად, `Km` — რამდენი კილომეტრი.
+- `startPrice` — ჩაჯდომის ფასი, `pricePerKm` — ერთი კილომეტრის ფასი.
+- `:0.00` ფასს ორი ციფრით წერს: `$6.00` და არა `$6.0`.
+- **შეამოწმე ხელით:** 5 კმ → 2 + 5 × 0.80 = 6. ემთხვევა ეკრანს.
+
+**static თუ ჩვეულებრივი?** ყოველ მგზავრობას თავისი მისამართი და კილომეტრი აქვს, ამიტომ `Ride` ჩვეულებრივი კლასია და `new` სჭირდება. `ConsoleHelper`-ს საკუთარი მონაცემები არ აქვს, ამიტომ static-ია.
   </aside>
 </section>
 <section class="slide" data-section="1 · static">
   <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Ride.cs</div>
   <h2>static <span class="grad">მთვლელი</span>: რამდენი მგზავრობაა?</h2>
-  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:24px;align-items:start;margin-top:6px">
-    <code-block id="count" lang="csharp" cls="xs" title="Ride.cs · class Ride">
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:12px">
+<code-block id="count" lang="csharp" cls="xs" title="Ride.cs · class Ride">
 public static int Count { get; private set; }
 
 public int Number { get; private set; }
-public string From { get; private set; }
-public string To { get; private set; }
-public decimal Km { get; private set; }
+// From, To, Km — როგორც იყო
 
-public Ride(string from, string to, decimal km)
+public Ride(string from, string to, int km)
 {
     Count++;
     Number = Count;
@@ -254,113 +530,189 @@ public Ride(string from, string to, decimal km)
     To = to;
     Km = km;
 }
-    </code-block>
-    <div class="col" style="gap:12px">
-      <i class="codestep" data-for="count" data-lines="1"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:18px"><code class="i">Count</code> — static: <b>ერთი</b> მთვლელი ყველა მგზავრობისთვის</div>
-      <i class="codestep" data-for="count" data-lines="3"></i>
-      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">Number</code> — ჩვეულებრივი: <b>ყოველ</b> მგზავრობას თავისი</div>
-      <i class="codestep" data-for="count" data-lines="10-11"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px">ყოველი <code class="i">new Ride(...)</code> → მთვლელი +1, ნომერი = მთვლელი</div>
-      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body" style="font-size:16px">#1 · ვაკე → აეროპორტი<br>#2 · საბურთალო → ძველი თბილისი<br>სულ მგზავრობა: 2</div></div>
-      <div class="callout step" style="--a:var(--red);font-size:17px">static მეთოდში <code class="i">Number</code>? ❌ <b>CS0120</b> — რომელი მგზავრობის? ობიექტი არ არის</div>
+</code-block>
+<code-block id="countprint" lang="csharp" cls="xs" title="Ride.cs · Print">
+public void Print()
+{
+    Console.WriteLine($"#{Number} · {From} → {To} · {Km} კმ · ${Price():0.00}");
+}
+</code-block>
+<code-block id="countuse" lang="csharp" cls="xs" title="Program.cs · Main — ბოლო ხაზი">
+Console.WriteLine($"სულ მგზავრობა: {Ride.Count}");
+</code-block>
+    </div>
+    <div class="col" style="gap:10px">
+<div class="term run step"><div class="bar"><i></i><i></i><i></i><span>▶ Ctrl + F5 · რა ჩანს</span></div><div class="body">#1 · ვაკე → აეროპორტი · 12 კმ · $11.60<br>#2 · საბურთალო → ძველი თბილისი · 5 კმ · $6.00<br>სულ მგზავრობა: 2</div></div>
+<i class="codestep" data-for="count" data-lines="1"></i>
+<div class="callout step" data-with style="--a:var(--asp);font-size:17px"><code class="i">Count</code> — static: <b>ერთი</b> მთელი კლასისთვის. <code class="i">Ride.Count</code></div>
+<i class="codestep" data-for="count" data-lines="3"></i>
+<div class="callout step" data-with style="--a:var(--net);font-size:17px"><code class="i">Number</code> — ჩვეულებრივი: <b>ყოველ</b> მგზავრობას თავისი. <code class="i">ride1.Number</code></div>
+<i class="codestep" data-for="count" data-lines="8-9"></i>
+<div class="callout step" data-with style="--a:var(--mvc);font-size:17px">ყოველი <code class="i">new Ride(...)</code> → მთვლელი +1 → ეს რიცხვი ხდება ნომერი</div>
+<div class="problem step" style="display:block;font-size:17px">static მეთოდში <code class="i">Number</code>? ❌ <b>CS0120</b>: რომელი მგზავრობის? ობიექტი არ არის</div>
     </div>
   </div>
   <aside class="study">
 ### ⌨️ static მთვლელი: რამდენი მგზავრობაა?
 
-```csharp Ride.cs · class Ride
-public static int Count { get; private set; }
+static მეთოდის გარდა static **მონაცემიც** არსებობს — ერთი ყველასთვის.
 
-public int Number { get; private set; }
-public string From { get; private set; }
-public string To { get; private set; }
-public decimal Km { get; private set; }
-
-public Ride(string from, string to, decimal km)
+```csharp Ride.cs
+namespace Taxi
 {
-    Count++;
-    Number = Count;
-    From = from;
-    To = to;
-    Km = km;
+    internal class Ride
+    {
+        public static int Count { get; private set; }
+
+        public int Number { get; private set; }
+        public string From { get; private set; }
+        public string To { get; private set; }
+        public int Km { get; private set; }
+
+        public Ride(string from, string to, int km)
+        {
+            Count++;
+            Number = Count;
+            From = from;
+            To = to;
+            Km = km;
+        }
+
+        public decimal Price()
+        {
+            decimal startPrice = 2m;      // ჩაჯდომა
+            decimal pricePerKm = 0.8m;    // ერთი კილომეტრი
+            return startPrice + Km * pricePerKm;
+        }
+
+        public void Print()
+        {
+            Console.WriteLine($"#{Number} · {From} → {To} · {Km} კმ · ${Price():0.00}");
+        }
+    }
 }
 ```
 
-- `Count` — static: ერთი მთვლელი ყველა მგზავრობისთვის. `Ride.Count` — სულ რამდენი მგზავრობა შეიქმნა.
-- `Number` — ჩვეულებრივი property: ყოველ მგზავრობას თავისი ნომერი აქვს.
-- ყოველი `new Ride(...)` კონსტრუქტორში მთვლელს ზრდის და ახალ ნომერს მგზავრობას აძლევს: #1, #2, #3…
-
-**წესი:** static მეთოდი ობიექტის გარეშე იძახება, ამიტომ ობიექტის წევრებს ვერ ხედავს. `Number` static მეთოდში → შეცდომა **CS0120**: *An object reference is required* — რომელი მგზავრობის ნომერი?
-
-| | ხედავს static-ს | ხედავს ობიექტის წევრს |
-|---|---|---|
-| ჩვეულებრივი მეთოდი | ✅ | ✅ |
-| static მეთოდი | ✅ | ❌ |
-  </aside>
-</section>
-<section class="slide" data-section="1 · static">
-  <div class="kicker">💡 ახსნა · Main static იყო</div>
-  <h2>Program.cs — <span class="grad">Main-ის გარეშე</span></h2>
-  <div class="grid2" style="gap:26px;align-items:start;margin-top:8px">
-    <div>
-      <div class="lang" style="--a:var(--muted)">აქამდე</div>
-      <code-block id="oldmain" lang="csharp" cls="xs" title="Taxi/Program.cs">
+```csharp Program.cs
 namespace Taxi
 {
     internal class Program
     {
         static void Main(string[] args)
         {
-            Console.WriteLine("🚕");
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+            ConsoleHelper.Title("🚕 Taxi");
+
+            Ride ride1 = new Ride("ვაკე", "აეროპორტი", 12);
+            ride1.Print();
+
+            Ride ride2 = new Ride("საბურთალო", "ძველი თბილისი", 5);
+            ride2.Print();
+
+            Console.WriteLine($"სულ მგზავრობა: {Ride.Count}");
         }
     }
 }
-      </code-block>
-      <div class="callout step mt" style="--a:var(--pink);font-size:17px"><code class="i">Main</code> static იყო, რადგან პროგრამის დაწყებისას <b>ჯერ არცერთი ობიექტი არ არსებობს</b></div>
+```
+
+**▶ Ctrl + F5** — რა ჩანს:
+
+```plain Console
+══════════════════════════════
+🚕 Taxi
+══════════════════════════════
+#1 · ვაკე → აეროპორტი · 12 კმ · $11.60
+#2 · საბურთალო → ძველი თბილისი · 5 კმ · $6.00
+სულ მგზავრობა: 2
+```
+
+რა ხდება ნაბიჯ-ნაბიჯ:
+
+| | `Ride.Count` | `Number` |
+|---|---|---|
+| პროგრამა დაიწყო | 0 | — |
+| `ride1 = new Ride(...)` | 1 | ride1-ის ნომერი: 1 |
+| `ride2 = new Ride(...)` | 2 | ride2-ის ნომერი: 2 (ride1-ისა ისევ 1) |
+
+- `Count` ერთია და კლასს ეკუთვნის: `Ride.Count`.
+- `Number` ყოველ მგზავრობას თავისი აქვს: `ride1.Number`, `ride2.Number`.
+- **სცადე:** დაამატე მესამე მგზავრობა — `#3` გამოჩნდება და ბოლოს „სულ მგზავრობა: 3“.
+
+**წესი:** static მეთოდი ობიექტის გარეშე იძახება, ამიტომ ობიექტის წევრს ვერ ხედავს. `Number` static მეთოდში → შეცდომა **CS0120** (*An object reference is required*): რომელი მგზავრობის ნომერი?
+  </aside>
+</section>
+<section class="slide" data-section="1 · static">
+  <div class="kicker c-mvc">💡 ახსნა · Main-იც static იყო</div>
+  <h2>Program.cs — <span class="grad">Main-ის გარეშე</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:12px">
+<div class="lang" style="align-self:start;--a:var(--muted)">აქამდე</div>
+<code-block id="oldmain" lang="csharp" cls="xs" title="Program.cs">
+namespace Taxi
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            ConsoleHelper.Title("🚕 Taxi");
+            // ...
+        }
+    }
+}
+</code-block>
+<div class="callout step" style="--a:var(--pink);font-size:17px"><code class="i">Main</code> static იყო: პროგრამის დაწყებისას <b>ჯერ არცერთი ობიექტი არ არსებობს</b></div>
     </div>
-    <div>
-      <div class="lang step" style="--a:var(--mvc)">დღეიდან</div>
-      <code-block id="newmain" lang="csharp" cls="xs" title="Taxi/Program.cs">
+    <div class="col" style="gap:10px">
+<div class="lang step" style="align-self:start;--a:var(--mvc)">დღეიდან</div>
+<code-block id="newmain" lang="csharp" cls="xs" title="Program.cs">
 using Taxi;
 
-Console.WriteLine("🚕");
-      </code-block>
-      <div class="callout step mt" style="--a:var(--asp);font-size:17px">კომპილატორი <code class="i">Main</code>-ს <b>თვითონ</b> ქმნის — შიგნით ზუსტად ეს ხაზები ჩაიწერება (<b>top-level statements</b>)</div>
-      <div class="callout step" style="--a:var(--net);font-size:17px">შლით <code class="i">namespace</code>, <code class="i">class</code>, <code class="i">Main</code> და ფრჩხილებს — Main-ის შიგთავსი რჩება. ახალ პროექტში — <b>„Do not use top-level statements“ არ</b> ვნიშნავთ</div>
-      <div class="solve step" style="display:block;font-size:17px">კლასები ცალკე ფაილებშია — Program.cs-ში რჩება <b>მხოლოდ ის, რაც პროგრამამ უნდა გააკეთოს</b></div>
+ConsoleHelper.Title("🚕 Taxi");
+// ...
+</code-block>
+<div class="term run step"><div class="bar"><i></i><i></i><i></i><span>▶ Ctrl + F5 · რა ჩანს</span></div><div class="body">#1 · ვაკე → აეროპორტი · 12 კმ · $11.60<br>#2 · საბურთალო → ძველი თბილისი · 5 კმ · $6.00<br>სულ მგზავრობა: 2</div></div>
+<div class="callout step" style="--a:var(--net);font-size:17px">შედეგი <b>იგივეა</b>: <code class="i">Main</code>-ს კომპილატორი <b>თვითონ</b> ქმნის (<b>top-level statements</b>)</div>
+<div class="callout step" style="--a:var(--asp);font-size:17px">ვშლით <code class="i">namespace</code>-ს, <code class="i">class</code>-ს, <code class="i">Main</code>-ს და მათ ფრჩხილებს. თავში — <code class="i">using Taxi;</code>: ჩვენი კლასები იქაა</div>
+<div class="callout step" style="--a:var(--mvc);font-size:17px">ახალ პროექტში „Do not use top-level statements“ აღარ ვნიშნავთ</div>
     </div>
   </div>
   <aside class="study">
 ### 💡 Program.cs — Main-ის გარეშე (top-level statements)
 
-`Main` static იყო, რადგან პროგრამის დაწყებისას ჯერ არცერთი ობიექტი არ არსებობს — ვიღაცამ უნდა დაიწყოს, და ეს კლასის მეთოდია, ობიექტის გარეშე.
+`Main` static იყო, რადგან პროგრამის დაწყებისას ჯერ არცერთი ობიექტი არ არსებობს. პირველი მეთოდი ობიექტის გარეშე უნდა გამოიძახონ.
 
-აქამდე:
+ახლა `Program.cs`-იდან ვშლით `namespace`-ს, `class`-ს, `Main`-ს და მათ ფრჩხილებს. რჩება მხოლოდ ის, რაც `Main`-ის შიგნით ეწერა:
 
-```csharp Taxi/Program.cs
-namespace Taxi
-{
-    internal class Program
-    {
-        static void Main(string[] args)
-        {
-            Console.WriteLine("🚕");
-        }
-    }
-}
-```
-
-დღეიდან:
-
-```csharp Taxi/Program.cs
+```csharp Program.cs
 using Taxi;
 
-Console.WriteLine("🚕");
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+ConsoleHelper.Title("🚕 Taxi");
+
+Ride ride1 = new Ride("ვაკე", "აეროპორტი", 12);
+ride1.Print();
+
+Ride ride2 = new Ride("საბურთალო", "ძველი თბილისი", 5);
+ride2.Print();
+
+Console.WriteLine($"სულ მგზავრობა: {Ride.Count}");
 ```
 
-- კომპილატორი `Main`-ს თვითონ ქმნის და ეს ხაზები მის შიგნით ჩაიწერება — პროგრამა ზუსტად ისევე მუშაობს.
-- ჩვენს Program.cs-ში ვშლით `namespace`-ს, `class`-ს, `Main`-ს და მათ ფრჩხილებს; Main-ის შიგთავსი რჩება. ჩვენი კლასები `namespace Taxi`-შია, ამიტომ თავში ვწერთ `using Taxi;`.
+**▶ Ctrl + F5** — რა ჩანს:
+
+```plain Console
+══════════════════════════════
+🚕 Taxi
+══════════════════════════════
+#1 · ვაკე → აეროპორტი · 12 კმ · $11.60
+#2 · საბურთალო → ძველი თბილისი · 5 კმ · $6.00
+სულ მგზავრობა: 2
+```
+
+- შედეგი არ შეცვლილა: `Main`-ს კომპილატორი თვითონ ქმნის და ჩვენს ხაზებს შიგნით წერს.
+- `using Taxi;` — ჩვენი კლასები (`Ride`, `ConsoleHelper`) `namespace Taxi`-შია. ამ ხაზის გარეშე `Program.cs` მათ ვერ იპოვის.
 - ახალ პროექტში „Do not use top-level statements“ აღარ ვნიშნავთ — Program.cs თავიდანვე ასეთი იქნება.
 
 ```terms
@@ -371,26 +723,36 @@ top-level statements — კოდი Program.cs-ში Main-ის და კ�
 <lecture-break/>
 <section class="slide" data-section="2 · enum">
   <div class="kicker c-red">💥 პრობლემა კოდში · მანქანის კლასი ტექსტად</div>
-  <h2>კლასი <span class="c-red">string</span>-ით</h2>
-  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:26px;align-items:start;margin-top:6px">
-    <code-block id="strclass" lang="csharp" cls="sm" title="Ride.cs · ცუდი ვარიანტი">
+  <h2>კომფორტი — <span class="c-red">ეკონომის ფასად</span></h2>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:12px">
+<code-block id="strclass" lang="csharp" cls="xs" title="Ride.cs · ცუდი ვარიანტი">
 public string CarClass { get; set; } = "Economy";
 
-// სადღაც სხვა ფაილში:
-ride.CarClass = "comfort";
-ride.CarClass = "Komfort";
-ride.CarClass = "კომფორტი";
-
-if (ride.CarClass == "Comfort")
+public decimal Price()
 {
-    price = price * 1.3m;
+    decimal startPrice = 2m;      // ჩაჯდომა
+    decimal pricePerKm = 0.8m;    // ერთი კილომეტრი
+    decimal price = startPrice + Km * pricePerKm;
+
+    if (CarClass == "Comfort")
+    {
+        price = price * 1.3m;
+    }
+    return price;
 }
-    </code-block>
-    <div class="col" style="gap:12px">
-      <div class="problem step" style="display:block;font-size:19px"><code class="i">"comfort"</code>, <code class="i">"Komfort"</code> — ყველაფერი <b>კომპილირდება</b></div>
-      <div class="problem step" style="display:block;font-size:19px"><code class="i">== "Comfort"</code> არ ემთხვევა — კომფორტი <b>ეკონომის ფასად</b> გაიყიდა, შეცდომა კი არსად ჩანს</div>
-      <div class="problem step" style="display:block;font-size:19px">რა კლასები არსებობს? ამას კოდი <b>არ ამბობს</b> — უნდა გახსოვდეს</div>
-      <div class="solve step" style="display:block;font-size:19px">გვინდა ტიპი, რომელსაც <b>მხოლოდ სამი</b> მნიშვნელობა აქვს — და სხვას კომპილატორი არ უშვებს</div>
+</code-block>
+<code-block id="struse" lang="csharp" cls="xs" title="Program.cs">
+ride1.CarClass = "comfort";
+ride1.Print();
+</code-block>
+    </div>
+    <div class="col" style="gap:10px">
+<div class="callout step" style="--a:var(--net);font-size:17px">ახალი წესი: მანქანა სამნაირია — ეკონომი, კომფორტი, ბიზნესი. <b>კომფორტი 1.3-ჯერ ძვირია</b>: 11.60 × 1.3 = <b>$15.08</b></div>
+<div class="term run step"><div class="bar"><i></i><i></i><i></i><span>▶ Ctrl + F5 · რა ჩანს</span></div><div class="body">#1 · ვაკე → აეროპორტი · 12 კმ · <span class="err">$11.60</span>  ← 😬 უნდა იყოს $15.08</div></div>
+<div class="problem step" style="display:block;font-size:17px">დავწერეთ <code class="i">comfort</code> პატარა ასოთი, კოდი კი <code class="i">Comfort</code>-ს ელოდება. <b>არ ემთხვევა</b></div>
+<div class="problem step" style="display:block;font-size:17px">პროგრამა გაეშვა, წითელი <b>არსად არის</b>, კომპანია კი ფულს კარგავს</div>
+<div class="solve step" style="display:block;font-size:17px">გვინდა ტიპი, რომელსაც <b>მხოლოდ სამი</b> მნიშვნელობა აქვს. სხვას კომპილატორი არ გაუშვებს</div>
     </div>
   </div>
   <aside class="study">
@@ -398,37 +760,67 @@ if (ride.CarClass == "Comfort")
 
 როცა მნიშვნელობა მხოლოდ რამდენიმე შეიძლება იყოს.
 
-### 💥 პრობლემა: მანქანის კლასი string-ით
+### 💥 პრობლემა: კომფორტი ეკონომის ფასად
 
-ტაქსის აპში სამი კლასია: ეკონომი, კომფორტი, ბიზნესი. კომფორტი 1.3-ჯერ ძვირია.
+ტაქსის აპში მანქანის სამი კლასია: ეკონომი, კომფორტი, ბიზნესი. კომფორტი 1.3-ჯერ ძვირია: 11.60 × 1.3 = **$15.08**. პირველი იდეა — კლასი ტექსტად შევინახოთ:
 
-```csharp Ride.cs · ცუდი ვარიანტი
+```csharp Ride.cs · class Ride · ცუდი ვარიანტი
 public string CarClass { get; set; } = "Economy";
 
-// სადღაც სხვა ფაილში:
-ride.CarClass = "comfort";
-ride.CarClass = "Komfort";
-ride.CarClass = "კომფორტი";
-
-if (ride.CarClass == "Comfort")
+public decimal Price()
 {
-    price = price * 1.3m;
+    decimal startPrice = 2m;      // ჩაჯდომა
+    decimal pricePerKm = 0.8m;    // ერთი კილომეტრი
+    decimal price = startPrice + Km * pricePerKm;
+
+    if (CarClass == "Comfort")
+    {
+        price = price * 1.3m;
+    }
+    return price;
 }
 ```
 
-- `"comfort"`, `"Komfort"`, `"კომფორტი"` — ყველაფერი კომპილირდება.
-- `== "Comfort"` არ ემთხვევა — კომფორტი ეკონომის ფასად გაიყიდა. ფული დაიკარგა, შეცდომა კი არსად ჩანს.
-- რა კლასები არსებობს? ამას კოდი არ ამბობს — უნდა გახსოვდეს.
+```csharp Program.cs
+using Taxi;
 
-გვინდა ტიპი, რომელსაც **მხოლოდ სამი** მნიშვნელობა აქვს, და სხვას კომპილატორი არ უშვებს.
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+ConsoleHelper.Title("🚕 Taxi");
+
+Ride ride1 = new Ride("ვაკე", "აეროპორტი", 12);
+ride1.CarClass = "comfort";
+ride1.Print();
+
+Ride ride2 = new Ride("საბურთალო", "ძველი თბილისი", 5);
+ride2.Print();
+
+Console.WriteLine($"სულ მგზავრობა: {Ride.Count}");
+```
+
+**▶ Ctrl + F5** — რა ჩანს:
+
+```plain Console
+══════════════════════════════
+🚕 Taxi
+══════════════════════════════
+#1 · ვაკე → აეროპორტი · 12 კმ · $11.60
+#2 · საბურთალო → ძველი თბილისი · 5 კმ · $6.00
+სულ მგზავრობა: 2
+```
+
+ველოდით `$15.08`-ს, მივიღეთ `$11.60`. **რატომ?** `"comfort"` და `"Comfort"` სხვადასხვა ტექსტია, `if` არ შესრულდა და ფასი ეკონომის დარჩა.
+
+- **სცადე:** ჩაწერე `"Comfort"` დიდი ასოთი — `$15.08`. ახლა `"Komfort"` — ისევ `$11.60`.
+- ყველა ვარიანტი კომპილირდება. შეცდომა არსად ჩანს, მხოლოდ ფასია არასწორი.
   </aside>
 </section>
 <section class="slide" data-section="2 · enum">
   <div class="kicker c-mvc">⌨️ ერთად ვწერთ · CarClass.cs</div>
-  <h2><span class="grad">enum</span> — დასახელებული ჩამონათვალი</h2>
-  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:24px;align-items:start;margin-top:6px">
-    <div class="col" style="gap:14px">
-      <code-block id="cc" lang="csharp" cls="sm" title="CarClass.cs">
+  <h2><span class="grad">enum</span> — სია, რომლიდანაც ირჩევ</h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.25fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:12px">
+<code-block id="cc" lang="csharp" cls="xs" title="CarClass.cs · ახალი ფაილი">
 namespace Taxi
 {
     internal enum CarClass
@@ -438,26 +830,32 @@ namespace Taxi
         Business = 3
     }
 }
-      </code-block>
-      <code-block id="ccprop" lang="csharp" cls="xs" title="Ride.cs · class Ride">
+</code-block>
+<code-block id="ccprop" lang="csharp" cls="xs" title="Ride.cs · class Ride">
 public CarClass CarClass { get; private set; }
-      </code-block>
+
+// კონსტრუქტორში მეოთხე პარამეტრი: CarClass carClass
+CarClass = carClass;
+
+// Price()-ში:
+if (CarClass == CarClass.Comfort)
+</code-block>
     </div>
-    <div class="col" style="gap:12px">
-      <i class="codestep" data-for="cc" data-lines="3-8"></i>
-      <div class="callout step" data-with style="--a:var(--net);font-size:18px"><code class="i">enum</code> — ახალი <b>ტიპი</b>, რომელსაც მხოლოდ ეს მნიშვნელობები აქვს</div>
-      <code-block id="ccuse" lang="csharp" cls="xs" title="გამოყენება">
-ride = new Ride("ვაკე", "აეროპორტი", 12, CarClass.Comfort);   // ✅
-ride = new Ride("ვაკე", "აეროპორტი", 12, CarClass.Komfort);   // ❌ წითელი
-ride = new Ride("ვაკე", "აეროპორტი", 12, "Comfort");          // ❌ string არ არის
-      </code-block>
-      <div class="callout step" style="--a:var(--mvc);font-size:18px">წერ <code class="i">CarClass.</code> — IntelliSense <b>თვითონ</b> გთავაზობს სამივეს</div>
-      <i class="codestep" data-for="cc" data-lines="5-7"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:18px">შიგნით enum <b>რიცხვია</b>. ნომრებს თვითონ ვაძლევთ — მენიუს 1, 2, 3-ს დაემთხვევა</div>
+    <div class="col" style="gap:10px">
+<i class="codestep" data-for="cc" data-lines="3-8"></i>
+<div class="callout step" data-with style="--a:var(--net);font-size:17px"><code class="i">enum</code> — ახალი <b>ტიპი</b>. მნიშვნელობა მხოლოდ ამ სიიდან შეიძლება იყოს</div>
+<code-block id="ccuse" lang="csharp" cls="xs" title="Program.cs">
+Ride ride1 = new Ride("ვაკე", "აეროპორტი", 12, CarClass.Comfort);
+Ride ride2 = new Ride("საბურთალო", "ძველი თბილისი", 5, CarClass.Economy);
+Ride ride3 = new Ride("ვერა", "ვაკე", 3, CarClass.Business);
+</code-block>
+<div class="term run step"><div class="bar"><i></i><i></i><i></i><span>▶ Ctrl + F5 · რა ჩანს</span></div><div class="body">#1 · ვაკე → აეროპორტი · 12 კმ · <span class="ok">$15.08</span><br>#2 · საბურთალო → ძველი თბილისი · 5 კმ · $6.00<br>#3 · ვერა → ვაკე · 3 კმ · $4.40</div></div>
+<div class="callout step" style="--a:var(--mvc);font-size:17px">დაწერე <code class="i">CarClass.Komfort</code> → <b>წითელი ხაზი</b>, პროგრამა არც გაეშვება. <code class="i">CarClass.</code> → სამივე ვარიანტს VS თვითონ გთავაზობს</div>
+<div class="problem step" style="display:block;font-size:17px">კომფორტი სწორია! მაგრამ <b>ბიზნესი</b> ჯერ ეკონომის ფასად მიდის</div>
     </div>
   </div>
   <aside class="study">
-### ⌨️ enum — დასახელებული ჩამონათვალი
+### ⌨️ enum — სია, რომლიდანაც ირჩევ
 
 ```csharp CarClass.cs
 namespace Taxi
@@ -471,186 +869,316 @@ namespace Taxi
 }
 ```
 
-`Ride`-ს ემატება property და კონსტრუქტორის პარამეტრი `CarClass carClass`:
+`Ride`-ში ტექსტის ნაცვლად ახლა ეს ტიპია — property-ში, კონსტრუქტორში და `Price`-ში:
 
-```csharp Ride.cs · class Ride
-public CarClass CarClass { get; private set; }
-```
-
-```csharp გამოყენება
-ride = new Ride("ვაკე", "აეროპორტი", 12, CarClass.Comfort);   // ✅
-ride = new Ride("ვაკე", "აეროპორტი", 12, CarClass.Komfort);   // ❌ წითელი
-ride = new Ride("ვაკე", "აეროპორტი", 12, "Comfort");          // ❌ string არ არის
-```
-
-- `enum` — ახალი ტიპი, რომელსაც მხოლოდ ჩამოთვლილი მნიშვნელობები აქვს. შეცდომა სახელში — წითელი ხაზი, პროგრამა არც გაეშვება.
-- `CarClass.` წერისას IntelliSense თვითონ გთავაზობს სამივე ვარიანტს — დამახსოვრება არ გჭირდება.
-- შიგნით enum რიცხვია. ნომრებს თვითონ ვაძლევთ (1-დან), რომ მენიუს ნომრებს დაემთხვეს.
-- `public CarClass CarClass` — property-ს და ტიპს ერთი სახელი აქვს. C#-ში ეს ჩვეულებრივია: `ride.CarClass` — property, `CarClass.Comfort` — enum.
-
-```terms
-enum — ტიპი, რომლის მნიშვნელობები წინასწარ ჩამოთვლილია და სახელი აქვს
-```
-  </aside>
-</section>
-<section class="slide" data-section="2 · enum">
-  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · TaxiSettings.cs</div>
-  <h2>switch expression <span class="grad">enum-ზე</span></h2>
-  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-top:6px">
-    <code-block id="sw" lang="csharp" cls="xs" title="TaxiSettings.cs · class TaxiSettings">
-public static decimal Price(decimal km, CarClass carClass)
+```csharp Ride.cs
+namespace Taxi
 {
-    return (BaseFare + km * PricePerKm) * Multiplier(carClass);
-}
-
-public static decimal Multiplier(CarClass carClass)
-{
-    return carClass switch
+    internal class Ride
     {
-        CarClass.Economy => 1.0m,
-        CarClass.Comfort => 1.3m,
-        CarClass.Business => 1.8m,
-        _ => 1.0m
-    };
-}
+        public static int Count { get; private set; }
 
-public static string ClassName(CarClass carClass)
-{
-    return carClass switch
-    {
-        CarClass.Economy => "🚗 ეკონომი",
-        CarClass.Comfort => "🚙 კომფორტი",
-        CarClass.Business => "🚘 ბიზნესი",
-        _ => "❓ უცნობი"
-    };
-}
-    </code-block>
-    <div class="col" style="gap:12px">
-      <i class="codestep" data-for="sw" data-lines="6-15"></i>
-      <div class="callout step" data-with style="--a:var(--net);font-size:18px">switch expression (03-დან) — ყოველ კლასს <b>თავისი კოეფიციენტი</b>. <code class="i">_</code> — „ყველა დანარჩენი“</div>
-      <i class="codestep" data-for="sw" data-lines="1-4"></i>
-      <div class="callout step" data-with style="--a:var(--asp);font-size:18px"><code class="i">Price</code> კლასსაც იღებს. <code class="i">Ride.Price()</code> → <code class="i">TaxiSettings.Price(Km, CarClass)</code></div>
-      <i class="codestep" data-for="sw" data-lines="17-26"></i>
-      <div class="callout step" data-with style="--a:var(--mvc);font-size:18px">კოდში <code class="i">CarClass.Comfort</code>, ეკრანზე — <b>მომხმარებლის ენით</b></div>
-      <div class="term step"><div class="bar"><i></i><i></i><i></i><span>Console</span></div><div class="body" style="font-size:15px">#1 · ვაკე → აეროპორტი · 12 კმ · 🚙 კომფორტი · $15.08</div></div>
-    </div>
-  </div>
-  <aside class="study">
-### ⌨️ switch expression enum-ზე
+        public int Number { get; private set; }
+        public string From { get; private set; }
+        public string To { get; private set; }
+        public int Km { get; private set; }
+        public CarClass CarClass { get; private set; }
 
-```csharp TaxiSettings.cs · class TaxiSettings
-public static decimal Price(decimal km, CarClass carClass)
-{
-    return (BaseFare + km * PricePerKm) * Multiplier(carClass);
-}
+        public Ride(string from, string to, int km, CarClass carClass)
+        {
+            Count++;
+            Number = Count;
+            From = from;
+            To = to;
+            Km = km;
+            CarClass = carClass;
+        }
 
-public static decimal Multiplier(CarClass carClass)
-{
-    return carClass switch
-    {
-        CarClass.Economy => 1.0m,
-        CarClass.Comfort => 1.3m,
-        CarClass.Business => 1.8m,
-        _ => 1.0m
-    };
-}
+        public decimal Price()
+        {
+            decimal startPrice = 2m;      // ჩაჯდომა
+            decimal pricePerKm = 0.8m;    // ერთი კილომეტრი
+            decimal price = startPrice + Km * pricePerKm;
 
-public static string ClassName(CarClass carClass)
-{
-    return carClass switch
-    {
-        CarClass.Economy => "🚗 ეკონომი",
-        CarClass.Comfort => "🚙 კომფორტი",
-        CarClass.Business => "🚘 ბიზნესი",
-        _ => "❓ უცნობი"
-    };
+            if (CarClass == CarClass.Comfort)
+            {
+                price = price * 1.3m;
+            }
+            return price;
+        }
+
+        public void Print()
+        {
+            Console.WriteLine($"#{Number} · {From} → {To} · {Km} კმ · ${Price():0.00}");
+        }
+    }
 }
 ```
-
-- switch expression 03-დან ვიცით. enum-თან ის ყველაზე ხშირად გამოიყენება: ყოველ მნიშვნელობას — თავისი შედეგი.
-- `_` — „ყველა დანარჩენი“.
-- `Price` ახლა კლასსაც იღებს, `Ride.Price()` კი იძახებს `TaxiSettings.Price(Km, CarClass)`-ს. კომფორტი, 12 კმ: (2 + 12 × 0.8) × 1.3 = **15.08**.
-- `ClassName` — კოდში ვწერთ `CarClass.Comfort`, ეკრანზე კი მომხმარებელი თავის ენაზე ხედავს.
-  </aside>
-</section>
-<section class="slide" data-section="2 · enum">
-  <div class="kicker">💡 ახსნა · enum ↔ რიცხვი</div>
-  <h2>მენიუდან <span class="grad">რიცხვი მოდის</span></h2>
-  <div class="grid2" style="grid-template-columns:1fr 1.1fr;gap:24px;align-items:start;margin-top:10px">
-    <div class="col" style="gap:12px">
-      <code-block id="conv" lang="csharp" cls="xs" title="cast">
-CarClass c = CarClass.Comfort;
-
-Console.WriteLine(c);          // Comfort
-Console.WriteLine((int)c);     // 2
-
-CarClass chosen = (CarClass)3;
-Console.WriteLine(chosen);     // Business
-
-CarClass wrong = (CarClass)7;
-Console.WriteLine(wrong);      // 7 😬
-      </code-block>
-      <div class="callout step" style="--a:var(--asp);font-size:17px"><code class="i">(int)</code> და <code class="i">(CarClass)</code> — <b>cast</b>. <code class="i">(CarClass)7</code> — cast <b>არ ამოწმებს</b></div>
-    </div>
-    <div class="col step" style="gap:12px">
-      <code-block id="menu" lang="csharp" cls="xs" title="Program.cs">
-Console.WriteLine("1  ეკონომი · 2  კომფორტი · 3  ბიზნესი");
-Console.Write("კლასი (1–3): ");
-int number = int.Parse(Console.ReadLine());
-if (number < 1 || number > 3)
-{
-    Console.WriteLine("❌ ასეთი კლასი არ არის");
-    return;
-}
-
-Console.Write("კილომეტრი: ");
-decimal km = decimal.Parse(Console.ReadLine());
-
-Ride ride = new Ride("ვაკე", "აეროპორტი", km, (CarClass)number);
-ride.Print();
-      </code-block>
-      <div class="callout" style="--a:var(--net);font-size:17px">ჯერ <b>ვამოწმებთ</b> ნომერს (1–3), მერე — <code class="i">(CarClass)number</code>. <code class="i">return</code> top-level-ში პროგრამას ამთავრებს</div>
-    </div>
-  </div>
-  <aside class="study">
-### 💡 enum ↔ რიცხვი: მენიუდან რიცხვი მოდის
-
-```csharp cast
-CarClass c = CarClass.Comfort;
-
-Console.WriteLine(c);          // Comfort
-Console.WriteLine((int)c);     // 2
-
-CarClass chosen = (CarClass)3;
-Console.WriteLine(chosen);     // Business
-
-CarClass wrong = (CarClass)7;
-Console.WriteLine(wrong);      // 7 😬
-```
-
-- enum-ის დაბეჭდვა მის სახელს აჩვენებს — ისე, როგორც კოდში დავწერეთ.
-- `(int)c` — enum → რიცხვი. `(CarClass)3` — რიცხვი → enum. ასეთ გადაყვანას **cast** ჰქვია. მომხმარებელი მენიუში რიცხვს წერს, ამიტომ cast გვჭირდება.
-- cast არაფერს ამოწმებს: `(CarClass)7` შეცდომას არ იძლევა, enum-ში უბრალოდ 7 ჩაიწერება. ნომერი ჯერ ჩვენ უნდა შევამოწმოთ.
 
 ```csharp Program.cs
-Console.WriteLine("1  ეკონომი · 2  კომფორტი · 3  ბიზნესი");
-Console.Write("კლასი (1–3): ");
-int number = int.Parse(Console.ReadLine());
-if (number < 1 || number > 3)
+using Taxi;
+
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+ConsoleHelper.Title("🚕 Taxi");
+
+Ride ride1 = new Ride("ვაკე", "აეროპორტი", 12, CarClass.Comfort);
+ride1.Print();
+
+Ride ride2 = new Ride("საბურთალო", "ძველი თბილისი", 5, CarClass.Economy);
+ride2.Print();
+
+Ride ride3 = new Ride("ვერა", "ვაკე", 3, CarClass.Business);
+ride3.Print();
+
+Console.WriteLine($"სულ მგზავრობა: {Ride.Count}");
+```
+
+**▶ Ctrl + F5** — რა ჩანს:
+
+```plain Console
+══════════════════════════════
+🚕 Taxi
+══════════════════════════════
+#1 · ვაკე → აეროპორტი · 12 კმ · $15.08
+#2 · საბურთალო → ძველი თბილისი · 5 კმ · $6.00
+#3 · ვერა → ვაკე · 3 კმ · $4.40
+სულ მგზავრობა: 3
+```
+
+- `enum` ახალი ტიპია, რომლის ყველა მნიშვნელობა წინასწარ ჩამოთვლილია.
+- **სცადე:** `CarClass.Komfort` — წითელი ხაზი, პროგრამა არ ეშვება. `"Comfort"` ბრჭყალებში — ისევ წითელი: ტექსტი `CarClass` არ არის. შეცდომას ახლა **ჩვენ** ვხედავთ და არა მომხმარებელი.
+- `= 1`, `= 2`, `= 3` — enum შიგნით რიცხვია. ნომრები მენიუში დაგვჭირდება.
+- `public CarClass CarClass` — ტიპს და property-ს ერთი სახელი აქვს. C#-ში ეს ჩვეულებრივია.
+- ბიზნესი 3 კმ — `$4.40`, ეს ეკონომის ფასია. შემდეგ ნაბიჯზე გავასწორებთ.
+
+```terms
+enum — ტიპი, რომლის მნიშვნელობები წინასწარ ჩამოთვლილია და თითოეულს სახელი აქვს
+```
+  </aside>
+</section>
+<section class="slide" data-section="2 · enum">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Ride.cs</div>
+  <h2>ყოველ კლასს — <span class="grad">თავისი ფასი</span></h2>
+  <div class="grid2" style="grid-template-columns:1fr 1.3fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:12px">
+<code-block id="sw" lang="csharp" cls="xs" title="Ride.cs · class Ride">
+// რამდენჯერ ძვირია ეკონომზე
+public decimal Multiplier()
 {
-    Console.WriteLine("❌ ასეთი კლასი არ არის");
-    return;
+    return CarClass switch
+    {
+        CarClass.Economy => 1.0m,
+        CarClass.Comfort => 1.3m,
+        CarClass.Business => 1.8m,
+        _ => 1.0m
+    };
 }
 
-Console.Write("კილომეტრი: ");
-decimal km = decimal.Parse(Console.ReadLine());
+public string ClassName()
+{
+    return CarClass switch
+    {
+        CarClass.Economy => "🚗 ეკონომი",
+        CarClass.Comfort => "🚙 კომფორტი",
+        CarClass.Business => "🚘 ბიზნესი",
+        _ => "❓ უცნობი"
+    };
+}
+</code-block>
+    </div>
+    <div class="col" style="gap:10px">
+<i class="codestep" data-for="sw" data-lines="2-11"></i>
+<div class="callout step" data-with style="--a:var(--net);font-size:17px">switch expression (03): ეკონომი × 1, კომფორტი × 1.3, ბიზნესი × 1.8. <code class="i">_</code> — „ყველა დანარჩენი“</div>
+<i class="codestep" data-for="sw" data-lines="13-22"></i>
+<div class="callout step" data-with style="--a:var(--mvc);font-size:17px">კოდში <code class="i">CarClass.Comfort</code>, ეკრანზე — <b>ქართულად</b></div>
+<code-block id="swuse" lang="csharp" cls="xs" title="Ride.cs · Price და Print">
+return (startPrice + Km * pricePerKm) * Multiplier();
+
+// Print()-ში კილომეტრის შემდეგ ემატება:
+... {Km} კმ · {ClassName()} · ${Price():0.00}
+</code-block>
+<div class="term run step"><div class="bar"><i></i><i></i><i></i><span>▶ Ctrl + F5 · რა ჩანს</span></div><div class="body">#1 · ვაკე → აეროპორტი · 12 კმ · 🚙 კომფორტი · $15.08<br>#2 · საბურთალო → ძველი თბილისი · 5 კმ · 🚗 ეკონომი · $6.00<br>#3 · ვერა → ვაკე · 3 კმ · 🚘 ბიზნესი · <span class="ok">$7.92</span></div></div>
+<div class="callout step" style="--a:var(--asp);font-size:17px"><code class="i">Program.cs</code> <b>არ შეცვლილა</b>. 4.40 × 1.8 = 7.92 ✓</div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ switch expression enum-ზე: ყოველ კლასს თავისი ფასი
+
+`Multiplier` ნიშნავს „გამრავლების რიცხვს“: რამდენჯერ ძვირია ეს კლასი ეკონომზე. ეკონომი × 1, კომფორტი × 1.3, ბიზნესი × 1.8.
+
+```csharp Ride.cs
+namespace Taxi
+{
+    internal class Ride
+    {
+        public static int Count { get; private set; }
+
+        public int Number { get; private set; }
+        public string From { get; private set; }
+        public string To { get; private set; }
+        public int Km { get; private set; }
+        public CarClass CarClass { get; private set; }
+
+        public Ride(string from, string to, int km, CarClass carClass)
+        {
+            Count++;
+            Number = Count;
+            From = from;
+            To = to;
+            Km = km;
+            CarClass = carClass;
+        }
+
+        public decimal Price()
+        {
+            decimal startPrice = 2m;      // ჩაჯდომა
+            decimal pricePerKm = 0.8m;    // ერთი კილომეტრი
+            return (startPrice + Km * pricePerKm) * Multiplier();
+        }
+
+        // რამდენჯერ ძვირია ეკონომზე
+        public decimal Multiplier()
+        {
+            return CarClass switch
+            {
+                CarClass.Economy => 1.0m,
+                CarClass.Comfort => 1.3m,
+                CarClass.Business => 1.8m,
+                _ => 1.0m
+            };
+        }
+
+        public string ClassName()
+        {
+            return CarClass switch
+            {
+                CarClass.Economy => "🚗 ეკონომი",
+                CarClass.Comfort => "🚙 კომფორტი",
+                CarClass.Business => "🚘 ბიზნესი",
+                _ => "❓ უცნობი"
+            };
+        }
+
+        public void Print()
+        {
+            Console.WriteLine($"#{Number} · {From} → {To} · {Km} კმ · {ClassName()} · ${Price():0.00}");
+        }
+    }
+}
+```
+
+`Program.cs` არ იცვლება — უბრალოდ ვუშვებთ:
+
+**▶ Ctrl + F5** — რა ჩანს:
+
+```plain Console
+══════════════════════════════
+🚕 Taxi
+══════════════════════════════
+#1 · ვაკე → აეროპორტი · 12 კმ · 🚙 კომფორტი · $15.08
+#2 · საბურთალო → ძველი თბილისი · 5 კმ · 🚗 ეკონომი · $6.00
+#3 · ვერა → ვაკე · 3 კმ · 🚘 ბიზნესი · $7.92
+სულ მგზავრობა: 3
+```
+
+- `if` წაიშალა: სამივე კლასის წესი ახლა ერთ სიაშია. მეოთხე კლასი რომ დაემატოს, ერთ ხაზს მივაწერთ.
+- `_` — „ყველა დანარჩენი“.
+- `ClassName` ქართულ სახელს აბრუნებს: კოდში `CarClass.Comfort`, ეკრანზე „🚙 კომფორტი“.
+- **შეამოწმე ხელით:** ბიზნესი, 3 კმ: (2 + 3 × 0.80) × 1.8 = 4.40 × 1.8 = **7.92**.
+  </aside>
+</section>
+<section class="slide" data-section="2 · enum">
+  <div class="kicker c-mvc">⌨️ ერთად ვწერთ · Program.cs</div>
+  <h2>მომხმარებელი <span class="grad">ირჩევს ნომრით</span></h2>
+  <div class="grid2" style="grid-template-columns:1.15fr 1fr;gap:22px;align-items:start;margin-top:6px">
+    <div class="col" style="gap:12px">
+<code-block id="cast" lang="csharp" cls="xs" title="cast: რიცხვი ↔ enum">
+Console.WriteLine((int)CarClass.Comfort);   // 2
+Console.WriteLine((CarClass)3);             // Business
+Console.WriteLine((CarClass)7);             // 7 😬
+</code-block>
+<code-block id="final" lang="csharp" cls="xs" title="Program.cs · სრულად">
+using Taxi;
+
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+ConsoleHelper.Title("🚕 Taxi");
+
+Console.WriteLine("1  ეკონომი · 2  კომფორტი · 3  ბიზნესი");
+int number = ConsoleHelper.ReadInt("კლასი", 1, 3);
+int km = ConsoleHelper.ReadInt("კილომეტრი", 1, 100);
 
 Ride ride = new Ride("ვაკე", "აეროპორტი", km, (CarClass)number);
 ride.Print();
+ConsoleHelper.Success("ტაქსი შეკვეთილია");
+
+Ride second = new Ride("საბურთალო", "ძველი თბილისი", 5, CarClass.Economy);
+second.Print();
+
+Console.WriteLine($"სულ მგზავრობა: {Ride.Count}");
+</code-block>
+    </div>
+    <div class="col" style="gap:10px">
+<div class="callout step" style="--a:var(--asp);font-size:17px">მომხმარებელი <b>რიცხვს</b> წერს, ჩვენ კი <code class="i">CarClass</code> გვინდა. <code class="i">(CarClass)3</code> — გადაყვანა, <b>cast</b></div>
+<div class="problem step" style="display:block;font-size:17px"><code class="i">(CarClass)7</code> — ასეთი კლასი არ არის, cast კი <b>არ ამოწმებს</b></div>
+<i class="codestep" data-for="final" data-lines="8"></i>
+<div class="solve step" style="display:block;font-size:17px"><code class="i">ReadInt("კლასი", 1, 3)</code> 7-ს <b>არ გაუშვებს</b> — დამხმარე გამოგვადგა</div>
+<div class="term run step"><div class="bar"><i></i><i></i><i></i><span>▶ Ctrl + F5 · რა ჩანს</span></div><div class="body">1  ეკონომი · 2  კომფორტი · 3  ბიზნესი<br>კლასი (1–3): <b class="key">7</b><br><span class="err">❌ მხოლოდ 1-დან 3-მდე</span><br>კლასი (1–3): <b class="key">2</b><br>კილომეტრი (1–100): <b class="key">12</b><br>#1 · ვაკე → აეროპორტი · 12 კმ · 🚙 კომფორტი · $15.08<br><span class="ok">✅ ტაქსი შეკვეთილია</span><br>#2 · საბურთალო → ძველი თბილისი · 5 კმ · 🚗 ეკონომი · $6.00<br>სულ მგზავრობა: 2</div></div>
+    </div>
+  </div>
+  <aside class="study">
+### ⌨️ მომხმარებელი ირჩევს ნომრით: cast
+
+მომხმარებელი მენიუში რიცხვს წერს, `Ride`-ს კი `CarClass` სჭირდება. ერთი ტიპის მეორეში გადაყვანას **cast** ჰქვია: ფრჩხილებში ვწერთ ტიპს, რომელიც გვინდა.
+
+```csharp Program.cs · დროებით, გასასინჯად
+Console.WriteLine((int)CarClass.Comfort);   // 2
+Console.WriteLine((CarClass)3);             // Business
+Console.WriteLine((CarClass)7);             // 7 😬
 ```
 
-- `return` top-level-ში პროგრამას ამთავრებს (ისევე, როგორც Main-ში).
-- `Ride.Print()` ერთ ხაზად ბეჭდავს ნომერს, მარშრუტს, კილომეტრს, კლასს ქართულად და ფასს — სრული კოდი გვერდზე „💻 კოდი“.
+ბოლო ხაზი საშიშია: მე-7 კლასი არ არსებობს, cast კი შეცდომას არ იძლევა. ამიტომ ნომერს **მანამდე** ვამოწმებთ. ეს უკვე გვაქვს — `ReadInt("კლასი", 1, 3)`.
+
+```csharp Program.cs
+using Taxi;
+
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+ConsoleHelper.Title("🚕 Taxi");
+
+Console.WriteLine("1  ეკონომი · 2  კომფორტი · 3  ბიზნესი");
+int number = ConsoleHelper.ReadInt("კლასი", 1, 3);
+int km = ConsoleHelper.ReadInt("კილომეტრი", 1, 100);
+
+Ride ride = new Ride("ვაკე", "აეროპორტი", km, (CarClass)number);
+ride.Print();
+ConsoleHelper.Success("ტაქსი შეკვეთილია");
+
+Ride second = new Ride("საბურთალო", "ძველი თბილისი", 5, CarClass.Economy);
+second.Print();
+
+Console.WriteLine($"სულ მგზავრობა: {Ride.Count}");
+```
+
+**▶ Ctrl + F5** — რა ჩანს:
+
+```plain Console
+══════════════════════════════
+🚕 Taxi
+══════════════════════════════
+1  ეკონომი · 2  კომფორტი · 3  ბიზნესი
+კლასი (1–3): 7
+❌ მხოლოდ 1-დან 3-მდე
+კლასი (1–3): 2
+კილომეტრი (1–100): 12
+#1 · ვაკე → აეროპორტი · 12 კმ · 🚙 კომფორტი · $15.08
+✅ ტაქსი შეკვეთილია
+#2 · საბურთალო → ძველი თბილისი · 5 კმ · 🚗 ეკონომი · $6.00
+სულ მგზავრობა: 2
+```
+
+**შეამოწმე კიდევ:** კლასი `1`, კილომეტრი `12` → `$11.60`; კლასი `3`, კილომეტრი `12` → `$20.88`.
 
 ```terms
 cast — ერთი ტიპის მნიშვნელობის მეორეში გადაყვანა: (CarClass)3
@@ -662,26 +1190,26 @@ cast — ერთი ტიპის მნიშვნელობის მ�
 <section class="slide" data-section="შეჯამება">
   <div class="vcenter" style="max-width:1050px">
     <div class="kicker in" style="color:var(--net)">დღეს</div>
-    <h1 class="in" style="--d:.1s;font-size:62px">ერთი ტარიფი,<br><span class="grad">ზუსტი კლასები</span></h1>
+    <h1 class="in" style="--d:.1s;font-size:62px">ერთი დამხმარე,<br><span class="grad">ზუსტი კლასები</span></h1>
     <div class="grid2 mt2">
-      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><code class="i">static</code> — ერთი ასლი, კლასს ეკუთვნის: <code class="i">TaxiSettings.PricePerKm</code></li><li>static მეთოდი ობიექტის წევრებს ვერ ხედავს (CS0120)</li><li><code class="i">enum</code> — მხოლოდ ჩამოთვლილი მნიშვნელობები; მენიუდან — cast</li><li>Program.cs Main-ის გარეშე</li></ul></div>
+      <div class="card accent step" style="--a:var(--mvc)"><h3><span class="ico">🧠</span>დაიმახსოვრე</h3><ul class="clean small"><li><code class="i">static</code> — კლასს ეკუთვნის, <code class="i">new</code> არ სჭირდება: <code class="i">ConsoleHelper.Success(...)</code></li><li>static მონაცემი ერთია ყველასთვის: <code class="i">Ride.Count</code></li><li><code class="i">enum</code> — მხოლოდ ჩამოთვლილი მნიშვნელობები; მენიუდან — cast, ოღონდ ჯერ შემოწმება</li><li>Program.cs Main-ის გარეშე</li></ul></div>
       <div class="card accent step" style="--a:var(--net)"><h3><span class="ico">⏭️</span>შემდეგ</h3><p class="small">🆔 მგზავრობის ნომერი თავიდან ჩართვისას ისევ #1-ია — <b>Guid</b>. და Taxi მენიუთი</p></div>
     </div>
   </div>
   <div class="abs in" style="--d:.4s;right:110px;top:120px;font-size:120px">🚕</div>
   <aside class="study">
-## შეჯამება · ერთი ტარიფი, ზუსტი კლასები
+## შეჯამება · ერთი დამხმარე, ზუსტი კლასები
 
 **დაიმახსოვრე:**
 
-1. `static` — წევრი კლასს ეკუთვნის და ერთია: `TaxiSettings.PricePerKm`, `Ride.Count`. static კლასის ობიექტს ვერ შექმნი.
-2. static მეთოდი ობიექტის წევრებს ვერ ხედავს (CS0120).
-3. `enum` — მხოლოდ ჩამოთვლილი მნიშვნელობები. შიგნით რიცხვია: `(CarClass)3`, `(int)c`. ქართული სახელი — switch expression-ით. cast არ ამოწმებს — ნომერი ჯერ ჩვენ ვამოწმებთ.
+1. `static` კლასს ეკუთვნის და `new` არ სჭირდება: `ConsoleHelper.Success("...")`. static კლასის ობიექტს ვერ შექმნი.
+2. static მონაცემი ერთია ყველა ობიექტისთვის: `Ride.Count`. static მეთოდი ობიექტის წევრებს ვერ ხედავს (CS0120).
+3. `enum` — მხოლოდ ჩამოთვლილი მნიშვნელობები. შიგნით რიცხვია: `(CarClass)3`, `(int)CarClass.Comfort`. cast არ ამოწმებს — ნომერი ჯერ `ReadInt`-ით შევამოწმეთ.
 4. Program.cs Main-ის გარეშე (top-level statements).
 
 ### ⏭️ შემდეგ
 
-მგზავრობის ნომერი (`Ride.Count`) პროგრამის თავიდან ჩართვისას ისევ #1-ია — `Guid`. და Taxi მენიუთი.
+მგზავრობის ნომერი პროგრამის თავიდან ჩართვისას ისევ #1-ია — `Guid`. და Taxi მენიუთი.
   </aside>
 </section>
 <lecture-homework/>
